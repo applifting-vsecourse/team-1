@@ -1,15 +1,10 @@
+import { Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
+import { SettingsCard } from "@/components/molecules/SettingsCard"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { termLine } from "@/lib/term-label"
@@ -18,6 +13,7 @@ import type { OrganizerEvent } from "@/features/events/api/events"
 import { PaymentDueDateField } from "@/features/events/components/PaymentDueDateField"
 import { PaymentPeriodDaysField } from "@/features/events/components/PaymentPeriodDaysField"
 import { usePaymentPeriodForm } from "@/features/events/hooks/usePaymentPeriodForm"
+import { latestPaymentDate, paymentDateErrorParams } from "@/features/events/lib/payment-date"
 
 // Figma: Splatnost · počet dní · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-252512 (mobile 27789-252693)
 // Splatnost · pevné datum (27789-252802, 27789-252978), datum v minulosti (27789-253082, 27789-253258), uloženo (27789-253362, 27789-253548)
@@ -39,115 +35,103 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
   } = usePaymentPeriodForm(event)
 
   return (
-    <Card className="max-w-form px-4 py-0">
-      <Accordion
-        type="single"
-        collapsible
-        defaultValue="payments"
+    <SettingsCard
+      icon={Wallet}
+      title={t("paymentPeriod.title")}
+      description={t("paymentPeriod.description")}
+    >
+      <form
+        noValidate
+        className="flex flex-1 flex-col gap-4"
+        onSubmit={submit}
       >
-        <AccordionItem value="payments">
-          <AccordionTrigger className="hover:no-underline">
-            {t("paymentPeriod.section")}
-          </AccordionTrigger>
-          <AccordionContent>
-            <form
-              noValidate
-              className="flex flex-col gap-4"
-              onSubmit={submit}
+        <RadioGroup
+          aria-label={t("paymentPeriod.title")}
+          value={isFixed ? "fixed" : "days"}
+          onValueChange={(value) => changeMode(value === "fixed")}
+          disabled={mutation.isPending}
+        >
+          <div className="flex flex-col gap-3">
+            <Label
+              className="min-h-8 gap-2 font-normal"
+              htmlFor="payment-period-days-mode"
             >
-              <p
-                id="payment-period-title"
-                className="font-medium"
-              >
-                {t("paymentPeriod.title")}
-              </p>
-              <RadioGroup
-                aria-labelledby="payment-period-title"
-                value={isFixed ? "fixed" : "days"}
-                onValueChange={(value) => changeMode(value === "fixed")}
-                disabled={mutation.isPending}
-              >
-                <div className="flex flex-col gap-3">
-                  <Label
-                    className="min-h-8 gap-2 font-normal"
-                    htmlFor="payment-period-days-mode"
-                  >
-                    <RadioGroupItem
-                      id="payment-period-days-mode"
-                      value="days"
-                    />
-                    {t("paymentPeriod.daysMode")}
-                  </Label>
-                  {!isFixed ? (
-                    <PaymentPeriodDaysField
-                      days={days}
-                      isPending={mutation.isPending}
-                      error={daysError}
-                      onChange={changeDays}
-                    />
-                  ) : null}
-                </div>
-                <div className="flex flex-col gap-3">
-                  <Label
-                    className="min-h-8 gap-2 font-normal"
-                    htmlFor="payment-period-fixed-mode"
-                  >
-                    <RadioGroupItem
-                      id="payment-period-fixed-mode"
-                      value="fixed"
-                    />
-                    {t("paymentPeriod.fixedMode")}
-                  </Label>
-                  {isFixed && fields.length > 0 ? (
-                    <div className="ml-8 flex max-w-xs flex-col gap-4">
-                      <p className="font-medium">{t("paymentPeriod.termDates")}</p>
-                      {fields.map(({ term, value, error }) => (
-                        <PaymentDueDateField
-                          key={term.id}
-                          id={`payment-due-${term.id}`}
-                          label={`${termLine(term)} *`}
-                          value={value}
-                          isDisabled={mutation.isPending}
-                          onChange={(next) => changeDate(term.id, next)}
-                          error={hasAttempted && error ? t(error) : null}
-                        />
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              </RadioGroup>
-              <p className="text-sm text-muted-foreground">{t("paymentPeriod.hint")}</p>
-              {mutation.isError ? (
-                <ErrorState
-                  title={t("paymentPeriod.saveFailed")}
-                  error={mutation.error}
-                />
-              ) : null}
-              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="lg"
-                  className="sm:w-56"
-                  disabled={mutation.isPending}
-                  onClick={reset}
-                >
-                  {t("paymentPeriod.revert")}
-                </Button>
-                <PendingButton
-                  type="submit"
-                  size="lg"
-                  className="sm:w-56"
-                  isPending={mutation.isPending}
-                  disabled={!isDirty}
-                >
-                  {t("paymentPeriod.save")}
-                </PendingButton>
+              <RadioGroupItem
+                id="payment-period-days-mode"
+                value="days"
+              />
+              {t("paymentPeriod.daysMode")}
+            </Label>
+            {!isFixed ? (
+              <PaymentPeriodDaysField
+                days={days}
+                isPending={mutation.isPending}
+                error={daysError}
+                onChange={changeDays}
+              />
+            ) : null}
+          </div>
+          <div className="flex flex-col gap-3">
+            <Label
+              className="min-h-8 gap-2 font-normal"
+              htmlFor="payment-period-fixed-mode"
+            >
+              <RadioGroupItem
+                id="payment-period-fixed-mode"
+                value="fixed"
+              />
+              {t("paymentPeriod.fixedMode")}
+            </Label>
+            {isFixed && fields.length > 0 ? (
+              <div className="ml-8 flex max-w-xs flex-col gap-4">
+                <p className="font-medium">{t("paymentPeriod.termDates")}</p>
+                {fields.map(({ term, value, error }) => (
+                  <PaymentDueDateField
+                    key={term.id}
+                    id={`payment-due-${term.id}`}
+                    label={`${termLine(term)} *`}
+                    value={value}
+                    isDisabled={mutation.isPending}
+                    onChange={(next) => changeDate(term.id, next)}
+                    error={
+                      hasAttempted && error ? t(error, paymentDateErrorParams(term.startsOn)) : null
+                    }
+                    max={latestPaymentDate(term.startsOn)}
+                  />
+                ))}
               </div>
-            </form>
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
-    </Card>
+            ) : null}
+          </div>
+        </RadioGroup>
+        <p className="text-sm text-muted-foreground">{t("paymentPeriod.hint")}</p>
+        {mutation.isError ? (
+          <ErrorState
+            title={t("paymentPeriod.saveFailed")}
+            error={mutation.error}
+          />
+        ) : null}
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            variant="ghost"
+            size="lg"
+            className="sm:w-56"
+            disabled={mutation.isPending}
+            onClick={reset}
+          >
+            {t("paymentPeriod.revert")}
+          </Button>
+          <PendingButton
+            type="submit"
+            size="lg"
+            className="sm:w-56"
+            isPending={mutation.isPending}
+            disabled={!isDirty}
+          >
+            {t("paymentPeriod.save")}
+          </PendingButton>
+        </div>
+      </form>
+    </SettingsCard>
   )
 }

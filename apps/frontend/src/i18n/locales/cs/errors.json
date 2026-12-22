@@ -76,6 +76,7 @@
   "PASSWORD_REQUIRED": "Nejprve si nastavte heslo, poté budete moci pokračovat.",
   "PAYMENT_ALREADY_RECORDED": "Platba už byla zapsaná s jinou částkou. Obnovte detail.",
   "PAYMENT_DATES_REQUIRED": "Zadejte datum splatnosti u každého termínu.",
+  "PAYMENT_DATE_AFTER_TERM_START": "Datum splatnosti musí být nejpozději {{latest}}, tedy den před začátkem termínu.",
   "PAYMENT_DATE_IN_PAST": "Datum nesmí být v minulosti.",
   "PAYMENT_RECEIPT_ALREADY_CANCELLED": "Původní zápis již někdo opravil nebo zrušil. Obnovte historii.",
   "PAYMENT_REMINDER_NOT_ALLOWED": "Výzvu k zaplacení už nelze této přihlášce poslat: už odešla, je vypnutá, nebo není dluh po splatnosti.",

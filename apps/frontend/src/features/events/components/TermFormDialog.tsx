@@ -27,7 +27,11 @@ import type { EventTerm } from "@/features/events/api/terms"
 import { FixedDateTermFields } from "@/features/events/components/FixedDateTermFields"
 import { TermDateAndPriceFields } from "@/features/events/components/TermDateAndPriceFields"
 import { useCreateTerm, useUpdateTerm } from "@/features/events/hooks/useTermMutations"
-import { paymentDateError } from "@/features/events/lib/payment-date"
+import {
+  hasTermBegun,
+  paymentDateError,
+  paymentDateErrorParams,
+} from "@/features/events/lib/payment-date"
 import { isWithinMaxTermLength } from "@/features/events/lib/term-length"
 import { MAX_TERM_PRICE_CZK, termPriceError } from "@/features/events/lib/term-price"
 
@@ -43,11 +47,7 @@ const createSchema = (t: TFunction<"events">, isPaymentDateRequired: boolean) =>
         .string()
         .min(1, t("terms.form.fieldRequired"))
         .refine(isIsoDate, t("terms.form.dateFormat")),
-      paymentDueOn: z.string().superRefine((value, context) => {
-        if (!isPaymentDateRequired) return
-        const error = paymentDateError(value)
-        if (error) context.addIssue({ code: "custom", message: t(error) })
-      }),
+      paymentDueOn: z.string(),
       priceCzk: z.string().superRefine((price, context) => {
         const error = termPriceError(price)
         if (error) {
@@ -57,6 +57,17 @@ const createSchema = (t: TFunction<"events">, isPaymentDateRequired: boolean) =>
           })
         }
       }),
+    })
+    .superRefine((values, context) => {
+      if (!isPaymentDateRequired || hasTermBegun(values.startsOn)) return
+      const error = paymentDateError(values.paymentDueOn, values.startsOn)
+      if (error) {
+        context.addIssue({
+          code: "custom",
+          path: ["paymentDueOn"],
+          message: t(error, paymentDateErrorParams(values.startsOn)),
+        })
+      }
     })
     .refine(
       (values) =>
@@ -137,7 +148,8 @@ export function TermFormDialog({
         startsOn: values.startsOn,
         endsOn: values.endsOn,
         priceCzk: Number(values.priceCzk),
-        ...(isPaymentDateRequired && { paymentDueOn: values.paymentDueOn }),
+        ...(isPaymentDateRequired &&
+          !hasTermBegun(values.startsOn) && { paymentDueOn: values.paymentDueOn }),
       },
       { onSuccess: (saved) => onSaved(term ? "edited" : "added", saved) },
     )

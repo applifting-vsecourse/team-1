@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { todayIsoInAppZone } from "@/lib/date-input"
 
 import { TermPeriodField } from "@/features/events/components/TermPeriodField"
+import { hasTermBegun, latestPaymentDate } from "@/features/events/lib/payment-date"
 
 import type { TermFormValues } from "./TermFormDialog"
 
@@ -81,25 +82,28 @@ export function FixedDateTermFields({
           </FormItem>
         )}
       />
-      <FormField
-        control={form.control}
-        name="paymentDueOn"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>{t("paymentPeriod.date")}</FormLabel>
-            <FormControl>
-              <DateField
-                {...field}
-                disabled={isPending}
-                required
-                min={todayIsoInAppZone()}
-                placeholder={t("paymentPeriod.selectDate")}
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+      {hasTermBegun(startsOn) ? null : (
+        <FormField
+          control={form.control}
+          name="paymentDueOn"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t("paymentPeriod.date")}</FormLabel>
+              <FormControl>
+                <DateField
+                  {...field}
+                  disabled={isPending}
+                  required
+                  min={todayIsoInAppZone()}
+                  max={latestPaymentDate(startsOn)}
+                  placeholder={t("paymentPeriod.selectDate")}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
     </>
   )
 }

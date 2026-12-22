@@ -111,7 +111,10 @@ export function BatchTermFields({
           value={state.paymentDueOn}
           isDisabled={isPending}
           onChange={state.setPaymentDueOn}
-          error={state.paymentDateError ? t(state.paymentDateError) : null}
+          max={state.latestPaymentDate}
+          error={
+            state.paymentDateError ? t(state.paymentDateError, state.paymentDateErrorParams) : null
+          }
         />
       ) : null}
       {source ? (

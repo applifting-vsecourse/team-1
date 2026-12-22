@@ -4,9 +4,27 @@ const today = "2027-06-05"
 
 describe("planPaymentPeriodChange", () => {
   const terms: TermPaymentDate[] = [
-    { termId: "a", endsOn: "2027-06-05", paymentDueOn: "2027-06-01", cancelled: false },
-    { termId: "b", endsOn: "2027-06-20", paymentDueOn: "2027-06-09", cancelled: false },
-    { termId: "c", endsOn: "2027-06-20", paymentDueOn: "2027-06-08", cancelled: true },
+    {
+      termId: "a",
+      startsOn: "2027-06-06",
+      endsOn: "2027-06-12",
+      paymentDueOn: "2027-06-01",
+      cancelled: false,
+    },
+    {
+      termId: "b",
+      startsOn: "2027-06-10",
+      endsOn: "2027-06-20",
+      paymentDueOn: "2027-06-09",
+      cancelled: false,
+    },
+    {
+      termId: "c",
+      startsOn: "2027-06-10",
+      endsOn: "2027-06-20",
+      paymentDueOn: "2027-06-08",
+      cancelled: true,
+    },
   ]
 
   it("remembers old dates and a changed number of days when switching to days", () => {
@@ -35,16 +53,29 @@ describe("planPaymentPeriodChange", () => {
     }
   })
 
-  it("does not require a fixed date for a finished term", () => {
-    const finished = { termId: "past", endsOn: "2027-06-04", paymentDueOn: null, cancelled: false }
-    expect(planPaymentPeriodChange(10, [finished], { paymentDates: [] }, today)).toEqual({
-      isPaymentDateFixed: true,
-      days: null,
-      dates: [],
-    })
+  it("does not require a fixed date for a finished or a running term", () => {
+    for (const [startsOn, endsOn] of [
+      ["2027-05-28", "2027-06-04"],
+      ["2027-06-05", "2027-06-12"],
+    ]) {
+      const begun = { termId: "past", startsOn, endsOn, paymentDueOn: null, cancelled: false }
+      expect(planPaymentPeriodChange(10, [begun], { paymentDates: [] }, today)).toEqual({
+        isPaymentDateFixed: true,
+        days: null,
+        dates: [],
+      })
+      expect(
+        planPaymentPeriodChange(
+          10,
+          [begun],
+          { paymentDates: [{ termId: "past", paymentDueOn: today }] },
+          today,
+        ),
+      ).toEqual({ error: "PAYMENT_DATES_REQUIRED" })
+    }
   })
 
-  it("records only changed dates and permits today's date", () => {
+  it("records only changed dates and permits today's date and the day before the start", () => {
     const paymentDates = [
       { termId: "a", paymentDueOn: "2027-06-01" },
       { termId: "b", paymentDueOn: today },
@@ -58,14 +89,55 @@ describe("planPaymentPeriodChange", () => {
     expect(planPaymentPeriodChange(10, terms, { paymentDates }, today)).toEqual({
       error: "PAYMENT_DATE_IN_PAST",
     })
+    paymentDates[1].paymentDueOn = "2027-06-08"
+    expect(planPaymentPeriodChange(10, terms, { paymentDates }, today)).toMatchObject({
+      dates: [{ termId: "b", paymentDueOn: "2027-06-08" }],
+    })
+  })
+
+  it("rejects a due date on the first day of the term or later", () => {
+    for (const paymentDueOn of ["2027-06-10", "2027-06-11", "2027-07-01"]) {
+      const paymentDates = [
+        { termId: "a", paymentDueOn: "2027-06-01" },
+        { termId: "b", paymentDueOn },
+      ]
+      expect(planPaymentPeriodChange(10, terms, { paymentDates }, today)).toEqual({
+        error: "PAYMENT_DATE_AFTER_TERM_START",
+        latest: "2027-06-09",
+      })
+    }
   })
 })
 
 describe("newTermPaymentDate", () => {
-  it("requires a non-past date only in fixed mode", () => {
-    expect(newTermPaymentDate(true, undefined, today)).toEqual({ error: "PAYMENT_DATES_REQUIRED" })
-    expect(newTermPaymentDate(true, "2027-06-04", today)).toEqual({ error: "PAYMENT_DATE_IN_PAST" })
-    expect(newTermPaymentDate(true, today, today)).toBe(today)
-    expect(newTermPaymentDate(false, today, today)).toBeUndefined()
+  const startsOn = "2027-06-10"
+
+  it("requires a date only in fixed mode", () => {
+    expect(newTermPaymentDate(true, undefined, startsOn, today)).toEqual({
+      error: "PAYMENT_DATES_REQUIRED",
+    })
+    expect(newTermPaymentDate(false, today, startsOn, today)).toBeUndefined()
+  })
+
+  it("accepts today up to the day before the start", () => {
+    expect(newTermPaymentDate(true, today, startsOn, today)).toBe(today)
+    expect(newTermPaymentDate(true, "2027-06-09", startsOn, today)).toBe("2027-06-09")
+  })
+
+  it("rejects the past and the start day or later", () => {
+    expect(newTermPaymentDate(true, "2027-06-04", startsOn, today)).toEqual({
+      error: "PAYMENT_DATE_IN_PAST",
+    })
+    for (const date of ["2027-06-10", "2027-06-30"]) {
+      expect(newTermPaymentDate(true, date, startsOn, today)).toEqual({
+        error: "PAYMENT_DATE_AFTER_TERM_START",
+        latest: "2027-06-09",
+      })
+    }
+  })
+
+  it("takes no date for a term that has already begun", () => {
+    expect(newTermPaymentDate(true, undefined, today, today)).toBeUndefined()
+    expect(newTermPaymentDate(true, "2027-06-30", "2027-06-01", today)).toBeUndefined()
   })
 })

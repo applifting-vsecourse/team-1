@@ -5,7 +5,12 @@ import { isoToLocalDate, localDateToIso } from "@/lib/date-input"
 
 import type { EventTerm } from "@/features/events/api/terms"
 import { useBatchTermMutation } from "@/features/events/hooks/useTermMutations"
-import { paymentDateError } from "@/features/events/lib/payment-date"
+import {
+  hasTermBegun,
+  latestPaymentDate,
+  paymentDateError,
+  paymentDateErrorParams,
+} from "@/features/events/lib/payment-date"
 import { termPriceError } from "@/features/events/lib/term-price"
 
 export type BatchTermAction =
@@ -44,7 +49,6 @@ export function useBatchTermDialog({
   const [period, setPeriod] = useState(() =>
     source ? shiftPeriod(source, DAYS_PER_WEEK) : { startsOn: "", endsOn: "" },
   )
-  const isPaymentDateRequired = isPaymentDateFixed && !isPriceChange
   const [paymentDueOn, setPaymentDueOn] = useState("")
   const [name, setName] = useState(source?.name ?? "")
   const [price, setPrice] = useState(source ? String(source.priceCzk) : "")
@@ -55,6 +59,8 @@ export function useBatchTermDialog({
   const mutation = useBatchTermMutation(eventId)
   const isPending = mutation.isPending
 
+  const isPaymentDateRequired =
+    isPaymentDateFixed && !isPriceChange && !hasTermBegun(period.startsOn)
   const hasPeriod = Boolean(period.startsOn && period.endsOn)
   const priceCzk = Number(price)
   const invalidPrice = termPriceError(price)
@@ -67,7 +73,9 @@ export function useBatchTermDialog({
   const hasCountError = hasSubmitted && !isValidCount
   const priceError = hasSubmitted ? invalidPrice : null
   const hasPeriodError = hasSubmitted && !hasPeriod
-  const invalidPaymentDate = isPaymentDateRequired ? paymentDateError(paymentDueOn) : null
+  const invalidPaymentDate = isPaymentDateRequired
+    ? paymentDateError(paymentDueOn, period.startsOn)
+    : null
 
   const submit = () => {
     setSubmitted(true)
@@ -125,9 +133,11 @@ export function useBatchTermDialog({
     period,
     setPeriod,
     isPaymentDateRequired,
+    latestPaymentDate: latestPaymentDate(period.startsOn),
     paymentDueOn,
     setPaymentDueOn,
     paymentDateError: hasSubmitted ? invalidPaymentDate : null,
+    paymentDateErrorParams: paymentDateErrorParams(period.startsOn),
     name,
     setName,
     price,

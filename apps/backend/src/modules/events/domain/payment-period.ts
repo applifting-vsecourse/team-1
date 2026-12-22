@@ -4,6 +4,7 @@ export type PaymentPeriodInput =
 export type TermPaymentDate = {
   termId: string
   paymentDueOn: string | null
+  startsOn: string
   endsOn: string
   cancelled: boolean
 }
@@ -14,12 +15,33 @@ export type PaymentPeriodChange = {
   dates: { termId: string; previousDueOn: string | null; paymentDueOn: string | null }[]
 }
 
+export type PaymentDateError = {
+  error: "PAYMENT_DATES_REQUIRED" | "PAYMENT_DATE_IN_PAST" | "PAYMENT_DATE_AFTER_TERM_START"
+  /** Latest allowed due date, for the message. */
+  latest?: string
+}
+
+/** A due date in the past or on / after the term start can never be a due date before the term. */
+function dateError(paymentDueOn: string, startsOn: string, today: string): PaymentDateError | null {
+  if (paymentDueOn < today) return { error: "PAYMENT_DATE_IN_PAST" }
+  if (paymentDueOn >= startsOn) {
+    return { error: "PAYMENT_DATE_AFTER_TERM_START", latest: dayBefore(startsOn) }
+  }
+  return null
+}
+
+function dayBefore(isoDate: string): string {
+  const date = new Date(`${isoDate}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() - 1)
+  return date.toISOString().slice(0, 10)
+}
+
 export function planPaymentPeriodChange(
   currentDays: number,
   terms: TermPaymentDate[],
   input: PaymentPeriodInput,
   today: string,
-): PaymentPeriodChange | { error: "PAYMENT_DATES_REQUIRED" | "PAYMENT_DATE_IN_PAST" } {
+): PaymentPeriodChange | PaymentDateError {
   if ("paymentPeriodDays" in input) {
     return {
       isPaymentDateFixed: false,
@@ -37,7 +59,8 @@ export function planPaymentPeriodChange(
     }
   }
 
-  const active = terms.filter((term) => !term.cancelled && term.endsOn >= today)
+  // A term that has begun takes no due date: it can't be earlier than today and before the start.
+  const active = terms.filter((term) => !term.cancelled && term.startsOn > today)
   const requestedDates = new Map(input.paymentDates.map((date) => [date.termId, date.paymentDueOn]))
   if (
     requestedDates.size !== active.length ||
@@ -52,16 +75,22 @@ export function planPaymentPeriodChange(
       paymentDueOn: requestedDates.get(term.termId)!,
     }))
     .filter((term) => term.previousDueOn !== term.paymentDueOn)
-  if (dates.some((term) => term.paymentDueOn < today)) return { error: "PAYMENT_DATE_IN_PAST" }
+  const startsOn = new Map(active.map((term) => [term.termId, term.startsOn]))
+  for (const term of dates) {
+    const error = dateError(term.paymentDueOn, startsOn.get(term.termId)!, today)
+    if (error) return error
+  }
   return { isPaymentDateFixed: true, days: null, dates }
 }
 
+/** A term that has already begun takes no due date: whatever was sent is dropped. */
 export function newTermPaymentDate(
   isPaymentDateFixed: boolean,
   paymentDueOn: string | undefined,
+  startsOn: string,
   today: string,
-): string | undefined | { error: "PAYMENT_DATES_REQUIRED" | "PAYMENT_DATE_IN_PAST" } {
-  if (!isPaymentDateFixed) return undefined
+): string | undefined | PaymentDateError {
+  if (!isPaymentDateFixed || startsOn <= today) return undefined
   if (!paymentDueOn) return { error: "PAYMENT_DATES_REQUIRED" }
-  return paymentDueOn < today ? { error: "PAYMENT_DATE_IN_PAST" } : paymentDueOn
+  return dateError(paymentDueOn, startsOn, today) ?? paymentDueOn
 }

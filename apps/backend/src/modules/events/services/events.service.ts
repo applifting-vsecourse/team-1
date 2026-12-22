@@ -223,7 +223,14 @@ export class EventsService {
       const now = new Date()
       const today = todayInPrague(now).toISOString().slice(0, 10)
       const change = planPaymentPeriodChange(current.days, current.terms, input, today)
-      if ("error" in change) throw new AppException(HttpStatus.BAD_REQUEST, change.error)
+      if ("error" in change) {
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          change.error,
+          undefined,
+          change.latest ? { latest: change.latest } : undefined,
+        )
+      }
       if (
         change.days ||
         change.dates.length ||
