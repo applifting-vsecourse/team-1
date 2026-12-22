@@ -201,6 +201,10 @@ E-maily se lokálně vypisují do terminálu backendu.
 - **Reset stagingu na čistá ukázková data:** v [Admineru](https://db.vsepractical.applifting.dev) spusť `TRUNCATE organization CASCADE;` a pak v GitHub Actions ručně spusť workflow **Build & Deploy** (Run workflow). Seed po startu vymaže zbytek a vytvoří data znovu.
 - Frontend má URL API zapečenou při buildu (`VITE_*` jsou build args).
 
+## Checklist produkčního nasazení
+
+- [ ] V prostředí backendu je výslovně nastavená hodnota `FREE_FIRST_EVENT_FROM` na skutečný okamžik produkčního nasazení pravidla #1246 v UTC (ISO 8601). Vývojová výchozí hodnota může předcházet nasazení a přiznat akci zdarma dříve založeným organizacím. Při dalších nasazeních zachovejte stejný okamžik.
+
 ## Když něco nefunguje
 
 | Příznak                                              | Příčina / řešení                                                                                                      |

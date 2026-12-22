@@ -111,6 +111,29 @@ describe("payment overview", () => {
     expect(result.entries[0].paymentDueAt).toEqual(confirmation)
   })
 
+  it("marks a confirmation after the fixed date overdue immediately", () => {
+    const confirmation = new Date("2026-11-06T12:00:00Z")
+    const result = paymentOverview(
+      [
+        {
+          ...term,
+          confirmedAt: confirmation,
+          fixedPaymentDate: {
+            paymentDueOn: new Date("2026-11-05"),
+            paymentDateChanges: [],
+          },
+          payments: [],
+        },
+      ],
+      period,
+      confirmation,
+    )
+    expect(result.entries[0]).toMatchObject({
+      paymentDueAt: new Date("2026-11-05T22:59:59.999Z"),
+      overdue: true,
+    })
+  })
+
   it("restarts the due period after a correction creates debt", () => {
     const restarted = new Date("2026-11-05T12:00:00Z")
     const result = paymentOverview([{ ...term, paymentPeriodStartedAt: restarted }], period, now)

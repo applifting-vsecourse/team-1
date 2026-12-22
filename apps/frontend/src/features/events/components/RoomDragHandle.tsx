@@ -24,7 +24,7 @@ export function RoomDragHandle({
       ref={setActivatorNodeRef}
       type="button"
       variant="ghost"
-      size="icon-xs"
+      size="icon-sm"
       tooltip={false}
       disabled={isDisabled}
       aria-label={t("roomAssignments.dragAria", { name })}

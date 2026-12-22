@@ -1,6 +1,8 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import type { PaymentPeriod } from "@/modules/applications/domain/payment-deadline"
 import {
+  FIXED_PAYMENT_DATE_SELECT,
+  LATEST_CONFIRMATION_SELECT,
   PAYMENT_PERIOD_SELECT,
   toPaymentPeriod,
 } from "@/modules/applications/repositories/payment-period.select"
@@ -76,19 +78,23 @@ export class PaymentOverviewRepository {
                 paymentReminderDisabledAt: true,
               },
             },
-            term: { select: { id: true, number: true, name: true, startsOn: true, endsOn: true } },
+            term: {
+              select: {
+                id: true,
+                number: true,
+                name: true,
+                startsOn: true,
+                endsOn: true,
+                ...FIXED_PAYMENT_DATE_SELECT,
+              },
+            },
             priceCzk: true,
             evaluatedAt: true,
             paymentPeriodStartedAt: true,
             paymentReminderSentAt: true,
             paymentReminderDeliveredAt: true,
             payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
-            statusChanges: {
-              where: { toStatus: "CONFIRMED" },
-              orderBy: { createdAt: "desc" },
-              take: 1,
-              select: { createdAt: true },
-            },
+            statusChanges: LATEST_CONFIRMATION_SELECT,
           },
         }),
       ],
@@ -114,6 +120,7 @@ export class PaymentOverviewRepository {
         evaluatedAt: row.evaluatedAt,
         confirmedAt: row.statusChanges[0]?.createdAt ?? null,
         paymentPeriodStartedAt: row.paymentPeriodStartedAt,
+        fixedPaymentDate: row.term,
         paymentReminderSentAt: row.paymentReminderSentAt,
         paymentReminderDeliveredAt: row.paymentReminderDeliveredAt,
         reminderDisabled: row.application.paymentReminderDisabledAt !== null,
