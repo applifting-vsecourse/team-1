@@ -163,13 +163,13 @@ describe("EventSetup", () => {
 
   it.each([true, false])(
     "keeps the checklist step complete and hides backfilled dates (%s)",
-    async (registrationLaunchBackfilled) => {
+    async (isLaunchBackfilled) => {
       renderSetup({
         ...base,
         termCount: 1,
         evaluationModePending: false,
         registrationLaunchedAt: "2027-01-01T10:00:00Z",
-        registrationLaunchBackfilled,
+        registrationLaunchBackfilled: isLaunchBackfilled,
         missing: ["ROOM"],
       })
 
@@ -177,7 +177,7 @@ describe("EventSetup", () => {
         "li",
       )
       expect(step).toHaveTextContent(
-        registrationLaunchBackfilled ? "Registration launched" : /Launched .+2027/,
+        isLaunchBackfilled ? "Registration launched" : /Launched .+2027/,
       )
     },
   )

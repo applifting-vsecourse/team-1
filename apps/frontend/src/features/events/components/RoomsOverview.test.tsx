@@ -194,9 +194,11 @@ describe("RoomsOverview (US-36)", () => {
     const individualRoom = room("private", "Private Room", 3, [], 0, null, true)
     data.rooms.push(individualRoom)
     post.mockReturnValueOnce({
-      json: async () => {
+      json: () => {
         data = { ...data, rooms: data.rooms.filter(({ id }) => id !== individualRoom.id) }
-        throw Object.assign(new Error("Room no longer available"), { code: "FORBIDDEN" })
+        return Promise.reject(
+          Object.assign(new Error("Room no longer available"), { code: "FORBIDDEN" }),
+        )
       },
     })
     const user = renderOverview(false, true)
