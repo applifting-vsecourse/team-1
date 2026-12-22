@@ -602,6 +602,22 @@ describe("TransportList add dialog", () => {
 })
 
 describe("TransportList term participants", () => {
+  it("shows a no-op bulk destination as disabled", async () => {
+    renderList()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    const row = await screen.findByRole("row", { name: /Jana Nováková/ })
+    await user.click(within(row).getByRole("checkbox"))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    const current = await screen.findByRole("option", { name: /Own transport/ })
+    expect(current).toBeVisible()
+    expect(current).toHaveAttribute("aria-disabled", "true")
+    await user.click(screen.getByRole("option", { name: /Autobus z Prahy/ }))
+    expect(await dialog.findByText("Replaced choices: 1")).toBeVisible()
+  })
+
   it("counts replaced choices separately from unchanged and first-time choices", async () => {
     renderList()
     const user = userEvent.setup()
