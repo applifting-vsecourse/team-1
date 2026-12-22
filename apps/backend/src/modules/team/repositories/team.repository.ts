@@ -3,6 +3,7 @@ import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { RoomCapacity } from "@/modules/applications/domain/capacity"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
+import { pruneAcknowledgements } from "@/modules/events/repositories/room-warnings.queries"
 import type { Team, TeamMember } from "@/modules/team/domain/team"
 import type { TeamMemberData, TeamMemberEvent } from "@/modules/team/domain/team-member"
 import { Gender } from "@/shared/domain/gender"
@@ -163,16 +164,36 @@ export class TeamRepository {
       select: {
         id: true,
         term: { select: { cancelledAt: true } },
-        roomAssignment: { select: { id: true, room: { select: { isLocked: true } } } },
+        roomAssignment: {
+          select: { id: true, room: { select: { id: true, isLocked: true } } },
+        },
       },
     })
   }
 
-  async findRoom(tx: Transaction, termId: string, roomId: string) {
-    return prismaTransaction(tx).room.findFirst({
-      where: { id: roomId, termId },
-      select: { id: true, gender: true, individual: true, isLocked: true },
+  /** Any room by id, so the caller can tell a foreign one (403) from one of another term (409). */
+  async findRoom(tx: Transaction, roomId: string) {
+    return prismaTransaction(tx).room.findUnique({
+      where: { id: roomId },
+      select: {
+        id: true,
+        organizationId: true,
+        termId: true,
+        gender: true,
+        individual: true,
+        isLocked: true,
+        capacity: true,
+        extraBeds: true,
+        _count: { select: { assignments: true } },
+      },
     })
+  }
+
+  /** A bed change can end or bring back a warning; stale confirmations must go with it. */
+  async pruneWarnings(tx: Transaction, organizationId: string, termIds: string[]): Promise<void> {
+    for (const termId of new Set(termIds)) {
+      await pruneAcknowledgements(prismaTransaction(tx), { termId, organizationId })
+    }
   }
 
   /** Rooms of the term and who is confirmed, without the member's own bed, so a move is no new bed. */

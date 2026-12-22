@@ -103,6 +103,15 @@ describe("organizing team (integration)", () => {
     expect((await bed(stay, { roomId: null }, "unknown-term")).status).toBe(403)
   })
 
+  it("answers 403 for a room of another organization", async () => {
+    const added = await addMember()
+    const stay = added.terms[0]!.teamMemberTermId
+    const foreignRoom = await prisma.room.findFirstOrThrow({
+      where: { term: { event: { publicToken: "demo-horsky-vikend-2027" } } },
+    })
+    expect((await bed(stay, { roomId: foreignRoom.id })).status).toBe(403)
+  })
+
   it("refuses a bed request without a room", async () => {
     const added = await addMember()
     const stay = added.terms[0]!.teamMemberTermId

@@ -16,6 +16,26 @@ const valid = {
   allergies: "",
 }
 
+describe("member defaults", () => {
+  it("leaves out the terms the form no longer offers", () => {
+    const member = {
+      id: "m1",
+      name: "Jana",
+      function: "Medic",
+      email: null,
+      phone: "1",
+      gender: "FEMALE" as const,
+      mealOptionIds: [],
+      allergies: null,
+      terms: [
+        { termId: "t1", roomName: null },
+        { termId: "cancelled", roomName: null },
+      ],
+    }
+    expect(memberDefaults(member, new Set(["t1"])).termIds).toEqual(["t1"])
+  })
+})
+
 describe("member form schema", () => {
   it("accepts a member with only the required fields and trims them", () => {
     const parsed = schema.parse(valid)

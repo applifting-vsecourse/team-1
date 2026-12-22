@@ -4,11 +4,20 @@ const room = (overrides: Partial<TeamBedRoom> = {}): TeamBedRoom => ({
   gender: "FEMALE",
   individual: false,
   isLocked: false,
+  freeBeds: 2,
   ...overrides,
 })
 const free = (FEMALE: number, MALE: number) => ({ FEMALE, MALE })
 
 describe("decideTeamBed", () => {
+  it("asks for confirmation when the room itself is full although the pool has beds", () => {
+    const input = { room: room({ freeBeds: 0 }), freeWithoutMember: free(3, 3) }
+    expect(decideTeamBed({ ...input, isOverCapacityConfirmed: false })).toEqual({
+      error: "TEAM_BED_OVER_CAPACITY",
+    })
+    expect(decideTeamBed({ ...input, isOverCapacityConfirmed: true })).toEqual({ ok: true })
+  })
+
   it("takes a bed while the room's pool has a free one", () => {
     expect(
       decideTeamBed({

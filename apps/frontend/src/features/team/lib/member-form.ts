@@ -30,14 +30,21 @@ export const createMemberSchema = (t: TFunction<"team">) =>
 
 export type MemberFormValues = z.input<ReturnType<typeof createMemberSchema>>
 
-export function memberDefaults(member: TeamMember | null): MemberFormValues {
+/** `activeTermIds` are the terms the form offers; a stay in a cancelled one is not sent back, or the update would be refused. */
+export function memberDefaults(
+  member: TeamMember | null,
+  activeTermIds?: ReadonlySet<string>,
+): MemberFormValues {
   return {
     name: member?.name ?? "",
     function: member?.function ?? "",
     email: member?.email ?? "",
     phone: member?.phone ?? "",
     gender: member?.gender ?? null,
-    termIds: member?.terms.map((term) => term.termId) ?? [],
+    termIds:
+      member?.terms
+        .map((term) => term.termId)
+        .filter((id) => !activeTermIds || activeTermIds.has(id)) ?? [],
     mealOptionIds: member?.mealOptionIds ?? [],
     allergies: member?.allergies ?? "",
   }

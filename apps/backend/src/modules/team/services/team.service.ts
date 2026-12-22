@@ -1,5 +1,9 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
-import { computeAvailablePlaces, type RoomCapacity } from "@/modules/applications/domain/capacity"
+import {
+  computeAvailablePlaces,
+  computeFreeRoomBeds,
+  type RoomCapacity,
+} from "@/modules/applications/domain/capacity"
 import type { Team, TeamMember } from "@/modules/team/domain/team"
 import { decideTeamBed } from "@/modules/team/domain/team-bed"
 import { decideTeamMember, type TeamMemberInput } from "@/modules/team/domain/team-member"
@@ -42,19 +46,31 @@ export class TeamService {
   ): Promise<TeamMember> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     return this.unitOfWork.forEvent(eventId, async (tx) => {
-      if (!(await this.team.findOne(tx, eventId, memberId))) throw this.forbidden()
+      const before = await this.team.findOne(tx, eventId, memberId)
+      if (!before) throw this.forbidden()
       const decision = decideTeamMember(input, await this.team.findEvent(tx, eventId))
       if ("error" in decision) throw this.invalid(decision.error)
       await this.team.update(tx, { organizationId }, memberId, decision.data)
-      return (await this.team.findOne(tx, eventId, memberId))!
+      const after = (await this.team.findOne(tx, eventId, memberId))!
+      await this.team.pruneWarnings(tx, organizationId, [
+        ...before.terms.map(({ termId }) => termId),
+        ...after.terms.map(({ termId }) => termId),
+      ])
+      return after
     })
   }
 
   async remove(user: Identity, eventId: string, memberId: string): Promise<void> {
-    await this.access.assertCanAccessEvent(user, eventId)
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
-      if (!(await this.team.findOne(tx, eventId, memberId))) throw this.forbidden()
+      const member = await this.team.findOne(tx, eventId, memberId)
+      if (!member) throw this.forbidden()
       await this.team.remove(tx, memberId)
+      await this.team.pruneWarnings(
+        tx,
+        organizationId,
+        member.terms.map(({ termId }) => termId),
+      )
     })
   }
 
@@ -79,13 +95,17 @@ export class TeamService {
         throw new AppException(HttpStatus.CONFLICT, "ROOM_LOCKED")
       if (input.roomId === null) {
         await this.team.clearBed(tx, teamMemberTermId)
+        await this.team.pruneWarnings(tx, organizationId, [termId])
         return
       }
-      const room = await this.team.findRoom(tx, termId, input.roomId)
-      if (!room) throw new AppException(HttpStatus.CONFLICT, "ROOM_NOT_IN_TERM")
+      const room = await this.team.findRoom(tx, input.roomId)
+      if (!room || room.organizationId !== organizationId) throw this.forbidden()
+      if (room.termId !== termId) throw new AppException(HttpStatus.CONFLICT, "ROOM_NOT_IN_TERM")
+      // Putting them where they already are changes nothing.
+      if (stay.roomAssignment?.room.id === room.id) return
       const state = await this.team.findTermBedState(tx, termId, teamMemberTermId)
       const decision = decideTeamBed({
-        room,
+        room: { ...room, freeBeds: computeFreeRoomBeds(room, room._count.assignments) },
         freeWithoutMember: computeAvailablePlaces(
           state.rooms satisfies RoomCapacity[],
           state.confirmedGenders,
@@ -94,6 +114,7 @@ export class TeamService {
       })
       if ("error" in decision) throw new AppException(HttpStatus.CONFLICT, decision.error)
       await this.team.setBed(tx, { organizationId }, teamMemberTermId, room.id)
+      await this.team.pruneWarnings(tx, organizationId, [termId])
     })
   }
 

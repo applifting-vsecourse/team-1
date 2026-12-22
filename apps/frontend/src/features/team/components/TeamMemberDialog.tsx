@@ -51,7 +51,7 @@ export function TeamMemberDialog({
   const schema = useMemo(() => createMemberSchema(t), [t])
   const form = useForm<MemberFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: memberDefaults(member),
+    defaultValues: memberDefaults(member, new Set(terms.map(({ id }) => id))),
   })
   const create = useCreateTeamMember(eventId)
   const update = useUpdateTeamMember(eventId, member?.id ?? "")

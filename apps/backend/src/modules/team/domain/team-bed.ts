@@ -1,7 +1,13 @@
 import type { Gender, GenderCounts } from "@/shared/domain/gender"
 import type { ErrorCode } from "@/shared/errors/error-code"
 
-export type TeamBedRoom = { gender: Gender | null; individual: boolean; isLocked: boolean }
+export type TeamBedRoom = {
+  gender: Gender | null
+  individual: boolean
+  isLocked: boolean
+  /** Beds of the room nobody sleeps in; not above zero means the bed is an extra one. */
+  freeBeds: number
+}
 
 export type TeamBedDecision = { ok: true } | { error: ErrorCode }
 
@@ -21,6 +27,8 @@ export function decideTeamBed(input: {
 }): TeamBedDecision {
   const { room, freeWithoutMember, isOverCapacityConfirmed } = input
   if (room.isLocked) return { error: "ROOM_LOCKED" }
+  // A full room is overfilled only knowingly, like for a participant, whatever the pool says.
+  if (room.freeBeds <= 0 && !isOverCapacityConfirmed) return { error: "TEAM_BED_OVER_CAPACITY" }
   // An individual room's beds are outside the capacity until someone sleeps there.
   if (room.individual) return { ok: true }
   const pool = room.gender === null ? freeWithoutMember.FEMALE : freeWithoutMember[room.gender]
