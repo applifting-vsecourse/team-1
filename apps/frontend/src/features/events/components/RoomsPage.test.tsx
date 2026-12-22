@@ -329,10 +329,12 @@ describe("accommodation by term", () => {
     await user.click(screen.getByRole("button", { name: "Select all empty rooms (21)" }))
     expect(screen.getByText("Selected: 21 · all empty rooms in the term")).toBeVisible()
     await user.click(screen.getByRole("button", { name: "Delete selected (21)" }))
-    const dialog = within(screen.getByRole("dialog", { name: "Delete 21 rooms?" }))
+    const dialog = within(screen.getByRole("dialog", { name: "Delete 21 empty rooms" }))
     expect(dialog.getByText("84", { exact: true })).toBeVisible()
-    expect(dialog.getByText("20 rooms · 80 beds")).toBeVisible()
-    expect(dialog.getByText("1 room · 4 beds")).toBeVisible()
+    await user.click(dialog.getByRole("button", { name: "Room and bed breakdown" }))
+    const breakdown = await screen.findByRole("tooltip", { hidden: true })
+    expect(breakdown).toHaveTextContent("Women's: 20 rooms · 80 beds")
+    expect(breakdown).toHaveTextContent("Men's: 1 room · 4 beds")
     expect(
       dialog.getByText(/confirming will also delete these locked rooms: Bulk 21/i),
     ).toBeVisible()
