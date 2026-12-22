@@ -196,12 +196,13 @@ describe("EventsService", () => {
     beforeEach(() => {
       access.assertCanAccessEvent.mockResolvedValue({ organizationId: "org-a" })
       repository.findById.mockResolvedValue(stored)
+      repository.findPublicPage.mockResolvedValue(stored)
     })
 
     it("saves the content under the event's organization", async () => {
       await service.updatePublicPage(organizer, "e1", { ...page, name: " Letní kemp Lipno 2027 " })
 
-      expect(repository.updatePublicPage).toHaveBeenCalledWith("e1", "org-a", page)
+      expect(repository.updatePublicPage).toHaveBeenCalledWith({}, "e1", "org-a", page)
     })
 
     it("refuses the catalog without description, place and contact e-mail", async () => {

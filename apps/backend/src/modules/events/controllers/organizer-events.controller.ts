@@ -5,7 +5,10 @@ import { EvaluationModeRequestDto } from "@/modules/events/controllers/dto/evalu
 import { EventModulesDto } from "@/modules/events/controllers/dto/event-modules.dto"
 import { OrganizerEventResponseDto } from "@/modules/events/controllers/dto/organizer-event.response.dto"
 import { PaymentPeriodRequestDto } from "@/modules/events/controllers/dto/payment-period.request.dto"
-import { PublicPageRequestDto } from "@/modules/events/controllers/dto/public-page.request.dto"
+import {
+  PublicPagePatchDto,
+  PublicPageRequestDto,
+} from "@/modules/events/controllers/dto/public-page.request.dto"
 import { RegistrationScheduleDto } from "@/modules/events/controllers/dto/registration-schedule.dto"
 import { EventsService } from "@/modules/events/services/events.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
@@ -143,6 +146,21 @@ export class OrganizerEventsController {
         contactEmail: dto.contactEmail ?? null,
         contactPhone: dto.contactPhone ?? null,
       }),
+    )
+  }
+
+  @Patch(":eventId/public-page")
+  @ApiOperation({ summary: "Update selected public page fields and retain omitted values" })
+  @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
+  @ApiResponse({ status: 400, description: "PUBLIC_PAGE_INCOMPLETE or invalid input." })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  async patchPublicPage(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() dto: PublicPagePatchDto,
+  ): Promise<OrganizerEventResponseDto> {
+    return OrganizerEventResponseDto.fromDomain(
+      await this.events.updatePublicPage(user, eventId, dto),
     )
   }
 
