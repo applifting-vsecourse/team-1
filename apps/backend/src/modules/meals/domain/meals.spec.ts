@@ -487,3 +487,40 @@ describe("meal roster", () => {
     expect(mealRoster(people, "Adam", "none").rows).toEqual([])
   })
 })
+
+describe("kitchenSummary with the organizing team", () => {
+  it("counts a team member and the options they tick, but never names them", () => {
+    const people = [
+      person({ applicationId: "a1", optionIds: ["veg"] }),
+      person({
+        applicationId: "team-1",
+        firstName: "Jana",
+        isTeam: true,
+        optionIds: ["veg", "gf"],
+        allergies: "Ořechy",
+      }),
+    ]
+    const [summary] = kitchenSummary([term(people)], [veg, gf])
+    expect(summary).toMatchObject({ total: 2, confirmedParticipants: 1 })
+    expect(summary!.options.map(({ id, count }) => [id, count])).toEqual([
+      ["veg", 2],
+      ["gf", 1],
+    ])
+    expect(summary!.allergies).toEqual([])
+    expect(namedApplicationIds(summary!)).toEqual([])
+  })
+
+  it("lists the team's restrictions apart, and only for the term on screen", () => {
+    const people = [
+      person({ applicationId: "a1" }),
+      person({ applicationId: "team-1", firstName: "Jana", isTeam: true, optionIds: ["veg"] }),
+      person({ applicationId: "team-2", firstName: "Petr", isTeam: true }),
+    ]
+    const [summary] = kitchenSummary([term(people)], [veg, gf])
+    expect(summary!.team).toEqual([
+      { id: "team-1", name: "Jana", optionIds: ["veg"], allergies: null },
+    ])
+    const [other] = buildKitchenSummary([term(people)], [veg, gf], defaults, "other-term")
+    expect(other!.team).toEqual([])
+  })
+})

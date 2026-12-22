@@ -408,6 +408,20 @@ export class MealsRepository {
       orderBy: [{ startsOn: "asc" }, { number: "asc" }],
       select: {
         ...termMealSelect,
+        teamMemberTerms: {
+          select: {
+            teamMember: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                phone: true,
+                allergies: true,
+                mealOptions: { select: { id: true } },
+              },
+            },
+          },
+        },
         applicationTerms: {
           where: { status: "CONFIRMED" },
           select: {
@@ -437,19 +451,36 @@ export class MealsRepository {
       endsOn: term.endsOn,
       firstMealId: term.firstMealId,
       lastMealId: term.lastMealId,
-      people: term.applicationTerms.map(({ application, lateArrivalAt, earlyDepartureAt }) => ({
-        applicationId: application.id,
-        firstName: application.firstName,
-        lastName: application.lastName,
-        email: application.email,
-        phone: application.phone,
-        allergies: application.allergies,
-        specialRequest: application.specialRequest,
-        noRestrictions: application.noMealRestrictions,
-        optionIds: application.mealOptions.map((option) => option.id),
-        lateArrival: lateArrivalAt && toPragueWallTime(lateArrivalAt),
-        earlyDeparture: earlyDepartureAt && toPragueWallTime(earlyDepartureAt),
-      })),
+      people: [
+        ...term.applicationTerms.map(({ application, lateArrivalAt, earlyDepartureAt }) => ({
+          applicationId: application.id,
+          firstName: application.firstName,
+          lastName: application.lastName,
+          email: application.email,
+          phone: application.phone,
+          allergies: application.allergies,
+          specialRequest: application.specialRequest,
+          noRestrictions: application.noMealRestrictions,
+          optionIds: application.mealOptions.map((option) => option.id),
+          lateArrival: lateArrivalAt && toPragueWallTime(lateArrivalAt),
+          earlyDeparture: earlyDepartureAt && toPragueWallTime(earlyDepartureAt),
+        })),
+        // The team eats too (D-372); nothing says they arrive late or leave early.
+        ...term.teamMemberTerms.map(({ teamMember }) => ({
+          applicationId: `team-${teamMember.id}`,
+          firstName: teamMember.name,
+          lastName: "",
+          email: teamMember.email ?? "",
+          phone: teamMember.phone,
+          allergies: teamMember.allergies,
+          specialRequest: null,
+          noRestrictions: false,
+          optionIds: teamMember.mealOptions.map((option) => option.id),
+          lateArrival: null,
+          earlyDeparture: null,
+          isTeam: true,
+        })),
+      ],
     }))
   }
 }

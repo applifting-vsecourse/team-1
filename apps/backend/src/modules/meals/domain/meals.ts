@@ -173,6 +173,11 @@ export type KitchenPerson = KitchenContact & {
   /** Later arrival / earlier departure, Prague wall time `yyyy-MM-ddTHH:mm` (US-143). */
   lateArrival: string | null
   earlyDeparture: string | null
+  /**
+   * A member of the organizing team: counted for the kitchen like a participant, but never
+   * named in the lists of allergies and requests, whose viewing is logged per application.
+   */
+  isTeam?: boolean
 }
 
 /** Something entered or "no restriction" confirmed — the participant has dealt with the step. */
@@ -206,7 +211,7 @@ export type MealCombinationCounts = MealCounts & { optionIds: string[] }
 
 type DailyMeals = MealCounts & {
   date: string
-  /** Every participant is in exactly one combination, so the counts sum to the day's totals. */
+  /** Every diner is in exactly one combination, so the counts sum to the day's totals. */
   combinations: MealCombinationCounts[]
 }
 
@@ -218,12 +223,15 @@ export type KitchenTermSummary = {
   meals: ScheduledMeal[]
   dailyMeals: DailyMeals[]
   total: number
-  /** Confirmed participants without any ticked restriction (includes those who did not fill meals in). */
+  confirmedParticipants: number
+  /** Diners without any ticked restriction. */
   regular: number
-  /** Participants may tick several options, so the counts can overlap. */
+  /** Diners may tick several options, so the counts can overlap. */
   options: (MealOption & { count: number })[]
   allergies: (KitchenContact & { allergies: string })[]
   specialRequests: (KitchenContact & { specialRequest: string })[]
+  /** Members of the organizing team with a restriction; no application, so no audit-logged viewing. */
+  team: { id: string; name: string; optionIds: string[]; allergies: string | null }[]
   /** Participants who give a later arrival or an earlier departure (US-143). */
   stays: (KitchenContact & { lateArrival: string | null; earlyDeparture: string | null })[]
 }
@@ -251,6 +259,7 @@ export function kitchenSummary(
     meals,
     dailyMeals: countDailyMeals(term, options, meals),
     total: term.people.length,
+    confirmedParticipants: term.people.filter((person) => !person.isTeam).length,
     regular: term.people.filter((person) => person.optionIds.length === 0).length,
     options: options.map((option) => ({
       ...option,
@@ -262,7 +271,7 @@ export function kitchenSummary(
         ? []
         : term.people
             .flatMap((person) =>
-              person.allergies === null
+              person.allergies === null || person.isTeam
                 ? []
                 : [{ ...identify(person), allergies: person.allergies }],
             )
@@ -272,11 +281,26 @@ export function kitchenSummary(
         ? []
         : term.people
             .flatMap((person) =>
-              person.specialRequest === null
+              person.specialRequest === null || person.isTeam
                 ? []
                 : [{ ...identify(person), specialRequest: person.specialRequest }],
             )
             .sort(byName),
+    team:
+      term.termId !== namedTermId
+        ? []
+        : term.people
+            .filter(
+              (person) =>
+                person.isTeam && (person.optionIds.length > 0 || person.allergies !== null),
+            )
+            .map((person) => ({
+              id: person.applicationId,
+              name: person.firstName,
+              optionIds: person.optionIds,
+              allergies: person.allergies,
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name, "cs")),
     stays:
       namedTermId === null
         ? []

@@ -110,6 +110,14 @@ class UnassignedDto extends ParticipantDto {
   })
   alsoInTerms!: OtherTermDto[]
 }
+class TeamMemberDto {
+  @ApiProperty() teamMemberTermId!: string
+  @ApiProperty() teamMemberId!: string
+  @ApiProperty() name!: string
+  @ApiProperty() function!: string
+  @ApiProperty({ enum: ["FEMALE", "MALE"] }) gender!: Gender
+}
+
 class AssignmentRoomDto {
   @ApiProperty() id!: string
   @ApiProperty() name!: string
@@ -120,6 +128,8 @@ class AssignmentRoomDto {
   @ApiProperty({ enum: ["FEMALE", "MALE"], nullable: true }) gender!: Gender | null
   @ApiProperty({ description: "Individual (mixed, family) room (US-145)" }) individual!: boolean
   @ApiProperty({ type: [ParticipantDto] }) participants!: ParticipantDto[]
+  @ApiProperty({ type: [TeamMemberDto], description: "Organizing team members sleeping here" })
+  team!: TeamMemberDto[]
 }
 
 const WARNING_KINDS = ["OVERCROWDED", "MIXED_GENDER", "CONFIRMED_WITHOUT_BED"]
@@ -156,6 +166,11 @@ export class RoomAssignmentsResponseDto {
     description: "Confirmed and to-evaluate applications of the term without a room",
   })
   unassigned!: UnassignedDto[]
+  @ApiProperty({
+    type: [TeamMemberDto],
+    description: "Organizing team members of the term without a bed",
+  })
+  unassignedTeam!: TeamMemberDto[]
   @ApiProperty({ type: [RoomWarningDto], description: "Rule warnings; they block nothing" })
   warnings!: RoomWarningDto[]
   @ApiProperty({ type: RoomWarningsSummaryDto }) summary!: RoomWarningsSummaryDto

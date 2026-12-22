@@ -12,6 +12,10 @@ import type {
   RoomAssignments,
   RoomWarning,
 } from "@/features/events/api/room-assignments"
+import {
+  occupiedBeds,
+  roomWarningGenderCounts,
+} from "@/features/events/components/room-assignment-labels"
 
 /** Warnings about one room, in the order the rules list them. */
 export const warningsOfRoom = (warnings: RoomWarning[], roomId: string): RoomWarning[] =>
@@ -22,10 +26,7 @@ function useWarningText() {
   const { t } = useTranslation("events")
   return (warning: RoomWarning, room: AssignmentRoom): string => {
     if (warning.kind === "MIXED_GENDER") {
-      // Who asked for individual accommodation is not counted, as in the rule itself.
-      const counted = room.participants.filter((person) => !person.individualAccommodation)
-      const women = counted.filter((person) => person.gender === "FEMALE").length
-      const men = counted.length - women
+      const { women, men } = roomWarningGenderCounts(room)
       const counts = t("roomWarnings.mixedGender", {
         women: t("roomWarnings.women", { count: women }),
         men: t("roomWarnings.men", { count: men }),
@@ -38,7 +39,7 @@ function useWarningText() {
       return [counts, ...exclusions].join(" ")
     }
     return t("roomWarnings.overcrowded", {
-      people: room.participants.length,
+      people: occupiedBeds(room),
       beds: room.beds,
     })
   }

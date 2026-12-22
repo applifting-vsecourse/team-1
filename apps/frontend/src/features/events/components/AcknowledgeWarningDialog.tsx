@@ -21,7 +21,11 @@ import {
   type AssignmentRoom,
   type RoomWarning,
 } from "@/features/events/api/room-assignments"
-import { useAssignmentLabels } from "@/features/events/components/room-assignment-labels"
+import {
+  occupiedBeds,
+  roomWarningGenderCounts,
+  useAssignmentLabels,
+} from "@/features/events/components/room-assignment-labels"
 
 export const WARNING_NOTE_MAX_LENGTH = 500
 
@@ -49,8 +53,7 @@ export function AcknowledgeWarningDialog({
     mutationFn: () => acknowledgeRoomWarning(eventId, termId, warning, note.trim()),
   })
   const isPending = mutation.isPending
-  const counted = room.participants.filter((person) => !person.individualAccommodation)
-  const women = counted.filter((person) => person.gender === "FEMALE").length
+  const { women, men } = roomWarningGenderCounts(room)
   const submit = async () => {
     if (isPending) return
     try {
@@ -86,10 +89,10 @@ export function AcknowledgeWarningDialog({
               {warning.kind === "MIXED_GENDER"
                 ? t("acknowledgeDialog.mixedGenderValue", {
                     women: t("roomWarnings.women", { count: women }),
-                    men: t("roomWarnings.men", { count: counted.length - women }),
+                    men: t("roomWarnings.men", { count: men }),
                   })
                 : t("acknowledgeDialog.overcrowdedValue", {
-                    people: room.participants.length,
+                    people: occupiedBeds(room),
                     beds: room.beds,
                   })}
             </dd>
