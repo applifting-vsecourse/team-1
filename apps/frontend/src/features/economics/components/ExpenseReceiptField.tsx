@@ -146,12 +146,19 @@ export function ExpenseReceiptField({
           <span className="sm:hidden">{t("receipt.gallery")}</span>
           <span className="hidden sm:inline">{t("receipt.choose")}</span>
         </Button>
-        <p id={`${id}-hint`} className="text-center text-sm text-muted-foreground">
+        <p
+          id={`${id}-hint`}
+          className="text-center text-sm text-muted-foreground"
+        >
           {t("receipt.hint")}
         </p>
       </div>
       {hasErrors && (
-        <div id={`${id}-error`} role="alert" className="text-sm break-words text-field-error">
+        <div
+          id={`${id}-error`}
+          role="alert"
+          className="text-sm break-words text-field-error"
+        >
           {errors.map(({ code, fileName }, index) => (
             <p key={`${index}-${fileName}`}>{t(`receipt.${code}`, { fileName })}</p>
           ))}

@@ -204,16 +204,16 @@
     "tooMany": "You can add up to {{limit}} new receipts at a time.",
     "upload": "Upload receipts"
   },
-  "receiptViewer": {
-    "title": "Receipts · {{name}}",
-    "previous": "Previous",
-    "next": "Next",
-    "position": "{{current}} / {{total}}"
-  },
   "receiptActions": {
     "download": "Download",
     "downloadFailed": "The receipt could not be downloaded.",
     "open": "Open in a new tab"
+  },
+  "receiptViewer": {
+    "next": "Next",
+    "position": "{{current}} / {{total}}",
+    "previous": "Previous",
+    "title": "Receipts · {{name}}"
   },
   "result": {
     "amountView": {

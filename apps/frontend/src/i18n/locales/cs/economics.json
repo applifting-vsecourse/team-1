@@ -204,16 +204,16 @@
     "tooMany": "Najednou můžete přidat nejvýše {{limit}} nových účtenek.",
     "upload": "Nahrát účtenky"
   },
-  "receiptViewer": {
-    "title": "Účtenky · {{name}}",
-    "previous": "Předchozí",
-    "next": "Další",
-    "position": "{{current}} / {{total}}"
-  },
   "receiptActions": {
     "download": "Stáhnout",
     "downloadFailed": "Účtenku se nepodařilo stáhnout.",
     "open": "Otevřít na nové kartě"
+  },
+  "receiptViewer": {
+    "next": "Další",
+    "position": "{{current}} / {{total}}",
+    "previous": "Předchozí",
+    "title": "Účtenky · {{name}}"
   },
   "result": {
     "amountView": {

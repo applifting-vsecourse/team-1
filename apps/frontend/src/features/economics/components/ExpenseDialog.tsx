@@ -60,7 +60,6 @@ import {
   parseAmount,
 } from "@/features/economics/lib/amount"
 
-
 import { ExpenseReceiptField } from "./ExpenseReceiptField"
 
 const NO_ITEM = "no-item"

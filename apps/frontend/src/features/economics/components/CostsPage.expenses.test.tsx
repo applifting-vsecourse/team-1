@@ -13,8 +13,20 @@ import { footerButtonNames } from "@/test/dialog-footer"
 import type { Expense } from "@/features/economics/api/costs"
 import { CostsPage } from "@/features/economics/components/CostsPage"
 
-const deposit = { id: "deposit", amount: 90_000, date: "2026-11-20", description: "Deposit", receipts: [] }
-const unnamed = { id: "unnamed", amount: 6_000, date: "2026-11-28", description: null, receipts: [] }
+const deposit = {
+  id: "deposit",
+  amount: 90_000,
+  date: "2026-11-20",
+  description: "Deposit",
+  receipts: [],
+}
+const unnamed = {
+  id: "unnamed",
+  amount: 6_000,
+  date: "2026-11-28",
+  description: null,
+  receipts: [],
+}
 
 /** The list of one item „Venue rental“ planned at 180 000 with these expenses. */
 const overview = (...expenses: Expense[]) => {
@@ -78,7 +90,8 @@ function renderPage(
     const request = input as Request
     if (request.method === "GET") {
       if (request.url.endsWith("/expenses/print/receipts/r1")) {
-        const contentType = list.categories[0]?.items[0]?.expenses[0]?.receipts[0]?.contentType ?? "image/png"
+        const contentType =
+          list.categories[0]?.items[0]?.expenses[0]?.receipts[0]?.contentType ?? "image/png"
         return new Response("receipt", { headers: { "Content-Type": contentType } })
       }
       return json(request.url.endsWith("/cost-categories") ? [] : state.list)
@@ -466,12 +479,15 @@ describe("CostsPage · expenses of an item", () => {
     renderPage(overview())
     const { user, dialog } = await openRecord()
     const picker = dialog.getByLabelText("Receipts", { selector: "input" })
-    const files = Array.from({ length: 11 }, (_, i) =>
-      new File(["photo"], `receipt-${i}.png`, { type: "image/png" }),
+    const files = Array.from(
+      { length: 11 },
+      (_, i) => new File(["photo"], `receipt-${i}.png`, { type: "image/png" }),
     )
     await user.upload(picker, files)
 
-    expect(dialog.getByRole("alert")).toHaveTextContent("You can add up to 10 new receipts at a time.")
+    expect(dialog.getByRole("alert")).toHaveTextContent(
+      "You can add up to 10 new receipts at a time.",
+    )
     expect(dialog.getAllByRole("button", { name: /^Remove: receipt-/ })).toHaveLength(10)
     expect(dialog.queryByText("receipt-10.png")).not.toBeInTheDocument()
 
@@ -936,7 +952,13 @@ describe("CostsPage · closing an item (D-212)", () => {
       date: "2026-11-25",
       description: "Print",
       receipts: receiptFileName
-        ? [{ id: "r1", fileName: receiptFileName, contentType: receiptFileName.endsWith(".pdf") ? "application/pdf" : "image/png" }]
+        ? [
+            {
+              id: "r1",
+              fileName: receiptFileName,
+              contentType: receiptFileName.endsWith(".pdf") ? "application/pdf" : "image/png",
+            },
+          ]
         : [],
     })
     const item = list.categories[0]!.items[0]!
@@ -1050,7 +1072,13 @@ describe("CostsPage · closing an item (D-212)", () => {
   })
 
   it("closes an open item and says how much the costs changed", async () => {
-    const list = overview({ id: "print", amount: 4_590, date: "2026-11-25", description: "Print", receipts: [] })
+    const list = overview({
+      id: "print",
+      amount: 4_590,
+      date: "2026-11-25",
+      description: "Print",
+      receipts: [],
+    })
     Object.assign(list.categories[0]!.items[0]!, { plan: 5_000, amount: 5_000, forecast: 5_000 })
     const writes = renderPage(list)
     const user = userEvent.setup()
@@ -1162,7 +1190,12 @@ describe("CostsPage · unassigned expenses", () => {
   it.each(["picker", "drop"])("uploads a PDF with an unassigned expense via %s", async (source) => {
     const receipt = new File(["%PDF-1.4\n"], "receipt.pdf", { type: "application/pdf" })
     const writes = renderPage(unassignedOverview(), (_request, state) => {
-      state.list = unassignedOverview([{ ...supplies, receipts: [{ id: "r1", fileName: receipt.name, contentType: receipt.type }] }])
+      state.list = unassignedOverview([
+        {
+          ...supplies,
+          receipts: [{ id: "r1", fileName: receipt.name, contentType: receipt.type }],
+        },
+      ])
       return json({ id: supplies.id, forecastChange: supplies.amount }, 201)
     })
     const user = userEvent.setup()
