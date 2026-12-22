@@ -23,6 +23,9 @@ const memberTermSchema = z.object({
   roomName: z.string().nullable(),
 })
 
+const mealOptionSchema = z.object({ id: z.string(), name: z.string() })
+export type TeamMealOption = z.infer<typeof mealOptionSchema>
+
 export const teamMemberSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -31,6 +34,8 @@ export const teamMemberSchema = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   gender: teamGenderSchema,
+  mealOptionIds: z.array(z.string()).default([]),
+  allergies: z.string().nullable().default(null),
   terms: z.array(memberTermSchema),
 })
 export type TeamMember = z.infer<typeof teamMemberSchema>
@@ -38,6 +43,8 @@ export type TeamMember = z.infer<typeof teamMemberSchema>
 const teamSchema = z.object({
   /** The event's active terms the members can be enrolled in. */
   terms: z.array(teamTermSchema),
+  /** The meal options of the event a member can be restricted to. */
+  mealOptions: z.array(mealOptionSchema).default([]),
   members: z.array(teamMemberSchema),
 })
 export type Team = z.infer<typeof teamSchema>
@@ -51,6 +58,9 @@ export type TeamMemberInput = {
   phone: string
   gender: TeamGender
   termIds: string[]
+  mealOptionIds: string[]
+  /** Blank means none. */
+  allergies: string
 }
 
 const teamPath = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}/team`

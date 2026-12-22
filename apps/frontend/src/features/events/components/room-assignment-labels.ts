@@ -5,8 +5,13 @@ import type { AssignmentParticipant, AssignmentRoom } from "@/features/events/ap
 type Gender = "FEMALE" | "MALE"
 
 /** Free beds of a room, extra beds included. Never negative: an overfilled room is just full. */
-export const freeBedCount = (room: Pick<AssignmentRoom, "beds" | "participants">): number =>
-  Math.max(0, room.beds - room.participants.length)
+export const freeBedCount = (
+  room: Pick<AssignmentRoom, "beds" | "participants" | "team">,
+): number => Math.max(0, room.beds - occupiedBeds(room))
+
+/** Everyone who sleeps in the room: participants and the organizing team (D-372). */
+export const occupiedBeds = (room: Pick<AssignmentRoom, "participants" | "team">): number =>
+  room.participants.length + (room.team?.length ?? 0)
 
 export const participantName = (
   participant: Pick<AssignmentParticipant, "firstName" | "lastName">,
@@ -22,7 +27,7 @@ export const participantInitials = (
  * first (full rooms last), ties by room name.
  */
 export function sortRoomsForAssignment<
-  T extends Pick<AssignmentRoom, "name" | "gender" | "beds" | "participants">,
+  T extends Pick<AssignmentRoom, "name" | "gender" | "beds" | "participants" | "team">,
 >(rooms: readonly T[], gender: Gender): T[] {
   const group = (room: T): number => (room.gender === gender ? 0 : room.gender === null ? 1 : 2)
   return [...rooms].sort(
@@ -67,7 +72,7 @@ export function useAssignmentLabels() {
           ? "roomAssignments.statusToEvaluate"
           : "roomAssignments.statusConfirmed",
       ),
-    freeBedsLabel: (room: Pick<AssignmentRoom, "beds" | "participants">): string => {
+    freeBedsLabel: (room: Pick<AssignmentRoom, "beds" | "participants" | "team">): string => {
       const free = freeBedCount(room)
       return free === 0 ? t("roomAssignments.full") : t("roomAssignments.freeBeds", { count: free })
     },

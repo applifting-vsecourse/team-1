@@ -1,6 +1,6 @@
 import { useCallback, type ComponentProps, type ReactNode } from "react"
 import { useDraggable, useDroppable } from "@dnd-kit/core"
-import { AlertTriangle, GripVertical } from "lucide-react"
+import { AlertTriangle, Ellipsis, GripVertical } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { HelpTooltipContent } from "@/components/atoms/HelpTooltipContent"
@@ -12,6 +12,12 @@ import {
 } from "@/components/ui/accordion"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { TableCell, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -19,6 +25,7 @@ import { cn } from "@/lib/utils"
 import type {
   AssignmentParticipant,
   AssignmentRoom,
+  AssignmentTeamMember,
   RoomWarning,
   UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
@@ -27,6 +34,7 @@ import {
   participantHighlightClass,
 } from "@/features/events/components/participant-highlight"
 import {
+  occupiedBeds,
   participantName,
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
@@ -224,6 +232,85 @@ export function UnassignedRow({
   )
 }
 
+/** A member of the organizing team in a room: no application to open, a neutral "Team" badge. */
+// Figma (Design system v2): Rozřazování · Tým · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28320-10571 (360 px: 28320-11497)
+export function TeamChip({
+  member,
+  scope,
+  onMove,
+  onRemove,
+}: {
+  member: AssignmentTeamMember
+  scope: "row" | "card"
+  onMove: () => void
+  onRemove: () => void
+}) {
+  const { t } = useTranslation("events")
+  return (
+    <div className={cn(chipClass, scope === "card" && "min-h-control w-full justify-start")}>
+      <span className="min-w-0 wrap-anywhere">{member.name}</span>
+      <span className="text-muted-foreground">{member.function}</span>
+      <Badge variant="secondary">{t("roomAssignments.teamBadge")}</Badge>
+      <span className="ml-auto">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("roomAssignments.teamMenu", { name: member.name })}
+              className="shrink-0"
+            >
+              <Ellipsis aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onMove}>{t("roomAssignments.move")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={onRemove}>
+              {t("roomAssignments.teamRemove")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </span>
+    </div>
+  )
+}
+
+/** A team member without a bed: name, gender and function, and "Assign". */
+export function UnassignedTeamRow({
+  member,
+  isDisabled,
+  onAssign,
+}: {
+  member: AssignmentTeamMember
+  isDisabled: boolean
+  onAssign: () => void
+}) {
+  const { t } = useTranslation("events")
+  const { genderLabel } = useAssignmentLabels()
+  return (
+    <li className="flex items-center gap-3 border-t border-border px-3 py-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-sm font-medium wrap-anywhere">{member.name}</span>
+        <span className="text-sm text-muted-foreground">
+          {genderLabel(member.gender)} · {member.function}
+        </span>
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="shrink-0 max-lg:h-control"
+        disabled={isDisabled}
+        aria-label={t("roomAssignments.teamAssignAria", { name: member.name })}
+        onClick={onAssign}
+      >
+        {t("roomAssignments.assign")}
+      </Button>
+    </li>
+  )
+}
+
 /** Badge of an individual accommodation request; a tooltip shows the applicant's note on hover. */
 function IndividualBadge({
   note,
@@ -283,6 +370,8 @@ type RoomProps = {
   onMoveParticipant: (participant: AssignmentParticipant) => void
   onRemoveParticipant: (participant: AssignmentParticipant) => void
   onToggleLock: (participant: AssignmentParticipant) => void
+  onMoveTeam?: (member: AssignmentTeamMember) => void
+  onRemoveTeam?: (member: AssignmentTeamMember) => void
 }
 
 function Chips({
@@ -291,7 +380,17 @@ function Chips({
   onMoveParticipant,
   onRemoveParticipant,
   onToggleLock,
-}: Pick<RoomProps, "room" | "onMoveParticipant" | "onRemoveParticipant" | "onToggleLock"> & {
+  onMoveTeam,
+  onRemoveTeam,
+}: Pick<
+  RoomProps,
+  | "room"
+  | "onMoveParticipant"
+  | "onRemoveParticipant"
+  | "onToggleLock"
+  | "onMoveTeam"
+  | "onRemoveTeam"
+> & {
   scope: "row" | "card"
 }) {
   return (
@@ -307,6 +406,15 @@ function Chips({
           onToggleLock={() => onToggleLock(participant)}
         />
       ))}
+      {(room.team ?? []).map((member) => (
+        <TeamChip
+          key={member.teamMemberTermId}
+          member={member}
+          scope={scope}
+          onMove={() => onMoveTeam?.(member)}
+          onRemove={() => onRemoveTeam?.(member)}
+        />
+      ))}
     </div>
   )
 }
@@ -317,15 +425,18 @@ function AssignedParticipants({
   onMoveParticipant,
   onRemoveParticipant,
   onToggleLock,
+  onMoveTeam,
+  onRemoveTeam,
   isParticipantsOpen,
   onToggleParticipants,
 }: ComponentProps<typeof Chips> & Pick<RoomProps, "isParticipantsOpen" | "onToggleParticipants">) {
   const { t } = useTranslation("events")
   const first = room.participants[0]
-  if (!first) return null
+  const firstTeam = room.team?.[0]
+  if (!first && !firstTeam) return null
 
-  const name = participantName(first)
-  const remaining = room.participants.length - 1
+  const name = first ? participantName(first) : (firstTeam?.name ?? "")
+  const remaining = occupiedBeds(room) - 1
   const summary = remaining
     ? t("roomAssignments.listPreview", { first: name, count: remaining })
     : name
@@ -353,6 +464,8 @@ function AssignedParticipants({
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
             onToggleLock={onToggleLock}
+            onMoveTeam={onMoveTeam}
+            onRemoveTeam={onRemoveTeam}
           />
         </AccordionContent>
       </AccordionItem>
@@ -395,7 +508,7 @@ function Occupancy({
     <div className="flex flex-col items-start gap-1 text-sm">
       <span className="relative px-2 py-1 font-medium tabular-nums">
         <PlacementMark sequence={placementSequence} />
-        {room.participants.length} / {room.beds}
+        {occupiedBeds(room)} / {room.beds}
       </span>
       {kinds.includes("OVERCROWDED") ? null : (
         <span className={cn("font-medium", isDropping ? "text-link" : "text-muted-foreground")}>
@@ -509,6 +622,8 @@ export function RoomTableRow({
   onMoveParticipant,
   onRemoveParticipant,
   onToggleLock,
+  onMoveTeam,
+  onRemoveTeam,
   isParticipantsOpen,
   onToggleParticipants,
 }: RoomProps) {
@@ -567,6 +682,8 @@ export function RoomTableRow({
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
             onToggleLock={onToggleLock}
+            onMoveTeam={onMoveTeam}
+            onRemoveTeam={onRemoveTeam}
           />
         </TableCell>
         <TableCell className="w-40 whitespace-normal">{roomCapacityLabel(room)}</TableCell>
@@ -624,6 +741,8 @@ export function RoomCard({
   onMoveParticipant,
   onRemoveParticipant,
   onToggleLock,
+  onMoveTeam,
+  onRemoveTeam,
   isParticipantsOpen,
   onToggleParticipants,
 }: RoomProps) {
@@ -634,9 +753,10 @@ export function RoomCard({
     data: { roomId: room.id },
   })
   const isDropping = isEligible && isOver
-  const isFull = room.participants.length >= room.beds
+  const occupied = occupiedBeds(room)
+  const isFull = occupied >= room.beds
   const kinds = openKinds(warnings)
-  const share = Math.min(100, Math.round((room.participants.length / Math.max(1, room.beds)) * 100))
+  const share = Math.min(100, Math.round((occupied / Math.max(1, room.beds)) * 100))
   return (
     <li
       ref={setNodeRef}
@@ -668,7 +788,7 @@ export function RoomCard({
             <PlacementMark sequence={placementSequence} />
             <span className="font-normal">{t("roomAssignments.occupancyColumn")}: </span>
             <span>
-              {room.participants.length} / {room.beds}
+              {occupied} / {room.beds}
             </span>
           </span>
           <div
@@ -685,7 +805,7 @@ export function RoomCard({
           )}
         </div>
       </div>
-      {room.participants.length ? (
+      {occupied > 0 ? (
         <div className="border-t border-border px-3">
           <AssignedParticipants
             room={room}
@@ -695,6 +815,8 @@ export function RoomCard({
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
             onToggleLock={onToggleLock}
+            onMoveTeam={onMoveTeam}
+            onRemoveTeam={onRemoveTeam}
           />
         </div>
       ) : null}

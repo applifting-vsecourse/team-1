@@ -8,10 +8,12 @@ const schema = createMemberSchema(i18n.getFixedT("en", "team"))
 const valid = {
   name: " Jana Nováková ",
   function: "Leader",
-  email: "",
+  email: "jana@example.cz",
   phone: "",
   gender: "FEMALE" as const,
   termIds: ["t1"],
+  mealOptionIds: [],
+  allergies: "",
 }
 
 describe("member form schema", () => {
@@ -28,11 +30,20 @@ describe("member form schema", () => {
       "Enter the function.",
       "Choose a gender.",
       "Choose at least one term.",
+      "Enter at least one contact: e-mail or phone.",
     ])
   })
 
-  it("rejects an e-mail that is not one but lets an empty one through", () => {
+  it("rejects an e-mail that is not one", () => {
     expect(schema.safeParse({ ...valid, email: "nope" }).success).toBe(false)
     expect(schema.safeParse({ ...valid, email: "a@b.cz" }).success).toBe(true)
+  })
+
+  it("needs at least one contact, an e-mail or a phone", () => {
+    const none = schema.safeParse({ ...valid, email: "", phone: "" })
+    expect(none.error?.issues.map((issue) => issue.message)).toEqual([
+      "Enter at least one contact: e-mail or phone.",
+    ])
+    expect(schema.safeParse({ ...valid, email: "", phone: "+420 777 123 456" }).success).toBe(true)
   })
 })

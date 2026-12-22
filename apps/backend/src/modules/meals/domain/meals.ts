@@ -173,6 +173,11 @@ export type KitchenPerson = KitchenContact & {
   /** Later arrival / earlier departure, Prague wall time `yyyy-MM-ddTHH:mm` (US-143). */
   lateArrival: string | null
   earlyDeparture: string | null
+  /**
+   * A member of the organizing team (US-93): counted for the kitchen like a participant, but never
+   * named in the lists of allergies and requests, whose viewing is logged per application.
+   */
+  isTeam?: boolean
 }
 
 /** Something entered or "no restriction" confirmed — the participant has dealt with the step. */
@@ -262,7 +267,7 @@ export function kitchenSummary(
         ? []
         : term.people
             .flatMap((person) =>
-              person.allergies === null
+              person.allergies === null || person.isTeam
                 ? []
                 : [{ ...identify(person), allergies: person.allergies }],
             )
@@ -272,7 +277,7 @@ export function kitchenSummary(
         ? []
         : term.people
             .flatMap((person) =>
-              person.specialRequest === null
+              person.specialRequest === null || person.isTeam
                 ? []
                 : [{ ...identify(person), specialRequest: person.specialRequest }],
             )

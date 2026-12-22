@@ -13,9 +13,10 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Textarea } from "@/components/ui/textarea"
 import { termDatesLine } from "@/lib/term-label"
 
-import type { TeamTerm } from "@/features/team/api/team"
+import type { TeamMealOption, TeamTerm } from "@/features/team/api/team"
 import { FunctionField } from "@/features/team/components/FunctionField"
 import type { MemberFormValues } from "@/features/team/lib/member-form"
 
@@ -25,11 +26,12 @@ const fieldMessage = "text-xs leading-4.5 font-medium"
 type TeamMemberFieldsProps = {
   form: UseFormReturn<MemberFormValues>
   terms: TeamTerm[]
+  mealOptions: TeamMealOption[]
   isPending: boolean
 }
 
 /** The fields of the add / edit dialog, in the order Figma draws them. */
-export function TeamMemberFields({ form, terms, isPending }: TeamMemberFieldsProps) {
+export function TeamMemberFields({ form, terms, mealOptions, isPending }: TeamMemberFieldsProps) {
   const { t } = useTranslation("team")
   return (
     <>
@@ -169,6 +171,52 @@ export function TeamMemberFields({ form, terms, isPending }: TeamMemberFieldsPro
                 />
               ))}
             </div>
+            <FormMessage className={fieldMessage} />
+          </FormItem>
+        )}
+      />
+      {mealOptions.length > 0 ? (
+        <FormField
+          control={form.control}
+          name="mealOptionIds"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className={fieldLabel}>{t("form.meals")}</FormLabel>
+              <div className="flex flex-col">
+                {mealOptions.map((option) => (
+                  <CheckboxRow
+                    key={option.id}
+                    id={`team-meal-${option.id}`}
+                    label={option.name}
+                    checked={field.value.includes(option.id)}
+                    disabled={isPending}
+                    onCheckedChange={(checked) =>
+                      field.onChange(
+                        checked === true
+                          ? [...field.value, option.id]
+                          : field.value.filter((id) => id !== option.id),
+                      )
+                    }
+                  />
+                ))}
+              </div>
+            </FormItem>
+          )}
+        />
+      ) : null}
+      <FormField
+        control={form.control}
+        name="allergies"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel className={fieldLabel}>{t("form.allergies")}</FormLabel>
+            <FormControl>
+              <Textarea
+                rows={2}
+                disabled={isPending}
+                {...field}
+              />
+            </FormControl>
             <FormMessage className={fieldMessage} />
           </FormItem>
         )}

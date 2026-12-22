@@ -483,7 +483,9 @@ function MetricCard({
   helper: string
 }) {
   const { t } = useTranslation("eventOverview")
-  const isOver = figures.confirmed > figures.capacity
+  const team = figures.team ?? 0
+  const occupied = figures.confirmed + team
+  const isOver = occupied > figures.capacity
 
   return (
     <Card className={cn("gap-2 px-6", isOver && "border-destructive bg-destructive/8")}>
@@ -494,14 +496,19 @@ function MetricCard({
           isOver && "text-destructive",
         )}
       >
-        {figures.confirmed} / {figures.capacity}
+        {occupied} / {figures.capacity}
       </p>
       <CapacityProgress
-        confirmed={figures.confirmed}
+        confirmed={occupied}
         capacity={figures.capacity}
         label={label}
       />
       <p className="text-sm text-muted-foreground">{helper}</p>
+      {team > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {t("capacity.teamSplit", { participants: figures.confirmed, team })}
+        </p>
+      ) : null}
       <div className="mt-auto flex flex-wrap gap-2">
         <Button
           asChild

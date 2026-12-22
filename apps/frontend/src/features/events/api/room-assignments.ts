@@ -67,6 +67,15 @@ const unassignedSchema = participantSchema.extend({
   /** Other terms of the same application where the room of the same name can get them too. */
   alsoInTerms: z.array(otherTermSchema),
 })
+/** A member of the organizing team in a term; takes a bed only once assigned (D-372). */
+const teamMemberSchema = z.object({
+  /** The stay in the term — the id the bed endpoint takes. */
+  teamMemberTermId: z.string(),
+  teamMemberId: z.string(),
+  name: z.string(),
+  function: z.string(),
+  gender: genderSchema,
+})
 const assignmentRoomSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -79,6 +88,8 @@ const assignmentRoomSchema = z.object({
   individual: z.boolean().optional(),
   isLocked: z.boolean().optional(),
   participants: z.array(participantSchema),
+  /** Organizing team sleeping in the room; absent only in older responses. */
+  team: z.array(teamMemberSchema).optional(),
 })
 const warningKindSchema = z.enum(["OVERCROWDED", "MIXED_GENDER", "CONFIRMED_WITHOUT_BED"])
 const roomWarningSchema = z.object({
@@ -104,6 +115,7 @@ const roomAssignmentsSchema = z.object({
   roomsPublished: z.boolean().optional(),
   rooms: z.array(assignmentRoomSchema),
   unassigned: z.array(unassignedSchema),
+  unassignedTeam: z.array(teamMemberSchema).optional(),
   warnings: z.array(roomWarningSchema),
   summary: roomWarningsSummarySchema,
 })
@@ -113,6 +125,7 @@ export type RoomWarningKind = z.infer<typeof warningKindSchema>
 
 export type RoomWish = z.infer<typeof roomWishSchema>
 
+export type AssignmentTeamMember = z.infer<typeof teamMemberSchema>
 export type AssignmentParticipant = z.infer<typeof participantSchema>
 export type UnassignedParticipant = z.infer<typeof unassignedSchema>
 export type AssignmentOtherTerm = z.infer<typeof otherTermSchema>
@@ -233,6 +246,23 @@ export async function assignRoom(
       ...(confirmedRoomIds.length ? { confirmedRoomIds } : {}),
     },
   })
+}
+
+/**
+ * Gives a member of the organizing team a bed in a room, or takes it away with a null room. A bed
+ * that exceeds the capacity is refused with `TEAM_BED_OVER_CAPACITY` until it is confirmed.
+ */
+export async function setTeamBed(
+  eventId: string,
+  termId: string,
+  teamMemberTermId: string,
+  roomId: string | null,
+  isOverCapacityConfirmed = false,
+): Promise<void> {
+  await api.put(
+    `organizer/events/${encodeURIComponent(eventId)}/team/terms/${encodeURIComponent(termId)}/stays/${encodeURIComponent(teamMemberTermId)}/bed`,
+    { json: { roomId, ...(isOverCapacityConfirmed ? { confirmOverCapacity: true } : {}) } },
+  )
 }
 
 /** Knowingly confirms a warning with a note only organizers of the event see. */

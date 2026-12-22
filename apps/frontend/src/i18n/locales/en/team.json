@@ -8,11 +8,13 @@
   "errorTitle": "Couldn't load the organizing team",
   "form": {
     "addTitle": "Add an organizing team member",
+    "allergies": "Allergies and other food requirements",
     "cancel": "Cancel",
     "editTitle": "Edit organizing team member",
     "email": "E-mail",
     "emailPlaceholder": "E.g. name@example.com",
     "errors": {
+      "contact": "Enter at least one contact: e-mail or phone.",
       "email": "Enter an e-mail like name@example.com.",
       "function": "Enter the function.",
       "gender": "Choose a gender.",
@@ -24,6 +26,7 @@
     "functionPlaceholder": "E.g. Leader",
     "functionSuggestions": "Suggested functions",
     "gender": "Gender",
+    "meals": "Meal restrictions",
     "name": "Full name",
     "namePlaceholder": "E.g. Jana Nováková",
     "phone": "Phone",

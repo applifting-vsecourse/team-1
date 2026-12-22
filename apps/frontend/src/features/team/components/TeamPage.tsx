@@ -36,7 +36,7 @@ export function TeamPage({ eventId }: { eventId: string }) {
   }
   if (!team.data) return <LoadingState />
 
-  const { members, terms } = team.data
+  const { members, terms, mealOptions } = team.data
   const close = () => setDialog(null)
   const list = {
     members,
@@ -82,6 +82,7 @@ export function TeamPage({ eventId }: { eventId: string }) {
         <TeamMemberDialog
           eventId={eventId}
           terms={terms}
+          mealOptions={mealOptions}
           member={dialog.kind === "edit" ? dialog.member : null}
           onClose={close}
         />

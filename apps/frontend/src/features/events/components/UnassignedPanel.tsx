@@ -8,8 +8,15 @@ import { Input } from "@/components/ui/input"
 import { usePagination } from "@/hooks/usePagination"
 import { cn } from "@/lib/utils"
 
-import type { UnassignedParticipant } from "@/features/events/api/room-assignments"
-import { UnassignedDropZone, UnassignedRow } from "@/features/events/components/AssignmentParts"
+import type {
+  AssignmentTeamMember,
+  UnassignedParticipant,
+} from "@/features/events/api/room-assignments"
+import {
+  UnassignedDropZone,
+  UnassignedRow,
+  UnassignedTeamRow,
+} from "@/features/events/components/AssignmentParts"
 import { participantName } from "@/features/events/components/room-assignment-labels"
 
 /** The unassigned list is paged and searchable: a camp can have hundreds of people. */
@@ -42,6 +49,8 @@ export function UnassignedPanel({
   isDragActive,
   isFullWidth = false,
   highlightedParticipant,
+  unassignedTeam = [],
+  onAssignTeam,
   panelRef = () => undefined,
   onAssign,
   className,
@@ -57,6 +66,9 @@ export function UnassignedPanel({
   highlightedParticipant?: string
   panelRef?: (element: HTMLDivElement | null) => void
   onAssign?: (participant: UnassignedParticipant) => void
+  /** Organizing team without a bed in this term; listed apart from the participants. */
+  unassignedTeam?: AssignmentTeamMember[]
+  onAssignTeam?: (member: AssignmentTeamMember) => void
   className?: string
 }) {
   const { t } = useTranslation("events")
@@ -174,6 +186,24 @@ export function UnassignedPanel({
           ) : null}
         </>
       )}
+      {unassignedTeam.length > 0 && onAssignTeam ? (
+        <section
+          aria-label={t("roomAssignments.teamGroup")}
+          className="border-t border-border"
+        >
+          <h5 className="px-3 pt-3 pb-1 text-sm font-semibold">{t("roomAssignments.teamGroup")}</h5>
+          <ul>
+            {unassignedTeam.map((member) => (
+              <UnassignedTeamRow
+                key={member.teamMemberTermId}
+                member={member}
+                isDisabled={!hasRooms}
+                onAssign={() => onAssignTeam(member)}
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </UnassignedDropZone>
   )
 }

@@ -340,6 +340,7 @@
     "roomsGroup": "Pokoje: {{rooms}} (lůžka na pokoj: {{beds}})",
     "tableHint": "Kliknutím na řádek otevřete detail kapacity daného termínu.",
     "tableTitle": "Obsazenost všech termínů",
+    "teamSplit": "Účastníci: {{participants}} · Organizační tým: {{team}}",
     "termColumn": "Termín",
     "title": "Kapacita",
     "totalCapacity": "Celková kapacita termínu",

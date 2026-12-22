@@ -7,6 +7,7 @@ import {
   AssignmentOtherTerm,
   AssignmentParticipant,
   AssignmentRoom,
+  AssignmentTeamMember,
   RoomMoveOption,
   TermAssignments,
 } from "@/modules/events/domain/room-assignment"
@@ -23,6 +24,7 @@ import {
   pruneAcknowledgements,
 } from "@/modules/events/repositories/room-warnings.queries"
 import { LockedRequirementsNotificationsRepository } from "@/modules/notifications/repositories/locked-requirements-notifications.repository"
+import { Gender } from "@/shared/domain/gender"
 import { AppException } from "@/shared/errors/app.exception"
 import { releaseAssignments } from "@/shared/room-assignments/release-assignments"
 import { HttpStatus, Injectable } from "@nestjs/common"
@@ -55,6 +57,20 @@ function toOtherTerm(
   }
 }
 
+function toTeamMember(stay: {
+  id: string
+  teamMemberId: string
+  teamMember: { name: string; function: string; gender: Gender }
+}): AssignmentTeamMember {
+  return {
+    teamMemberTermId: stay.id,
+    teamMemberId: stay.teamMemberId,
+    name: stay.teamMember.name,
+    function: stay.teamMember.function,
+    gender: stay.teamMember.gender,
+  }
+}
+
 @Injectable()
 export class RoomAssignmentsRepository {
   constructor(
@@ -71,13 +87,22 @@ export class RoomAssignmentsRepository {
           include: {
             assignments: {
               orderBy: { createdAt: "asc" },
-              include: { applicationTerm: { include: { application: true } } },
+              include: {
+                applicationTerm: { include: { application: true } },
+                teamMemberTerm: { include: { teamMember: true } },
+              },
             },
           },
         },
       },
     })
     if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+
+    const teamWaiting = await this.prisma.teamMemberTerm.findMany({
+      where: { termId, organizationId, roomAssignment: null },
+      include: { teamMember: true },
+      orderBy: [{ teamMember: { name: "asc" } }, { id: "asc" }],
+    })
 
     const waiting = await this.prisma.applicationTerm.findMany({
       where: {
@@ -165,6 +190,9 @@ export class RoomAssignmentsRepository {
           ? [toParticipant(assignment.applicationTerm, room, assignment)]
           : [],
       ),
+      team: room.assignments.flatMap(({ teamMemberTerm }) =>
+        teamMemberTerm ? [toTeamMember(teamMemberTerm)] : [],
+      ),
     }))
 
     const unassigned = waiting.map((row) => ({
@@ -181,6 +209,7 @@ export class RoomAssignmentsRepository {
       termId,
       rooms,
       unassigned,
+      unassignedTeam: teamWaiting.map(toTeamMember),
       warnings,
       summary,
       roomsPublished: term.roomsPublishedAt !== null,

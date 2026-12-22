@@ -203,4 +203,124 @@ describe("organizing team (integration)", () => {
     )
     expect(response.status).toBe(409)
   })
+
+  it("lists the member in the room and, without a bed, among the unassigned of the term", async () => {
+    const added = await addMember()
+    const stay = added.terms[0]!.teamMemberTermId
+    const read = async () =>
+      (await (await request(`/terms/${termIds[0]}/room-assignments`)).json()) as {
+        rooms: { id: string; team: { name: string }[] }[]
+        unassignedTeam: { name: string }[]
+      }
+
+    expect((await read()).unassignedTeam.map(({ name }) => name)).toEqual(["Jana Nováková"])
+    await bed(stay, { roomId: femaleRoomId })
+    const assigned = await read()
+    expect(assigned.unassignedTeam).toEqual([])
+    expect(
+      assigned.rooms.find(({ id }) => id === femaleRoomId)!.team.map(({ name }) => name),
+    ).toEqual(["Jana Nováková"])
+  })
+})
+
+describe("organizing team in the automatic evaluation (integration)", () => {
+  let prisma: PrismaService
+  let publicToken: string
+  let eventId: string
+  let termId: string
+  let roomId: string
+  let cookie: string
+  let counter = 0
+
+  const submitWoman = async (): Promise<string> => {
+    const response = await fetch(api(`/public/events/${publicToken}/applications`), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: `team-eval-${++counter}@example.com`,
+        consent: true,
+        participants: [
+          {
+            firstName: "Test",
+            lastName: `Woman${counter}`,
+            birthDate: "2014-05-18",
+            gender: "FEMALE",
+            termIds: [termId],
+          },
+        ],
+      }),
+    })
+    expect(response.status).toBe(201)
+    const body = (await response.json()) as { applications: { terms: { status: string }[] }[] }
+    return body.applications[0]!.terms[0]!.status
+  }
+
+  beforeAll(async () => {
+    prisma = await connectTestPrisma()
+    await resetAndSeed(prisma)
+    const organization = await prisma.organization.findFirstOrThrow({
+      where: { name: { not: "" } },
+      orderBy: { createdAt: "asc" },
+    })
+    publicToken = "team-eval-event"
+    const event = await prisma.event.create({
+      data: {
+        organizationId: organization.id,
+        name: "Team eval",
+        publicToken,
+        registrationLaunchedAt: new Date(),
+        terms: {
+          create: {
+            organizationId: organization.id,
+            number: 1,
+            name: "T1",
+            startsOn: new Date("2027-07-01"),
+            endsOn: new Date("2027-07-02"),
+            priceCzk: 1000,
+            rooms: {
+              create: [
+                { organizationId: organization.id, name: "A", capacity: 2, gender: "FEMALE" },
+              ],
+            },
+          },
+        },
+      },
+      include: { terms: { include: { rooms: true } } },
+    })
+    eventId = event.id
+    termId = event.terms[0]!.id
+    roomId = event.terms[0]!.rooms[0]!.id
+    cookie = await signIn("organizator@example.com", "password1")
+  })
+  afterAll(async () => {
+    await prisma.$disconnect()
+  })
+
+  it("puts the next applicant on the waitlist once a team member holds the last free bed", async () => {
+    const created = await fetch(api(`/organizer/events/${eventId}/team`), {
+      method: "POST",
+      headers: { Cookie: cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Eva Vedoucí",
+        function: "Vedoucí",
+        phone: "+420 777 123 456",
+        gender: "FEMALE",
+        termIds: [termId],
+      }),
+    })
+    expect(created.status).toBe(201)
+    const stay = ((await created.json()) as { terms: { teamMemberTermId: string }[] }).terms[0]!
+    // Joining the term takes no bed (D-372): both beds are still open to applicants.
+    expect(await submitWoman()).toBe("CONFIRMED")
+    const assigned = await fetch(
+      api(`/organizer/events/${eventId}/team/terms/${termId}/stays/${stay.teamMemberTermId}/bed`),
+      {
+        method: "PUT",
+        headers: { Cookie: cookie, "Content-Type": "application/json" },
+        body: JSON.stringify({ roomId }),
+      },
+    )
+    expect(assigned.status).toBe(204)
+    expect(await submitWoman()).toBe("WAITLISTED")
+  })
 })

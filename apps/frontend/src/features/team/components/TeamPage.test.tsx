@@ -100,6 +100,9 @@ describe("TeamPage", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Add member" }))
     expect(await within(dialog).findByText("Enter the full name.")).toBeInTheDocument()
     expect(within(dialog).getByText("Choose at least one term.")).toBeInTheDocument()
+    expect(
+      within(dialog).getByText("Enter at least one contact: e-mail or phone."),
+    ).toBeInTheDocument()
     expect(sent).toEqual([])
   })
 
@@ -111,6 +114,7 @@ describe("TeamPage", () => {
     await userEvent.type(within(dialog).getByLabelText(/Full name/), "Jana Nováková")
     await userEvent.click(within(dialog).getByRole("button", { name: "Suggested functions" }))
     await userEvent.click(await screen.findByRole("button", { name: "Medic" }))
+    await userEvent.type(within(dialog).getByLabelText(/Phone/), "+420777123456")
     await userEvent.click(within(dialog).getByRole("radio", { name: "Woman" }))
     await userEvent.click(within(dialog).getByRole("checkbox", { name: /Letní týden/ }))
     await userEvent.click(within(dialog).getByRole("button", { name: "Add member" }))
@@ -122,7 +126,7 @@ describe("TeamPage", () => {
         name: "Jana Nováková",
         function: "Medic",
         email: "",
-        phone: "",
+        phone: "+420777123456",
         gender: "FEMALE",
         termIds: ["t1"],
       },

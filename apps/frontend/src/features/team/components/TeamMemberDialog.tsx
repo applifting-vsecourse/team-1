@@ -18,7 +18,7 @@ import {
 import { Form } from "@/components/ui/form"
 import { notify } from "@/lib/notify"
 
-import type { TeamMember, TeamTerm } from "@/features/team/api/team"
+import type { TeamMealOption, TeamMember, TeamTerm } from "@/features/team/api/team"
 import { TeamMemberFields } from "@/features/team/components/TeamMemberFields"
 import { useCreateTeamMember, useUpdateTeamMember } from "@/features/team/hooks/useTeamMutations"
 import {
@@ -31,6 +31,7 @@ import {
 type TeamMemberDialogProps = {
   eventId: string
   terms: TeamTerm[]
+  mealOptions: TeamMealOption[]
   /** The member being edited; without it the dialog adds a new one. */
   member: TeamMember | null
   onClose: () => void
@@ -39,7 +40,13 @@ type TeamMemberDialogProps = {
 // Figma (Design system v2): Přidat člena · Návrhy funkce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-32083 (mobile 28319-32545)
 // Figma (Design system v2): Přidat člena · Chyba validace · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-32840 (mobile 28319-33265)
 /** Adds or edits a member; the dialog is mounted only while open, so its form always starts fresh. */
-export function TeamMemberDialog({ eventId, terms, member, onClose }: TeamMemberDialogProps) {
+export function TeamMemberDialog({
+  eventId,
+  terms,
+  mealOptions,
+  member,
+  onClose,
+}: TeamMemberDialogProps) {
   const { t } = useTranslation(["team", "common"])
   const schema = useMemo(() => createMemberSchema(t), [t])
   const form = useForm<MemberFormValues>({
@@ -86,6 +93,7 @@ export function TeamMemberDialog({ eventId, terms, member, onClose }: TeamMember
             className="flex flex-col gap-4"
           >
             <TeamMemberFields
+              mealOptions={mealOptions}
               form={form}
               terms={terms}
               isPending={isPending}

@@ -487,3 +487,26 @@ describe("meal roster", () => {
     expect(mealRoster(people, "Adam", "none").rows).toEqual([])
   })
 })
+
+describe("kitchenSummary with the organizing team", () => {
+  it("counts a team member and the options they tick, but never names them", () => {
+    const people = [
+      person({ applicationId: "a1", optionIds: ["veg"] }),
+      person({
+        applicationId: "team-1",
+        firstName: "Jana",
+        isTeam: true,
+        optionIds: ["veg", "gf"],
+        allergies: "Ořechy",
+      }),
+    ]
+    const [summary] = kitchenSummary([term(people)], [veg, gf])
+    expect(summary!.total).toBe(2)
+    expect(summary!.options.map(({ id, count }) => [id, count])).toEqual([
+      ["veg", 2],
+      ["gf", 1],
+    ])
+    expect(summary!.allergies).toEqual([])
+    expect(namedApplicationIds(summary!)).toEqual([])
+  })
+})

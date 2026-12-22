@@ -8,11 +8,13 @@
   "errorTitle": "Organizační tým se nepodařilo načíst",
   "form": {
     "addTitle": "Přidat člena organizačního týmu",
+    "allergies": "Alergie a další požadavky na stravu",
     "cancel": "Zrušit",
     "editTitle": "Upravit člena organizačního týmu",
     "email": "E-mail",
     "emailPlaceholder": "Např. jmeno@example.cz",
     "errors": {
+      "contact": "Vyplňte aspoň jeden kontakt: e-mail nebo telefon.",
       "email": "Zadejte e-mail ve tvaru jmeno@example.cz.",
       "function": "Vyplňte funkci.",
       "gender": "Vyberte pohlaví.",
@@ -24,6 +26,7 @@
     "functionPlaceholder": "Např. Vedoucí",
     "functionSuggestions": "Nabídka funkcí",
     "gender": "Pohlaví",
+    "meals": "Omezení ve stravě",
     "name": "Jméno a příjmení",
     "namePlaceholder": "Např. Jana Nováková",
     "phone": "Telefon",
