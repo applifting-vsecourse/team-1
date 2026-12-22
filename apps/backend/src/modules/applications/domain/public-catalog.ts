@@ -20,6 +20,18 @@ export type CatalogEvent = {
   hasPhoto: boolean
 }
 
+export type PublishedCatalogEvent = Omit<CatalogEvent, "isOpenForApplications"> & {
+  registrationPaused: boolean
+}
+
+/** Published events with a working form remain listed while submissions are paused. */
+export function toCatalogEvent({
+  registrationPaused,
+  ...event
+}: PublishedCatalogEvent): CatalogEvent {
+  return { ...event, isOpenForApplications: !registrationPaused }
+}
+
 export type CatalogOrganization = { id: string; name: string }
 
 export type Catalog = {

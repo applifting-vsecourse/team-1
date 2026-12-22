@@ -3,7 +3,34 @@ import {
   offeredTerms,
   organizationsOf,
   summarizeTerms,
+  toCatalogEvent,
 } from "@/modules/applications/domain/public-catalog"
+
+describe("toCatalogEvent", () => {
+  it.each([
+    { registrationPaused: false, isOpenForApplications: true },
+    { registrationPaused: true, isOpenForApplications: false },
+  ])(
+    "keeps the card and link when registrationPaused=$registrationPaused",
+    ({ registrationPaused, isOpenForApplications }) => {
+      const card = {
+        publicToken: "token",
+        name: "Akce",
+        organizationId: "org",
+        organizationName: "Klub",
+        location: null,
+        terms: [{ name: null, startsOn: "2027-07-01", endsOn: "2027-07-07" }],
+        termCount: 1,
+        fromPriceCzk: 1500,
+        hasPhoto: false,
+      }
+      expect(toCatalogEvent({ ...card, registrationPaused })).toEqual({
+        ...card,
+        isOpenForApplications,
+      })
+    },
+  )
+})
 
 describe("offeredTerms", () => {
   it("drops terms that start today or earlier (D-271)", () => {

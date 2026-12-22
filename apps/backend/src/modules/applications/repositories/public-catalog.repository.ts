@@ -1,8 +1,8 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import {
-  CatalogEvent,
   CatalogEventDetail,
   offeredTerms,
+  PublishedCatalogEvent,
   summarizeTerms,
 } from "@/modules/applications/domain/public-catalog"
 import { isOpenForTerms } from "@/modules/applications/domain/public-event"
@@ -49,7 +49,7 @@ function hasWorkingApplicationForm(
 export class PublicCatalogRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async listPublished(): Promise<CatalogEvent[]> {
+  async listPublished(): Promise<PublishedCatalogEvent[]> {
     const events = await this.prisma.event.findMany({
       where: published,
       select: {
@@ -81,7 +81,7 @@ export class PublicCatalogRepository {
         })),
         ...summarizeTerms(event.terms),
         hasPhoto: event.photo !== null,
-        isOpenForApplications: event.registrationPausedAt === null,
+        registrationPaused: event.registrationPausedAt !== null,
       }))
       .sort(
         (a, b) =>
