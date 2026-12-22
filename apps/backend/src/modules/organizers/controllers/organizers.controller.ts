@@ -10,7 +10,7 @@ import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
 import { RequestLocale } from "@/shared/i18n/request-locale"
 import { RateLimitGuard } from "@/shared/rate-limit/rate-limit.guard"
-import { APPLICANT_EMAIL_LIMIT } from "@/shared/rate-limit/rate-limits"
+import { APPLICANT_EMAIL_LIMIT, ORGANIZER_INVITATION_LIMITS } from "@/shared/rate-limit/rate-limits"
 import {
   Body,
   Controller,
@@ -25,7 +25,7 @@ import {
   ValidationPipe,
 } from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
-import { SkipThrottle } from "@nestjs/throttler"
+import { SkipThrottle, Throttle } from "@nestjs/throttler"
 
 @ApiTags("organizers")
 @Controller("organizer/organizations/:organizationId")
@@ -47,6 +47,7 @@ export class OrganizersController {
 
   @Post("invitations")
   @UseGuards(RateLimitGuard)
+  @Throttle(ORGANIZER_INVITATION_LIMITS)
   @SkipThrottle({ [APPLICANT_EMAIL_LIMIT.name]: true })
   @ApiOperation({ summary: "Invite another organizer by e-mail" })
   @ApiResponse({ status: 201, type: PendingInvitationDto })
