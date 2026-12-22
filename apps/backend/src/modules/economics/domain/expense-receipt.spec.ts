@@ -1,10 +1,23 @@
 import {
+  canRemoveReceipts,
   isReceiptContentType,
   MAX_RECEIPT_BYTES,
   receiptChange,
   receiptChanges,
   receiptDownloadName,
 } from "./expense-receipt"
+
+describe("canRemoveReceipts", () => {
+  it("accepts an empty selection or a subset of this expense's receipts", () => {
+    expect(canRemoveReceipts([], [])).toBe(true)
+    expect(canRemoveReceipts(["b", "a"], ["a", "b", "c"])).toBe(true)
+  })
+
+  it("rejects the whole selection if any ID does not belong to this expense", () => {
+    expect(canRemoveReceipts(["a", "foreign"], ["a", "b"])).toBe(false)
+    expect(canRemoveReceipts(["removed"], [])).toBe(false)
+  })
+})
 
 describe("receiptChange", () => {
   const png = {

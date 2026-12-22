@@ -42,6 +42,12 @@ export type ReceiptChanges = {
   legacy: ExpenseReceipt | null | undefined
 }
 
+/** One stale or foreign selection must not cause a partial change to the expense. */
+export function canRemoveReceipts(requestedIds: string[], storedIds: string[]): boolean {
+  const available = new Set(storedIds)
+  return requestedIds.every((id) => available.has(id))
+}
+
 export function receiptChanges(
   files: ReceiptUploads | undefined,
   removeReceiptIds: string[] | undefined,

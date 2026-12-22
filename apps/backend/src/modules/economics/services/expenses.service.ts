@@ -1,7 +1,9 @@
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { forecastChange, plannedAmount } from "@/modules/economics/domain/cost-item"
 import { checkExpense, ExpenseInput } from "@/modules/economics/domain/expense"
 import {
+  canRemoveReceipts,
   ExpenseReceipt,
   receiptChanges,
   ReceiptUploads,
@@ -21,6 +23,7 @@ type Input = Parameters<typeof checkExpense>[0] & {
 export class ExpensesService {
   constructor(
     private readonly expenses: ExpensesRepository,
+    private readonly unitOfWork: UnitOfWork,
     private readonly access: OrganizationAccessService,
   ) {}
 
@@ -70,9 +73,16 @@ export class ExpensesService {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const key = { id, costItemId, eventId, organizationId }
     const receipts = receiptChanges(files, input.removeReceiptIds, input.removeReceipt)
-    const result = await this.expenses.update(key, this.checked(input), receipts)
-    if (result === "MISSING") throw this.forbidden()
-    if (result === "CLOSED") throw this.closed()
+    const expense = this.checked(input)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      if (receipts.removeIds.length) {
+        const storedIds = await this.expenses.findReceiptIds(key, tx)
+        if (!canRemoveReceipts(receipts.removeIds, storedIds)) throw this.forbidden()
+      }
+      const result = await this.expenses.update(key, expense, receipts, tx)
+      if (result === "MISSING") throw this.forbidden()
+      if (result === "CLOSED") throw this.closed()
+    })
     return { id }
   }
 
