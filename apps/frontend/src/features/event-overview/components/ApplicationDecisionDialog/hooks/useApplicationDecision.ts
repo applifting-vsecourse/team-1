@@ -5,10 +5,7 @@ import { apiErrorCode } from "@/lib/api-client"
 import { applicationKeys, organizerKeys, participantKeys } from "@/lib/queryKeys"
 
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
-import {
-  decideApplication,
-  termStatusesQueryOptions,
-} from "@/features/event-overview/api/termStatus"
+import { decideApplication, fetchTermStatuses } from "@/features/event-overview/api/termStatus"
 import {
   canDecide,
   type ApplicationDecisionDialogProps,
@@ -61,12 +58,9 @@ export function useApplicationDecision(
     onError: async (error) => {
       const code = apiErrorCode(error)
       if (code !== "CAPACITY_EXCEEDED" && code !== "INVALID_STATUS_TRANSITION") return
-      // Recheck the original terms before letting the organizer retry.
+      // Refresh the form without replacing it with the query’s empty state before showing the error.
       try {
-        const latest = await client.fetchQuery({
-          ...termStatusesQueryOptions(application.id),
-          staleTime: 0,
-        })
+        const latest = await fetchTermStatuses(application.id)
         const next = latest.filter(
           (term): term is DecisionTerm =>
             canDecide(term, status) &&

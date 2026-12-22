@@ -5,12 +5,16 @@ import { EvaluationModeRequestDto } from "@/modules/events/controllers/dto/evalu
 import { EventModulesDto } from "@/modules/events/controllers/dto/event-modules.dto"
 import { OrganizerEventResponseDto } from "@/modules/events/controllers/dto/organizer-event.response.dto"
 import { PaymentPeriodRequestDto } from "@/modules/events/controllers/dto/payment-period.request.dto"
-import { PublicPageRequestDto } from "@/modules/events/controllers/dto/public-page.request.dto"
+import {
+  PublicPagePatchDto,
+  PublicPageRequestDto,
+} from "@/modules/events/controllers/dto/public-page.request.dto"
 import { RegistrationScheduleDto } from "@/modules/events/controllers/dto/registration-schedule.dto"
 import { EventsService } from "@/modules/events/services/events.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { AppException } from "@/shared/errors/app.exception"
 import {
   Body,
   Controller,
@@ -18,6 +22,7 @@ import {
   Get,
   Headers,
   HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -144,6 +149,21 @@ export class OrganizerEventsController {
     )
   }
 
+  @Patch(":eventId/public-page")
+  @ApiOperation({ summary: "Update selected public page fields and retain omitted values" })
+  @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
+  @ApiResponse({ status: 400, description: "PUBLIC_PAGE_INCOMPLETE or invalid input." })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  async patchPublicPage(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() dto: PublicPagePatchDto,
+  ): Promise<OrganizerEventResponseDto> {
+    return OrganizerEventResponseDto.fromDomain(
+      await this.events.updatePublicPage(user, eventId, dto),
+    )
+  }
+
   @Put(":eventId/photo")
   @ApiOperation({
     summary: "Photo of the public page: the image bytes as the body, JPEG or PNG up to 2 MB",
@@ -257,17 +277,27 @@ export class OrganizerEventsController {
   }
 
   @Put(":eventId/payment-period")
-  @ApiOperation({ summary: "Days from confirmation within which the price is to be paid (US-139)" })
+  @ApiOperation({ summary: "Set a payment period in days or fixed term payment dates" })
   @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
-  @ApiResponse({ status: 400, description: "Invalid number of days." })
+  @ApiResponse({
+    status: 400,
+    description: "Invalid payment period, incomplete term dates or a changed date in the past.",
+  })
   @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
   async setPaymentPeriod(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Body() dto: PaymentPeriodRequestDto,
   ): Promise<OrganizerEventResponseDto> {
+    if (dto.paymentDates !== undefined && dto.paymentPeriodDays !== undefined) {
+      throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+    }
+    const input =
+      dto.paymentDates === undefined
+        ? { paymentPeriodDays: dto.paymentPeriodDays! }
+        : { paymentDates: dto.paymentDates }
     return OrganizerEventResponseDto.fromDomain(
-      await this.events.setPaymentPeriod(user, eventId, dto.paymentPeriodDays),
+      await this.events.setPaymentPeriod(user, eventId, input),
     )
   }
 

@@ -1,18 +1,19 @@
+import { useRef } from "react"
+import { Info } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
+import { TouchHelpTooltip } from "@/components/molecules/TouchHelpTooltip"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { termDatesLine } from "@/lib/term-label"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
@@ -36,14 +37,29 @@ export function BulkRoomDeleteDialog({
   onClose: () => void
   onCloseAutoFocus: (event: Event) => void
 }) {
+  const keepRooms = useRef<HTMLButtonElement>(null)
   const { t } = useTranslation("events")
   const { roomGenderLabel } = useAssignmentLabels()
   const label = { count: rooms.length }
   const totalBeds = rooms.reduce((sum, room) => sum + room.beds, 0)
+  const groups =
+    term.roomMode === "GENDERED"
+      ? (["FEMALE", "MALE"] as const).map((gender) => ({
+          name: roomGenderLabel(gender),
+          rooms: rooms.filter((room) => !room.individual && room.gender === gender),
+        }))
+      : []
   const individual = rooms.filter((room) => room.individual)
-  const capacityLoss = rooms
-    .filter((room) => !room.individual)
-    .reduce((sum, room) => sum + room.beds, 0)
+  if (individual.length > 0) groups.push({ name: t("rooms.individual"), rooms: individual })
+  const breakdown = groups
+    .map(({ name, rooms }) =>
+      t("rooms.bulkRemove.breakdownRow", {
+        name,
+        rooms: t("rooms.bulkRemove.roomCount", { count: rooms.length }),
+        beds: t("roomWarnings.beds", { count: rooms.reduce((sum, room) => sum + room.beds, 0) }),
+      }),
+    )
+    .join("\n")
   const locked = rooms.filter((room) => room.isLocked)
   return (
     <Dialog
@@ -54,62 +70,39 @@ export function BulkRoomDeleteDialog({
     >
       <DialogContent
         className="sm:max-w-140"
+        aria-describedby={undefined}
         closeButtonDisabled={isPending}
+        onOpenAutoFocus={(event) => {
+          if (!keepRooms.current) return
+          event.preventDefault()
+          keepRooms.current.focus()
+        }}
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogTitle className="flex min-h-control items-center">
           {t("rooms.bulkRemove.title", label)}
         </DialogTitle>
-        <DialogDescription>
-          {t("rooms.bulkRemove.description", {
-            term: termDatesLine({ ...term, name: term.termName }),
-          })}
-        </DialogDescription>
         <dl className="grid gap-2 rounded-lg bg-wash p-4 text-sm">
           <div className="flex justify-between gap-2">
             <dt className="text-muted-foreground">{t("roomOverview.rooms")}</dt>
             <dd className="font-semibold">{rooms.length}</dd>
           </div>
           <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">{t("roomOverview.beds")}</dt>
+            <dt className="flex items-center gap-1 text-muted-foreground">
+              {t("roomOverview.beds")}
+              {breakdown && (
+                <TouchHelpTooltip
+                  label={t("rooms.bulkRemove.breakdown")}
+                  icon={<Info aria-hidden />}
+                  text={breakdown}
+                  className="-my-1.5"
+                  contentClassName="w-auto whitespace-pre-line"
+                />
+              )}
+            </dt>
             <dd className="font-semibold">{totalBeds}</dd>
           </div>
-          {term.roomMode === "GENDERED" &&
-            (["FEMALE", "MALE"] as const).map((gender) => {
-              const group = rooms.filter((room) => !room.individual && room.gender === gender)
-              return (
-                <div
-                  key={gender}
-                  className="flex justify-between gap-2"
-                >
-                  <dt className="text-muted-foreground">{roomGenderLabel(gender)}</dt>
-                  <dd className="text-right">
-                    {t("rooms.bulkRemove.roomCount", { count: group.length })}
-                    {" · "}
-                    {t("roomWarnings.beds", {
-                      count: group.reduce((sum, room) => sum + room.beds, 0),
-                    })}
-                  </dd>
-                </div>
-              )
-            })}
-          {individual.length > 0 && (
-            <div className="flex justify-between gap-2">
-              <dt className="text-muted-foreground">{t("rooms.individual")}</dt>
-              <dd className="text-right">
-                {t("rooms.bulkRemove.roomCount", { count: individual.length })}
-                {" · "}
-                {t("roomWarnings.beds", {
-                  count: individual.reduce((sum, room) => sum + room.beds, 0),
-                })}
-              </dd>
-            </div>
-          )}
         </dl>
-        <p className="border-t border-border pt-4 text-sm">
-          {capacityLoss > 0 && <>{t("rooms.bulkRemove.impact", { count: capacityLoss })} </>}
-          {t("rooms.bulkRemove.occupiedImpact")}
-        </p>
         {locked.length > 0 ? (
           <Alert variant="warning">
             <p className="col-start-2">
@@ -128,6 +121,7 @@ export function BulkRoomDeleteDialog({
         <DialogFooter className="[&>button[data-size=lg]]:min-h-12">
           <DialogClose asChild>
             <Button
+              ref={keepRooms}
               variant="outline"
               size="lg"
               disabled={isPending}

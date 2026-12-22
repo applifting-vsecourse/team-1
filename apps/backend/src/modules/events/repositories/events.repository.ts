@@ -11,6 +11,7 @@ import { defaultCostCategories } from "@/modules/economics/domain/cost-category"
 import { EventModules } from "@/modules/events/domain/event-modules"
 import { sortTerms } from "@/modules/events/domain/event-term"
 import { NewEvent, StoredEvent } from "@/modules/events/domain/organizer-event"
+import { PaymentPeriodChange, TermPaymentDate } from "@/modules/events/domain/payment-period"
 import { PhotoContentType, PublicPageInput } from "@/modules/events/domain/public-page"
 import { DEFAULT_MEAL_OPTION_NAMES } from "@/modules/meals/domain/meals"
 import { AppException } from "@/shared/errors/app.exception"
@@ -31,6 +32,7 @@ const include = {
       name: true,
       startsOn: true,
       endsOn: true,
+      paymentDueOn: true,
       roomMode: true,
       rooms: { select: ROOM_CAPACITY_SELECT },
       _count: { select: { applicationTerms: { where: { status: "CONFIRMED" } } } },
@@ -58,6 +60,7 @@ function toStored(row: EventRow, backfill: MigrationWindow | undefined = undefin
     name: term.name,
     startsOn: isoDate(term.startsOn),
     endsOn: isoDate(term.endsOn),
+    paymentDueOn: term.paymentDueOn && isoDate(term.paymentDueOn),
     roomMode: term.roomMode,
     roomCount: term.rooms.length,
     capacity: computeTotalBeds(term.rooms),
@@ -95,6 +98,7 @@ function toStored(row: EventRow, backfill: MigrationWindow | undefined = undefin
     cancellationStartsOn: row.cancellationStartsOn ? isoDate(row.cancellationStartsOn) : null,
     cancellationTerms: row.cancellationTerms,
     paymentPeriodDays: row.paymentPeriodDays,
+    isPaymentDateFixed: row.isPaymentDateFixed,
     automaticPaymentReminder: row.automaticPaymentReminder,
     startsOn: starts[0] ?? null,
     endsOn: ends[ends.length - 1] ?? null,
@@ -220,9 +224,25 @@ export class EventsRepository {
     })
   }
 
-  /** Saves the public page content of an event of the organization (US-122). */
-  async updatePublicPage(id: string, organizationId: string, page: PublicPageInput): Promise<void> {
-    const { count } = await this.prisma.event.updateMany({
+  async findPublicPage(tx: Transaction, id: string, organizationId: string) {
+    return prismaTransaction(tx).event.findUnique({
+      where: { id, organizationId },
+      select: {
+        description: true,
+        location: true,
+        contactEmail: true,
+        publishedInCatalog: true,
+      },
+    })
+  }
+
+  async updatePublicPage(
+    tx: Transaction,
+    id: string,
+    organizationId: string,
+    page: Partial<PublicPageInput>,
+  ): Promise<void> {
+    const { count } = await prismaTransaction(tx).event.updateMany({
       where: { id, organizationId },
       data: page,
     })
@@ -245,29 +265,62 @@ export class EventsRepository {
     if (count !== 1) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
   }
 
-  async findPaymentPeriodDays(
+  async findPaymentPeriod(
     tx: Transaction,
     id: string,
     organizationId: string,
-  ): Promise<number | null> {
+  ): Promise<{ days: number; isPaymentDateFixed: boolean; terms: TermPaymentDate[] } | null> {
     const event = await prismaTransaction(tx).event.findFirst({
       where: { id, organizationId },
-      select: { paymentPeriodDays: true },
+      select: {
+        paymentPeriodDays: true,
+        isPaymentDateFixed: true,
+        terms: {
+          where: { organizationId },
+          select: { id: true, endsOn: true, paymentDueOn: true, cancelledAt: true },
+        },
+      },
     })
-    return event?.paymentPeriodDays ?? null
+    return (
+      event && {
+        days: event.paymentPeriodDays,
+        isPaymentDateFixed: event.isPaymentDateFixed,
+        terms: event.terms.map((term) => ({
+          termId: term.id,
+          endsOn: isoDate(term.endsOn),
+          paymentDueOn: term.paymentDueOn && isoDate(term.paymentDueOn),
+          cancelled: term.cancelledAt !== null,
+        })),
+      }
+    )
   }
 
   async savePaymentPeriod(
     tx: Transaction,
     id: string,
-    change: { previousDays: number; days: number },
+    organizationId: string,
+    change: PaymentPeriodChange,
     changedAt: Date,
   ): Promise<void> {
     await prismaTransaction(tx).event.update({
-      where: { id },
+      where: { id, organizationId },
       data: {
-        paymentPeriodDays: change.days,
-        paymentPeriodChanges: { create: { previousDays: change.previousDays, changedAt } },
+        isPaymentDateFixed: change.isPaymentDateFixed,
+        paymentPeriodDays: change.days?.days,
+        paymentPeriodChanges: change.days
+          ? { create: { previousDays: change.days.previousDays, changedAt } }
+          : undefined,
+        terms: {
+          update: change.dates.map(({ termId, paymentDueOn, previousDueOn }) => ({
+            where: { id: termId, organizationId },
+            data: {
+              paymentDueOn: paymentDueOn && new Date(paymentDueOn),
+              paymentDateChanges: {
+                create: { previousDueOn: previousDueOn && new Date(previousDueOn), changedAt },
+              },
+            },
+          })),
+        },
       },
     })
   }

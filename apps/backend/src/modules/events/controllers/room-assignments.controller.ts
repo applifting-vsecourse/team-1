@@ -7,6 +7,7 @@ import {
 } from "@/modules/events/controllers/dto/room-assignments.request.dto"
 import {
   RoomAssignmentsResponseDto,
+  RoomGroupOptionsResponseDto,
   RoomMoveOptionDto,
   RoomProposalResponseDto,
 } from "@/modules/events/controllers/dto/room-assignments.response.dto"
@@ -67,12 +68,13 @@ export class RoomAssignmentsController {
   @ApiOperation({
     summary: "Other assignable terms of the room's participants and same-named rooms",
   })
+  @ApiResponse({ status: 200, type: RoomGroupOptionsResponseDto })
   groupOptions(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("termId") termId: string,
     @Param("roomId") roomId: string,
-  ) {
+  ): Promise<RoomGroupOptionsResponseDto> {
     return this.assignments.groupOptions(user, eventId, termId, roomId)
   }
 

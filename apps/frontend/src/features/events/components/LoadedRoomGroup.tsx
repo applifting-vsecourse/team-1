@@ -2,6 +2,7 @@ import { useRef, useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
+import { apiErrorCode } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 import { eventKeys } from "@/lib/queryKeys"
 
@@ -21,8 +22,9 @@ import {
 
 export function LoadedRoomGroup({
   options: loadedOptions,
+  onReload,
   ...props
-}: RoomGroupDialogProps & { options: RoomGroupOptions }) {
+}: RoomGroupDialogProps & { options: RoomGroupOptions; onReload: () => Promise<void> }) {
   const { t } = useTranslation("events")
   const client = useQueryClient()
   // Keep the choices and confirmations tied to the snapshot the organizer opened.
@@ -70,7 +72,23 @@ export function LoadedRoomGroup({
       void client.invalidateQueries({ queryKey: eventKeys.detail(props.eventId) })
     },
   })
+  const [isReloading, setIsReloading] = useState(false)
+  const errorCode = apiErrorCode(mutation.error)
+  const shouldReload = errorCode === "ROOM_FULL" || errorCode === "ROOM_MOVE_OUTDATED"
+  const error = mutation.error && (
+    <AssignmentSaveError
+      error={
+        errorCode === "ROOM_MOVE_OUTDATED" ? new Error(t("roomGroup.outdated")) : mutation.error
+      }
+      hasMoreTerms
+    />
+  )
   const advance = () => {
+    if (shouldReload) {
+      setIsReloading(true)
+      void onReload().finally(() => setIsReloading(false))
+      return
+    }
     if (step === "pick" && hasLocks) setStep("lock")
     else if (step !== "beds" && hasExtraBeds) setStep("beds")
     else mutation.mutate()
@@ -81,13 +99,17 @@ export function LoadedRoomGroup({
         step={step}
         roomName={props.roomName}
         destinations={destinations}
-        isPending={mutation.isPending}
-        error={mutation.error}
+        isPending={mutation.isPending || isReloading}
+        error={error}
+        reloadLabel={shouldReload ? t("roomGroup.reload") : undefined}
         onCloseAutoFocus={restoreFocus}
         onNext={advance}
         onBack={() => {
-          mutation.reset()
-          setStep(step === "beds" && hasLocks ? "lock" : "pick")
+          if (shouldReload) setStep("pick")
+          else {
+            mutation.reset()
+            setStep(step === "beds" && hasLocks ? "lock" : "pick")
+          }
         }}
       />
     )
@@ -99,20 +121,14 @@ export function LoadedRoomGroup({
       terms={terms}
       destinations={destinations}
       checked={checked}
-      isPending={mutation.isPending}
+      isPending={mutation.isPending || isReloading}
       isConfirmationNeeded={hasLocks || hasExtraBeds}
-      error={
-        mutation.error && (
-          <AssignmentSaveError
-            error={mutation.error}
-            hasMoreTerms
-          />
-        )
-      }
+      error={error}
+      reloadLabel={shouldReload ? t("roomGroup.reload") : undefined}
       onClose={close}
       onCloseAutoFocus={restoreFocus}
       onToggle={(id, isChecked) => {
-        mutation.reset()
+        if (!shouldReload) mutation.reset()
         setChecked((current) => {
           const next = new Set(current)
           if (isChecked) next.add(id)

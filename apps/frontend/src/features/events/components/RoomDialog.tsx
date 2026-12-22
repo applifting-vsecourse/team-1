@@ -46,9 +46,11 @@ export function RoomDialog({
         className="max-h-[90dvh] overflow-y-auto bg-card sm:max-w-160"
         closeButtonDisabled={isPending}
       >
-        <p className="text-xs font-medium text-muted-foreground uppercase">
-          {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
-        </p>
+        {room && (
+          <p className="text-xs font-medium text-muted-foreground uppercase">
+            {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
+          </p>
+        )}
         <div className="flex items-center justify-between gap-4 pr-8">
           <DialogTitle>{t(room ? "rooms.edit" : "rooms.add")}</DialogTitle>
         </div>
