@@ -32,7 +32,6 @@
 | [D-345](#d-345) | Vypnuté Platby: e-maily a text v Moje přihlášce | `docs/emaily/KATALOG.md` | které e-maily se při vypnutých Platbách neposílají nebo jdou bez platebních údajů |
 | [D-358](#d-358) | Jednotné zobrazení překročení hodnoty | `DESIGN.md` | vzor zobrazení překročení |
 | [D-359](#d-359) | Ikony a text na tlačítkách | `DESIGN.md` | pravidlo pro ikony a text na tlačítkách |
-| [D-382](#d-382) | Pevné datum splatnosti nejpozději den před začátkem termínu | `docs/PROJEKT.md` | nejzazší pevné datum splatnosti u termínu |
 
 ## Změny dřívějších rozhodnutí
 
@@ -4716,4 +4715,4 @@
 - **Dotčené US:** [#500](https://github.com/applifting-vsecourse/team-1/issues/500)
 - **Zdroj:** [rozhodnutí PM 22. 12. 2026, PR #1342](https://github.com/applifting-vsecourse/team-1/pull/1342#issuecomment-7947759864)
 - **Mění:** [D-243](#d-243)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka, nejzazší pevné datum splatnosti u termínu
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (c44ba413c), nejzazší pevné datum splatnosti u termínu
