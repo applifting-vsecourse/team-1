@@ -189,17 +189,26 @@
   "planAndPaid": "Plan: {{plan}} · Paid: {{paid}}",
   "receipt": {
     "camera": "Take a photo",
-    "choose": "Choose file",
-    "hint": "JPG, PNG or PDF · Maximum size: 5 MB",
-    "invalidType": "Choose a JPG, PNG or PDF file.",
-    "label": "Receipt",
+    "choose": "Add a photo",
+    "gallery": "Choose from gallery",
+    "hint": "JPG, PNG or PDF · max. 5 MB",
+    "invalidType": "{{fileName}}: choose a JPG, PNG or PDF file.",
+    "label": "Receipts",
     "loadFailed": "The receipt could not be loaded.",
     "openPdf": "Open PDF in a new tab",
     "remove": "Remove",
-    "replace": "Replace",
+    "removeFile": "Remove: {{fileName}}",
     "retry": "Try again",
     "title": "Receipt · {{name}}",
-    "tooLarge": "The file is too large. Maximum size: 5 MB."
+    "tooLarge": "{{fileName}}: the file exceeds the 5 MB limit.",
+    "tooMany": "You can add up to {{limit}} new receipts at a time.",
+    "upload": "Upload receipts"
+  },
+  "receiptViewer": {
+    "title": "Receipts · {{name}}",
+    "previous": "Previous",
+    "next": "Next",
+    "position": "{{current}} / {{total}}"
   },
   "receiptActions": {
     "download": "Download",

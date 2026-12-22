@@ -2,6 +2,7 @@ import {
   isReceiptContentType,
   MAX_RECEIPT_BYTES,
   receiptChange,
+  receiptChanges,
   receiptDownloadName,
 } from "./expense-receipt"
 
@@ -11,6 +12,28 @@ describe("receiptChange", () => {
     mimetype: "image/png",
     originalname: "receipt.png",
   }
+
+  it("keeps order and duplicate file names but removes each stored ID only once", () => {
+    const changes = receiptChanges(
+      { receipts: [png, { ...png, originalname: "second.png" }, png] },
+      ["old", "other", "old"],
+      undefined,
+    )
+    expect(changes.additions.map(({ fileName }) => fileName)).toEqual([
+      "receipt.png",
+      "second.png",
+      "receipt.png",
+    ])
+    expect(changes.removeIds).toEqual(["old", "other"])
+    expect(changes.legacy).toBeUndefined()
+  })
+
+  it("rejects mixing legacy and multiple-receipt actions", () => {
+    expect(() => receiptChanges({ receipt: [png], receipts: [png] }, [], false)).toThrow(
+      "VALIDATION_FAILED",
+    )
+    expect(() => receiptChanges(undefined, ["other"], true)).toThrow("VALIDATION_FAILED")
+  })
 
   it("keeps the existing receipt when there is no change and removes it on request", () => {
     expect(receiptChange(undefined, undefined)).toBeUndefined()

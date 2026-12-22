@@ -189,17 +189,26 @@
   "planAndPaid": "Plán: {{plan}} · Zaplaceno: {{paid}}",
   "receipt": {
     "camera": "Vyfotit",
-    "choose": "Vybrat soubor",
-    "hint": "JPG, PNG nebo PDF · Maximální velikost: 5 MB",
-    "invalidType": "Vyberte soubor ve formátu JPG, PNG nebo PDF.",
-    "label": "Účtenka",
+    "choose": "Přidat fotku",
+    "gallery": "Vybrat z galerie",
+    "hint": "JPG, PNG nebo PDF · max. 5 MB",
+    "invalidType": "{{fileName}}: vyberte JPG, PNG nebo PDF.",
+    "label": "Účtenky",
     "loadFailed": "Účtenku se nepodařilo načíst.",
     "openPdf": "Otevřít PDF na nové kartě",
     "remove": "Odebrat",
-    "replace": "Nahradit",
+    "removeFile": "Odebrat: {{fileName}}",
     "retry": "Zkusit znovu",
     "title": "Účtenka · {{name}}",
-    "tooLarge": "Soubor je příliš velký. Maximální velikost: 5 MB."
+    "tooLarge": "{{fileName}}: soubor překračuje maximální velikost 5 MB.",
+    "tooMany": "Najednou můžete přidat nejvýše {{limit}} nových účtenek.",
+    "upload": "Nahrát účtenky"
+  },
+  "receiptViewer": {
+    "title": "Účtenky · {{name}}",
+    "previous": "Předchozí",
+    "next": "Další",
+    "position": "{{current}} / {{total}}"
   },
   "receiptActions": {
     "download": "Stáhnout",

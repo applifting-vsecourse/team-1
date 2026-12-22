@@ -3,7 +3,13 @@ import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { isoDate } from "@/shared/utils/iso-date"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
-type ListedExpense = { id: string; amount: number; date: string; description: string | null }
+type ListedExpense = {
+  id: string
+  amount: number
+  date: string
+  description: string | null
+  receipts: { id: string; fileName: string; contentType: string }[]
+}
 
 type Amounts = { plan: number; paid: number; forecast: number }
 type Overview = {
@@ -151,6 +157,7 @@ describe("expenses of cost items (integration)", () => {
         amount: 120,
         date: "2026-11-20",
         description: null,
+        receipts: [{ id, fileName: "účtenka.png", contentType: "image/png" }],
         receiptFileName: "účtenka.png",
         receiptContentType: "image/png",
       },
@@ -201,6 +208,169 @@ describe("expenses of cost items (integration)", () => {
     expect((await send("DELETE", edit, olga)).status).toBe(204)
     expect(await prisma.expenseReceipt.count({ where: { expenseId: id } })).toBe(0)
     expect((await send("GET", photo, olga)).status).toBe(403)
+  })
+
+  const attachBatch = (
+    method: "PUT" | "POST",
+    path: string,
+    files: { name: string; data?: Buffer; type?: string }[],
+    payload: object = { amount: 120, date: "2026-11-20" },
+  ): Promise<Response> => {
+    const body = new FormData()
+    body.set("payload", JSON.stringify(payload))
+    for (const { name, data = png, type = "image/png" } of files) {
+      body.append("receipts", new Blob([Uint8Array.from(data)], { type }), name)
+    }
+    return fetch(api(path), { method, headers: { Cookie: olga }, body })
+  }
+
+  it.each([
+    { scope: "with a cost item", hasItem: true },
+    { scope: "without a cost item", hasItem: false },
+  ])("appends and removes receipts individually $scope", async ({ hasItem }) => {
+    const path = hasItem ? expenses() : unassigned()
+    const listedExpenses = async (): Promise<ListedExpense[]> =>
+      hasItem ? (await listed()).expenses : (await overview()).unassignedExpenses.expenses
+    const created = await attachBatch("POST", path, [
+      { name: "druhá.png" },
+      { name: "první.pdf", data: pdf, type: "application/pdf" },
+    ])
+    expect(created.status).toBe(201)
+    const { id } = (await created.json()) as { id: string }
+    const [{ receipts }] = await listedExpenses()
+    expect(receipts).toEqual([
+      { id: expect.any(String), fileName: "druhá.png", contentType: "image/png" },
+      { id: expect.any(String), fileName: "první.pdf", contentType: "application/pdf" },
+    ])
+    const [image, invoice] = receipts
+    const receiptUrl = `${unassigned()}/${id}/receipts`
+    const received = await send("GET", `${receiptUrl}/${invoice.id}?download=1`, olga)
+    expect(received.status).toBe(200)
+    expect(received.headers.get("content-disposition")).toMatch(/^attachment;/)
+    expect(Buffer.from(await received.arrayBuffer())).toEqual(pdf)
+    expect((await send("GET", `${receiptUrl}/${invoice.id}`)).status).toBe(401)
+    expect((await send("GET", `${receiptUrl}/${invoice.id}`, ondrej)).status).toBe(403)
+
+    const edit = `${path}/${id}`
+    const changed = await attachBatch("PUT", edit, [{ name: "třetí.png" }], {
+      amount: 125,
+      date: "2026-11-20",
+      removeReceiptIds: [image.id],
+    })
+    expect(changed.status).toBe(200)
+    expect((await send("GET", `${receiptUrl}/${image.id}`, olga)).status).toBe(404)
+    const [updated] = await listedExpenses()
+    expect(updated).toMatchObject({
+      amount: 125,
+      receipts: [
+        invoice,
+        { id: expect.any(String), fileName: "třetí.png", contentType: "image/png" },
+      ],
+    })
+
+    expect(
+      (
+        await send("PUT", edit, olga, {
+          amount: 125,
+          date: "2026-11-20",
+          removeReceiptIds: [updated.receipts[1].id],
+        })
+      ).status,
+    ).toBe(200)
+    expect((await listedExpenses())[0].receipts).toEqual([invoice])
+
+    expect((await attach("PUT", edit, Uint8Array.from(png), "legacy.png")).status).toBe(200)
+    expect((await listedExpenses())[0].receipts.map((receipt) => receipt.fileName)).toEqual([
+      "první.pdf",
+      "legacy.png",
+    ])
+    expect(
+      (
+        await send("PUT", edit, olga, {
+          amount: 125,
+          date: "2026-11-20",
+          removeReceipt: true,
+        })
+      ).status,
+    ).toBe(200)
+    expect((await listedExpenses())[0].receipts).toEqual([invoice])
+  })
+
+  it("rolls back edits that include an invalid upload or a receipt ID from another expense", async () => {
+    const created = await attachBatch("POST", expenses(), [{ name: "original.png" }])
+    expect(created.status).toBe(201)
+    const { id } = (await created.json()) as { id: string }
+    const [original] = (await listed()).expenses
+    const other = await attachBatch("POST", unassigned(), [{ name: "other.png" }])
+    expect(other.status).toBe(201)
+    const { id: otherId } = (await other.json()) as { id: string }
+    const [
+      {
+        receipts: [foreign],
+      },
+    ] = (await overview()).unassignedExpenses.expenses
+    const originalReceipt = original.receipts[0]
+    const edit = `${expenses()}/${id}`
+    const payload = { amount: 140, date: "2026-11-20", removeReceiptIds: [originalReceipt.id] }
+    const invalid = await attachBatch(
+      "PUT",
+      edit,
+      [{ name: "valid.png" }, { name: "neplatná.png", data: pdf }],
+      payload,
+    )
+    expect(invalid.status).toBe(400)
+    expect(await invalid.json()).toMatchObject({
+      code: "COST_RECEIPT_INVALID_TYPE",
+      params: { fileName: "neplatná.png" },
+    })
+
+    const wrongExpense = await attachBatch("PUT", edit, [{ name: "new.png" }], {
+      ...payload,
+      removeReceiptIds: [originalReceipt.id, foreign.id],
+    })
+    expect(wrongExpense.status).toBe(403)
+    expect((await send("GET", `${unassigned()}/${id}/receipts/${foreign.id}`, olga)).status).toBe(
+      404,
+    )
+    expect(
+      (await send("GET", `${unassigned()}/${otherId}/receipts/${foreign.id}`, olga)).status,
+    ).toBe(200)
+
+    const outsideEvent = unassigned(foreignEventId)
+    const outside = await attach("POST", outsideEvent, png, "private.png", "image/png", ondrej)
+    expect(outside.status).toBe(201)
+    const { id: outsideId } = (await outside.json()) as { id: string }
+    const outsideReceipt = `${outsideEvent}/${outsideId}/receipts/${outsideId}`
+    expect((await send("GET", outsideReceipt, olga)).status).toBe(403)
+    expect(
+      (
+        await send("PUT", edit, olga, {
+          ...payload,
+          removeReceiptIds: [originalReceipt.id, outsideId],
+        })
+      ).status,
+    ).toBe(403)
+    expect((await listed()).expenses).toEqual([original])
+    expect((await send("GET", outsideReceipt, ondrej)).status).toBe(200)
+  })
+
+  it("limits each upload batch while permitting more attachments across requests", async () => {
+    const files = Array.from({ length: 10 }, (_, index) => ({ name: `file-${index}.png` }))
+    const overLimit = await attachBatch("POST", expenses(), [...files, { name: "extra.png" }])
+    expect(overLimit.status).toBe(400)
+    expect((await listed()).expenses).toHaveLength(0)
+    const created = await attachBatch("POST", expenses(), files)
+    expect(created.status).toBe(201)
+    const { id } = (await created.json()) as { id: string }
+    const edit = `${expenses()}/${id}`
+    const appended = await Promise.all([
+      attachBatch("PUT", edit, [{ name: "extra.png" }]),
+      attachBatch("PUT", edit, [{ name: "another.png" }]),
+    ])
+    expect(appended.map(({ status }) => status)).toEqual([200, 200])
+    const names = (await listed()).expenses[0].receipts.map(({ fileName }) => fileName)
+    expect(names.slice(0, 10)).toEqual(files.map(({ name }) => name))
+    expect(names.slice(10).sort()).toEqual(["another.png", "extra.png"])
   })
 
   it("downloads the private receipt with its original filename", async () => {
@@ -282,12 +452,13 @@ describe("expenses of cost items (integration)", () => {
     expect(item).toMatchObject({ plan: 180_000, paid: 186_000, forecast: 186_000 })
     // Oldest day first; the one without a date got today's in Prague.
     expect(item.expenses).toEqual([
-      { id: second.id, amount: 90_000, date: "2026-11-20", description: "Záloha" },
+      { id: second.id, amount: 90_000, date: "2026-11-20", description: "Záloha", receipts: [] },
       {
         id: first.id,
         amount: 96_000,
         date: isoDate(todayInPrague(new Date())),
         description: null,
+        receipts: [],
       },
     ])
     expect(await listed(bus)).toMatchObject({ paid: 4_590, forecast: 5_000 })
@@ -437,7 +608,9 @@ describe("expenses of cost items (integration)", () => {
 
     const item = await listed()
     expect(item).toMatchObject({ paid: 90_000, forecast: 180_000 })
-    expect(item.expenses).toEqual([{ id, amount: 90_000, date: "2026-11-28", description: null }])
+    expect(item.expenses).toEqual([
+      { id, amount: 90_000, date: "2026-11-28", description: null, receipts: [] },
+    ])
     expect((await overview()).total).toEqual({ plan: 185_000, paid: 90_000, forecast: 185_000 })
   })
 
@@ -458,6 +631,7 @@ describe("expenses of cost items (integration)", () => {
     await prisma.expenseReceipt.create({
       data: {
         expenseId: first.id,
+        position: 0,
         fileName: "receipt.pdf",
         contentType: "application/pdf",
         data: Buffer.from("x"),
@@ -658,6 +832,11 @@ describe("expenses of cost items (integration)", () => {
       const refused = [
         await attach("POST", expenses(), Uint8Array.from(png), "new.png"),
         await attach("PUT", edit, Uint8Array.from(png), "replacement.png"),
+        await attachBatch("PUT", edit, [{ name: "additional.png" }], {
+          amount: 999,
+          date: "2026-11-20",
+          removeReceiptIds: [id],
+        }),
         await send("PUT", edit, olga, { amount: 999, date: "2026-11-20", removeReceipt: true }),
       ]
       for (const response of refused) {
@@ -670,6 +849,7 @@ describe("expenses of cost items (integration)", () => {
           amount: 120,
           date: "2026-11-20",
           description: null,
+          receipts: [{ id, fileName: "original.png", contentType: "image/png" }],
           receiptFileName: "original.png",
           receiptContentType: "image/png",
         },

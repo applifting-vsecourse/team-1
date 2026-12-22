@@ -2,17 +2,17 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
-import { Button } from "@/components/ui/button"
-import { DialogClose, DialogFooter } from "@/components/ui/dialog"
 
 import { fetchReceiptDownload } from "@/features/economics/api/costs"
 
 export function ExpenseReceiptDownload({
   eventId,
   expenseId,
+  receiptId,
 }: {
   eventId: string
   expenseId: string
+  receiptId: string
 }) {
   const { t } = useTranslation("economics")
   const request = useRef<AbortController>(null)
@@ -27,7 +27,12 @@ export function ExpenseReceiptDownload({
     setPending(true)
     setFailed(false)
     try {
-      const { blob, fileName } = await fetchReceiptDownload(eventId, expenseId, controller.signal)
+      const { blob, fileName } = await fetchReceiptDownload(
+        eventId,
+        expenseId,
+        receiptId,
+        controller.signal,
+      )
       if (controller.signal.aborted) return
       const url = URL.createObjectURL(blob)
       const link = document.createElement("a")
@@ -50,30 +55,20 @@ export function ExpenseReceiptDownload({
       {isFailed ? (
         <p
           role="alert"
-          className="text-sm text-field-error"
+          className="order-last w-full text-sm text-field-error"
         >
           {t("receiptActions.downloadFailed")}
         </p>
       ) : null}
-      <DialogFooter className="sm:*:flex-none">
-        <DialogClose asChild>
-          <Button
-            variant="outline"
-            size="lg"
-          >
-            {t("delete.close")}
-          </Button>
-        </DialogClose>
-        <PendingButton
-          type="button"
-          variant="outline"
-          size="lg"
-          isPending={isPending}
-          onClick={() => void download()}
-        >
-          {t("receiptActions.download")}
-        </PendingButton>
-      </DialogFooter>
+      <PendingButton
+        type="button"
+        variant="ghost"
+        size="sm"
+        isPending={isPending}
+        onClick={() => void download()}
+      >
+        {t("receiptActions.download")}
+      </PendingButton>
     </>
   )
 }

@@ -1,58 +1,61 @@
 import { useId, useRef } from "react"
-import { FileTextIcon, ImageIcon, RefreshCw, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import receiptUpload from "@/assets/economics/receipt-upload.svg"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 
-const photoTypes = ["image/jpeg", "image/png"]
-const receiptTypes = [...photoTypes, "application/pdf"]
-const maxReceiptSize = 5 * 1024 * 1024
+import {
+  maxNewReceipts,
+  photoTypes,
+  receiptTypes,
+  type ReceiptFileError,
+  type useExpenseReceiptDraft,
+} from "@/features/economics/hooks/useExpenseReceiptDraft"
 
-type ReceiptError = "tooLarge" | "invalidType"
+import { ExpenseReceiptFile } from "./ExpenseReceiptFile"
 
-export function receiptFileError(file: File): ReceiptError | undefined {
-  if (file.size > maxReceiptSize) return "tooLarge"
-  if (!file.size || !receiptTypes.includes(file.type)) return "invalidType"
-}
-
-// Figma (Design system v2): #824 receipt field · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-151860 (360 px: 27782-155110, error: 28017-31012 / 28017-31504, attached: 27782-152063 / 27782-155229)
+// Figma (Design system v2): Dialog výdaje · víc účtenek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28017-31806 (360 px: 28017-32340, error: 28017-32685 / 28017-33220)
 export function ExpenseReceiptField({
-  fileName,
-  contentType,
-  error,
+  draft,
+  serverError,
   isDisabled,
   onSelect,
-  onRemove,
+  onChange,
 }: {
-  fileName?: string
-  contentType?: string
-  error?: ReceiptError
+  draft: ReturnType<typeof useExpenseReceiptDraft>
+  serverError?: ReceiptFileError
   isDisabled: boolean
-  onSelect: (file: File) => void
-  onRemove: () => void
+  onSelect: (files: File[]) => void
+  onChange: () => void
 }) {
   const { t } = useTranslation("economics")
-  const FileIcon = contentType === "application/pdf" ? FileTextIcon : ImageIcon
   const id = useId()
+  const pickerButton = useRef<HTMLButtonElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLInputElement>(null)
-  const canDrop = !isDisabled && !fileName
+  const hasReceipts = draft.visibleStored.length > 0 || draft.pending.length > 0
+  const canDrop = !isDisabled && !hasReceipts
+  const errors = serverError ? [...draft.errors, serverError] : draft.errors
+  const hasErrors = errors.length > 0 || draft.hasExceededLimit
+  const helpId = hasErrors ? `${id}-hint ${id}-error` : `${id}-hint`
   const fileInput = (isCamera: boolean) => (
     <Input
       ref={isCamera ? camera : picker}
       type="file"
       accept={(isCamera ? photoTypes : receiptTypes).join(",")}
       capture={isCamera ? "environment" : undefined}
+      multiple={!isCamera}
       aria-label={t(isCamera ? "receipt.camera" : "receipt.label")}
-      aria-invalid={Boolean(error)}
-      aria-describedby={error ? `${id}-error` : undefined}
+      aria-invalid={hasErrors}
+      aria-describedby={helpId}
       className="hidden"
+      disabled={isDisabled}
       onChange={(event) => {
-        const file = event.currentTarget.files?.[0]
-        if (file) onSelect(file)
+        const files = Array.from(event.currentTarget.files ?? [])
+        if (files.length) onSelect(files)
         event.currentTarget.value = ""
       }}
     />
@@ -63,107 +66,98 @@ export function ExpenseReceiptField({
       className="space-y-2"
       role="group"
       aria-labelledby={id}
-      onDragOver={(event) => {
-        if (!event.dataTransfer.types.includes("Files")) return
-        event.preventDefault()
-        event.dataTransfer.dropEffect = canDrop ? "copy" : "none"
-      }}
-      onDrop={(event) => {
-        const file = event.dataTransfer.files[0]
-        if (!file) return
-        event.preventDefault()
-        if (canDrop) onSelect(file)
-      }}
     >
       <Label id={id}>{t("receipt.label")}</Label>
       {fileInput(false)}
       {fileInput(true)}
-      {fileName ? (
-        <div
-          className={cn(
-            "flex flex-wrap items-center gap-3 rounded-control border bg-wash p-3",
-            error ? "border-field-error" : "border-transparent",
-          )}
-        >
-          <span className="grid size-14 shrink-0 place-items-center rounded-control bg-card">
-            <FileIcon
-              className="size-6 text-muted-foreground"
-              aria-hidden
+      {hasReceipts && (
+        <ul className="space-y-2">
+          {draft.visibleStored.map(({ id, fileName, contentType }) => (
+            <ExpenseReceiptFile
+              key={`stored-${id}`}
+              fileName={fileName}
+              contentType={contentType}
+              isDisabled={isDisabled}
+              onRemove={() => {
+                pickerButton.current?.focus()
+                draft.removeStored(id)
+                onChange()
+              }}
             />
-          </span>
-          {/* On a phone the buttons take their own row under the file. */}
-          <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-col sm:gap-2">
-            <p
-              className="min-w-0 flex-1 truncate text-sm sm:flex-none"
-              title={fileName}
-            >
-              {fileName}
-            </p>
-            <div className="flex w-full flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => picker.current?.click()}
-              >
-                <RefreshCw aria-hidden />
-                {t("receipt.replace")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onRemove}
-              >
-                <Trash2 aria-hidden />
-                {t("receipt.remove")}
-              </Button>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div
-          className={cn(
-            "flex flex-col items-center gap-2 rounded-control border border-dashed bg-wash p-4",
-            error ? "border-field-error" : "border-border-strong",
-          )}
+          ))}
+          {draft.pending.map(({ id, file }) => (
+            <ExpenseReceiptFile
+              key={`new-${id}`}
+              fileName={file.name}
+              contentType={file.type}
+              isDisabled={isDisabled}
+              onRemove={() => {
+                pickerButton.current?.focus()
+                draft.removePending(id)
+                onChange()
+              }}
+            />
+          ))}
+        </ul>
+      )}
+      <div
+        role="group"
+        aria-label={t("receipt.upload")}
+        className={cn(
+          "flex flex-col items-center gap-2 rounded-lg border border-dashed bg-wash p-4",
+          hasErrors ? "border-field-error" : "border-border-strong",
+        )}
+        onDragOver={(event) => {
+          if (!canDrop || !event.dataTransfer.types.includes("Files")) return
+          event.preventDefault()
+          event.dataTransfer.dropEffect = "copy"
+        }}
+        onDrop={(event) => {
+          if (!canDrop || !event.dataTransfer.files.length) return
+          event.preventDefault()
+          onSelect(Array.from(event.dataTransfer.files))
+        }}
+      >
+        <img
+          src={receiptUpload}
+          width={24}
+          height={24}
+          alt=""
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-9 w-full font-semibold sm:hidden"
+          aria-describedby={helpId}
+          onClick={() => camera.current?.click()}
         >
-          <ImageIcon
-            className="size-5 text-muted-foreground"
-            aria-hidden
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="w-full sm:hidden"
-            onClick={() => camera.current?.click()}
-          >
-            {t("receipt.camera")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="w-full sm:w-auto"
-            onClick={() => picker.current?.click()}
-          >
-            {t("receipt.choose")}
-          </Button>
-          {error === "tooLarge" ? null : (
-            <p className="text-center text-sm text-muted-foreground">{t("receipt.hint")}</p>
-          )}
+          {t("receipt.camera")}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-9 w-full font-semibold sm:w-auto"
+          aria-describedby={helpId}
+          ref={pickerButton}
+          onClick={() => picker.current?.click()}
+        >
+          <span className="sm:hidden">{t("receipt.gallery")}</span>
+          <span className="hidden sm:inline">{t("receipt.choose")}</span>
+        </Button>
+        <p id={`${id}-hint`} className="text-center text-sm text-muted-foreground">
+          {t("receipt.hint")}
+        </p>
+      </div>
+      {hasErrors && (
+        <div id={`${id}-error`} role="alert" className="text-sm break-words text-field-error">
+          {errors.map(({ code, fileName }, index) => (
+            <p key={`${index}-${fileName}`}>{t(`receipt.${code}`, { fileName })}</p>
+          ))}
+          {draft.hasExceededLimit && <p>{t("receipt.tooMany", { limit: maxNewReceipts })}</p>}
         </div>
       )}
-      {error ? (
-        <p
-          id={`${id}-error`}
-          role="alert"
-          className="text-sm text-field-error"
-        >
-          {t(`receipt.${error}`)}
-        </p>
-      ) : null}
     </div>
   )
 }

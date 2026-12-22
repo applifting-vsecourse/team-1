@@ -36,7 +36,6 @@ import {
 } from "@/components/ui/select"
 import { useBlockStrayFileDrop } from "@/hooks/useBlockStrayFileDrop"
 import { currentLanguage } from "@/i18n"
-import { apiErrorCode } from "@/lib/api-client"
 import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
@@ -51,13 +50,18 @@ import {
 } from "@/features/economics/api/costs"
 import { AmountInput } from "@/features/economics/components/AmountInput"
 import {
+  receiptErrorFromApi,
+  useExpenseReceiptDraft,
+} from "@/features/economics/hooks/useExpenseReceiptDraft"
+import {
   groupAmount,
   groupAmountInput,
   MAX_AMOUNT_CZK,
   parseAmount,
 } from "@/features/economics/lib/amount"
 
-import { ExpenseReceiptField, receiptFileError } from "./ExpenseReceiptField"
+
+import { ExpenseReceiptField } from "./ExpenseReceiptField"
 
 const NO_ITEM = "no-item"
 
@@ -91,8 +95,7 @@ export function ExpenseDialog({
   useBlockStrayFileDrop()
   const language = currentLanguage()
   const client = useQueryClient()
-  const [receipt, setReceipt] = useState<File | null>()
-  const [receiptError, setReceiptError] = useState<ReturnType<typeof receiptFileError>>()
+  const receiptDraft = useExpenseReceiptDraft(expense?.receipts)
   const itemFieldId = useId()
   const [itemId, setItemId] = useState(item?.id ?? NO_ITEM)
   const selectedItemId = itemId === NO_ITEM ? null : itemId
@@ -125,8 +128,9 @@ export function ExpenseDialog({
     // The dialog stays pending until the list is current, also after a refused change.
     onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })
+  const receiptError = receiptErrorFromApi(mutation.error)
   const submit = form.handleSubmit(async (values) => {
-    setReceiptError(undefined)
+    receiptDraft.clearFeedback()
     let recorded
     try {
       recorded = await mutation.mutateAsync({
@@ -134,16 +138,9 @@ export function ExpenseDialog({
         amount: parseAmount(values.amount, language)!,
         date: values.date,
         description: values.description.trim() || null,
-        receipt: receipt ?? undefined,
-        removeReceipt: receipt === null && Boolean(expense?.receiptFileName) ? true : undefined,
+        ...receiptDraft.input,
       })
-    } catch (error) {
-      const code = apiErrorCode(error)
-      if (code === "COST_RECEIPT_TOO_LARGE" || code === "COST_RECEIPT_INVALID_TYPE") {
-        // Keep the stored receipt, if any, after the server rejects the replacement.
-        setReceipt(undefined)
-        setReceiptError(code === "COST_RECEIPT_TOO_LARGE" ? "tooLarge" : "invalidType")
-      }
+    } catch {
       return
     }
     if (!recorded) {
@@ -301,21 +298,14 @@ export function ExpenseDialog({
                 )}
               />
               <ExpenseReceiptField
-                fileName={receipt === undefined ? expense?.receiptFileName : receipt?.name}
-                contentType={receipt === undefined ? expense?.receiptContentType : receipt?.type}
-                error={receiptError}
+                draft={receiptDraft}
+                serverError={receiptError}
                 isDisabled={isPending}
-                onSelect={(file) => {
-                  const error = receiptFileError(file)
-                  setReceiptError(error)
-                  mutation.reset()
-                  if (!error) setReceipt(file)
-                }}
-                onRemove={() => {
-                  setReceipt(null)
-                  setReceiptError(undefined)
+                onSelect={(files) => {
+                  receiptDraft.add(files)
                   mutation.reset()
                 }}
+                onChange={mutation.reset}
               />
             </fieldset>
             <p className="text-sm text-muted-foreground">{t("dialog.requiredNote")}</p>

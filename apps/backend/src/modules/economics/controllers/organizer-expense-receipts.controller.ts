@@ -22,30 +22,36 @@ import { ApiOperation, ApiProduces, ApiQuery, ApiResponse, ApiTags } from "@nest
 import type { Response } from "express"
 
 @ApiTags("economics")
-@Controller("organizer/events/:eventId/expenses/:expenseId/receipt")
+@Controller("organizer/events/:eventId/expenses/:expenseId")
 @RequiresModule("economics")
 @Auth("ORGANIZER")
 export class OrganizerExpenseReceiptsController {
   constructor(private readonly expenses: ExpensesService) {}
 
-  @Get()
+  @Get(["receipts/:receiptId", "receipt"])
   @Header("Cache-Control", "private, no-store")
   @Header("Access-Control-Expose-Headers", "Content-Disposition")
   @Header("X-Content-Type-Options", "nosniff")
-  @ApiOperation({ summary: "View the private receipt of an expense (US-824)" })
+  @ApiOperation({ summary: "View a private receipt of an expense" })
   @ApiProduces("image/jpeg", "image/png", "application/pdf")
   @ApiResponse({ status: 401, description: "Not signed in." })
   @ApiResponse({ status: 403, description: "Unknown or foreign event or expense." })
-  @ApiResponse({ status: 404, description: "This expense has no receipt." })
+  @ApiResponse({ status: 404, description: "The requested receipt is unavailable." })
   @ApiQuery({ name: "download", required: false, enum: ["1"] })
   async get(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("expenseId") expenseId: string,
+    @Param("receiptId") receiptId: string | undefined,
     @Query("download") download: string | undefined,
     @Res({ passthrough: true }) response: Response,
   ): Promise<StreamableFile> {
-    const { data, contentType, fileName } = await this.expenses.getReceipt(user, eventId, expenseId)
+    const { data, contentType, fileName } = await this.expenses.getReceipt(
+      user,
+      eventId,
+      expenseId,
+      receiptId,
+    )
     if (!isReceiptContentType(contentType)) {
       throw new AppException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "COST_RECEIPT_INVALID_TYPE")
     }

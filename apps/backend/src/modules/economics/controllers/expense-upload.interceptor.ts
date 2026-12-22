@@ -1,4 +1,4 @@
-import { MAX_RECEIPT_BYTES } from "@/modules/economics/domain/expense-receipt"
+import { MAX_RECEIPT_BYTES, MAX_RECEIPT_UPLOADS } from "@/modules/economics/domain/expense-receipt"
 import { AppException } from "@/shared/errors/app.exception"
 import {
   CallHandler,
@@ -7,14 +7,19 @@ import {
   Injectable,
   PayloadTooLargeException,
 } from "@nestjs/common"
-import { FileInterceptor } from "@nestjs/platform-express"
+import { FileFieldsInterceptor } from "@nestjs/platform-express"
 import type { Request } from "express"
+import type { Observable } from "rxjs"
 
 @Injectable()
-export class ExpenseUploadInterceptor extends FileInterceptor("receipt", {
-  limits: { fileSize: MAX_RECEIPT_BYTES + 1, files: 1, fields: 1, fieldSize: 4096 },
-}) {
-  async intercept(context: ExecutionContext, next: CallHandler) {
+export class ExpenseUploadInterceptor extends FileFieldsInterceptor(
+  [
+    { name: "receipts", maxCount: MAX_RECEIPT_UPLOADS },
+    { name: "receipt", maxCount: 1 },
+  ],
+  { limits: { fileSize: MAX_RECEIPT_BYTES + 1, files: MAX_RECEIPT_UPLOADS, fields: 1 } },
+) {
+  async intercept(context: ExecutionContext, next: CallHandler): Promise<Observable<unknown>> {
     const request = context.switchToHttp().getRequest<Request>()
     if (!request.is("multipart/form-data")) return next.handle()
     try {
