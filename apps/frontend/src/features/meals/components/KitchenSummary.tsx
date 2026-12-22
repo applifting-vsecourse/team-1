@@ -362,7 +362,7 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
           />
           {view === "edit" && (
             <h2 className="text-lg font-semibold tabular-nums print:hidden">
-              {t("kitchen.confirmed", { count: term.total })}
+              {t("kitchen.confirmed", { count: term.confirmedParticipants ?? term.total })}
             </h2>
           )}
           {view === "summary" ? (

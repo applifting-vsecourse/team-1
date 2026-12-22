@@ -12,12 +12,9 @@ import type {
   AssignmentTeamMember,
   UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
-import {
-  UnassignedDropZone,
-  UnassignedRow,
-  UnassignedTeamRow,
-} from "@/features/events/components/AssignmentParts"
+import { UnassignedDropZone, UnassignedRow } from "@/features/events/components/AssignmentParts"
 import { participantName } from "@/features/events/components/room-assignment-labels"
+import { UnassignedTeamRow } from "@/features/events/components/UnassignedTeamRow"
 
 /** The unassigned list is paged and searchable: a camp can have hundreds of people. */
 export const UNASSIGNED_PAGE_SIZE = 10

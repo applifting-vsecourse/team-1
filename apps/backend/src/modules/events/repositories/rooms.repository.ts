@@ -82,10 +82,23 @@ export class RoomsRepository {
             capacity: true,
             extraBeds: true,
             assignments: {
-              where: { organizationId, applicationTerm: { organizationId, termId } },
+              where: {
+                organizationId,
+                OR: [
+                  { applicationTerm: { organizationId, termId } },
+                  {
+                    teamMemberTerm: {
+                      organizationId,
+                      termId,
+                      teamMember: { organizationId, eventId },
+                    },
+                  },
+                ],
+              },
               orderBy: { id: "asc" },
               select: {
                 id: true,
+                teamMemberTermId: true,
                 applicationTerm: {
                   select: {
                     lateArrivalAt: true,
@@ -105,6 +118,8 @@ export class RoomsRepository {
       endsOn: term.endsOn,
       rooms: term.rooms.map(({ assignments, ...room }) => ({
         ...room,
+        teamOccupants: assignments.filter(({ teamMemberTermId }) => teamMemberTermId !== null)
+          .length,
         stays: assignments.flatMap(({ id, applicationTerm }) =>
           applicationTerm
             ? [

@@ -105,7 +105,8 @@ const kitchenTermSchema = z.object({
     }),
   ),
   total: z.number().int(),
-  /** Confirmed participants without any ticked restriction. */
+  confirmedParticipants: z.number().int().nonnegative().optional(),
+  /** Diners without any ticked restriction. */
   regular: z.number().int(),
   options: z.array(optionSchema.extend({ count: z.number().int() })),
   allergies: z.array(

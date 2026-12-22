@@ -99,7 +99,7 @@
   "ROOM_ASSIGNMENT_STATUS_INVALID": "Do pokoje jde přiřadit jen potvrzeného účastníka nebo účastníka, který čeká na vyhodnocení.",
   "ROOM_COPY_NAMES_TAKEN": "Termín už má pokoje s názvy {{names}}. Nejdřív je přejmenujte nebo smažte, případně stávající pokoje nahraďte.",
   "ROOM_FULL": "V tomto pokoji není volné lůžko.",
-  "ROOM_HAS_ASSIGNMENTS": "Nejprve přesuňte účastníky, kteří jsou v tomto pokoji.",
+  "ROOM_HAS_ASSIGNMENTS": "Nejprve přesuňte všechny osoby ubytované v tomto pokoji.",
   "ROOM_LOCKED": "Pokoj je zamčený. Načtěte rozdělení znovu a potvrďte změnu.",
   "ROOM_MOVE_OUTDATED": "Pokoje nebo přiřazení se mezitím změnily. Zavřete dialog a otevřete ho znovu.",
   "ROOM_NAME_TAKEN": "Pokoj s tímto názvem už v akci existuje.",

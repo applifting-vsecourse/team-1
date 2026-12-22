@@ -13,7 +13,7 @@ export type RoomCapacity = {
   /**
    * The beds taken that capacity needs to tell apart, as the database returns them (see
    * `ROOM_CAPACITY_SELECT`): the confirmed participants of an individual room and every member of
-   * the organizing team (US-93). Exactly one of the two sides of a row is set.
+   * the organizing team. Exactly one of the two sides of a row is set.
    */
   assignments?: RoomCapacityAssignment[]
 }

@@ -10,6 +10,9 @@ export const freeBedCount = (
 ): number => Math.max(0, room.beds - occupiedBeds(room))
 
 /** Everyone who sleeps in the room: participants and the organizing team (D-372). */
+export const assignmentChipClass =
+  "inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-border bg-secondary px-2 py-1 text-sm"
+
 export const occupiedBeds = (room: Pick<AssignmentRoom, "participants" | "team">): number =>
   room.participants.length + (room.team?.length ?? 0)
 

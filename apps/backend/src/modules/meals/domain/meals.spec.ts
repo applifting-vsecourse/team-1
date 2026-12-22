@@ -501,7 +501,7 @@ describe("kitchenSummary with the organizing team", () => {
       }),
     ]
     const [summary] = kitchenSummary([term(people)], [veg, gf])
-    expect(summary!.total).toBe(2)
+    expect(summary).toMatchObject({ total: 2, confirmedParticipants: 1 })
     expect(summary!.options.map(({ id, count }) => [id, count])).toEqual([
       ["veg", 2],
       ["gf", 1],

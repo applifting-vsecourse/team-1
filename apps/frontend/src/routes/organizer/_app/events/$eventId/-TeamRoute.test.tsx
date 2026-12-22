@@ -4,8 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { notify } from "@/lib/notify"
-
-import { TeamPage } from "@/features/team/components/TeamPage"
+import { Route, TeamRoute } from "@/routes/organizer/_app/events/$eventId/team"
 
 const terms = [
   { id: "t1", name: "Letní týden", startsOn: "2027-07-03", endsOn: "2027-07-10" },
@@ -28,6 +27,7 @@ const sent: { method: string; url: string; body: unknown }[] = []
 
 function renderTeam(members: unknown[] = [jana]) {
   sent.length = 0
+  vi.spyOn(Route, "useParams").mockReturnValue({ eventId: "e1" })
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
     if (request.method !== "GET") {
@@ -46,7 +46,7 @@ function renderTeam(members: unknown[] = [jana]) {
   })
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <TeamPage eventId="e1" />
+      <TeamRoute />
     </QueryClientProvider>,
   )
 }
@@ -57,7 +57,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe("TeamPage", () => {
+describe("Organizing team section", () => {
   it("lists the members with contact, terms and the bed per term", async () => {
     renderTeam()
     const table = await screen.findByRole("table", { name: "Organizing team" })

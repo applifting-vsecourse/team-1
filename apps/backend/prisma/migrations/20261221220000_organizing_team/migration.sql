@@ -83,6 +83,6 @@ ALTER TABLE "_MealOptionToTeamMember" ADD CONSTRAINT "_MealOptionToTeamMember_A_
 ALTER TABLE "_MealOptionToTeamMember" ADD CONSTRAINT "_MealOptionToTeamMember_B_fkey" FOREIGN KEY ("B") REFERENCES "team_member"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 
--- A bed belongs to exactly one occupant: a participant's term or a team member's term (US-93).
+-- A bed belongs to exactly one occupant: a participant's term or a team member's term.
 ALTER TABLE "room_assignment" ADD CONSTRAINT "room_assignment_one_occupant"
   CHECK (num_nonnulls("applicationTermId", "teamMemberTermId") = 1);

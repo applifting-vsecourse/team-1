@@ -643,7 +643,7 @@ model Room {
 
 // Which room a participant (application in a term) sleeps in (US-35). Rooms count beds, there is
 // no bed entity; the assignment lives and dies with the room and with the application in the term.
-// A bed taken by a confirmed participant or by a member of the organizing team (US-93): exactly one of
+// A bed taken by a confirmed participant or by a member of the organizing team: exactly one of
 // `applicationTermId` and `teamMemberTermId` is set, which the migration enforces with a CHECK.
 model RoomAssignment {
   id                String           @id @default(cuid())
@@ -663,7 +663,7 @@ model RoomAssignment {
   @@map("room_assignment")
 }
 
-// A person of the event's organizing team (US-93): no account, application, status or payment.
+// A person of the event's organizing team: no account, application, status or payment.
 // Takes a bed only by being assigned to one (D-372).
 model TeamMember {
   id             String       @id @default(cuid())

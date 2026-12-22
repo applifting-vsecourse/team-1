@@ -2,9 +2,9 @@ import { Prisma } from "@/generated/prisma/client"
 
 /**
  * What the capacity of a term needs from its rooms (`RoomCapacity`): the beds, the gender, the
- * individual flag (US-145), the genders of the confirmed people who sleep in an individual room
+ * individual flag, the genders of the confirmed people who sleep in an individual room
  * (their beds count into the capacity of those genders by occupancy) and the beds taken by the
- * organizing team (US-93), which come off the free beds of their room.
+ * organizing team, which come off the free beds of their room.
  * The one select every query that feeds a capacity calculation uses.
  */
 export const ROOM_CAPACITY_SELECT = {

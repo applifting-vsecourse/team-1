@@ -1,5 +1,3 @@
-import { useState } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
@@ -11,17 +9,11 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { apiErrorCode } from "@/lib/api-client"
-import { eventKeys } from "@/lib/queryKeys"
 
-import {
-  setTeamBed,
-  type AssignmentRoom,
-  type AssignmentTeamMember,
-} from "@/features/events/api/room-assignments"
+import type { AssignmentRoom, AssignmentTeamMember } from "@/features/events/api/room-assignments"
 import { AssignmentRoomChoices } from "@/features/events/components/AssignmentRoomChoices"
 import { useAssignmentLabels } from "@/features/events/components/room-assignment-labels"
-import { useRoomLockConfirmation } from "@/features/events/hooks/useRoomLockConfirmation"
+import { useTeamBedAssignment } from "@/features/events/hooks/useTeamBedAssignment"
 
 /**
  * Puts a member of the organizing team into a room, or moves them. A room without a free bed is
@@ -46,69 +38,24 @@ export function TeamAssignDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation("events")
-  const client = useQueryClient()
   const { genderLabel } = useAssignmentLabels()
-  const [selectedId, setSelectedId] = useState("")
-  const roomLock = useRoomLockConfirmation()
-  const [confirmedLocks, setConfirmedLocks] = useState<string[]>([])
-  const mutation = useMutation({
-    networkMode: "always",
-    mutationFn: ({
-      isConfirmed,
-      confirmedRoomIds,
-    }: {
-      isConfirmed: boolean
-      confirmedRoomIds: string[]
-    }) =>
-      setTeamBed(
-        eventId,
-        termId,
-        member.teamMemberTermId,
-        selectedId,
-        isConfirmed,
-        confirmedRoomIds,
-      ),
-    onError: (error) => {
-      if (apiErrorCode(error) === "ROOM_LOCKED") {
-        setConfirmedLocks([])
-        void client.invalidateQueries({ queryKey: eventKeys.detail(eventId) })
-      }
-    },
-    onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: eventKeys.detail(eventId) })
-      onClose()
-    },
-  })
-  const isConfirmationNeeded = apiErrorCode(mutation.error) === "TEAM_BED_OVER_CAPACITY"
-  const isMove = currentRoomId !== null
-  const current = rooms.find(({ id }) => id === currentRoomId)
-  const selected = rooms.find(({ id }) => id === selectedId)
-  const submit = () => {
-    if (!selected || mutation.isPending) return
-    const rooms = [current, selected].filter((room) => room && !confirmedLocks.includes(room.id))
-    roomLock.confirm(
-      {
-        rooms,
-        name: member.name,
-        destination: selected.name,
-        kind: isMove ? "move" : "assign",
-      },
-      (confirmedRoomIds) => {
-        const allConfirmedRoomIds = [...confirmedLocks, ...confirmedRoomIds]
-        setConfirmedLocks(allConfirmedRoomIds)
-        mutation.mutate({
-          isConfirmed: isConfirmationNeeded,
-          confirmedRoomIds: allConfirmedRoomIds,
-        })
-      },
-    )
-  }
-  if (roomLock.dialog) return roomLock.dialog
+  const {
+    selectedId,
+    select,
+    submit,
+    isMove,
+    isConfirmationNeeded,
+    canSubmit,
+    isPending,
+    error,
+    confirmationDialog,
+  } = useTeamBedAssignment({ eventId, termId, member, currentRoomId, rooms, onClose })
+  if (confirmationDialog) return confirmationDialog
   return (
     <Dialog
       open
       onOpenChange={(isOpen) => {
-        if (!isOpen && !mutation.isPending) onClose()
+        if (!isOpen && !isPending) onClose()
       }}
     >
       <DialogContent className="flex max-h-[90dvh] flex-col gap-4 overflow-hidden bg-card p-4 sm:max-w-160 sm:p-6">
@@ -131,12 +78,8 @@ export function TeamAssignDialog({
             currentRoomId={currentRoomId}
             selectedRoomId={selectedId}
             isMove={isMove}
-            isDisabled={mutation.isPending}
-            onSelect={(id) => {
-              setSelectedId(id)
-              setConfirmedLocks([])
-              mutation.reset()
-            }}
+            isDisabled={isPending}
+            onSelect={select}
           />
         </div>
         {isConfirmationNeeded ? (
@@ -146,24 +89,24 @@ export function TeamAssignDialog({
           >
             {t("roomAssignments.teamOverCapacity")}
           </p>
-        ) : mutation.isError ? (
+        ) : error ? (
           <ErrorState
             title={t("roomAssignments.loadFailed")}
-            error={mutation.error}
+            error={error}
           />
         ) : null}
         <DialogFooter>
           <Button
             type="button"
             variant="outline"
-            disabled={mutation.isPending}
+            disabled={isPending}
             onClick={onClose}
           >
             {t("roomAssignments.cancel")}
           </Button>
           <Button
             type="button"
-            disabled={!selected || mutation.isPending}
+            disabled={!canSubmit}
             onClick={submit}
           >
             {isConfirmationNeeded ? t("roomAssignments.teamConfirm") : t("roomAssignments.assign")}

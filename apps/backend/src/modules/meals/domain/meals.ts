@@ -174,7 +174,7 @@ export type KitchenPerson = KitchenContact & {
   lateArrival: string | null
   earlyDeparture: string | null
   /**
-   * A member of the organizing team (US-93): counted for the kitchen like a participant, but never
+   * A member of the organizing team: counted for the kitchen like a participant, but never
    * named in the lists of allergies and requests, whose viewing is logged per application.
    */
   isTeam?: boolean
@@ -211,7 +211,7 @@ export type MealCombinationCounts = MealCounts & { optionIds: string[] }
 
 type DailyMeals = MealCounts & {
   date: string
-  /** Every participant is in exactly one combination, so the counts sum to the day's totals. */
+  /** Every diner is in exactly one combination, so the counts sum to the day's totals. */
   combinations: MealCombinationCounts[]
 }
 
@@ -223,9 +223,10 @@ export type KitchenTermSummary = {
   meals: ScheduledMeal[]
   dailyMeals: DailyMeals[]
   total: number
-  /** Confirmed participants without any ticked restriction (includes those who did not fill meals in). */
+  confirmedParticipants: number
+  /** Diners without any ticked restriction. */
   regular: number
-  /** Participants may tick several options, so the counts can overlap. */
+  /** Diners may tick several options, so the counts can overlap. */
   options: (MealOption & { count: number })[]
   allergies: (KitchenContact & { allergies: string })[]
   specialRequests: (KitchenContact & { specialRequest: string })[]
@@ -258,6 +259,7 @@ export function kitchenSummary(
     meals,
     dailyMeals: countDailyMeals(term, options, meals),
     total: term.people.length,
+    confirmedParticipants: term.people.filter((person) => !person.isTeam).length,
     regular: term.people.filter((person) => person.optionIds.length === 0).length,
     options: options.map((option) => ({
       ...option,

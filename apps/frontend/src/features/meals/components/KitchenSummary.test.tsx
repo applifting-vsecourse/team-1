@@ -40,6 +40,7 @@ const terms: KitchenTerm[] = [
     startsOn: "2027-07-12",
     endsOn: "2027-07-19",
     total: 10,
+    confirmedParticipants: 9,
     meals: [
       { id: "breakfast", name: null, time: "08:00" },
       { id: "lunch", name: null, time: "12:00" },
@@ -245,7 +246,7 @@ describe("KitchenSummary", () => {
     await showByCategory()
     // The selected tab names the section: its h2 is only for screen readers (DESIGN.md, event header).
     expect(await screen.findByRole("heading", { level: 2, name: "Meals" })).toHaveClass("sr-only")
-    expect(screen.getAllByText("Participants: 10", { exact: true })[0]).toBeVisible()
+    expect(screen.getAllByText("Diners: 10", { exact: true })[0]).toBeVisible()
     expect(screen.queryByText("Each participant is counted once.")).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Back to event overview" })).not.toBeInTheDocument()
     expectRow("Adam Dvořák", "Peanuts")
@@ -457,7 +458,7 @@ describe("KitchenSummary", () => {
     expect(within(notes).getAllByRole("row")).toHaveLength(3)
   })
 
-  it("exports daily totals, combinations and notes with the participant count for the term", async () => {
+  it("exports daily totals, combinations and notes with the diner count for the term", async () => {
     const user = userEvent.setup()
     renderPage()
     await user.click(await screen.findByRole("button", { name: "Export" }))
@@ -506,7 +507,7 @@ describe("KitchenSummary", () => {
       null,
     ])
     expect(summary?.data).toEqual([
-      ["Term", "Participant count"].map((value) => ({ value, fontWeight: "bold" })),
+      ["Term", "Diner count"].map((value) => ({ value, fontWeight: "bold" })),
       [term, 10],
     ])
   })
@@ -715,9 +716,7 @@ describe("KitchenSummary", () => {
     await waitFor(() => expect(print).toHaveBeenCalledOnce())
     const printArea = document.querySelector<HTMLElement>("[data-print-area]")!
     expect(within(printArea).getByText("Summer camp")).toBeInTheDocument()
-    expect(
-      within(printArea).getByText(/Term: .* · Summer week · Participants:/),
-    ).toBeInTheDocument()
+    expect(within(printArea).getByText(/Term: .* · Summer week · Diners:/)).toBeInTheDocument()
     // The screen table is hidden in print; the printed one (every day, all combinations) is aria-hidden.
     expect(
       within(printArea)
@@ -789,6 +788,7 @@ describe("KitchenSummary", () => {
     const user = userEvent.setup()
     renderPage()
     await user.click(await screen.findByRole("radio", { name: "Edit meal preferences" }))
+    expect(await screen.findByText("9 confirmed participants")).toBeVisible()
     expect(screen.queryByRole("button", { name: "Print summary" })).not.toBeInTheDocument()
     expect(screen.queryByRole("combobox", { name: "Grouping" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument()

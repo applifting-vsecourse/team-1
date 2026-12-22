@@ -73,7 +73,7 @@ export function useKitchenSpreadsheetExport(eventId: string, term: KitchenTerm |
         },
         {
           sheet: termHeader,
-          headers: [termHeader, t("kitchen.exportParticipantCount")],
+          headers: [termHeader, t("kitchen.exportDinerCount")],
           rows: [[termLabel, term.total]],
         },
       ]

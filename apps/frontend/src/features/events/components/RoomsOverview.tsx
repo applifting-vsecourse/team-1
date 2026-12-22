@@ -175,7 +175,7 @@ export function RoomsOverview({
   ]
 
   const roomsOnScreen = new Set(pages.pageItems.map((room) => room.id))
-  const isNobodyAssigned = data.rooms.every((room) => room.participants.length === 0)
+  const isNobodyAssigned = data.rooms.every((room) => occupiedBeds(room) === 0)
   const emptyRoomClass = cn(
     "px-6 print:hidden",
     isInRoomList

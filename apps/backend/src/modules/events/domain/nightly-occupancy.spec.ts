@@ -15,7 +15,7 @@ const fullStay = {
   lateArrivalAt: null,
   earlyDepartureAt: null,
 }
-const room = { id: "r1", name: "Room 1", gender: null, capacity: 7, extraBeds: 1 }
+const room = { id: "r1", name: "Room 1", gender: null, capacity: 7, extraBeds: 1, teamOccupants: 0 }
 const occupancy = (
   stays: Parameters<typeof nightlyOccupancy>[0]["rooms"][number]["stays"],
   startsOn = termStart,

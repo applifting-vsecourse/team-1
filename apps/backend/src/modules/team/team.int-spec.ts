@@ -1,5 +1,6 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { TermCapacity } from "@/modules/applications/domain/event-capacity"
+import { NightlyOccupancy } from "@/modules/events/domain/nightly-occupancy"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
 type TeamResponse = {
@@ -181,6 +182,28 @@ describe("organizing team (integration)", () => {
 
     expect((await bed(stay, { roomId: null })).status).toBe(204)
     expect(await freeFemale()).toBe(before)
+  })
+
+  it("counts assigned team beds for every night of the term", async () => {
+    const added = await addMember()
+    await addMember({ name: "Petr Veselý", email: "petr@example.cz" })
+    const occupancy = () => request(`/terms/${termIds[0]}/rooms/nightly-occupancy`)
+    const before = await occupancy()
+    expect(before.status).toBe(200)
+    expect(await before.json()).toMatchObject({ nights: [], rooms: [] })
+
+    expect((await bed(added.terms[0]!.teamMemberTermId, { roomId: femaleRoomId })).ok).toBe(true)
+    const after = await occupancy()
+    expect(after.status).toBe(200)
+    const { nights, rooms } = (await after.json()) as NightlyOccupancy
+    const term = await prisma.term.findUniqueOrThrow({ where: { id: termIds[0] } })
+    expect(nights).toHaveLength((term.endsOn.getTime() - term.startsOn.getTime()) / 86_400_000)
+    expect(nights.map((night) => night.occupied)).toEqual(nights.map(() => 1))
+    expect(rooms).toHaveLength(1)
+    expect(rooms[0]).toMatchObject({
+      id: femaleRoomId,
+      nights: nights.map(({ startsOn }) => ({ startsOn, occupied: 1, changes: [] })),
+    })
   })
 
   it("frees the bed when the member is removed or leaves the term", async () => {

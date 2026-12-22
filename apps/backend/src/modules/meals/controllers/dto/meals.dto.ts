@@ -282,10 +282,8 @@ export class KitchenTermSummaryDto {
   @ApiProperty({ type: [ScheduledMealDto] }) meals!: ScheduledMealDto[]
   @ApiProperty({ type: [KitchenDailyMealsDto] }) dailyMeals!: KitchenDailyMealsDto[]
   @ApiProperty() total!: number
-  @ApiProperty({
-    description:
-      "Confirmed participants without any ticked restriction (includes those who did not fill meals in).",
-  })
+  @ApiProperty() confirmedParticipants!: number
+  @ApiProperty({ description: "Diners without any ticked restriction." })
   regular!: number
   @ApiProperty({ type: [KitchenOptionCountDto], description: "Counts may overlap." })
   options!: KitchenOptionCountDto[]
