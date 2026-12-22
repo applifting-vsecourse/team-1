@@ -1,6 +1,7 @@
 import type { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
 import {
   computeOverviewPaymentDeadline,
+  type FixedPaymentDate,
   type PaymentPeriod,
 } from "@/modules/applications/domain/payment-deadline"
 import { isPaymentReminderSendable } from "@/modules/applications/domain/payment-reminder"
@@ -33,6 +34,7 @@ export type PaymentOverviewTerm = {
   evaluatedAt: Date
   confirmedAt: Date | null
   paymentPeriodStartedAt: Date | null
+  fixedPaymentDate?: FixedPaymentDate
   paymentReminderSentAt: Date | null
   paymentReminderDeliveredAt: Date | null
   reminderDisabled: boolean
@@ -136,6 +138,7 @@ export function paymentOverview(
       confirmedAt: term.confirmedAt ?? term.evaluatedAt,
       paymentPeriodStartedAt: term.paymentPeriodStartedAt,
       startsOn: term.startsOn,
+      fixedPaymentDate: term.fixedPaymentDate,
       paymentPeriod,
     })
     return {
