@@ -3,20 +3,19 @@ import { describe, expect, it } from "vitest"
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
 import { overviewBeds, overviewTotals } from "@/features/events/components/room-overview"
 
-const room = (overrides: Partial<AssignmentRoom>): AssignmentRoom =>
-  ({
-    id: "r1",
-    name: "101",
-    capacity: 3,
-    extraBeds: 0,
-    beds: 3,
-    gender: "FEMALE",
-    individual: false,
-    isLocked: false,
-    participants: [],
-    team: [],
-    ...overrides,
-  })
+const room = (overrides: Partial<AssignmentRoom>): AssignmentRoom => ({
+  id: "r1",
+  name: "101",
+  capacity: 3,
+  extraBeds: 0,
+  beds: 3,
+  gender: "FEMALE",
+  individual: false,
+  isLocked: false,
+  participants: [],
+  team: [],
+  ...overrides,
+})
 
 const member = {
   teamMemberTermId: "tmt1",
