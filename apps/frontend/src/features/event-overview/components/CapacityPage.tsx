@@ -137,15 +137,19 @@ function Filled({
   label,
   confirmed,
   capacity,
+  team = 0,
 }: {
   label: string
   confirmed: number
   capacity: number
+  /** Beds of the organizing team, drawn in their own colour. */
+  team?: number
 }) {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2">
       <CapacityProgress
         confirmed={confirmed}
+        team={team}
         capacity={capacity}
         label={label}
         className="min-w-0 flex-1 lg:max-w-30"
@@ -153,10 +157,10 @@ function Filled({
       <span
         className={cn(
           "shrink-0 text-sm font-medium whitespace-nowrap tabular-nums",
-          confirmed > capacity && "text-destructive",
+          confirmed + team > capacity && "text-destructive",
         )}
       >
-        {confirmed} / {capacity}
+        {confirmed + team} / {capacity}
       </span>
     </span>
   )
@@ -229,6 +233,7 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
                       <Filled
                         label={t(gender === "FEMALE" ? "capacity.women" : "capacity.men")}
                         confirmed={term.byGender![gender].confirmed}
+                        team={term.byGender![gender].team ?? 0}
                         capacity={term.byGender![gender].capacity}
                       />
                     </Cell>
@@ -241,6 +246,7 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
                     <Filled
                       label={t("capacity.confirmedColumn")}
                       confirmed={term.confirmed}
+                      team={term.team ?? 0}
                       capacity={term.capacity}
                     />
                   </Cell>
@@ -250,6 +256,7 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
                       <Filled
                         label={t("capacity.confirmedColumn")}
                         confirmed={term.confirmed}
+                        team={term.team ?? 0}
                         capacity={term.capacity}
                       />
                     </Cell>
