@@ -539,7 +539,9 @@
     "occupancyColumn": "Occupancy",
     "optionalNote": "Assigning rooms is optional. You can do it any time, even on site.",
     "participantMenu": "Actions for {{name}}",
+    "participantsAndTeamColumn": "Participants and team",
     "participantsColumn": "Participants",
+    "participantsGroup": "Participants",
     "pickedRoom": "{{room}} · {{free}}",
     "remove": "Remove from room",
     "removed": "Participant has no room again",
@@ -562,6 +564,7 @@
     "teamMoveTitle": "Move a team member",
     "teamOverCapacity": "The room has no free bed. Assigning goes over its capacity; nobody is moved.",
     "teamRemove": "Remove from bed",
+    "teamSummary": "Participants: {{participants}} · Team: {{team}}",
     "unassignedStatus": "Unassigned participants: {{count}}",
     "unassignedTitle": "Unassigned participants"
   },

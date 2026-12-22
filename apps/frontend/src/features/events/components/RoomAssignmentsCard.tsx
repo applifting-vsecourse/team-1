@@ -255,7 +255,7 @@ export function RoomAssignmentsCard({
                     <TableHeader>
                       <TableRow>
                         <TableHead className="pl-4">{t("roomAssignments.roomColumn")}</TableHead>
-                        <TableHead>{t("roomAssignments.participantsColumn")}</TableHead>
+                        <TableHead>{t("roomAssignments.participantsAndTeamColumn")}</TableHead>
                         <TableHead>{t("rooms.capacityColumn")}</TableHead>
                         <TableHead>{t("roomAssignments.occupancyColumn")}</TableHead>
                         <TableHead className="w-px pr-4">

@@ -51,7 +51,7 @@ export function RemoveTeamMemberDialog({
         closeButtonDisabled={remove.isPending}
       >
         <DialogHeader>
-          <DialogTitle className="text-lg tracking-tight">{t("removeDialog.title")}</DialogTitle>
+          <DialogTitle>{t("removeDialog.title")}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col rounded-md bg-muted p-3">
           <span className="font-semibold">{member.name}</span>

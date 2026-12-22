@@ -70,7 +70,7 @@ export function TeamCards({ members, terms, onEdit, onRemove }: TeamListProps) {
             </div>
             <div className="flex flex-col text-sm">
               {member.email ? <span>{member.email}</span> : null}
-              {member.phone ? <span className="text-muted-foreground">{member.phone}</span> : null}
+              {member.phone ? <span>{member.phone}</span> : null}
             </div>
             <div className="flex flex-col">
               {termRows(member, terms).map(({ term, roomName }) => (

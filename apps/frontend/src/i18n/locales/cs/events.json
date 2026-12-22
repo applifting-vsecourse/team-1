@@ -539,7 +539,9 @@
     "occupancyColumn": "Obsazenost",
     "optionalNote": "Rozdělení je volitelné. Pokoje můžete přiřadit kdykoli, i na místě.",
     "participantMenu": "Akce pro účastníka {{name}}",
+    "participantsAndTeamColumn": "Účastníci a tým",
     "participantsColumn": "Účastníci",
+    "participantsGroup": "Účastníci",
     "pickedRoom": "{{room}} · {{free}}",
     "remove": "Odebrat z pokoje",
     "removed": "Účastník je zase bez pokoje",
@@ -562,6 +564,7 @@
     "teamMoveTitle": "Přesunout člena týmu",
     "teamOverCapacity": "Pokoj nemá volné lůžko. Přiřazením překročíte jeho kapacitu, nikdo se nepřesune.",
     "teamRemove": "Odebrat z lůžka",
+    "teamSummary": "Účastníci: {{participants}} · Tým: {{team}}",
     "unassignedStatus": "Nepřiřazení účastníci: {{count}}",
     "unassignedTitle": "Nepřiřazení účastníci"
   },

@@ -82,9 +82,7 @@ export function TeamMemberDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle className="text-lg tracking-tight">
-            {member ? t("form.editTitle") : t("form.addTitle")}
-          </DialogTitle>
+          <DialogTitle>{member ? t("form.editTitle") : t("form.addTitle")}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form

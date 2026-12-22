@@ -103,7 +103,7 @@ export function UnassignedPanel({
           <h4 className="flex-1 text-sm font-semibold">{t("roomAssignments.unassignedTitle")}</h4>
           <span aria-label={t("roomAssignments.unassignedStatus", { count: unassigned.length })}>
             <CountBadge
-              count={unassigned.length}
+              count={unassigned.length + unassignedTeam.length}
               isAllDone={isAllDone}
             />
           </span>
@@ -112,6 +112,29 @@ export function UnassignedPanel({
           <p className="text-sm text-muted-foreground">{t("roomAssignments.optionalNote")}</p>
         ) : null}
       </div>
+      {unassignedTeam.length > 0 && onAssignTeam ? (
+        <section
+          aria-label={t("roomAssignments.teamGroup")}
+          className="border-t border-border pb-1"
+        >
+          <h5 className="px-3 pt-3 pb-1 text-sm font-semibold">{t("roomAssignments.teamGroup")}</h5>
+          <ul>
+            {unassignedTeam.map((member) => (
+              <UnassignedTeamRow
+                key={member.teamMemberTermId}
+                member={member}
+                isDisabled={!hasRooms}
+                onAssign={() => onAssignTeam(member)}
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {unassignedTeam.length > 0 && onAssignTeam ? (
+        <h5 className="border-t border-border px-3 pt-3 pb-1 text-sm font-semibold">
+          {t("roomAssignments.participantsGroup")}
+        </h5>
+      ) : null}
       {unassigned.length === 0 ? (
         <p className="border-t border-border px-3 pt-3 pb-4 text-sm text-muted-foreground">
           {t(isNobodyAssigned ? "roomAssignments.noConfirmed" : "roomAssignments.allAssigned")}
@@ -186,24 +209,6 @@ export function UnassignedPanel({
           ) : null}
         </>
       )}
-      {unassignedTeam.length > 0 && onAssignTeam ? (
-        <section
-          aria-label={t("roomAssignments.teamGroup")}
-          className="border-t border-border"
-        >
-          <h5 className="px-3 pt-3 pb-1 text-sm font-semibold">{t("roomAssignments.teamGroup")}</h5>
-          <ul>
-            {unassignedTeam.map((member) => (
-              <UnassignedTeamRow
-                key={member.teamMemberTermId}
-                member={member}
-                isDisabled={!hasRooms}
-                onAssign={() => onAssignTeam(member)}
-              />
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </UnassignedDropZone>
   )
 }

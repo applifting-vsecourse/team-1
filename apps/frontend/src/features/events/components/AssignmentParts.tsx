@@ -437,9 +437,12 @@ function AssignedParticipants({
 
   const name = first ? participantName(first) : (firstTeam?.name ?? "")
   const remaining = occupiedBeds(room) - 1
-  const summary = remaining
-    ? t("roomAssignments.listPreview", { first: name, count: remaining })
-    : name
+  const teamCount = room.team?.length ?? 0
+  const summary = teamCount
+    ? t("roomAssignments.teamSummary", { participants: room.participants.length, team: teamCount })
+    : remaining
+      ? t("roomAssignments.listPreview", { first: name, count: remaining })
+      : name
   return (
     <Accordion
       type="single"

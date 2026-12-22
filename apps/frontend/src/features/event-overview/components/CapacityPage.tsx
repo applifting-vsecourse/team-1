@@ -499,7 +499,8 @@ function MetricCard({
         {occupied} / {figures.capacity}
       </p>
       <CapacityProgress
-        confirmed={occupied}
+        confirmed={figures.confirmed}
+        team={team}
         capacity={figures.capacity}
         label={label}
       />
