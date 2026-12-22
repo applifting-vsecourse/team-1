@@ -11,6 +11,7 @@ import { EventsService } from "@/modules/events/services/events.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { AppException } from "@/shared/errors/app.exception"
 import {
   Body,
   Controller,
@@ -18,6 +19,7 @@ import {
   Get,
   Headers,
   HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -257,17 +259,27 @@ export class OrganizerEventsController {
   }
 
   @Put(":eventId/payment-period")
-  @ApiOperation({ summary: "Days from confirmation within which the price is to be paid (US-139)" })
+  @ApiOperation({ summary: "Set a payment period in days or fixed term payment dates" })
   @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
-  @ApiResponse({ status: 400, description: "Invalid number of days." })
+  @ApiResponse({
+    status: 400,
+    description: "Invalid payment period, incomplete term dates or a changed date in the past.",
+  })
   @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
   async setPaymentPeriod(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Body() dto: PaymentPeriodRequestDto,
   ): Promise<OrganizerEventResponseDto> {
+    if (dto.paymentDates !== undefined && dto.paymentPeriodDays !== undefined) {
+      throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+    }
+    const input =
+      dto.paymentDates === undefined
+        ? { paymentPeriodDays: dto.paymentPeriodDays! }
+        : { paymentDates: dto.paymentDates }
     return OrganizerEventResponseDto.fromDomain(
-      await this.events.setPaymentPeriod(user, eventId, dto.paymentPeriodDays),
+      await this.events.setPaymentPeriod(user, eventId, input),
     )
   }
 

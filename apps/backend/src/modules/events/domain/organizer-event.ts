@@ -24,6 +24,7 @@ export type EventTermSummary = {
   /** ISO dates, `2027-07-04`. */
   startsOn: string
   endsOn: string
+  paymentDueOn: string | null
   roomMode: "GENDERED" | "SHARED"
   roomCount: number
   /** All beds of the term's own rooms (US-99). */
@@ -71,6 +72,7 @@ export type StoredEvent = RegistrationLaunch & {
   cancellationTerms: string | null
   /** Days from confirmation within which the price is to be paid (D-099). */
   paymentPeriodDays: number
+  isPaymentDateFixed: boolean
   /** Sends the payment reminder by itself after the deadline; off by default. */
   automaticPaymentReminder: boolean
   /** ISO dates, `2027-07-04`: first term start and last term end; null without terms. */

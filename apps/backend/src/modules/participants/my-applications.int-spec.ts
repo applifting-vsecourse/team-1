@@ -253,6 +253,58 @@ describe("participant applications (integration)", () => {
     }
   })
 
+  it("keeps each term's fixed deadline through date and mode changes", async () => {
+    const event = await prisma.event.findFirstOrThrow({
+      where: { publicToken: "demo-letni-kemp-2027" },
+      include: { terms: { orderBy: { startsOn: "asc" } } },
+    })
+    const organizer = await signIn("organizator@example.com", "password1")
+    const setPeriod = (body: object): Promise<Response> =>
+      fetch(api(`/organizer/events/${event.id}/payment-period`), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Cookie: organizer },
+        body: JSON.stringify(body),
+      })
+    const deadlinesOf = async (email: string): Promise<(string | null)[]> => {
+      const [application] = await listOf(await sessionCookie(email))
+      return application.paymentDetails!.terms.map(({ paymentDeadline }) => paymentDeadline)
+    }
+    const daysEmail = "deadline-before-fixed@example.com"
+    const fixedEmail = "deadline-in-fixed@example.com"
+    await addApplication(daysEmail, [])
+    const originalDeadlines = await deadlinesOf(daysEmail)
+    try {
+      const paymentDates = event.terms.map(({ id }, index) => ({
+        termId: id,
+        paymentDueOn: `2099-06-0${index + 1}`,
+      }))
+      expect((await setPeriod({ paymentDates })).status).toBe(200)
+      await addApplication(fixedEmail, [])
+      const fixedDeadlines = ["2099-06-01T21:59:59.999Z", "2099-06-02T21:59:59.999Z"]
+      expect(await deadlinesOf(fixedEmail)).toEqual(fixedDeadlines)
+      expect(await deadlinesOf(daysEmail)).toEqual(originalDeadlines)
+
+      const changedDates = paymentDates.map(({ termId }, index) => ({
+        termId,
+        paymentDueOn: `2099-07-0${index + 1}`,
+      }))
+      expect((await setPeriod({ paymentDates: changedDates })).status).toBe(200)
+      const changedEmail = "deadline-after-change@example.com"
+      await addApplication(changedEmail, [])
+      expect(await deadlinesOf(changedEmail)).toEqual([
+        "2099-07-01T21:59:59.999Z",
+        "2099-07-02T21:59:59.999Z",
+      ])
+      expect(await deadlinesOf(fixedEmail)).toEqual(fixedDeadlines)
+
+      expect((await setPeriod({ paymentPeriodDays: event.paymentPeriodDays })).status).toBe(200)
+      expect(await deadlinesOf(fixedEmail)).toEqual(fixedDeadlines)
+      expect(await deadlinesOf(daysEmail)).toEqual(originalDeadlines)
+    } finally {
+      await setPeriod({ paymentPeriodDays: event.paymentPeriodDays })
+    }
+  })
+
   it("shows what is left to pay of a partly paid application", async () => {
     const applications = await listOf(await signIn("ucastnik@example.com", "password4"))
 
