@@ -592,11 +592,16 @@ describe("accommodation by term", () => {
     await user.hover(roomTrigger)
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Jana Šimková")
     expect(screen.getByRole("tooltip")).not.toHaveTextContent("Barbora")
+    const scroll = vi.mocked(Element.prototype.scrollIntoView)
+    scroll.mockClear()
     await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
     expect(onSelectView).toHaveBeenLastCalledWith("overview", "t1", 1)
     const row = (await screen.findByRole("link", { name: "Barbora Šimková" })).closest("li")
     expect(row).toHaveAttribute("data-participant-highlighted", "true")
     expect(row).toHaveFocus()
+    expect(scroll).toHaveBeenLastCalledWith({ block: "center", behavior: "smooth" })
+    expect(scroll.mock.contexts.at(-1)).toBe(row)
+    expect(row).toHaveClass("scroll-my-8")
     await user.click(screen.getByRole("radio", { name: "Rooms" }))
     expect(row).not.toHaveAttribute("data-participant-highlighted")
   })
@@ -623,9 +628,19 @@ describe("accommodation by term", () => {
       },
     })
     expect(await screen.findByText("No room")).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
-    const row = (await screen.findByText("Barbora Šimková")).closest("li")
-    expect(row).toHaveAttribute("data-participant-highlighted", "true")
+    const scroll = vi.mocked(Element.prototype.scrollIntoView)
+    scroll.mockClear()
+    const matchMedia = window.matchMedia
+    vi.stubGlobal("matchMedia", () => ({ matches: true }))
+    try {
+      await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
+      const row = (await screen.findByText("Barbora Šimková")).closest("li")
+      expect(row).toHaveAttribute("data-participant-highlighted", "true")
+      expect(scroll).toHaveBeenLastCalledWith({ block: "center", behavior: "instant" })
+      expect(scroll.mock.contexts.at(-1)).toBe(row)
+    } finally {
+      vi.stubGlobal("matchMedia", matchMedia)
+    }
     await user.click(screen.getByRole("radio", { name: "Individual requests" }))
     await user.click(screen.getByRole("radio", { name: "Rooms" }))
     expect((await screen.findByText("Barbora Šimková")).closest("li")).not.toHaveAttribute(
