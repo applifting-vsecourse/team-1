@@ -99,18 +99,20 @@ export function EventSettings({
             event={event}
           />
           {event.modules.payments ? (
-            <>
-              <PaymentPeriodForm
-                key={`period-${event.id}`}
-                event={event}
-              />
-              <PaymentReminderForm
-                key={event.id}
-                event={event}
-              />
-            </>
+            <PaymentReminderForm
+              key={event.id}
+              event={event}
+            />
           ) : null}
         </div>
+        {event.modules.payments ? (
+          <div className={CARD_GRID_WIDE}>
+            <PaymentPeriodForm
+              key={event.id}
+              event={event}
+            />
+          </div>
+        ) : null}
         <div className={CARD_GRID_WIDE}>
           <PublicPageForm event={event} />
         </div>

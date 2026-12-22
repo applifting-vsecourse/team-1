@@ -22,7 +22,7 @@ import {
   sectionVisits,
 } from "@/modules/events/domain/module-sections"
 import { OrganizerEvent, toOrganizerEvent } from "@/modules/events/domain/organizer-event"
-import { planPaymentPeriodChange } from "@/modules/events/domain/payment-period"
+import { PaymentPeriodInput, planPaymentPeriodChange } from "@/modules/events/domain/payment-period"
 import {
   cleanFileName,
   detectPhotoType,
@@ -189,14 +189,27 @@ export class EventsService {
     return this.get(user, eventId)
   }
 
-  async setPaymentPeriod(user: Identity, eventId: string, days: number): Promise<OrganizerEvent> {
+  async setPaymentPeriod(
+    user: Identity,
+    eventId: string,
+    input: PaymentPeriodInput,
+  ): Promise<OrganizerEvent> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
-      const current = await this.repository.findPaymentPeriodDays(tx, eventId, organizationId)
+      const current = await this.repository.findPaymentPeriod(tx, eventId, organizationId)
       if (current === null) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-      const change = planPaymentPeriodChange(current, days)
-      // Taken under the lock: a confirmation that committed while we waited keeps the old period.
-      if (change) await this.repository.savePaymentPeriod(tx, eventId, change, new Date())
+      // Confirmations taking the same lock keep the setting in effect when they were written.
+      const now = new Date()
+      const today = todayInPrague(now).toISOString().slice(0, 10)
+      const change = planPaymentPeriodChange(current.days, current.terms, input, today)
+      if ("error" in change) throw new AppException(HttpStatus.BAD_REQUEST, change.error)
+      if (
+        change.days ||
+        change.dates.length ||
+        change.isPaymentDateFixed !== current.isPaymentDateFixed
+      ) {
+        await this.repository.savePaymentPeriod(tx, eventId, organizationId, change, now)
+      }
     })
     return this.get(user, eventId)
   }

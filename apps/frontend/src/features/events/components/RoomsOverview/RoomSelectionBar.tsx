@@ -39,16 +39,14 @@ export function RoomSelectionBar({
             ? ` · ${t("rooms.bulkRemove.otherPages", { count: otherPageCount })}`
             : null}
       </p>
-      {!isAll ? (
-        <Button
-          size="lg"
-          variant="ghost"
-          className="hidden md:inline-flex"
-          onClick={onSelectAll}
-        >
-          {t("rooms.bulkRemove.selectAll", { count: emptyCount })}
-        </Button>
-      ) : null}
+      <Button
+        size="lg"
+        variant="ghost"
+        className="hidden md:inline-flex"
+        onClick={onSelectAll}
+      >
+        {t("rooms.bulkRemove.selectAll", { count: emptyCount })}
+      </Button>
       <Button
         size="lg"
         variant="ghost"
