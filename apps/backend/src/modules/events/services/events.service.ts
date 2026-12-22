@@ -226,28 +226,43 @@ export class EventsService {
     return this.get(user, eventId)
   }
 
-  /**
-   * Saves the content of the public page (US-122). The event may go to the catalog only with a
-   * description, a place and a contact e-mail; turning it off needs nothing.
-   */
   async updatePublicPage(
     user: Identity,
     eventId: string,
-    input: Omit<PublicPageInput, "name"> & { name: string },
+    input: Partial<PublicPageInput>,
   ): Promise<OrganizerEvent> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    const page: PublicPageInput = {
-      name: input.name.trim(),
-      description: blankToNull(input.description ?? undefined),
-      location: blankToNull(input.location ?? undefined),
-      contactEmail: blankToNull(input.contactEmail ?? undefined),
-      contactPhone: blankToNull(input.contactPhone ?? undefined),
-      publishedInCatalog: input.publishedInCatalog,
+    const changes: Partial<PublicPageInput> = {
+      ...(input.name !== undefined && { name: input.name.trim() }),
+      ...(input.description !== undefined && {
+        description: blankToNull(input.description ?? undefined),
+      }),
+      ...(input.location !== undefined && { location: blankToNull(input.location ?? undefined) }),
+      ...(input.contactEmail !== undefined && {
+        contactEmail: blankToNull(input.contactEmail ?? undefined),
+      }),
+      ...(input.contactPhone !== undefined && {
+        contactPhone: blankToNull(input.contactPhone ?? undefined),
+      }),
+      ...(input.publishedInCatalog !== undefined && {
+        publishedInCatalog: input.publishedInCatalog,
+      }),
     }
-    if (!page.name) throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
-    if (page.publishedInCatalog && missingForCatalog(page).length > 0)
-      throw new AppException(HttpStatus.BAD_REQUEST, "PUBLIC_PAGE_INCOMPLETE")
-    await this.repository.updatePublicPage(eventId, organizationId, page)
+    if (changes.name === "") throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+
+    // Validate the merged page under the same event lock as the write, so concurrent
+    // publishing and clearing of a catalog field cannot leave an incomplete listing.
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const current = await this.repository.findPublicPage(tx, eventId, organizationId)
+      if (!current) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      const page = { ...current, ...changes }
+      if (page.publishedInCatalog && missingForCatalog(page).length > 0) {
+        throw new AppException(HttpStatus.BAD_REQUEST, "PUBLIC_PAGE_INCOMPLETE")
+      }
+      if (Object.keys(changes).length > 0) {
+        await this.repository.updatePublicPage(tx, eventId, organizationId, changes)
+      }
+    })
     return this.get(user, eventId)
   }
 
