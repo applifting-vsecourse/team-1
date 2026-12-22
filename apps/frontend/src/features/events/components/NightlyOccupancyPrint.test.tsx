@@ -44,7 +44,7 @@ it("prints every room, night, stay marker and total across printable column grou
     7, 7, 2,
   ])
   const dates = groups.flatMap((group) =>
-    [...group.querySelectorAll("thead time")].map((time) => time.dateTime),
+    [...group.querySelectorAll<HTMLTimeElement>("thead time")].map((time) => time.dateTime),
   )
   expect(dates).toEqual(nights.map((night) => night.startsOn))
   for (const group of groups) {
