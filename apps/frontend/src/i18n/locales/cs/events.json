@@ -371,6 +371,7 @@
     "catalogTitle": "Zveřejnění v katalogu",
     "catalogUnpublished": "Akci jste v katalogu nezveřejnili.",
     "contactEmail": "Kontaktní e-mail",
+    "contactEmailHint": "Navržená adresa organizace se uloží, jen když ji do pole zadáte.",
     "contactPhone": "Kontaktní telefon",
     "contactTitle": "Veřejný kontakt",
     "contentTitle": "Obsah stránky",
