@@ -28,12 +28,15 @@ describe("public page of an event (integration)", () => {
   let cookieB: string
   let eventId: string
 
-  const putPage = (cookie: string, id: string, body: object): Promise<Response> =>
+  const savePage = (method: "PUT" | "PATCH", cookie: string, id: string, body: object): Promise<Response> =>
     fetch(api(`/organizer/events/${id}/public-page`), {
-      method: "PUT",
+      method,
       headers: { "Content-Type": "application/json", Cookie: cookie },
       body: JSON.stringify(body),
     })
+
+  const putPage = (cookie: string, id: string, body: object) => savePage("PUT", cookie, id, body)
+  const patchPage = (cookie: string, id: string, body: object) => savePage("PATCH", cookie, id, body)
 
   const putPhoto = (
     cookie: string,
@@ -89,6 +92,47 @@ describe("public page of an event (integration)", () => {
 
     expect(response.status).toBe(200)
     expect(await getEvent(cookieA, eventId)).toMatchObject(FULL_PAGE)
+  })
+
+  it("retains concurrent changes from organizers who edited different fields", async () => {
+    expect((await putPage(cookieA, eventId, FULL_PAGE)).status).toBe(200)
+    const { organizationId } = await prisma.event.findUniqueOrThrow({ where: { id: eventId } })
+    const { id: userId } = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator2@example.com" },
+    })
+    const member = await prisma.organizationMember.create({ data: { organizationId, userId } })
+    try {
+      const [editorA, editorB] = await Promise.all([
+        getEvent(cookieA, eventId),
+        getEvent(cookieB, eventId),
+      ])
+      expect(editorA).toMatchObject(FULL_PAGE)
+      expect(editorB).toMatchObject(FULL_PAGE)
+      const contactEmail = "new@alpine.example"
+      const name = "Letní kemp Lipno 2028"
+      const updates = await Promise.all([
+        patchPage(cookieA, eventId, { name }),
+        patchPage(cookieB, eventId, { contactEmail }),
+      ])
+      expect(updates.map(({ status }) => status)).toEqual([200, 200])
+      expect(await getEvent(cookieA, eventId)).toMatchObject({ ...FULL_PAGE, name, contactEmail })
+    } finally {
+      await prisma.organizationMember.delete({ where: { id: member.id } })
+    }
+  })
+
+  it("validates the resulting listing and treats explicit null as clearing a field", async () => {
+    expect((await putPage(cookieA, eventId, FULL_PAGE)).status).toBe(200)
+    expect((await patchPage(cookieA, eventId, { contactEmail: null })).status).toBe(400)
+    expect((await getEvent(cookieA, eventId)).contactEmail).toBe(FULL_PAGE.contactEmail)
+    expect(
+      (await patchPage(cookieA, eventId, { publishedInCatalog: false, contactEmail: null })).status,
+    ).toBe(200)
+    expect(await getEvent(cookieA, eventId)).toMatchObject({
+      ...FULL_PAGE,
+      publishedInCatalog: false,
+      contactEmail: null,
+    })
   })
 
   it("saves an incomplete page while it is not in the catalog", async () => {
@@ -147,6 +191,7 @@ describe("public page of an event (integration)", () => {
     ).toBe(401)
 
     expect((await putPage(cookieB, eventId, FULL_PAGE)).status).toBe(403)
+    expect((await patchPage(cookieB, eventId, { name: "Foreign" })).status).toBe(403)
     expect((await putPhoto(cookieB, eventId, PNG)).status).toBe(403)
     const photo = await fetch(api(`/organizer/events/${eventId}/photo`), {
       headers: { Cookie: cookieB },
