@@ -20,7 +20,10 @@ export class EventFeeResponseDto {
   pricePerParticipantCzk!: number
   @ApiProperty({ description: "Participants × price; 0 for the first event of the organization." })
   feeCzk!: number
-  @ApiProperty({ description: "The first event of the organization is free (D-322)." })
+  @ApiProperty({
+    description:
+      "The oldest remaining event is free only for organizations created from the launch of the offer (D-365).",
+  })
   isFree!: boolean
   @ApiProperty({ type: [FeeModuleLineDto] }) modules!: FeeModuleLineDto[]
 

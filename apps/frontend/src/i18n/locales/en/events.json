@@ -584,6 +584,8 @@
     "missing": "There is no room with the same name in this term. Assignments here will stay as they are.",
     "noCandidates": "There are no assignments to change for these participants in other terms.",
     "noRoom": "Currently unassigned",
+    "outdated": "The rooms or assignments changed.",
+    "reload": "Reload options",
     "roomsStayLocked_few": "These rooms will stay locked: {{rooms}}.",
     "roomsStayLocked_many": "These rooms will stay locked: {{rooms}}.",
     "roomsStayLocked_one": "{{rooms}} will stay locked.",

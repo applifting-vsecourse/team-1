@@ -94,7 +94,10 @@ export function ApplicationDecisionForm({
         ) : (
           <Alert variant="destructive">
             <DialogDescription asChild>
-              <AlertDescription>{t("applicationDecision.noTerms")}</AlertDescription>
+              <AlertDescription>
+                {mutation.error && <p>{mutation.error.message}</p>}
+                <p>{t("applicationDecision.noTerms")}</p>
+              </AlertDescription>
             </DialogDescription>
           </Alert>
         )}
