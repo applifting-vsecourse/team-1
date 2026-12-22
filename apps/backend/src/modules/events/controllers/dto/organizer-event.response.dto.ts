@@ -187,6 +187,9 @@ export class OrganizerEventResponseDto {
   @ApiProperty({ type: String, nullable: true, description: "Actual launch instant, in UTC." })
   registrationLaunchedAt!: string | null
 
+  @ApiProperty({ description: "Whether the launch instant was recorded by the data migration." })
+  registrationLaunchBackfilled!: boolean
+
   @ApiProperty({
     description:
       "The scheduled launch time has passed and registration is waiting for requirements.",
@@ -239,6 +242,7 @@ export class OrganizerEventResponseDto {
       applicationsOpen: event.applicationsOpen,
       scheduledRegistrationAt: event.scheduledRegistrationAt?.toISOString() ?? null,
       registrationLaunchedAt: event.registrationLaunchedAt?.toISOString() ?? null,
+      registrationLaunchBackfilled: event.registrationLaunchBackfilled ?? false,
       registrationPaused: event.registrationPaused,
       registrationPausedAt: event.registrationPausedAt?.toISOString() ?? null,
       registrationPausedByName: event.registrationPausedByName,

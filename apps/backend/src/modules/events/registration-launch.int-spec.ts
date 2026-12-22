@@ -67,6 +67,27 @@ describe("registration launch (integration)", () => {
     return { ...event, termId: event.terms[0].id }
   }
 
+  it("identifies which organizers' launch dates were written by the migration", async () => {
+    const event = await fixture()
+    await prisma.$executeRaw`
+      UPDATE "event" SET "registrationLaunchedAt" = (
+        SELECT "started_at" FROM "_prisma_migrations"
+        WHERE "migration_name" = '20261220091000_registration_launch'
+      ) WHERE "id" = ${event.id}
+    `
+    expect(await detail(event.id)).toMatchObject({
+      applicationsOpen: true,
+      registrationLaunchedAt: expect.any(String),
+      registrationLaunchBackfilled: true,
+    })
+
+    await prisma.event.update({
+      where: { id: event.id },
+      data: { registrationLaunchedAt: new Date("2099-01-01") },
+    })
+    expect(await detail(event.id)).toMatchObject({ registrationLaunchBackfilled: false })
+  })
+
   const publicStatuses = async (token: string) =>
     Promise.all(
       ["", "/page", "/photo"].map(

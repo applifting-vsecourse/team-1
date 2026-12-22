@@ -41,7 +41,13 @@ export function useSaveRoomSelection({
   const mutation = useMutation({
     mutationFn: (args: Parameters<typeof assignRoom>) => assignRoom(...args),
     onError: (error) => {
-      if (apiErrorCode(error) === "ROOM_MOVE_OUTDATED") {
+      const code = apiErrorCode(error)
+      if (
+        code === "ROOM_MOVE_OUTDATED" ||
+        code === "ROOM_FULL" ||
+        code === "ROOM_LOCKED" ||
+        code === "FORBIDDEN"
+      ) {
         return client.invalidateQueries({ queryKey: eventKeys.detail(eventId) })
       }
     },

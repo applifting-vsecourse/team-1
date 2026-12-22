@@ -62,6 +62,7 @@ export const organizerEventSchema = z.object({
   applicationsOpen: z.boolean(),
   scheduledRegistrationAt: z.string().nullable().default(null),
   registrationLaunchedAt: z.string().nullable().default(null),
+  registrationLaunchBackfilled: z.boolean().optional(),
   registrationOverdue: z.boolean().default(false),
   registrationPaused: z.boolean().default(false),
   registrationPausedAt: z.string().nullable().default(null),

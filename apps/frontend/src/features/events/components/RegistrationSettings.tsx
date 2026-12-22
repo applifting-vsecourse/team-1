@@ -71,11 +71,13 @@ export function RegistrationSettings({
               <p className="text-sm text-muted-foreground">
                 {t(launched ? "registration.launched" : "registration.willLaunch")}
               </p>
-              <p className="font-semibold">
-                {event.registrationOverdue
-                  ? t("registration.whenReady")
-                  : t("registration.pragueDateTime", { dateTime: registrationDateTime(date) })}
-              </p>
+              {!event.registrationLaunchBackfilled && (
+                <p className="font-semibold">
+                  {event.registrationOverdue
+                    ? t("registration.whenReady")
+                    : t("registration.pragueDateTime", { dateTime: registrationDateTime(date) })}
+                </p>
+              )}
             </div>
             {launched && <RegistrationPauseDialog eventId={event.id} />}
             {scheduled && (

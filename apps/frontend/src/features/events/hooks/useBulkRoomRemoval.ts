@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
+import { apiErrorCode } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
@@ -27,6 +28,13 @@ export function useBulkRoomRemoval(
         rooms.map((room) => room.id),
         rooms.filter((room) => room.isLocked).map((room) => room.id),
       ),
+    onError: async (error) => {
+      if (apiErrorCode(error) !== "FORBIDDEN") return
+      setIds(new Set())
+      setConfirmation(null)
+      notify.error(error.message)
+      await onDeleted?.()
+    },
     onSuccess: async (removed) => {
       await onDeleted?.()
       setIds(new Set())
