@@ -48,8 +48,11 @@ export class RegistrationLaunchService {
   }
 
   async launchDue(scope: ScheduledRegistrationScope = {}): Promise<void> {
-    const due = await this.repository.dueEventIds(new Date(), scope)
-    for (const id of due) {
+    const now = new Date()
+    const due = await this.repository.findDueStates(now, scope)
+    for (const { id, state } of due) {
+      if (!canLaunchRegistration(state, now)) continue
+      // The snapshot avoids locking unready events, while the locked read protects the write.
       try {
         await this.unitOfWork.forEvent(id, (tx) => this.launchDueUnderLock(tx, id))
       } catch (error) {
