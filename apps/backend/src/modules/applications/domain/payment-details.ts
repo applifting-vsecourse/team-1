@@ -1,5 +1,9 @@
 import { ApplicationTermStatus } from "./evaluation"
-import { computeOverviewPaymentDeadline, type PaymentPeriod } from "./payment-deadline"
+import {
+  computeOverviewPaymentDeadline,
+  type FixedPaymentDate,
+  type PaymentPeriod,
+} from "./payment-deadline"
 import {
   computeAmountDue,
   computeAmountPaid,
@@ -26,6 +30,7 @@ export type PaymentTermRecord = {
   confirmedAt?: Date | null
   /** Restart of the payment period after a correction (US-112). */
   paymentPeriodStartedAt?: Date | null
+  fixedPaymentDate?: FixedPaymentDate
 }
 
 /** Summary over the terms of one application: Σ due and Σ paid, as before US-137. */
@@ -97,6 +102,7 @@ export function buildPaymentDetails(
               confirmedAt: term.confirmedAt,
               paymentPeriodStartedAt: term.paymentPeriodStartedAt ?? null,
               startsOn: term.startsOn,
+              fixedPaymentDate: term.fixedPaymentDate,
               paymentPeriod,
             })
           : null,

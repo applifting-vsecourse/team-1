@@ -16,6 +16,24 @@ const renderPagination = (page: number, onPageChange = vi.fn()) =>
   )
 
 describe("Pagination", () => {
+  it("centers the range and the controls when requested in compact mode", () => {
+    render(
+      <Pagination
+        isCompact
+        isCentered
+        page={0}
+        pageCount={3}
+        pageSize={10}
+        total={30}
+        onPageChange={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole("navigation", { name: "Pagination" })).toHaveClass("text-center")
+    expect(screen.getByRole("button", { name: "Page 1" }).parentElement).toHaveClass(
+      "justify-center",
+    )
+  })
+
   it("renders nothing when everything fits on one page", () => {
     const { container } = render(
       <Pagination
