@@ -1,123 +1,153 @@
-import { useState, type FormEvent } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { CalendarClock } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { SettingsCard } from "@/components/molecules/SettingsCard"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
-import { notify } from "@/lib/notify"
-import { eventKeys } from "@/lib/queryKeys"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { termLine } from "@/lib/term-label"
 
-import { setPaymentPeriod, type OrganizerEvent } from "@/features/events/api/events"
+import type { OrganizerEvent } from "@/features/events/api/events"
+import { PaymentDueDateField } from "@/features/events/components/PaymentDueDateField"
+import { PaymentPeriodDaysField } from "@/features/events/components/PaymentPeriodDaysField"
+import { usePaymentPeriodForm } from "@/features/events/hooks/usePaymentPeriodForm"
 
-const MAX_PAYMENT_PERIOD_DAYS = 2_147_483_647
-
-function paymentPeriodError(value: string) {
-  const days = Number(value)
-  if (!/^\d+$/.test(value) || days < 1) return "paymentPeriod.invalid"
-  if (days > MAX_PAYMENT_PERIOD_DAYS) return "paymentPeriod.tooLarge"
-  return null
-}
-
-// No Figma frame for this field; it follows the other cards of the event settings.
+// Figma: Splatnost · počet dní · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-252512 (mobile 27789-252693)
+// Splatnost · pevné datum (27789-252802, 27789-252978), datum v minulosti (27789-253082, 27789-253258), uloženo (27789-253362, 27789-253548)
 export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation("events")
-  const queryClient = useQueryClient()
-  // An untouched field follows server refetches; only an edit has a local draft.
-  const [draft, setDraft] = useState<string | null>(null)
-  const [hasAttempted, setHasAttempted] = useState(false)
-  const days = draft ?? String(event.paymentPeriodDays)
-  const isDirty = days !== String(event.paymentPeriodDays)
-  const validationError = paymentPeriodError(days)
-  const fieldError = hasAttempted ? validationError : null
-  const mutation = useMutation({
-    mutationFn: (value: number) => setPaymentPeriod(event.id, value),
-    onSuccess: async () => {
-      notify.success(t("paymentPeriod.saved"))
-      await queryClient.invalidateQueries({ queryKey: eventKeys.all() })
-      setDraft(null)
-      setHasAttempted(false)
-    },
-  })
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    if (mutation.isPending) return
-    setHasAttempted(true)
-    if (!validationError && isDirty) mutation.mutate(Number(days))
-  }
+  const {
+    days,
+    daysError,
+    isFixed,
+    fields,
+    isDirty,
+    hasAttempted,
+    mutation,
+    changeMode,
+    changeDays,
+    changeDate,
+    reset,
+    submit,
+  } = usePaymentPeriodForm(event)
 
   return (
-    <SettingsCard
-      icon={CalendarClock}
-      title={t("paymentPeriod.title")}
-      description={t("paymentPeriod.description")}
-    >
-      <form
-        noValidate
-        className="flex flex-col gap-3"
-        onSubmit={submit}
+    <Card className="max-w-form px-4 py-0">
+      <Accordion
+        type="single"
+        collapsible
+        defaultValue="payments"
       >
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="payment-period">{t("paymentPeriod.label")}</Label>
-          <Input
-            id="payment-period"
-            // Not type="number": Chromium drops the letter of "2a5" and would save 25.
-            inputMode="numeric"
-            value={days}
-            disabled={mutation.isPending}
-            onChange={(e) => {
-              setDraft(e.target.value)
-              mutation.reset()
-            }}
-            aria-invalid={fieldError ? true : undefined}
-            aria-describedby={fieldError ? "payment-period-error" : undefined}
-          />
-          {fieldError ? (
-            <p
-              id="payment-period-error"
-              className="text-sm text-destructive"
+        <AccordionItem value="payments">
+          <AccordionTrigger className="hover:no-underline">
+            {t("paymentPeriod.section")}
+          </AccordionTrigger>
+          <AccordionContent>
+            <form
+              noValidate
+              className="flex flex-col gap-4"
+              onSubmit={submit}
             >
-              {t(fieldError)}
-            </p>
-          ) : null}
-        </div>
-        <p className="text-sm text-muted-foreground">{t("paymentPeriod.hint")}</p>
-        {mutation.isError ? (
-          <ErrorState
-            title={t("paymentPeriod.saveFailed")}
-            error={mutation.error}
-          />
-        ) : null}
-        {isDirty || fieldError ? (
-          <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              disabled={mutation.isPending}
-              onClick={() => {
-                setDraft(null)
-                setHasAttempted(false)
-                mutation.reset()
-              }}
-            >
-              {t("paymentPeriod.revert")}
-            </Button>
-            <PendingButton
-              isPending={mutation.isPending}
-              type="submit"
-              size="lg"
-            >
-              {t("paymentPeriod.save")}
-            </PendingButton>
-          </div>
-        ) : null}
-      </form>
-    </SettingsCard>
+              <p
+                id="payment-period-title"
+                className="font-medium"
+              >
+                {t("paymentPeriod.title")}
+              </p>
+              <RadioGroup
+                aria-labelledby="payment-period-title"
+                value={isFixed ? "fixed" : "days"}
+                onValueChange={(value) => changeMode(value === "fixed")}
+                disabled={mutation.isPending}
+              >
+                <div className="flex flex-col gap-3">
+                  <Label
+                    className="min-h-8 gap-2 font-normal"
+                    htmlFor="payment-period-days-mode"
+                  >
+                    <RadioGroupItem
+                      id="payment-period-days-mode"
+                      value="days"
+                    />
+                    {t("paymentPeriod.daysMode")}
+                  </Label>
+                  {!isFixed ? (
+                    <PaymentPeriodDaysField
+                      days={days}
+                      isPending={mutation.isPending}
+                      error={daysError}
+                      onChange={changeDays}
+                    />
+                  ) : null}
+                </div>
+                <div className="flex flex-col gap-3">
+                  <Label
+                    className="min-h-8 gap-2 font-normal"
+                    htmlFor="payment-period-fixed-mode"
+                  >
+                    <RadioGroupItem
+                      id="payment-period-fixed-mode"
+                      value="fixed"
+                    />
+                    {t("paymentPeriod.fixedMode")}
+                  </Label>
+                  {isFixed && fields.length > 0 ? (
+                    <div className="ml-8 flex max-w-xs flex-col gap-4">
+                      <p className="font-medium">{t("paymentPeriod.termDates")}</p>
+                      {fields.map(({ term, value, error }) => (
+                        <PaymentDueDateField
+                          key={term.id}
+                          id={`payment-due-${term.id}`}
+                          label={`${termLine(term)} *`}
+                          value={value}
+                          isDisabled={mutation.isPending}
+                          onChange={(next) => changeDate(term.id, next)}
+                          error={hasAttempted && error ? t(error) : null}
+                        />
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              </RadioGroup>
+              <p className="text-sm text-muted-foreground">{t("paymentPeriod.hint")}</p>
+              {mutation.isError ? (
+                <ErrorState
+                  title={t("paymentPeriod.saveFailed")}
+                  error={mutation.error}
+                />
+              ) : null}
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="lg"
+                  className="sm:w-56"
+                  disabled={mutation.isPending}
+                  onClick={reset}
+                >
+                  {t("paymentPeriod.revert")}
+                </Button>
+                <PendingButton
+                  type="submit"
+                  size="lg"
+                  className="sm:w-56"
+                  isPending={mutation.isPending}
+                  disabled={!isDirty}
+                >
+                  {t("paymentPeriod.save")}
+                </PendingButton>
+              </div>
+            </form>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    </Card>
   )
 }

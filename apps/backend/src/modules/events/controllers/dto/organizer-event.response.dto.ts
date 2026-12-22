@@ -27,6 +27,9 @@ export class EventTermSummaryDto {
   @ApiProperty({ description: "All beds of the term's own rooms." })
   capacity!: number
 
+  @ApiProperty({ type: String, format: "date", nullable: true })
+  paymentDueOn!: string | null
+
   @ApiProperty()
   confirmedCount!: number
 
@@ -120,6 +123,9 @@ export class OrganizerEventResponseDto {
 
   @ApiProperty({ example: 10, description: "Days from confirmation to pay (D-099)." })
   paymentPeriodDays!: number
+
+  @ApiProperty()
+  isPaymentDateFixed!: boolean
 
   @ApiProperty({ description: "The payment reminder goes out by itself after the deadline." })
   automaticPaymentReminder!: boolean
@@ -229,6 +235,7 @@ export class OrganizerEventResponseDto {
       cancellationStartsOn: event.cancellationStartsOn,
       cancellationTerms: event.cancellationTerms,
       paymentPeriodDays: event.paymentPeriodDays,
+      isPaymentDateFixed: event.isPaymentDateFixed,
       automaticPaymentReminder: event.automaticPaymentReminder,
       evaluationModeLocked: event.evaluationModeLocked,
       modules: { ...event.modules },

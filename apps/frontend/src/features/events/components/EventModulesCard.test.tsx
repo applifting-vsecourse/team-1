@@ -42,6 +42,7 @@ const base = {
   cancellationStartsOn: null,
   cancellationTerms: null,
   paymentPeriodDays: 10,
+  isPaymentDateFixed: false,
   automaticPaymentReminder: false,
   evaluationModeLocked: false,
   hasApplications: false,
