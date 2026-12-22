@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -12,27 +11,25 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { apiErrorCode } from "@/lib/api-client"
 import { eventKeys } from "@/lib/queryKeys"
-import { cn } from "@/lib/utils"
 
 import {
   setTeamBed,
   type AssignmentRoom,
   type AssignmentTeamMember,
 } from "@/features/events/api/room-assignments"
-import {
-  freeBedCount,
-  sortRoomsForAssignment,
-  useAssignmentLabels,
-} from "@/features/events/components/room-assignment-labels"
+import { AssignmentRoomChoices } from "@/features/events/components/AssignmentRoomChoices"
+import { useAssignmentLabels } from "@/features/events/components/room-assignment-labels"
+import { useRoomLockConfirmation } from "@/features/events/hooks/useRoomLockConfirmation"
 
 /**
  * Puts a member of the organizing team into a room, or moves them. A room without a free bed is
  * refused until the organizer confirms the warning; nobody else is moved.
  */
+// Figma: Rozřazování · Organizační tým · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28320-10571 (mobile 28320-11497)
+// The team frame includes the Assign action. The room picker uses the participant dialog as its reference:
+// https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-242684 (mobile 28339-242958)
 export function TeamAssignDialog({
   eventId,
   termId,
@@ -50,19 +47,63 @@ export function TeamAssignDialog({
 }) {
   const { t } = useTranslation("events")
   const client = useQueryClient()
-  const { genderLabel, roomGenderLabel, freeBedsLabel } = useAssignmentLabels()
+  const { genderLabel } = useAssignmentLabels()
   const [selectedId, setSelectedId] = useState("")
+  const roomLock = useRoomLockConfirmation()
+  const [confirmedLocks, setConfirmedLocks] = useState<string[]>([])
   const mutation = useMutation({
-    mutationFn: (isConfirmed: boolean) =>
-      setTeamBed(eventId, termId, member.teamMemberTermId, selectedId, isConfirmed),
+    networkMode: "always",
+    mutationFn: ({
+      isConfirmed,
+      confirmedRoomIds,
+    }: {
+      isConfirmed: boolean
+      confirmedRoomIds: string[]
+    }) =>
+      setTeamBed(
+        eventId,
+        termId,
+        member.teamMemberTermId,
+        selectedId,
+        isConfirmed,
+        confirmedRoomIds,
+      ),
+    onError: (error) => {
+      if (apiErrorCode(error) === "ROOM_LOCKED") {
+        setConfirmedLocks([])
+        void client.invalidateQueries({ queryKey: eventKeys.detail(eventId) })
+      }
+    },
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: eventKeys.detail(eventId) })
       onClose()
     },
   })
   const isConfirmationNeeded = apiErrorCode(mutation.error) === "TEAM_BED_OVER_CAPACITY"
-  const offered = sortRoomsForAssignment(rooms, member.gender)
   const isMove = currentRoomId !== null
+  const current = rooms.find(({ id }) => id === currentRoomId)
+  const selected = rooms.find(({ id }) => id === selectedId)
+  const submit = () => {
+    if (!selected || mutation.isPending) return
+    const rooms = [current, selected].filter((room) => room && !confirmedLocks.includes(room.id))
+    roomLock.confirm(
+      {
+        rooms,
+        name: member.name,
+        destination: selected.name,
+        kind: isMove ? "move" : "assign",
+      },
+      (confirmedRoomIds) => {
+        const allConfirmedRoomIds = [...confirmedLocks, ...confirmedRoomIds]
+        setConfirmedLocks(allConfirmedRoomIds)
+        mutation.mutate({
+          isConfirmed: isConfirmationNeeded,
+          confirmedRoomIds: allConfirmedRoomIds,
+        })
+      },
+    )
+  }
+  if (roomLock.dialog) return roomLock.dialog
   return (
     <Dialog
       open
@@ -83,44 +124,21 @@ export function TeamAssignDialog({
             {genderLabel(member.gender)} · {member.function}
           </span>
         </div>
-        <RadioGroup
-          aria-label={t("roomAssignments.roomChoice")}
-          value={selectedId}
-          onValueChange={(id) => {
-            setSelectedId(id)
-            mutation.reset()
-          }}
-          className="min-h-0 flex-1 gap-2 overflow-y-auto overscroll-contain"
-        >
-          {offered.map((room) => {
-            const isCurrent = room.id === currentRoomId
-            const isFull = freeBedCount(room) === 0
-            return (
-              <Label
-                key={room.id}
-                htmlFor={`team-room-${room.id}`}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-base font-normal",
-                  (isCurrent || isFull) && "bg-muted text-muted-foreground",
-                  room.id === selectedId && "border-primary bg-accent text-accent-foreground",
-                )}
-              >
-                <RadioGroupItem
-                  id={`team-room-${room.id}`}
-                  value={room.id}
-                  disabled={isCurrent}
-                />
-                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="font-medium break-words">{room.name}</span>
-                  {room.gender ? (
-                    <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge>
-                  ) : null}
-                </span>
-                <span className="text-sm whitespace-nowrap">{freeBedsLabel(room)}</span>
-              </Label>
-            )
-          })}
-        </RadioGroup>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <AssignmentRoomChoices
+            rooms={rooms}
+            gender={member.gender}
+            currentRoomId={currentRoomId}
+            selectedRoomId={selectedId}
+            isMove={isMove}
+            isDisabled={mutation.isPending}
+            onSelect={(id) => {
+              setSelectedId(id)
+              setConfirmedLocks([])
+              mutation.reset()
+            }}
+          />
+        </div>
         {isConfirmationNeeded ? (
           <p
             role="alert"
@@ -145,8 +163,8 @@ export function TeamAssignDialog({
           </Button>
           <Button
             type="button"
-            disabled={!selectedId || mutation.isPending}
-            onClick={() => mutation.mutate(isConfirmationNeeded)}
+            disabled={!selected || mutation.isPending}
+            onClick={submit}
           >
             {isConfirmationNeeded ? t("roomAssignments.teamConfirm") : t("roomAssignments.assign")}
           </Button>

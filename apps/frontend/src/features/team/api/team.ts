@@ -19,6 +19,8 @@ export type TeamTerm = z.infer<typeof teamTermSchema>
 
 const memberTermSchema = z.object({
   termId: z.string(),
+  roomId: z.string().nullable().optional(),
+  roomIsLocked: z.boolean().optional(),
   /** The room the member sleeps in during this term; `null` while without a bed. */
   roomName: z.string().nullable(),
 })
@@ -86,13 +88,20 @@ export async function updateTeamMember(
   eventId: string,
   memberId: string,
   input: TeamMemberInput,
+  confirmedRoomIds: string[] = [],
 ): Promise<TeamMember> {
+  const json = confirmedRoomIds.length ? { ...input, confirmedRoomIds } : input
   return teamMemberSchema.parse(
-    await api.patch(`${teamPath(eventId)}/${encodeURIComponent(memberId)}`, { json: input }).json(),
+    await api.patch(`${teamPath(eventId)}/${encodeURIComponent(memberId)}`, { json }).json(),
   )
 }
 
 /** `DELETE /api/organizer/events/:eventId/team/:memberId` — frees the member's beds. */
-export async function removeTeamMember(eventId: string, memberId: string): Promise<void> {
-  await api.delete(`${teamPath(eventId)}/${encodeURIComponent(memberId)}`)
+export async function removeTeamMember(
+  eventId: string,
+  memberId: string,
+  confirmedRoomIds: string[] = [],
+): Promise<void> {
+  const options = confirmedRoomIds.length ? { json: { confirmedRoomIds } } : undefined
+  await api.delete(`${teamPath(eventId)}/${encodeURIComponent(memberId)}`, options)
 }

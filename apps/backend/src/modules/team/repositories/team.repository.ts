@@ -1,12 +1,16 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
-import { RoomCapacity } from "@/modules/applications/domain/capacity"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
 import { pruneAcknowledgements } from "@/modules/events/repositories/room-warnings.queries"
-import type { Team, TeamMember } from "@/modules/team/domain/team"
+import type {
+  Team,
+  TeamBedStay,
+  TeamMember,
+  TeamRoom,
+  TermBedState,
+} from "@/modules/team/domain/team"
 import type { TeamMemberData, TeamMemberEvent } from "@/modules/team/domain/team-member"
-import { Gender } from "@/shared/domain/gender"
 import { Injectable } from "@nestjs/common"
 
 const isoDate = (date: Date): string => date.toISOString().slice(0, 10)
@@ -17,7 +21,7 @@ const memberInclude = {
     select: {
       id: true,
       termId: true,
-      roomAssignment: { select: { room: { select: { id: true, name: true } } } },
+      roomAssignment: { select: { room: { select: { id: true, name: true, isLocked: true } } } },
     },
   },
 } satisfies Prisma.TeamMemberInclude
@@ -37,15 +41,12 @@ function toMember(row: Prisma.TeamMemberGetPayload<{ include: typeof memberInclu
       termId: stay.termId,
       roomId: stay.roomAssignment?.room.id ?? null,
       roomName: stay.roomAssignment?.room.name ?? null,
+      roomIsLocked: stay.roomAssignment?.room.isLocked ?? false,
     })),
   }
 }
 
-/** What a bed decision needs from a term: its rooms and how many people sleep or are confirmed. */
-export type TermBedState = {
-  rooms: RoomCapacity[]
-  confirmedGenders: Gender[]
-}
+type EventScope = { eventId: string; organizationId: string }
 
 @Injectable()
 export class TeamRepository {
@@ -81,31 +82,31 @@ export class TeamRepository {
     }
   }
 
-  async findEvent(tx: Transaction, eventId: string): Promise<TeamMemberEvent> {
+  async findEvent(
+    tx: Transaction,
+    scope: EventScope,
+  ): Promise<TeamMemberEvent & { termIds: ReadonlySet<string> }> {
     const db = prismaTransaction(tx)
     const [terms, mealOptions] = await Promise.all([
-      db.term.findMany({ where: { eventId, cancelledAt: null }, select: { id: true } }),
-      db.mealOption.findMany({ where: { eventId }, select: { id: true } }),
+      db.term.findMany({ where: scope, select: { id: true, cancelledAt: true } }),
+      db.mealOption.findMany({ where: scope, select: { id: true } }),
     ])
     return {
-      activeTermIds: new Set(terms.map(({ id }) => id)),
+      termIds: new Set(terms.map(({ id }) => id)),
+      activeTermIds: new Set(terms.filter((term) => !term.cancelledAt).map(({ id }) => id)),
       mealOptionIds: new Set(mealOptions.map(({ id }) => id)),
     }
   }
 
-  async findOne(tx: Transaction, eventId: string, memberId: string): Promise<TeamMember | null> {
-    const row = await prismaTransaction(tx).teamMember.findFirst({
-      where: { id: memberId, eventId },
+  async findOne(tx: Transaction, scope: EventScope, memberId: string): Promise<TeamMember | null> {
+    const row = await prismaTransaction(tx).teamMember.findUnique({
+      where: { id: memberId, ...scope },
       include: memberInclude,
     })
     return row && toMember(row)
   }
 
-  async create(
-    tx: Transaction,
-    scope: { eventId: string; organizationId: string },
-    data: TeamMemberData,
-  ): Promise<string> {
+  async create(tx: Transaction, scope: EventScope, data: TeamMemberData): Promise<string> {
     const { termIds, mealOptionIds, ...fields } = data
     const row = await prismaTransaction(tx).teamMember.create({
       data: {
@@ -125,22 +126,26 @@ export class TeamRepository {
   /** Replaces the fields and the stays: a term left keeps nothing, so its bed is freed with it. */
   async update(
     tx: Transaction,
-    scope: { organizationId: string },
+    scope: EventScope,
     memberId: string,
     data: TeamMemberData,
   ): Promise<void> {
     const db = prismaTransaction(tx)
     const { termIds, mealOptionIds, ...fields } = data
     await db.teamMemberTerm.deleteMany({
-      where: { teamMemberId: memberId, termId: { notIn: termIds } },
+      where: {
+        teamMemberId: memberId,
+        organizationId: scope.organizationId,
+        termId: { notIn: termIds },
+      },
     })
     const kept = await db.teamMemberTerm.findMany({
-      where: { teamMemberId: memberId },
+      where: { teamMemberId: memberId, organizationId: scope.organizationId },
       select: { termId: true },
     })
     const keptIds = new Set(kept.map(({ termId }) => termId))
     await db.teamMember.update({
-      where: { id: memberId },
+      where: { id: memberId, ...scope },
       data: {
         ...fields,
         mealOptions: { set: mealOptionIds.map((id) => ({ id })) },
@@ -153,31 +158,50 @@ export class TeamRepository {
     })
   }
 
-  async remove(tx: Transaction, memberId: string): Promise<void> {
-    await prismaTransaction(tx).teamMember.delete({ where: { id: memberId } })
+  async remove(tx: Transaction, scope: EventScope, memberId: string): Promise<void> {
+    await prismaTransaction(tx).teamMember.delete({ where: { id: memberId, ...scope } })
   }
 
-  /** The stay of a member in a term, with its room, or `null` when it is not of this event. */
-  async findStay(tx: Transaction, eventId: string, termId: string, teamMemberTermId: string) {
-    return prismaTransaction(tx).teamMemberTerm.findFirst({
-      where: { id: teamMemberTermId, termId, teamMember: { eventId }, term: { eventId } },
+  async findStay(
+    tx: Transaction,
+    scope: EventScope,
+    termId: string,
+    teamMemberTermId: string,
+  ): Promise<TeamBedStay | null> {
+    const stay = await prismaTransaction(tx).teamMemberTerm.findUnique({
+      where: {
+        id: teamMemberTermId,
+        termId,
+        organizationId: scope.organizationId,
+        teamMember: scope,
+        term: scope,
+      },
       select: {
-        id: true,
         term: { select: { cancelledAt: true } },
         roomAssignment: {
-          select: { id: true, room: { select: { id: true, isLocked: true } } },
+          select: {
+            room: { select: { id: true, gender: true, individual: true, isLocked: true } },
+          },
         },
       },
     })
+    return (
+      stay && {
+        isCancelled: stay.term.cancelledAt !== null,
+        room: stay.roomAssignment?.room ?? null,
+      }
+    )
   }
 
-  /** Any room by id, so the caller can tell a foreign one (403) from one of another term (409). */
-  async findRoom(tx: Transaction, roomId: string) {
-    return prismaTransaction(tx).room.findUnique({
-      where: { id: roomId },
+  async findRoom(
+    tx: Transaction,
+    organizationId: string,
+    roomId: string,
+  ): Promise<TeamRoom | null> {
+    const row = await prismaTransaction(tx).room.findUnique({
+      where: { id: roomId, organizationId },
       select: {
         id: true,
-        organizationId: true,
         termId: true,
         gender: true,
         individual: true,
@@ -187,6 +211,9 @@ export class TeamRepository {
         _count: { select: { assignments: true } },
       },
     })
+    if (!row) return null
+    const { _count, ...room } = row
+    return { ...room, assignedCount: _count.assignments }
   }
 
   /** A bed change can end or bring back a warning; stale confirmations must go with it. */
@@ -196,31 +223,16 @@ export class TeamRepository {
     }
   }
 
-  /** Rooms of the term and who is confirmed, without the member's own bed, so a move is no new bed. */
   async findTermBedState(
     tx: Transaction,
+    organizationId: string,
     termId: string,
-    excludedStayId: string,
   ): Promise<TermBedState> {
     const db = prismaTransaction(tx)
     const [rooms, confirmed] = await Promise.all([
-      db.room.findMany({
-        where: { termId },
-        select: {
-          ...ROOM_CAPACITY_SELECT,
-          assignments: {
-            ...ROOM_CAPACITY_SELECT.assignments,
-            where: {
-              AND: [
-                ROOM_CAPACITY_SELECT.assignments.where,
-                { NOT: { teamMemberTermId: excludedStayId } },
-              ],
-            },
-          },
-        },
-      }),
+      db.room.findMany({ where: { termId, organizationId }, select: ROOM_CAPACITY_SELECT }),
       db.applicationTerm.findMany({
-        where: { termId, status: "CONFIRMED" },
+        where: { termId, organizationId, status: "CONFIRMED" },
         select: { application: { select: { gender: true } } },
       }),
     ])
@@ -234,13 +246,15 @@ export class TeamRepository {
     roomId: string,
   ): Promise<void> {
     await prismaTransaction(tx).roomAssignment.upsert({
-      where: { teamMemberTermId },
+      where: { teamMemberTermId, organizationId: scope.organizationId },
       create: { organizationId: scope.organizationId, teamMemberTermId, roomId },
       update: { roomId },
     })
   }
 
-  async clearBed(tx: Transaction, teamMemberTermId: string): Promise<void> {
-    await prismaTransaction(tx).roomAssignment.deleteMany({ where: { teamMemberTermId } })
+  async clearBed(tx: Transaction, organizationId: string, teamMemberTermId: string): Promise<void> {
+    await prismaTransaction(tx).roomAssignment.deleteMany({
+      where: { teamMemberTermId, organizationId },
+    })
   }
 }

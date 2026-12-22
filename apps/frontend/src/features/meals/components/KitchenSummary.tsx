@@ -169,7 +169,7 @@ function ParticipantNotes({ eventId, term }: { eventId: string; term: KitchenTer
             ))}
             {team.map((member) => (
               <TableRow
-                key={`team-${member.name}`}
+                key={member.id}
                 className="max-sm:flex max-sm:flex-col max-sm:border-0"
               >
                 <TableCell className="align-top font-medium wrap-anywhere whitespace-normal max-sm:text-lg">
@@ -220,6 +220,7 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
   const isByParticipant = grouping === "participant"
 
   const term = data?.find((entry) => entry.termId === termId) ?? data?.[0]
+  const teamAllergies = term?.team?.filter(({ allergies }) => allergies !== null) ?? []
   const isAwaitingSummary = view === "summary" && fetchStatus !== "idle"
   const outputTerm =
     view === "summary" && !isAwaitingSummary && !error && term?.snapshotProof ? term : undefined
@@ -414,9 +415,9 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
                 <KitchenSection
                   title={t("kitchen.allergiesTitle")}
                   isSensitive
-                  count={term.allergies.length}
+                  count={term.allergies.length + teamAllergies.length}
                 >
-                  {term.allergies.length > 0 ? (
+                  {term.allergies.length + teamAllergies.length > 0 ? (
                     <KitchenTable head={[t("kitchen.nameColumn"), t("kitchen.allergiesColumn")]}>
                       {term.allergies.map((entry) => (
                         <TableRow key={entry.applicationId}>
@@ -433,36 +434,25 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
                           </TableCell>
                         </TableRow>
                       ))}
-                    </KitchenTable>
-                  ) : null}
-                </KitchenSection>
-                {(term.team ?? []).length > 0 ? (
-                  <KitchenSection
-                    title={t("kitchen.teamTitle")}
-                    isSensitive
-                    count={(term.team ?? []).length}
-                  >
-                    <KitchenTable head={[t("kitchen.nameColumn"), t("kitchen.restrictionsColumn")]}>
-                      {(term.team ?? []).map((member) => (
-                        <TableRow key={member.name}>
+                      {teamAllergies.map((member) => (
+                        <TableRow key={member.id}>
                           <TableCell className="wrap-anywhere whitespace-normal">
                             {member.name}
+                            <Badge
+                              variant="secondary"
+                              className="ml-2 align-middle"
+                            >
+                              {t("kitchen.teamBadge")}
+                            </Badge>
                           </TableCell>
                           <TableCell className="wrap-anywhere whitespace-pre-line">
-                            {[
-                              ...term.options
-                                .filter((option) => member.optionIds.includes(option.id))
-                                .map((option) => option.name),
-                              member.allergies,
-                            ]
-                              .filter(Boolean)
-                              .join("\n")}
+                            {member.allergies}
                           </TableCell>
                         </TableRow>
                       ))}
                     </KitchenTable>
-                  </KitchenSection>
-                ) : null}
+                  ) : null}
+                </KitchenSection>
                 {term.specialRequests.length > 0 ? (
                   <KitchenSection
                     title={t("kitchen.specialRequestsTitle")}

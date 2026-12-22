@@ -163,3 +163,16 @@ export function computeAvailablePlaces(rooms: RoomCapacity[], confirmed: Gender[
 export function computeSharedFreePlaces(rooms: RoomCapacity[], confirmedCount: number): number {
   return computeRoomCapacity(rooms).total - confirmedCount - computeTeamOccupancy(rooms).total
 }
+
+/** A move within one capacity pool keeps its occupancy. Individual rooms are outside those pools. */
+export function exceedsTermCapacityForTeamBed(
+  rooms: RoomCapacity[],
+  confirmed: Gender[],
+  source: Pick<RoomCapacity, "gender" | "individual"> | null,
+  destination: Pick<RoomCapacity, "gender" | "individual">,
+): boolean {
+  if (destination.individual) return false
+  const shared = hasSharedRooms(rooms)
+  if (source && !source.individual && (shared || source.gender === destination.gender)) return false
+  return computeAvailablePlaces(rooms, confirmed)[destination.gender ?? "FEMALE"] < 1
+}

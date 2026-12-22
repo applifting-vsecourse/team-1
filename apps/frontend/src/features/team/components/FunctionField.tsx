@@ -2,8 +2,9 @@ import { useState, type ComponentProps } from "react"
 import { ChevronDown } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "@/components/ui/button"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Input } from "@/components/ui/input"
-import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 
 import { SUGGESTED_FUNCTIONS } from "@/features/team/lib/team-functions"
 
@@ -12,10 +13,6 @@ type FunctionFieldProps = Omit<ComponentProps<typeof Input>, "onChange" | "value
   onChange: (value: string) => void
 }
 
-/**
- * The function is free text with suggestions: the chevron opens the usual functions, and anything
- * typed is kept as it is.
- */
 export function FunctionField({
   value,
   onChange,
@@ -25,67 +22,52 @@ export function FunctionField({
   const { t } = useTranslation("team")
   const [isOpen, setIsOpen] = useState(false)
   return (
-    <Popover
-      open={isOpen}
+    <Collapsible
+      open={isOpen && !isDisabled}
       onOpenChange={setIsOpen}
+      className="space-y-2"
     >
-      <PopoverAnchor asChild>
-        <div className="relative">
-          <Input
-            autoComplete="off"
-            className="pr-12"
+      <div className="relative">
+        <Input
+          autoComplete="off"
+          className="pr-12"
+          disabled={isDisabled}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          {...props}
+        />
+        <CollapsibleTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             disabled={isDisabled}
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-            {...props}
-          />
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              disabled={isDisabled}
-              aria-label={t("form.functionSuggestions")}
-              className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted-foreground disabled:cursor-not-allowed"
-            >
-              <ChevronDown
-                aria-hidden
-                className="size-4"
-              />
-            </button>
-          </PopoverTrigger>
-        </div>
-      </PopoverAnchor>
-      <PopoverContent
-        align="start"
-        className="w-(--radix-popover-trigger-width) p-1"
-        onOpenAutoFocus={(event) => event.preventDefault()}
-      >
-        <ul
-          role="listbox"
-          aria-label={t("form.functionSuggestions")}
-        >
-          {SUGGESTED_FUNCTIONS.map((key) => {
-            const label = t(`functions.${key}`)
-            return (
-              <li
-                key={key}
-                role="option"
-                aria-selected={label === value}
-              >
-                <button
-                  type="button"
-                  className="min-h-control w-full rounded-md px-3 text-left text-base hover:bg-muted"
-                  onClick={() => {
-                    onChange(label)
-                    setIsOpen(false)
-                  }}
-                >
-                  {label}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </PopoverContent>
-    </Popover>
+            aria-label={t("form.functionSuggestions")}
+            className="absolute inset-y-0 right-0 h-full w-12 text-muted-foreground data-[state=open]:[&_svg]:rotate-180"
+          >
+            <ChevronDown
+              aria-hidden
+              className="size-4"
+            />
+          </Button>
+        </CollapsibleTrigger>
+      </div>
+      <CollapsibleContent className="rounded-lg border border-border bg-card p-1">
+        {SUGGESTED_FUNCTIONS.map((key) => (
+          <Button
+            key={key}
+            type="button"
+            variant="ghost"
+            className="w-full justify-start text-base font-normal"
+            onClick={() => {
+              onChange(t(`functions.${key}`))
+              setIsOpen(false)
+            }}
+          >
+            {t(`functions.${key}`)}
+          </Button>
+        ))}
+      </CollapsibleContent>
+    </Collapsible>
   )
 }

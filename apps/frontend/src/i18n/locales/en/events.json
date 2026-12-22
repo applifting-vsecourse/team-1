@@ -583,9 +583,11 @@
     "teamGroup": "Organizing team",
     "teamMenu": "Actions for team member {{name}}",
     "teamMoveTitle": "Move a team member",
-    "teamOverCapacity": "The room has no free bed. Assigning goes over its capacity; nobody is moved.",
+    "teamOverCapacity": "Assigning will exceed the room or term capacity. Nobody will be moved.",
     "teamRemove": "Remove from bed",
     "teamSummary": "Participants: {{participants}} · Team: {{team}}",
+    "unassignedPeopleStatus": "Unassigned: {{count}}",
+    "unassignedPeopleTitle": "Unassigned",
     "unassignedStatus": "Unassigned participants: {{count}}",
     "unassignedTitle": "Unassigned participants"
   },

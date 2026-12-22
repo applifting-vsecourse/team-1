@@ -34,7 +34,7 @@ function renderTeam(members: unknown[] = [jana]) {
       sent.push({
         method: request.method,
         url: request.url,
-        body: request.method === "DELETE" ? null : await request.clone().json(),
+        body: request.body ? await request.clone().json() : null,
       })
       return request.method === "DELETE"
         ? new Response(null, { status: 204 })
@@ -155,5 +155,26 @@ describe("TeamPage", () => {
     expect(sent).toEqual([])
     await userEvent.click(within(dialog).getByRole("button", { name: "Remove member" }))
     await waitFor(() => expect(sent[0]).toMatchObject({ method: "DELETE" }))
+  })
+
+  it("shows which room stays locked before removing a member's bed", async () => {
+    renderTeam([
+      {
+        ...jana,
+        terms: [{ ...jana.terms[0], roomId: "room-101", roomIsLocked: true }, jana.terms[1]],
+      },
+    ])
+    await userEvent.click(await screen.findByRole("button", { name: "Edit member Jana Nováková" }))
+    const dialog = await screen.findByRole("dialog", { name: "Edit organizing team member" })
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: /Letní týden/ }))
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(/101.*locked/i)
+    expect(sent).toEqual([])
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save anyway" }))
+    await waitFor(() =>
+      expect(sent[0]).toMatchObject({
+        method: "PATCH",
+        body: { termIds: ["t2"], confirmedRoomIds: ["room-101"] },
+      }),
+    )
   })
 })

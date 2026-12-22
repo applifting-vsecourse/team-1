@@ -19,6 +19,7 @@ class TeamMemberStayDto {
   @ApiProperty() termId!: string
   @ApiProperty({ nullable: true, type: String }) roomId!: string | null
   @ApiProperty({ nullable: true, type: String }) roomName!: string | null
+  @ApiProperty() roomIsLocked!: boolean
 }
 
 export class TeamMemberResponseDto {

@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react"
+
 import { Progress } from "@/components/ui/progress"
 import { cn } from "@/lib/utils"
 
@@ -18,38 +20,23 @@ export function CapacityProgress({
   const share = (count: number) =>
     capacity > 0 ? Math.max(0, Math.min(100, (count / capacity) * 100)) : count > 0 ? 100 : 0
   const occupied = confirmed + team
-  if (team > 0) {
-    const participants = share(confirmed)
-    const teamShare = Math.min(share(occupied) - participants, 100 - participants)
-    return (
-      <div
-        role="progressbar"
-        aria-label={label}
-        aria-valuenow={Math.round(share(occupied))}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuetext={`${occupied} / ${capacity}`}
-        className={cn("flex h-2 w-full overflow-hidden rounded-full bg-accent", className)}
-      >
-        <div
-          className={cn("h-full bg-primary", occupied > capacity && "bg-destructive")}
-          style={{ width: `${participants}%` }}
-        />
-        <div
-          className="h-full bg-status-attention"
-          style={{ width: `${teamShare}%` }}
-        />
-      </div>
-    )
-  }
+  const teamShare = share(occupied) - share(confirmed)
+  const style =
+    teamShare > 0
+      ? ({ "--capacity-team-start": `${100 - teamShare}%` } as CSSProperties)
+      : undefined
   return (
     <Progress
-      value={share(confirmed)}
+      value={share(occupied)}
       aria-label={label}
-      aria-valuetext={`${confirmed} / ${capacity}`}
+      aria-valuetext={`${occupied} / ${capacity}`}
+      style={style}
       className={cn(
         "motion-safe:[&_[data-slot=progress-indicator]]:duration-[600ms]",
-        confirmed > capacity && "[&_[data-slot=progress-indicator]]:bg-destructive",
+        occupied > capacity && "[&_[data-slot=progress-indicator]]:bg-destructive",
+        teamShare > 0 &&
+          "[&_[data-slot=progress-indicator]]:bg-[linear-gradient(to_right,currentColor_var(--capacity-team-start),var(--color-status-attention)_var(--capacity-team-start))]",
+        occupied > capacity ? "text-destructive" : "text-primary",
         className,
       )}
     />

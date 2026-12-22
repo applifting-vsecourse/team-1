@@ -21,6 +21,16 @@ export const participantInitials = (
   participant: Pick<AssignmentParticipant, "firstName" | "lastName">,
 ): string => `${participant.firstName.charAt(0)}${participant.lastName.charAt(0)}`.toUpperCase()
 
+/** Matches the server's mixed-gender check: team members count, individual requests do not. */
+export function roomWarningGenderCounts(room: AssignmentRoom) {
+  const people = [
+    ...room.participants.filter((person) => !person.individualAccommodation),
+    ...(room.team ?? []),
+  ]
+  const women = people.filter(({ gender }) => gender === "FEMALE").length
+  return { women, men: people.length - women }
+}
+
 /**
  * Rooms in the order the assignment dialog offers them: rooms of the participant's gender first,
  * then rooms without a gender, then rooms of the other gender; within a group the most free beds

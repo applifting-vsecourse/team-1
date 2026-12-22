@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { isNetworkError } from "ky"
 import { CircleAlert } from "lucide-react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -20,7 +20,9 @@ import { notify } from "@/lib/notify"
 
 import type { TeamMealOption, TeamMember, TeamTerm } from "@/features/team/api/team"
 import { TeamMemberFields } from "@/features/team/components/TeamMemberFields"
+import { TeamRoomLockNotice } from "@/features/team/components/TeamRoomLockNotice"
 import { useCreateTeamMember, useUpdateTeamMember } from "@/features/team/hooks/useTeamMutations"
+import { lockedMemberRooms } from "@/features/team/lib/locked-member-rooms"
 import {
   createMemberSchema,
   memberDefaults,
@@ -58,13 +60,30 @@ export function TeamMemberDialog({
   const mutation = member ? update : create
   const isPending = mutation.isPending
 
-  const onSubmit = (values: MemberFormValues) =>
-    mutation.mutate(toMemberInput(values), {
-      onSuccess: () => {
-        notify.success(member ? t("toast.saved") : t("toast.added"))
-        onClose()
-      },
-    })
+  const selectedTermIds = useWatch({ control: form.control, name: "termIds" })
+  const lockedRooms = (termIds: string[]) =>
+    lockedMemberRooms(member?.terms.filter(({ termId }) => !termIds.includes(termId)) ?? [])
+
+  const onSubmit = (values: MemberFormValues) => {
+    const input = toMemberInput(values)
+    const onSuccess = () => {
+      notify.success(member ? t("toast.saved") : t("toast.added"))
+      onClose()
+    }
+    if (member) {
+      const confirmedRoomIds = lockedRooms(values.termIds).map(({ id }) => id)
+      update.mutate({ input, confirmedRoomIds }, { onSuccess })
+    } else {
+      create.mutate(input, { onSuccess })
+    }
+  }
+
+  const affectedRooms = lockedRooms(selectedTermIds)
+  const submitLabel = affectedRooms.length
+    ? "form.confirmLockedEdit"
+    : member
+      ? "form.submitEdit"
+      : "form.submitAdd"
 
   return (
     <Dialog
@@ -96,6 +115,7 @@ export function TeamMemberDialog({
               terms={terms}
               isPending={isPending}
             />
+            <TeamRoomLockNotice names={affectedRooms.map(({ name }) => name)} />
             {mutation.isError ? (
               <Alert variant="destructive">
                 <CircleAlert />
@@ -121,7 +141,7 @@ export function TeamMemberDialog({
                 size="lg"
                 isPending={isPending}
               >
-                {isPending ? t("form.saving") : member ? t("form.submitEdit") : t("form.submitAdd")}
+                {isPending ? t("form.saving") : t(submitLabel)}
               </PendingButton>
             </DialogFooter>
           </form>

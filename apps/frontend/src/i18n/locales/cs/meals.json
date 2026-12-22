@@ -50,7 +50,6 @@
     "printNotRecorded": "Tisk se nepodařilo zaznamenat, souhrn proto nebyl vytištěn.",
     "regularCombination": "Běžná",
     "requestColumn": "Požadavek",
-    "restrictionsColumn": "Omezení",
     "sectionTitle": "{{title}} · {{count}}",
     "setUpOptions": "Nastavit varianty stravy",
     "specialRequestsTitle": "Speciální požadavky",
@@ -58,7 +57,6 @@
     "stayChanges": "Pozdější příjezdy a dřívější odjezdy",
     "summaryView": "Souhrn pro kuchyni",
     "teamBadge": "Tým",
-    "teamTitle": "Organizační tým",
     "termLabel": "Termín",
     "title": "Stravování",
     "viewLabel": "Zobrazení"

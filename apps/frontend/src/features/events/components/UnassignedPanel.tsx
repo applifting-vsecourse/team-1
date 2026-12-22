@@ -43,7 +43,6 @@ export function CountBadge({ count, isAllDone }: { count: number; isAllDone: boo
 export function UnassignedPanel({
   eventId,
   unassigned,
-  isAllDone,
   isNobodyAssigned,
   hasRooms,
   isDragActive,
@@ -57,7 +56,6 @@ export function UnassignedPanel({
 }: {
   eventId: string
   unassigned: UnassignedParticipant[]
-  isAllDone: boolean
   isNobodyAssigned: boolean
   hasRooms: boolean
   /** A person sitting in a room is being dragged, so the panel is a valid target. */
@@ -89,6 +87,8 @@ export function UnassignedPanel({
     },
   })
   const rows = isFullWidth ? found : paging.pageItems
+  const count = unassigned.length + unassignedTeam.length
+  const hasUnassignedTeam = unassignedTeam.length > 0
   return (
     <UnassignedDropZone
       panelRef={panelRef}
@@ -100,11 +100,24 @@ export function UnassignedPanel({
     >
       <div className="flex flex-col gap-1 px-3 pt-3 pb-2.5">
         <div className="flex items-center gap-2">
-          <h4 className="flex-1 text-sm font-semibold">{t("roomAssignments.unassignedTitle")}</h4>
-          <span aria-label={t("roomAssignments.unassignedStatus", { count: unassigned.length })}>
+          <h4 className="flex-1 text-sm font-semibold">
+            {t(
+              hasUnassignedTeam
+                ? "roomAssignments.unassignedPeopleTitle"
+                : "roomAssignments.unassignedTitle",
+            )}
+          </h4>
+          <span
+            aria-label={t(
+              hasUnassignedTeam
+                ? "roomAssignments.unassignedPeopleStatus"
+                : "roomAssignments.unassignedStatus",
+              { count },
+            )}
+          >
             <CountBadge
-              count={unassigned.length + unassignedTeam.length}
-              isAllDone={isAllDone}
+              count={count}
+              isAllDone={count === 0 && !isNobodyAssigned}
             />
           </span>
         </div>

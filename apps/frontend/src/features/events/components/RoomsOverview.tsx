@@ -361,7 +361,6 @@ export function RoomsOverview({
           highlightedParticipant={highlightedParticipant}
           isFullWidth
           unassigned={data.unassigned}
-          isAllDone={data.unassigned.length === 0 && !isNobodyAssigned}
           isNobodyAssigned={isNobodyAssigned}
           hasRooms={hasRooms}
           isDragActive={dnd.dragged !== null && dnd.dragged.fromRoomId !== null}

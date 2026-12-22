@@ -16,7 +16,9 @@ import { notify } from "@/lib/notify"
 import { termTitle } from "@/lib/term-label"
 
 import type { TeamMember, TeamTerm } from "@/features/team/api/team"
+import { TeamRoomLockNotice } from "@/features/team/components/TeamRoomLockNotice"
 import { useRemoveTeamMember } from "@/features/team/hooks/useTeamMutations"
+import { lockedMemberRooms } from "@/features/team/lib/locked-member-rooms"
 
 type RemoveTeamMemberDialogProps = {
   eventId: string
@@ -34,6 +36,7 @@ export function RemoveTeamMemberDialog({
 }: RemoveTeamMemberDialogProps) {
   const { t } = useTranslation(["team", "common"])
   const remove = useRemoveTeamMember(eventId, member.id)
+  const lockedRooms = lockedMemberRooms(member.terms)
   const freedBeds = member.terms.flatMap((memberTerm) => {
     const term = terms.find(({ id }) => id === memberTerm.termId)
     return memberTerm.roomName && term ? [{ room: memberTerm.roomName, term: termTitle(term) }] : []
@@ -65,6 +68,7 @@ export function RemoveTeamMemberDialog({
             {t("removeDialog.bed", { room, term })}
           </p>
         ))}
+        <TeamRoomLockNotice names={lockedRooms.map(({ name }) => name)} />
         {remove.isError ? (
           <Alert variant="destructive">
             <CircleAlert />
@@ -89,15 +93,20 @@ export function RemoveTeamMemberDialog({
             size="lg"
             isPending={remove.isPending}
             onClick={() =>
-              remove.mutate(undefined, {
-                onSuccess: () => {
-                  notify.success(t("toast.removed"))
-                  onClose()
+              remove.mutate(
+                lockedRooms.map(({ id }) => id),
+                {
+                  onSuccess: () => {
+                    notify.success(t("toast.removed"))
+                    onClose()
+                  },
                 },
-              })
+              )
             }
           >
-            {remove.isPending ? t("removeDialog.removing") : t("removeDialog.confirm")}
+            {remove.isPending
+              ? t("removeDialog.removing")
+              : t(lockedRooms.length ? "removeDialog.confirmLocked" : "removeDialog.confirm")}
           </PendingButton>
         </DialogFooter>
       </DialogContent>

@@ -258,10 +258,17 @@ export async function setTeamBed(
   teamMemberTermId: string,
   roomId: string | null,
   isOverCapacityConfirmed = false,
+  confirmedRoomIds: string[] = [],
 ): Promise<void> {
   await api.put(
     `organizer/events/${encodeURIComponent(eventId)}/team/terms/${encodeURIComponent(termId)}/stays/${encodeURIComponent(teamMemberTermId)}/bed`,
-    { json: { roomId, ...(isOverCapacityConfirmed ? { confirmOverCapacity: true } : {}) } },
+    {
+      json: {
+        roomId,
+        ...(isOverCapacityConfirmed ? { confirmOverCapacity: true } : {}),
+        ...(confirmedRoomIds.length ? { confirmedRoomIds } : {}),
+      },
+    },
   )
 }
 

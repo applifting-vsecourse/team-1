@@ -517,7 +517,9 @@ describe("kitchenSummary with the organizing team", () => {
       person({ applicationId: "team-2", firstName: "Petr", isTeam: true }),
     ]
     const [summary] = kitchenSummary([term(people)], [veg, gf])
-    expect(summary!.team).toEqual([{ name: "Jana", optionIds: ["veg"], allergies: null }])
+    expect(summary!.team).toEqual([
+      { id: "team-1", name: "Jana", optionIds: ["veg"], allergies: null },
+    ])
     const [other] = buildKitchenSummary([term(people)], [veg, gf], defaults, "other-term")
     expect(other!.team).toEqual([])
   })

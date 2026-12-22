@@ -10,6 +10,7 @@
     "addTitle": "Přidat člena organizačního týmu",
     "allergies": "Alergie a další požadavky na stravu",
     "cancel": "Zrušit",
+    "confirmLockedEdit": "Přesto uložit",
     "editTitle": "Upravit člena organizačního týmu",
     "email": "E-mail",
     "emailPlaceholder": "Např. jmeno@example.cz",
@@ -65,6 +66,7 @@
     "bed": "Uvolní se lůžko v pokoji {{room}} ({{term}}).",
     "cancel": "Zrušit",
     "confirm": "Odebrat člena",
+    "confirmLocked": "Přesto odebrat člena",
     "removing": "Odebírám…",
     "title": "Odebrat člena?"
   },

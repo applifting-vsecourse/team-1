@@ -122,6 +122,7 @@ const kitchenTermSchema = z.object({
   team: z
     .array(
       z.object({
+        id: z.string(),
         name: z.string(),
         optionIds: z.array(z.string()),
         allergies: z.string().nullable(),

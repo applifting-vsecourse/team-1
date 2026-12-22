@@ -199,7 +199,7 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
             </>
           ) : (
             <>
-              <span>{t("capacity.confirmedColumn")}</span>
+              <span>{t("capacity.occupiedColumn")}</span>
               <span className="text-right">{t("capacity.freeColumn")}</span>
             </>
           )}
@@ -240,11 +240,11 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
                   ))
                 ) : isGendered ? (
                   <Cell
-                    label={t("capacity.confirmedColumn")}
+                    label={t("capacity.occupiedColumn")}
                     className="lg:col-span-2"
                   >
                     <Filled
-                      label={t("capacity.confirmedColumn")}
+                      label={t("capacity.occupiedColumn")}
                       confirmed={term.confirmed}
                       team={term.team ?? 0}
                       capacity={term.capacity}
@@ -252,9 +252,9 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
                   </Cell>
                 ) : (
                   <>
-                    <Cell label={t("capacity.confirmedColumn")}>
+                    <Cell label={t("capacity.occupiedColumn")}>
                       <Filled
-                        label={t("capacity.confirmedColumn")}
+                        label={t("capacity.occupiedColumn")}
                         confirmed={term.confirmed}
                         team={term.team ?? 0}
                         capacity={term.capacity}
@@ -312,6 +312,7 @@ function Cell({
   )
 }
 
+// Figma: Kapacita · organizační tým · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28321-151833 (mobile 28321-152640)
 // Figma (Design system v2): Kapacita · detail termínu / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-290322
 // Kapacita · detail termínu / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-290616
 function TermDetail({

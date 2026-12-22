@@ -16,9 +16,10 @@ import { TeamMemberDialog } from "@/features/team/components/TeamMemberDialog"
 import { TeamTable } from "@/features/team/components/TeamTable"
 import { useIsMobileTeamList } from "@/features/team/hooks/useIsMobileTeamList"
 
-type Dialog =
-  { kind: "add" } | { kind: "edit"; member: TeamMember } | { kind: "remove"; member: TeamMember }
+type Dialog = { kind: "add" } | { kind: "edit" | "remove"; memberId: string }
 
+// Figma: Organizační tým · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28311-140482
+// Empty states: 28319-28137 (desktop), 28319-28375 (mobile).
 export function TeamPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation("team")
   const team = useQuery(teamQueryOptions(eventId))
@@ -37,12 +38,14 @@ export function TeamPage({ eventId }: { eventId: string }) {
   if (!team.data) return <LoadingState />
 
   const { members, terms, mealOptions } = team.data
+  const selectedMember =
+    dialog && "memberId" in dialog ? members.find(({ id }) => id === dialog.memberId) : undefined
   const close = () => setDialog(null)
   const list = {
     members,
     terms,
-    onEdit: (member: TeamMember) => setDialog({ kind: "edit", member }),
-    onRemove: (member: TeamMember) => setDialog({ kind: "remove", member }),
+    onEdit: (member: TeamMember) => setDialog({ kind: "edit", memberId: member.id }),
+    onRemove: (member: TeamMember) => setDialog({ kind: "remove", memberId: member.id }),
   }
   const addButton = (size: "lg" | "xl") => (
     <Button
@@ -78,20 +81,20 @@ export function TeamPage({ eventId }: { eventId: string }) {
           {isMobile ? <TeamCards {...list} /> : <TeamTable {...list} />}
         </>
       )}
-      {dialog?.kind === "add" || dialog?.kind === "edit" ? (
+      {dialog?.kind === "add" || (dialog?.kind === "edit" && selectedMember) ? (
         <TeamMemberDialog
           eventId={eventId}
           terms={terms}
           mealOptions={mealOptions}
-          member={dialog.kind === "edit" ? dialog.member : null}
+          member={selectedMember ?? null}
           onClose={close}
         />
       ) : null}
-      {dialog?.kind === "remove" ? (
+      {dialog?.kind === "remove" && selectedMember ? (
         <RemoveTeamMemberDialog
           eventId={eventId}
           terms={terms}
-          member={dialog.member}
+          member={selectedMember}
           onClose={close}
         />
       ) : null}

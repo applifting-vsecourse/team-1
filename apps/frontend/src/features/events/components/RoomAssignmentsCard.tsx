@@ -78,8 +78,15 @@ export function RoomAssignmentsCard({
     roomId: string | null
   } | null>(null)
   const removeTeam = useMutation({
-    mutationFn: (member: AssignmentTeamMember) =>
-      setTeamBed(term.eventId, term.termId, member.teamMemberTermId, null),
+    networkMode: "always",
+    mutationFn: ({
+      member,
+      confirmedRoomIds,
+    }: {
+      member: AssignmentTeamMember
+      confirmedRoomIds: string[]
+    }) =>
+      setTeamBed(term.eventId, term.termId, member.teamMemberTermId, null, false, confirmedRoomIds),
     onSuccess: () => client.invalidateQueries({ queryKey: eventKeys.detail(term.eventId) }),
   })
   const actions = useRoomAssignmentActions(term, (room) =>
@@ -137,7 +144,13 @@ export function RoomAssignmentsCard({
   )
   const unassignedTeam = data.unassignedTeam ?? []
   const unassigned = data.unassigned
-  const isAllDone = unassigned.length === 0 && !isNobodyAssigned
+  const unassignedCount = unassigned.length + unassignedTeam.length
+  const isAllDone = unassignedCount === 0 && !isNobodyAssigned
+  const unassignedTitle = t(
+    unassignedTeam.length > 0
+      ? "roomAssignments.unassignedPeopleTitle"
+      : "roomAssignments.unassignedTitle",
+  )
 
   const roomProps = (room: AssignmentRoom) => ({
     room,
@@ -160,7 +173,20 @@ export function RoomAssignmentsCard({
       actions.removeFromRoom(participant, room),
     onToggleLock: (participant: AssignmentParticipant) => actions.toggleLock(participant, room),
     onMoveTeam: (member: AssignmentTeamMember) => setTeamDialog({ member, roomId: room.id }),
-    onRemoveTeam: (member: AssignmentTeamMember) => removeTeam.mutate(member),
+    onRemoveTeam: (member: AssignmentTeamMember) =>
+      actions.confirmRoomChange(
+        { rooms: [room], name: member.name, kind: "remove" },
+        (confirmedRoomIds) =>
+          removeTeam.mutate(
+            { member, confirmedRoomIds },
+            {
+              onError: (error) => {
+                actions.notifyFailure(error)
+                void actions.refresh()
+              },
+            },
+          ),
+      ),
   })
 
   const roomsEmpty = (
@@ -189,14 +215,12 @@ export function RoomAssignmentsCard({
         {isPanelScrolledOut ? (
           <div
             role="status"
-            aria-label={t("roomAssignments.unassignedTitle")}
+            aria-label={unassignedTitle}
             className="sticky top-29 z-10 -mx-4 flex items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:top-0 xl:hidden"
           >
-            <span className="flex-1 text-sm font-medium">
-              {t("roomAssignments.unassignedTitle")}
-            </span>
+            <span className="flex-1 text-sm font-medium">{unassignedTitle}</span>
             <CountBadge
-              count={unassigned.length}
+              count={unassignedCount}
               isAllDone={isAllDone}
             />
           </div>
@@ -206,7 +230,6 @@ export function RoomAssignmentsCard({
             eventId={term.eventId}
             panelRef={setPanel}
             unassigned={unassigned}
-            isAllDone={isAllDone}
             isNobodyAssigned={isNobodyAssigned}
             hasRooms={hasRooms}
             isDragActive={dnd.dragged !== null && dnd.dragged.fromRoomId !== null}

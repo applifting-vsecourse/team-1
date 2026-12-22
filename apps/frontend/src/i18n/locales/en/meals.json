@@ -50,7 +50,6 @@
     "printNotRecorded": "The print could not be recorded, so the summary was not printed.",
     "regularCombination": "Regular",
     "requestColumn": "Request",
-    "restrictionsColumn": "Restrictions",
     "sectionTitle": "{{title}} · {{count}}",
     "setUpOptions": "Set up meal options",
     "specialRequestsTitle": "Special requests",
@@ -58,7 +57,6 @@
     "stayChanges": "Later arrivals and earlier departures",
     "summaryView": "Kitchen summary",
     "teamBadge": "Team",
-    "teamTitle": "Organizing team",
     "termLabel": "Term",
     "title": "Meals",
     "viewLabel": "View"

@@ -112,6 +112,25 @@ describe("organizing team (integration)", () => {
     expect((await bed(stay, { roomId: foreignRoom.id })).status).toBe(403)
   })
 
+  it("rejects member form references outside the event", async () => {
+    const foreignTerm = await prisma.term.findFirstOrThrow({
+      where: { event: { publicToken: "demo-horsky-vikend-2027" } },
+    })
+    const foreignOption = await prisma.mealOption.create({
+      data: {
+        organizationId: foreignTerm.organizationId,
+        eventId: foreignTerm.eventId,
+        name: "Vegan",
+        position: 0,
+      },
+    })
+    const added = await addMember()
+    for (const fields of [{ termIds: [foreignTerm.id] }, { mealOptionIds: [foreignOption.id] }]) {
+      expect((await request("/team", "POST", member(fields))).status).toBe(403)
+      expect((await request(`/team/${added.id}`, "PATCH", member(fields))).status).toBe(403)
+    }
+  })
+
   it("refuses a bed request without a room", async () => {
     const added = await addMember()
     const stay = added.terms[0]!.teamMemberTermId
@@ -143,8 +162,6 @@ describe("organizing team (integration)", () => {
     [{ function: "" }, "TEAM_MEMBER_FUNCTION_REQUIRED"],
     [{ email: "", phone: "" }, "TEAM_MEMBER_CONTACT_REQUIRED"],
     [{ termIds: [] }, "TEAM_MEMBER_TERM_REQUIRED"],
-    [{ termIds: ["nope"] }, "TEAM_MEMBER_TERM_NOT_IN_EVENT"],
-    [{ mealOptionIds: ["nope"] }, "TEAM_MEMBER_MEAL_OPTION_INVALID"],
   ])("refuses %j with %s", async (overrides, code) => {
     const response = await request("/team", "POST", member(overrides))
     expect(response.status).toBe(400)
@@ -200,6 +217,103 @@ describe("organizing team (integration)", () => {
     expect(
       await prisma.applicationTerm.count({ where: { termId: termIds[0], status: "CONFIRMED" } }),
     ).toBe(confirmedBefore)
+  })
+
+  it("keeps a confirmed participant's individual bed in the term capacity", async () => {
+    const confirmed = await prisma.applicationTerm.findFirstOrThrow({
+      where: { termId: termIds[0], status: "CONFIRMED", application: { gender: "FEMALE" } },
+    })
+    const individual = await prisma.room.create({
+      data: {
+        organizationId: confirmed.organizationId,
+        termId: termIds[0],
+        name: "Individual",
+        capacity: 1,
+        individual: true,
+      },
+    })
+    await prisma.roomAssignment.create({
+      data: {
+        organizationId: confirmed.organizationId,
+        roomId: individual.id,
+        applicationTermId: confirmed.id,
+      },
+    })
+    const free = await freeFemale()
+    await prisma.room.update({ where: { id: femaleRoomId }, data: { capacity: 101 - free } })
+    expect(await freeFemale()).toBe(1)
+    const added = await addMember()
+    expect((await bed(added.terms[0]!.teamMemberTermId, { roomId: femaleRoomId })).status).toBe(204)
+    expect(await freeFemale()).toBe(0)
+  })
+
+  it("requires room-lock confirmation for bed moves and release through member edits or deletion", async () => {
+    const { organizationId } = await prisma.room.update({
+      where: { id: femaleRoomId },
+      data: { isLocked: true },
+    })
+    const destination = await prisma.room.create({
+      data: {
+        organizationId,
+        termId: termIds[0],
+        name: "102",
+        gender: "FEMALE",
+        capacity: 100,
+        isLocked: true,
+      },
+    })
+    const added = await addMember({ termIds })
+    const stay = added.terms.find(({ termId }) => termId === termIds[0])!.teamMemberTermId
+    const assign = await bed(stay, { roomId: femaleRoomId })
+    expect(assign.status).toBe(409)
+    expect(await assign.json()).toMatchObject({ code: "ROOM_LOCKED" })
+    expect(
+      (await bed(stay, { roomId: femaleRoomId, confirmedRoomIds: [femaleRoomId] })).status,
+    ).toBe(204)
+
+    expect(
+      (await bed(stay, { roomId: destination.id, confirmedRoomIds: [femaleRoomId] })).status,
+    ).toBe(409)
+    expect(
+      (
+        await bed(stay, {
+          roomId: destination.id,
+          confirmedRoomIds: [femaleRoomId, destination.id],
+        })
+      ).status,
+    ).toBe(204)
+    expect((await bed(stay, { roomId: null })).status).toBe(409)
+    expect(
+      (await request(`/team/${added.id}`, "PATCH", member({ termIds: [termIds[1]] }))).status,
+    ).toBe(409)
+    expect((await request(`/team/${added.id}`, "DELETE")).status).toBe(409)
+    expect(
+      await prisma.roomAssignment.findUnique({ where: { teamMemberTermId: stay } }),
+    ).toMatchObject({ roomId: destination.id })
+
+    expect(
+      (await request(`/team/${added.id}`, "DELETE", { confirmedRoomIds: [destination.id] })).status,
+    ).toBe(204)
+    expect(await prisma.room.findUnique({ where: { id: destination.id } })).toMatchObject({
+      isLocked: true,
+    })
+  })
+
+  it("keeps team beds occupied and out of the participant assignment proposal", async () => {
+    // Leave one physical bed in the only room. The team holds it even when the term is over capacity.
+    await prisma.room.update({ where: { id: femaleRoomId }, data: { capacity: 1 } })
+    const added = await addMember()
+    const stay = added.terms[0]!.teamMemberTermId
+    expect((await bed(stay, { roomId: femaleRoomId, confirmOverCapacity: true })).status).toBe(204)
+    const proposal = await request(`/terms/${termIds[0]}/room-assignments/proposal`, "POST")
+    expect(proposal.status).toBe(200)
+    expect(await proposal.json()).toMatchObject({
+      placements: [],
+      unplaced: expect.arrayContaining([expect.objectContaining({ reason: "NO_FREE_BED" })]),
+    })
+    expect(
+      await prisma.roomAssignment.findUnique({ where: { teamMemberTermId: stay } }),
+    ).toMatchObject({ roomId: femaleRoomId })
   })
 
   it("does not confirm a waitlisted applicant when a member's bed is freed", async () => {

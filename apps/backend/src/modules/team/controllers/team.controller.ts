@@ -1,6 +1,7 @@
 import {
   TeamBedRequestDto,
   TeamMemberRequestDto,
+  TeamRoomLockConfirmationDto,
 } from "@/modules/team/controllers/dto/team.request.dto"
 import {
   TeamMemberResponseDto,
@@ -61,7 +62,9 @@ export class TeamController {
     @Param("memberId") memberId: string,
     @Body() body: TeamMemberRequestDto,
   ): Promise<TeamMemberResponseDto> {
-    return TeamMemberResponseDto.fromDomain(await this.team.update(user, eventId, memberId, body))
+    return TeamMemberResponseDto.fromDomain(
+      await this.team.update(user, eventId, memberId, body, body.confirmedRoomIds),
+    )
   }
 
   @Delete(":memberId")
@@ -71,8 +74,9 @@ export class TeamController {
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("memberId") memberId: string,
+    @Body() body: TeamRoomLockConfirmationDto,
   ): Promise<void> {
-    await this.team.remove(user, eventId, memberId)
+    await this.team.remove(user, eventId, memberId, body?.confirmedRoomIds)
   }
 
   @Put("terms/:termId/stays/:teamMemberTermId/bed")

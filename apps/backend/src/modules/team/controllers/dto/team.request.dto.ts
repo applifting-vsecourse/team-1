@@ -13,7 +13,16 @@ import {
   ValidateIf,
 } from "class-validator"
 
-export class TeamMemberRequestDto {
+export class TeamRoomLockConfirmationDto {
+  @ApiProperty({ required: false, type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsString({ each: true })
+  confirmedRoomIds?: string[]
+}
+
+export class TeamMemberRequestDto extends TeamRoomLockConfirmationDto {
   @ApiProperty()
   @IsString()
   @MaxLength(200)
@@ -61,7 +70,7 @@ export class TeamMemberRequestDto {
   allergies?: string | null
 }
 
-export class TeamBedRequestDto {
+export class TeamBedRequestDto extends TeamRoomLockConfirmationDto {
   @ApiProperty({ nullable: true, description: "Room of the term; null takes the bed away" })
   @ValidateIf((_, value) => value !== null)
   @IsString()

@@ -193,6 +193,7 @@ class KitchenSpecialRequestDto extends KitchenContactDto {
 }
 
 class KitchenTeamDto {
+  @ApiProperty() id!: string
   @ApiProperty() name!: string
   @ApiProperty({ type: [String] }) optionIds!: string[]
   @ApiProperty({ type: String, nullable: true }) allergies!: string | null

@@ -1,4 +1,5 @@
 import type { Gender } from "@/shared/domain/gender"
+import { exceedsTermCapacityForTeamBed } from "./capacity"
 import { CapacitySnapshot, computeEventCapacity, type TermCapacitySource } from "./event-capacity"
 
 const rooms = (count: number, gender: "FEMALE" | "MALE" | null, capacity = 5) =>
@@ -152,5 +153,34 @@ describe("computeEventCapacity with the organizing team", () => {
       { gender: "FEMALE", capacity: 1, extraBeds: 0, assignments: [team, team] },
     ])
     expect(term.freePlaces.FEMALE).toBe(-1)
+  })
+})
+
+describe("exceedsTermCapacityForTeamBed", () => {
+  const ordinary = { gender: "FEMALE", capacity: 1, extraBeds: 0 } as const
+  const individual = { gender: null, individual: true, capacity: 1, extraBeds: 0 } as const
+  const shared = { ...ordinary, gender: null }
+
+  it("does not reserve a place in a term pool for an individual room", () => {
+    expect(exceedsTermCapacityForTeamBed([ordinary], ["FEMALE"], ordinary, individual)).toBe(false)
+  })
+
+  it("requires a new place only when joining a different pool", () => {
+    const male = { ...ordinary, gender: "MALE" } as const
+    expect(exceedsTermCapacityForTeamBed([ordinary, male], ["FEMALE"], male, ordinary)).toBe(true)
+    expect(
+      exceedsTermCapacityForTeamBed([ordinary], ["FEMALE", "FEMALE"], ordinary, ordinary),
+    ).toBe(false)
+    expect(exceedsTermCapacityForTeamBed([shared], ["FEMALE", "MALE"], shared, shared)).toBe(false)
+  })
+
+  it("includes the beds taken by confirmed participants in individual rooms", () => {
+    const occupiedIndividual = {
+      ...individual,
+      assignments: [{ applicationTerm: { application: { gender: "FEMALE" as const } } }],
+    }
+    expect(
+      exceedsTermCapacityForTeamBed([ordinary, occupiedIndividual], ["FEMALE"], null, ordinary),
+    ).toBe(false)
   })
 })

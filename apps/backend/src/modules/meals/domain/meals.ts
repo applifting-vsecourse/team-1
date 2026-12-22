@@ -230,7 +230,7 @@ export type KitchenTermSummary = {
   allergies: (KitchenContact & { allergies: string })[]
   specialRequests: (KitchenContact & { specialRequest: string })[]
   /** Members of the organizing team with a restriction; no application, so no audit-logged viewing. */
-  team: { name: string; optionIds: string[]; allergies: string | null }[]
+  team: { id: string; name: string; optionIds: string[]; allergies: string | null }[]
   /** Participants who give a later arrival or an earlier departure (US-143). */
   stays: (KitchenContact & { lateArrival: string | null; earlyDeparture: string | null })[]
 }
@@ -293,6 +293,7 @@ export function kitchenSummary(
                 person.isTeam && (person.optionIds.length > 0 || person.allergies !== null),
             )
             .map((person) => ({
+              id: person.applicationId,
               name: person.firstName,
               optionIds: person.optionIds,
               allergies: person.allergies,

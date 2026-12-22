@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
+import { apiErrorCode } from "@/lib/api-client"
 import { eventKeys } from "@/lib/queryKeys"
 
 import {
@@ -28,7 +29,16 @@ export function useUpdateTeamMember(eventId: string, memberId: string) {
   const refresh = useRefreshEvent(eventId)
   return useMutation({
     networkMode: "always",
-    mutationFn: (input: TeamMemberInput) => updateTeamMember(eventId, memberId, input),
+    mutationFn: ({
+      input,
+      confirmedRoomIds,
+    }: {
+      input: TeamMemberInput
+      confirmedRoomIds: string[]
+    }) => updateTeamMember(eventId, memberId, input, confirmedRoomIds),
+    onError: (error) => {
+      if (apiErrorCode(error) === "ROOM_LOCKED") void refresh()
+    },
     onSuccess: refresh,
   })
 }
@@ -37,7 +47,11 @@ export function useRemoveTeamMember(eventId: string, memberId: string) {
   const refresh = useRefreshEvent(eventId)
   return useMutation({
     networkMode: "always",
-    mutationFn: () => removeTeamMember(eventId, memberId),
+    mutationFn: (confirmedRoomIds: string[]) =>
+      removeTeamMember(eventId, memberId, confirmedRoomIds),
+    onError: (error) => {
+      if (apiErrorCode(error) === "ROOM_LOCKED") void refresh()
+    },
     onSuccess: refresh,
   })
 }
