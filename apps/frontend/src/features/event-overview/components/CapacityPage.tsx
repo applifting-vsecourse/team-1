@@ -521,7 +521,7 @@ function MetricCard({
           {t("capacity.teamParticipants", { count: figures.confirmed })}
           <span
             aria-hidden
-            className="size-2.5 shrink-0 rounded-full bg-status-info"
+            className="size-2.5 shrink-0 rounded-full bg-status-attention"
           />
           {t("capacity.teamMembers", { count: team })}
         </p>

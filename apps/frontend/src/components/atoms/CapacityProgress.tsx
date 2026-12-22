@@ -36,7 +36,7 @@ export function CapacityProgress({
           style={{ width: `${participants}%` }}
         />
         <div
-          className="h-full bg-status-info"
+          className="h-full bg-status-attention"
           style={{ width: `${teamShare}%` }}
         />
       </div>
