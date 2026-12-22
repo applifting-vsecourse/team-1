@@ -83,7 +83,8 @@ export class OrganizerEventResponseDto {
   createdAt!: string
 
   @ApiProperty({
-    description: "The organization's first event: free of charge, with every module (D-322).",
+    description:
+      "The oldest remaining event is free and includes every module for organizations created from the launch of the offer (D-365).",
   })
   isFree!: boolean
 
@@ -155,7 +156,7 @@ export class OrganizerEventResponseDto {
 
   @ApiProperty({
     description:
-      "A switched-on module can no longer be switched off: the event has an application (D-320) or is the free one (D-322).",
+      "A switched-on module is locked if the event has an application (D-320) or is the free event of an organization created from the launch of the offer (D-365).",
   })
   modulesLocked!: boolean
 

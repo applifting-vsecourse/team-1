@@ -30,6 +30,7 @@ import {
 import type { BulkEvaluationResult } from "@/features/event-overview/api/bulkEvaluation"
 import { occupancyQueryOptions, type TermOccupancy } from "@/features/event-overview/api/occupancy"
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+import { ApplicationDecisionDialog } from "@/features/event-overview/components/ApplicationDecisionDialog"
 import { ApplicationFilters } from "@/features/event-overview/components/ApplicationFilters"
 import { ApplicationListRow } from "@/features/event-overview/components/ApplicationListRow"
 import { ApplicationPrintTermDialog } from "@/features/event-overview/components/ApplicationPrintTermDialog"
@@ -49,6 +50,7 @@ import { UnfinishedEvent } from "@/features/event-overview/components/Unfinished
 import { WaitlistRows } from "@/features/event-overview/components/WaitlistRows"
 import { useApplicationPrint } from "@/features/event-overview/hooks/useApplicationPrint"
 import { useApplicationsSpreadsheetExport } from "@/features/event-overview/hooks/useApplicationsSpreadsheetExport"
+import type { ApplicationDecisionDialogProps } from "@/features/event-overview/lib/application-decision"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 const mobileLayout = () => window.matchMedia?.("(width < 48rem)")
@@ -117,6 +119,11 @@ export function ApplicationsPage({
         : undefined
     : undefined
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set())
+  // A refresh can remove the application from the filtered list while its decision is open.
+  const [rowDecision, setRowDecision] = useState<Pick<
+    ApplicationDecisionDialogProps,
+    "application" | "status"
+  > | null>(null)
   const [dialog, setDialog] = useState<{
     action: "EVALUATE" | "REJECT"
     termId: string
@@ -575,6 +582,7 @@ export function ApplicationsPage({
                         }
                         isSelected={selectedIds.has(application.id)}
                         hasCurrentApplications={!query.isPlaceholderData}
+                        onDecide={(status) => setRowDecision({ application, status })}
                       />
                     ))}
                   </ul>
@@ -600,6 +608,14 @@ export function ApplicationsPage({
           </Alert>
         )}
       </>
+      {rowDecision && (
+        <ApplicationDecisionDialog
+          {...rowDecision}
+          eventId={eventId}
+          hasPayments={hasPayments}
+          onClose={() => setRowDecision(null)}
+        />
+      )}
       {dialog?.termId === bulkTerm?.id && dialog?.action === "EVALUATE" && (
         <BulkEvaluateDialog
           eventId={eventId}

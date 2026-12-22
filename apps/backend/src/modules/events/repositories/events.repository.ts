@@ -225,9 +225,25 @@ export class EventsRepository {
     })
   }
 
-  /** Saves the public page content of an event of the organization (US-122). */
-  async updatePublicPage(id: string, organizationId: string, page: PublicPageInput): Promise<void> {
-    const { count } = await this.prisma.event.updateMany({
+  async findPublicPage(tx: Transaction, id: string, organizationId: string) {
+    return prismaTransaction(tx).event.findUnique({
+      where: { id, organizationId },
+      select: {
+        description: true,
+        location: true,
+        contactEmail: true,
+        publishedInCatalog: true,
+      },
+    })
+  }
+
+  async updatePublicPage(
+    tx: Transaction,
+    id: string,
+    organizationId: string,
+    page: Partial<PublicPageInput>,
+  ): Promise<void> {
+    const { count } = await prismaTransaction(tx).event.updateMany({
       where: { id, organizationId },
       data: page,
     })
