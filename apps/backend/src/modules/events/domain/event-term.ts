@@ -6,6 +6,7 @@ export type EventTerm = {
   name: string | null
   startsOn: string
   endsOn: string
+  paymentDueOn: string | null
   priceCzk: number
   roomMode: "GENDERED" | "SHARED"
   roomCount: number
@@ -25,6 +26,8 @@ export type TermInput = {
   endsOn: string
   priceCzk: number
 }
+
+export type NewTermInput = TermInput & { paymentDueOn?: string }
 
 /** The end may be the start day (a one-day term), but never earlier. ISO dates compare as text. */
 export function isValidTermPeriod(startsOn: string, endsOn: string): boolean {
