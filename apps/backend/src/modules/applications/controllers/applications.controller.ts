@@ -26,6 +26,7 @@ export class ApplicationsController {
       "VALIDATION_FAILED — invalid data, a term that is not (or no longer) in the event, or an e-mail that can't apply (deliberately not told apart).",
   })
   @ApiResponse({ status: 404, description: "Unknown or not yet open link (NOT_FOUND)." })
+  @ApiResponse({ status: 409, description: "Registration is paused (REGISTRATION_PAUSED)." })
   @ApiResponse({
     status: 429,
     description:

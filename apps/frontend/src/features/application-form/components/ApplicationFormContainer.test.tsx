@@ -20,6 +20,7 @@ const event: PublicEvent = {
   name: "Summer camp 2027",
   description: null,
   location: null,
+  registrationPaused: false,
   terms: [
     { id: "t1", name: "Week 1", startsOn: "2027-07-04", endsOn: "2027-07-10", priceCzk: 4500 },
     { id: "t2", name: "Week 2", startsOn: "2027-07-11", endsOn: "2027-07-17", priceCzk: 4900 },
@@ -43,12 +44,12 @@ vi.setConfig({ testTimeout: 20_000 })
 
 const keyOf = (token: string) => `togena:application-draft:${token}`
 
-const renderContainer = (token: string, client = new QueryClient()) => {
+const renderContainer = (token: string, detail = event, client = new QueryClient()) => {
   const ui = (currentToken: string) => (
     <QueryClientProvider client={client}>
       <ApplicationFormContainer
         token={currentToken}
-        event={event}
+        event={detail}
       />
     </QueryClientProvider>
   )
@@ -157,6 +158,65 @@ describe("ApplicationFormContainer", () => {
     expect(window.sessionStorage.getItem(keyOf("a"))).toBe(savedDraft)
     expect(navigate).not.toHaveBeenCalled()
   })
+
+  it.each([true, false])(
+    "preserves the form and allows retry after a pause response (loaded as paused: %s)",
+    async (isRegistrationPaused) => {
+      const paused = api.extend({
+        fetch: vi
+          .fn()
+          .mockResolvedValue(
+            Response.json(
+              { code: "REGISTRATION_PAUSED", message: "Internal reason" },
+              { status: 409 },
+            ),
+          ),
+      })
+      submitApplication
+        .mockImplementationOnce(() => paused.post("public/events/a/applications").json())
+        .mockResolvedValueOnce({ accessToken: "resumed" })
+      const savedDraft = JSON.stringify({
+        email: "rodic@example.com",
+        participants: [
+          {
+            firstName: "Anna",
+            lastName: "Nováková",
+            birthDate: "2010-05-17",
+            gender: "FEMALE",
+            individualAccommodation: false,
+            accommodationRequest: "",
+            termIds: ["t1"],
+          },
+        ],
+      })
+      window.sessionStorage.setItem(keyOf("a"), savedDraft)
+      renderContainer("a", { ...event, registrationPaused: isRegistrationPaused })
+      if (isRegistrationPaused) {
+        expect(screen.getByRole("alert")).toHaveTextContent("Registration is paused")
+      } else {
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+      }
+      expect(screen.getByLabelText("Contact e-mail *")).toBeEnabled()
+      await userEvent.click(screen.getByRole("checkbox", { name: /I agree to the processing/ }))
+      await userEvent.click(screen.getByRole("button", { name: "Continue to review" }))
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+      await userEvent.click(screen.getByRole("button", { name: "Submit application" }))
+
+      const alert = await screen.findByRole("alert")
+      expect(alert).toHaveTextContent("Registration has been paused.")
+      expect(alert).toHaveTextContent("Try submitting your application later.")
+      expect(alert).not.toHaveTextContent("Internal reason")
+      expect(alert).toHaveClass("bg-status-error-bg")
+      expect(screen.getByText("rodic@example.com")).toBeVisible()
+      expect(screen.getByRole("heading", { name: "Anna Nováková" })).toBeVisible()
+      expect(window.sessionStorage.getItem(keyOf("a"))).toBe(savedDraft)
+      expect(navigate).not.toHaveBeenCalled()
+
+      await userEvent.click(screen.getByRole("button", { name: "Submit application" }))
+      await waitFor(() => expect(navigate).toHaveBeenCalledOnce())
+      expect(submitApplication.mock.calls[0]).toEqual(submitApplication.mock.calls[1])
+    },
+  )
 
   it("shows the rate limit as a warning with an icon", async () => {
     const limited = api.extend({

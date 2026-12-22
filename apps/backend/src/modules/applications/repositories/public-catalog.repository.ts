@@ -1,8 +1,8 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import {
-  CatalogEvent,
   CatalogEventDetail,
   offeredTerms,
+  PublishedCatalogEvent,
   summarizeTerms,
 } from "@/modules/applications/domain/public-catalog"
 import { isOpenForTerms } from "@/modules/applications/domain/public-event"
@@ -49,11 +49,12 @@ function hasWorkingApplicationForm(
 export class PublicCatalogRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async listPublished(): Promise<CatalogEvent[]> {
+  async listPublished(): Promise<PublishedCatalogEvent[]> {
     const events = await this.prisma.event.findMany({
       where: published,
       select: {
         publicToken: true,
+        registrationPausedAt: true,
         name: true,
         location: true,
         evaluationModePending: true,
@@ -80,7 +81,7 @@ export class PublicCatalogRepository {
         })),
         ...summarizeTerms(event.terms),
         hasPhoto: event.photo !== null,
-        isOpenForApplications: true,
+        registrationPaused: event.registrationPausedAt !== null,
       }))
       .sort(
         (a, b) =>
@@ -104,6 +105,7 @@ export class PublicCatalogRepository {
         location: true,
         contactEmail: true,
         contactPhone: true,
+        registrationPausedAt: true,
         organization: { select: { name: true } },
         photo: { select: { id: true } },
         terms: termsInclude,
@@ -121,6 +123,7 @@ export class PublicCatalogRepository {
       location: event.location,
       contactEmail: event.contactEmail,
       contactPhone: event.contactPhone,
+      registrationPaused: event.registrationPausedAt !== null,
       terms: offeredTerms(event.terms, today).map((term) => ({
         id: term.id,
         name: term.name,

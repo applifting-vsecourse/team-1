@@ -286,6 +286,7 @@
     "errorTitle": "Akci se nepodařilo načíst",
     "openPage": "Otevřít stránku",
     "ready": {
+      "pausedTitle": "Odkaz na přihlášku",
       "title": "Přihláška je dostupná"
     },
     "setup": {
@@ -459,6 +460,26 @@
     },
     "whenReady": "Jakmile akce splní požadavky",
     "willLaunch": "Přihlášky se spustí"
+  },
+  "registrationPause": {
+    "badge": "Přihlašování pozastaveno",
+    "body": "Nové přihlášky nejde odeslat. Přijaté přihlášky se nemění.",
+    "dialogBody": "Novou přihlášku nepůjde odeslat, ani když ji už někdo vyplňuje. Přijaté přihlášky se nemění. Přihlášky můžete kdykoli obnovit.",
+    "dialogTitle": "Pozastavit přihlášky?",
+    "noteHint": "Uvidí ji jen organizátoři akce. Přihlašovatelé důvod neuvidí.",
+    "noteLabel": "Interní poznámka (nepovinné)",
+    "overviewNote": "Interní poznámka: {{note}}",
+    "overviewTitle": "Přihlašování je pozastavené",
+    "pause": "Pozastavit přihlášky",
+    "pauseFailed": "Přihlášky se nepodařilo pozastavit.",
+    "paused": "Pozastaveno",
+    "pausedAt": "Pozastaveno od",
+    "pausedBy": "{{dateTime}} · {{name}}",
+    "pausedToast": "Přihlášky jsou pozastavené.",
+    "privateNote": "Interní poznámka · vidí jen organizátoři",
+    "resume": "Obnovit přihlášky",
+    "resumeFailed": "Přihlášky se nepodařilo obnovit.",
+    "resumedToast": "Přihlášky jsou obnovené."
   },
   "roomAssignmentLock": {
     "back": "Zpět",
