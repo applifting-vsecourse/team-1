@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils"
 
 import type { ListedApplication } from "@/features/event-overview/api/applications"
 import type { TermStatus } from "@/features/event-overview/api/termStatus"
-import { ApplicationDecisionDialog } from "@/features/event-overview/components/ApplicationDecisionDialog"
 import { ApplicationListRowActions } from "@/features/event-overview/components/ApplicationListRow/ApplicationListRowActions"
 import {
   ApplicationTerms,
@@ -33,6 +32,7 @@ export function ApplicationListRow({
   selection,
   isSelected,
   hasCurrentApplications,
+  onDecide,
 }: {
   application: ListedApplication
   eventId: string
@@ -42,13 +42,13 @@ export function ApplicationListRow({
   selection: ReactNode
   isSelected: boolean
   hasCurrentApplications: boolean
+  onDecide: (status: TermStatus) => void
 }) {
   const { t, i18n } = useTranslation("eventOverview")
   const navigate = useNavigate()
   const detailsId = useId()
   const details = useRef<HTMLDivElement>(null)
   const [isExpanded, setIsExpanded] = useState(false)
-  const [decision, setDecision] = useState<TermStatus | null>(null)
   const name = `${application.firstName} ${application.lastName}`
   const params = { eventId, applicationId: application.id }
   const statuses = [...new Set(application.terms.map((term) => term.status))]
@@ -151,7 +151,7 @@ export function ApplicationListRow({
           hasPayments={hasPayments}
           canEvaluate={canEvaluate}
           canConfirm={canConfirm}
-          onDecide={setDecision}
+          onDecide={onDecide}
         />
         <Button
           asChild
@@ -168,15 +168,6 @@ export function ApplicationListRow({
           </Link>
         </Button>
       </div>
-      {decision && (
-        <ApplicationDecisionDialog
-          application={application}
-          eventId={eventId}
-          status={decision}
-          hasPayments={hasPayments}
-          onClose={() => setDecision(null)}
-        />
-      )}
     </li>
   )
 }

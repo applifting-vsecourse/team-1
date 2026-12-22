@@ -22,7 +22,7 @@ import {
   sectionVisits,
 } from "@/modules/events/domain/module-sections"
 import { OrganizerEvent, toOrganizerEvent } from "@/modules/events/domain/organizer-event"
-import { planPaymentPeriodChange } from "@/modules/events/domain/payment-period"
+import { PaymentPeriodInput, planPaymentPeriodChange } from "@/modules/events/domain/payment-period"
 import {
   cleanFileName,
   detectPhotoType,
@@ -142,10 +142,8 @@ export class EventsService {
   }
 
   /**
-   * Turning a module on works at any time; turning one off only while the event has no
-   * application (D-320) and is not the free one (D-322). Decided under the event lock the
-   * submission takes too, so an application arriving meanwhile either comes first (409 here) or
-   * after the module is already off.
+   * An application locks enabled modules (D-320), as does a free event for an organization
+   * created since the offer began. The shared event lock orders module changes and submissions.
    */
   async setModules(
     user: Identity,
@@ -191,14 +189,27 @@ export class EventsService {
     return this.get(user, eventId)
   }
 
-  async setPaymentPeriod(user: Identity, eventId: string, days: number): Promise<OrganizerEvent> {
+  async setPaymentPeriod(
+    user: Identity,
+    eventId: string,
+    input: PaymentPeriodInput,
+  ): Promise<OrganizerEvent> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
-      const current = await this.repository.findPaymentPeriodDays(tx, eventId, organizationId)
+      const current = await this.repository.findPaymentPeriod(tx, eventId, organizationId)
       if (current === null) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-      const change = planPaymentPeriodChange(current, days)
-      // Taken under the lock: a confirmation that committed while we waited keeps the old period.
-      if (change) await this.repository.savePaymentPeriod(tx, eventId, change, new Date())
+      // Confirmations taking the same lock keep the setting in effect when they were written.
+      const now = new Date()
+      const today = todayInPrague(now).toISOString().slice(0, 10)
+      const change = planPaymentPeriodChange(current.days, current.terms, input, today)
+      if ("error" in change) throw new AppException(HttpStatus.BAD_REQUEST, change.error)
+      if (
+        change.days ||
+        change.dates.length ||
+        change.isPaymentDateFixed !== current.isPaymentDateFixed
+      ) {
+        await this.repository.savePaymentPeriod(tx, eventId, organizationId, change, now)
+      }
     })
     return this.get(user, eventId)
   }
@@ -281,8 +292,9 @@ export class EventsService {
   }
 
   /**
-   * Only an event without applications can be deleted. In eligible organizations the next
-   * oldest event becomes free (D-349), so it gets every module in the same transaction.
+   * Only an event without applications can be deleted. For organizations created since the
+   * offer began, deletion can make the oldest remaining event free and enables all its modules
+   * in the same transaction.
    */
   async delete(user: Identity, eventId: string): Promise<void> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)

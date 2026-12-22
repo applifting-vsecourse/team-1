@@ -78,6 +78,31 @@ export class RoomMoveOptionDto extends OtherTermDto {
   @ApiProperty({ type: CurrentAssignmentDto, nullable: true })
   currentAssignment!: CurrentAssignmentDto | null
 }
+class RoomGroupParticipantDto {
+  @ApiProperty() applicationId!: string
+  @ApiProperty() firstName!: string
+  @ApiProperty() lastName!: string
+}
+class RoomGroupApplicationDto {
+  @ApiProperty({ description: "Application in the destination term" }) id!: string
+  @ApiProperty() applicationId!: string
+  @ApiProperty({ type: CurrentAssignmentDto, nullable: true })
+  roomAssignment!: CurrentAssignmentDto | null
+}
+class RoomGroupTermDto {
+  @ApiProperty() termId!: string
+  @ApiProperty({ type: String, nullable: true }) name!: string | null
+  @ApiProperty({ example: "2027-07-04" }) startsOn!: string
+  @ApiProperty({ example: "2027-07-10" }) endsOn!: string
+  @ApiProperty({ type: OtherTermRoomDto, nullable: true }) room!: OtherTermRoomDto | null
+  @ApiProperty({ type: [RoomGroupApplicationDto] }) applications!: RoomGroupApplicationDto[]
+}
+
+export class RoomGroupOptionsResponseDto {
+  @ApiProperty({ type: [RoomGroupParticipantDto] }) participants!: RoomGroupParticipantDto[]
+  @ApiProperty({ type: [RoomGroupTermDto] }) terms!: RoomGroupTermDto[]
+}
+
 class UnassignedDto extends ParticipantDto {
   @ApiProperty({
     type: [OtherTermDto],

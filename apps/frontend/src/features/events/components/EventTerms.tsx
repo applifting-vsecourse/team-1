@@ -330,6 +330,7 @@ export function EventTerms({ eventId }: { eventId: string }) {
       <EventTermDialogs
         dialog={dialog}
         eventId={eventId}
+        isPaymentDateFixed={event.data.isPaymentDateFixed}
         onClose={close}
         onFinishEditing={finishEditing}
         onCancelTerm={(term) => setDialog({ kind: "cancel", term })}

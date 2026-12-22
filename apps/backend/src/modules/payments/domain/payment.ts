@@ -2,6 +2,7 @@ import { isApplicationEditable } from "@/modules/applications/domain/application
 import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
 import {
   computePaymentDeadline,
+  type FixedPaymentDate,
   type PaymentPeriod,
 } from "@/modules/applications/domain/payment-deadline"
 import {
@@ -44,6 +45,7 @@ export type PaymentTerm = {
   startsOn: Date
   endsOn: Date
   paymentPeriodStartedAt: Date | null
+  fixedPaymentDate?: FixedPaymentDate
   paymentReminderSentAt: Date | null
   paymentReminderDeliveredAt: Date | null
   /** Who sent the reminder by hand; null with a sent time means the scheduler did. */

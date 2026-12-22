@@ -7,11 +7,11 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Button } from "@/components/ui/button"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { formatWeekdayDate } from "@/lib/date"
 
 import { nightlyOccupancyQueryOptions } from "@/features/events/api/rooms"
 import { NightlyBedDots } from "@/features/events/components/NightlyBedDots"
 import { NightlyOccupancyCards } from "@/features/events/components/NightlyOccupancyCards"
+import { NightlyOccupancyPrint } from "@/features/events/components/NightlyOccupancyPrint"
 import { NightlyOccupancyTable } from "@/features/events/components/NightlyOccupancyTable"
 import { NightlyStayMarker } from "@/features/events/components/NightlyStayMarker"
 
@@ -42,7 +42,7 @@ export function NightlyOccupancyPanel({
       <LoadingState />
     )
   }
-  const { nights, beds } = query.data
+  const { nights } = query.data
 
   return (
     <section
@@ -84,27 +84,10 @@ export function NightlyOccupancyPanel({
               key={termId}
               {...query.data}
             />
+            <NightlyOccupancyPrint {...query.data} />
           </TooltipProvider>
-          <div className="hidden overflow-visible rounded-lg border border-border-strong bg-card print:block">
-            <ul className="divide-y divide-border">
-              {nights.map((night) => (
-                <li
-                  key={night.startsOn}
-                  className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-3 print:break-inside-avoid"
-                >
-                  <span className="text-sm">
-                    {formatWeekdayDate(night.startsOn)} → {formatWeekdayDate(night.endsOn)}
-                  </span>
-                  <span className="text-sm whitespace-nowrap text-foreground tabular-nums">
-                    <span className="sr-only">{t("nightlyOccupancy.occupied")} </span>
-                    {night.occupied} / {beds}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
           <p className="mt-6 text-sm text-muted-foreground">{t("nightlyOccupancy.hint")}</p>
-          <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm print:hidden">
+          <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm print:[print-color-adjust:exact]">
             <li className="flex items-center gap-2">
               <NightlyStayMarker kind="arrival" />
               {t("nightlyOccupancy.arrival")}
@@ -113,7 +96,7 @@ export function NightlyOccupancyPanel({
               <NightlyStayMarker kind="departure" />
               {t("nightlyOccupancy.departure")}
             </li>
-            <li className="hidden items-center gap-2 md:flex">
+            <li className="hidden items-center gap-2 md:flex print:flex">
               <NightlyBedDots
                 beds={2}
                 occupied={1}

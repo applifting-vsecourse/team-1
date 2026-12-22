@@ -8,7 +8,6 @@ import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
-import { DateField } from "@/components/molecules/DateField"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,26 +18,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
+import { Form } from "@/components/ui/form"
 import { isIsoDate } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
+import { cn } from "@/lib/utils"
 
 import type { EventTerm } from "@/features/events/api/terms"
-import { TermRangeCalendar } from "@/features/events/components/TermRangeCalendar"
+import { FixedDateTermFields } from "@/features/events/components/FixedDateTermFields"
+import { TermDateAndPriceFields } from "@/features/events/components/TermDateAndPriceFields"
 import { useCreateTerm, useUpdateTerm } from "@/features/events/hooks/useTermMutations"
+import { paymentDateError } from "@/features/events/lib/payment-date"
 import { isWithinMaxTermLength } from "@/features/events/lib/term-length"
 import { MAX_TERM_PRICE_CZK, termPriceError } from "@/features/events/lib/term-price"
 
-const createSchema = (t: TFunction<"events">) =>
+const createSchema = (t: TFunction<"events">, isPaymentDateRequired: boolean) =>
   z
     .object({
       name: z.string().trim(),
@@ -50,6 +43,11 @@ const createSchema = (t: TFunction<"events">) =>
         .string()
         .min(1, t("terms.form.fieldRequired"))
         .refine(isIsoDate, t("terms.form.dateFormat")),
+      paymentDueOn: z.string().superRefine((value, context) => {
+        if (!isPaymentDateRequired) return
+        const error = paymentDateError(value)
+        if (error) context.addIssue({ code: "custom", message: t(error) })
+      }),
       priceCzk: z.string().superRefine((price, context) => {
         const error = termPriceError(price)
         if (error) {
@@ -82,10 +80,11 @@ const createSchema = (t: TFunction<"events">) =>
       },
     )
 
-type FormValues = z.infer<ReturnType<typeof createSchema>>
+export type TermFormValues = z.infer<ReturnType<typeof createSchema>>
 
 type TermFormDialogProps = {
   eventId: string
+  isPaymentDateFixed?: boolean
   /** The term being edited; without it the dialog adds a new one. */
   term: EventTerm | null
   onClose: () => void
@@ -98,22 +97,26 @@ type TermFormDialogProps = {
  * X16 / X16a / X17: add or edit a term — name, period and price per person.
  * The dialog is mounted only while open, so its form always starts fresh.
  */
+// Figma: Přidat termín · datum splatnosti v režimu pevného data · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28035-11357 (mobile 28035-12158)
 export function TermFormDialog({
   eventId,
+  isPaymentDateFixed = false,
   term,
   onClose,
   onSaved,
   onCancelTerm,
 }: TermFormDialogProps) {
   const { t } = useTranslation(["events", "common"])
-  const schema = useMemo(() => createSchema(t), [t])
-  const form = useForm<FormValues>({
+  const isPaymentDateRequired = isPaymentDateFixed && !term
+  const schema = useMemo(() => createSchema(t, isPaymentDateRequired), [t, isPaymentDateRequired])
+  const form = useForm<TermFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       name: term?.name ?? "",
       startsOn: term?.startsOn ?? "",
       endsOn: term?.endsOn ?? "",
       priceCzk: term ? String(term.priceCzk) : "",
+      paymentDueOn: "",
     },
   })
   const [startsOn, endsOn] = useWatch({ control: form.control, name: ["startsOn", "endsOn"] })
@@ -127,13 +130,14 @@ export function TermFormDialog({
   const update = useUpdateTerm(eventId, term?.id ?? "")
   const mutation = term ? update : create
 
-  const onSubmit = (values: FormValues) =>
+  const onSubmit = (values: TermFormValues) =>
     mutation.mutate(
       {
         name: values.name,
         startsOn: values.startsOn,
         endsOn: values.endsOn,
         priceCzk: Number(values.priceCzk),
+        ...(isPaymentDateRequired && { paymentDueOn: values.paymentDueOn }),
       },
       { onSuccess: (saved) => onSaved(term ? "edited" : "added", saved) },
     )
@@ -146,7 +150,11 @@ export function TermFormDialog({
       }}
     >
       <DialogContent
-        className="gap-4 p-4 max-sm:px-3 sm:max-w-200 sm:p-6"
+        className={cn(
+          "gap-4 p-4 sm:p-6",
+          isPaymentDateRequired ? "sm:max-w-lg" : "max-sm:px-3 sm:max-w-200",
+        )}
+        aria-describedby={isPaymentDateRequired ? undefined : "term-form-description"}
         closeButtonDisabled={mutation.isPending}
         onInteractOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => {
@@ -157,7 +165,11 @@ export function TermFormDialog({
           <DialogTitle className="text-lg tracking-tight">
             {term ? t("terms.form.editTitle") : t("terms.form.addTitle")}
           </DialogTitle>
-          <DialogDescription>{t("terms.form.description")}</DialogDescription>
+          {!isPaymentDateRequired ? (
+            <DialogDescription id="term-form-description">
+              {t("terms.form.description")}
+            </DialogDescription>
+          ) : null}
         </DialogHeader>
         <Form {...form}>
           <form
@@ -165,104 +177,21 @@ export function TermFormDialog({
             onSubmit={form.handleSubmit(onSubmit)}
             className="flex flex-col gap-4"
           >
-            <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,408px)]">
-              <div className="flex min-w-0 flex-col gap-4">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="data-[error=true]:text-foreground">
-                        {t("terms.form.name")}
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          autoComplete="off"
-                          placeholder={t("terms.form.namePlaceholder")}
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormDescription>{t("terms.form.nameHint")}</FormDescription>
-                    </FormItem>
-                  )}
-                />
-                <div className="flex flex-col gap-4">
-                  <FormField
-                    control={form.control}
-                    name="startsOn"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="data-[error=true]:text-foreground">
-                          {t("terms.form.startsOn")}
-                        </FormLabel>
-                        <FormControl>
-                          <DateField
-                            {...field}
-                            disabled={mutation.isPending}
-                          />
-                        </FormControl>
-                        <FormMessage className="text-xs leading-4.5 font-medium" />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="endsOn"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="data-[error=true]:text-foreground">
-                          {t("terms.form.endsOn")}
-                        </FormLabel>
-                        <FormControl>
-                          <DateField
-                            {...field}
-                            disabled={mutation.isPending}
-                          />
-                        </FormControl>
-                        <FormMessage className="text-xs leading-4.5 font-medium" />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <FormField
-                  control={form.control}
-                  name="priceCzk"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="data-[error=true]:text-foreground">
-                        {t("terms.form.price")}
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          step={1}
-                          {...field}
-                        />
-                      </FormControl>
-                      {form.formState.errors.priceCzk ? (
-                        <FormMessage className="text-xs leading-4.5 font-medium" />
-                      ) : (
-                        <FormDescription className="text-xs leading-4.5 font-medium">
-                          {t("terms.form.priceHelper")}
-                        </FormDescription>
-                      )}
-                    </FormItem>
-                  )}
-                />
-              </div>
-              <TermRangeCalendar
-                isDisabled={mutation.isPending}
+            {isPaymentDateRequired ? (
+              <FixedDateTermFields
+                form={form}
                 startsOn={startsOn}
                 endsOn={endsOn}
-                onChange={(start, end) => {
-                  form.setValue("startsOn", start, { shouldDirty: true })
-                  form.setValue("endsOn", end, { shouldDirty: true })
-                  if (form.formState.isSubmitted) void form.trigger(["startsOn", "endsOn"])
-                }}
+                isPending={mutation.isPending}
               />
-            </div>
+            ) : (
+              <TermDateAndPriceFields
+                form={form}
+                startsOn={startsOn}
+                endsOn={endsOn}
+                isPending={mutation.isPending}
+              />
+            )}
             {hasChangedDates ? (
               <Alert variant="warning">
                 <CircleAlert />

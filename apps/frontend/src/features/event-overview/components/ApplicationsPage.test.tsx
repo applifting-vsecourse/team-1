@@ -840,6 +840,39 @@ describe("ApplicationsPage", () => {
       },
     )
 
+    it("keeps the rejection explanation open when the application no longer matches the filter", async () => {
+      const views = [term(0, "TO_EVALUATE")]
+      const rows = [{ ...application, terms: views }]
+      setup(
+        rows,
+        false,
+        undefined,
+        { terms: occupancyTerms },
+        { status: "TO_EVALUATE" },
+        false,
+        views,
+      )
+      const user = userEvent.setup()
+      apiErrorCode.mockReturnValueOnce("INVALID_STATUS_TRANSITION")
+      const message =
+        "This change is not possible from the current status of the application in this term."
+      patch.mockImplementationOnce(() => {
+        views[0] = term(0, "CONFIRMED")
+        rows.length = 0
+        return Promise.reject(new Error(message))
+      })
+
+      await user.click(await screen.findByRole("button", { name: "Confirm" }))
+      const dialog = within(await screen.findByRole("dialog"))
+      await user.click(await dialog.findByRole("button", { name: "Confirm" }))
+
+      await waitFor(() => expect(screen.queryByText("Jana Test", { selector: "a" })).toBeNull())
+      expect(dialog.getByText(message)).toBeVisible()
+      expect(dialog.queryByRole("button", { name: "Confirm" })).toBeNull()
+      await user.click(dialog.getByRole("button", { name: "Back" }))
+      expect(screen.queryByRole("dialog")).toBeNull()
+    })
+
     it("hides decisions in automatic mode, including a waitlisted term with a free bed", async () => {
       prepare([term(0, "WAITLISTED"), term(1, "TO_EVALUATE")], true)
       await screen.findByRole("link", { name: "Jana Test" })

@@ -2,6 +2,8 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
 import { computeVisibleRoomBeds } from "@/modules/applications/domain/capacity"
 import {
+  FIXED_PAYMENT_DATE_SELECT,
+  LATEST_CONFIRMATION_SELECT,
   PAYMENT_PERIOD_SELECT,
   toPaymentPeriod,
 } from "@/modules/applications/repositories/payment-period.select"
@@ -26,18 +28,18 @@ const include = {
   organization: { select: { name: true, bankAccount: true } },
   terms: {
     include: {
-      term: { include: { _count: { select: { transports: true } } } },
+      term: {
+        include: {
+          paymentDateChanges: FIXED_PAYMENT_DATE_SELECT.paymentDateChanges,
+          _count: { select: { transports: true } },
+        },
+      },
       roomAssignment: { select: { room: { select: { name: true } } } },
       payments: {
         where: { cancelledAt: null },
         select: { amountCzk: true, source: true, createdAt: true },
       },
-      statusChanges: {
-        where: { toStatus: "CONFIRMED" },
-        orderBy: { createdAt: "desc" },
-        take: 1,
-        select: { createdAt: true },
-      },
+      statusChanges: LATEST_CONFIRMATION_SELECT,
     },
   },
 } as const
@@ -201,6 +203,7 @@ function toRecord(row: Row | DetailRow): MyApplicationRecord {
         // A term confirmed without a recorded change (older data) counts from its evaluation.
         confirmedAt: statusChanges[0]?.createdAt ?? evaluatedAt,
         paymentPeriodStartedAt,
+        fixedPaymentDate: term,
         // A cancelled term keeps the status of its applications, but nothing is arranged for it.
         transportOffered: term.cancelledAt === null && term._count.transports > 0,
         transportDecided: transportId !== null,
