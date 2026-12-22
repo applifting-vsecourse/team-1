@@ -42,7 +42,7 @@ export class TeamService {
   ): Promise<TeamMember> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     return this.unitOfWork.forEvent(eventId, async (tx) => {
-      if (!(await this.team.findOne(tx, eventId, memberId))) throw this.notFound()
+      if (!(await this.team.findOne(tx, eventId, memberId))) throw this.forbidden()
       const decision = decideTeamMember(input, await this.team.findEvent(tx, eventId))
       if ("error" in decision) throw this.invalid(decision.error)
       await this.team.update(tx, { organizationId }, memberId, decision.data)
@@ -53,7 +53,7 @@ export class TeamService {
   async remove(user: Identity, eventId: string, memberId: string): Promise<void> {
     await this.access.assertCanAccessEvent(user, eventId)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
-      if (!(await this.team.findOne(tx, eventId, memberId))) throw this.notFound()
+      if (!(await this.team.findOne(tx, eventId, memberId))) throw this.forbidden()
       await this.team.remove(tx, memberId)
     })
   }
@@ -73,7 +73,7 @@ export class TeamService {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const stay = await this.team.findStay(tx, eventId, termId, teamMemberTermId)
-      if (!stay) throw this.notFound()
+      if (!stay) throw this.forbidden()
       if (stay.term.cancelledAt) throw new AppException(HttpStatus.CONFLICT, "TERM_CANCELLED")
       if (stay.roomAssignment?.room.isLocked)
         throw new AppException(HttpStatus.CONFLICT, "ROOM_LOCKED")
@@ -101,7 +101,8 @@ export class TeamService {
     return new AppException(HttpStatus.BAD_REQUEST, code)
   }
 
-  private notFound() {
-    return new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+  /** An id of another event is as foreign as another organization's event, so both answer 403. */
+  private forbidden() {
+    return new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
   }
 }

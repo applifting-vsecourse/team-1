@@ -94,6 +94,22 @@ describe("organizing team (integration)", () => {
     ).toBe(403)
   })
 
+  it("answers 403 for a member or stay that is not in this event", async () => {
+    const added = await addMember()
+    const stay = added.terms[0]!.teamMemberTermId
+    expect((await request("/team/unknown-member", "PATCH", member())).status).toBe(403)
+    expect((await request("/team/unknown-member", "DELETE")).status).toBe(403)
+    expect((await bed("unknown-stay", { roomId: null })).status).toBe(403)
+    expect((await bed(stay, { roomId: null }, "unknown-term")).status).toBe(403)
+  })
+
+  it("refuses a bed request without a room", async () => {
+    const added = await addMember()
+    const stay = added.terms[0]!.teamMemberTermId
+    expect((await bed(stay, {})).status).toBe(400)
+    expect((await bed(stay, { roomId: null })).status).toBe(204)
+  })
+
   it("adds, lists, edits and removes a member without touching the applications", async () => {
     const applications = await prisma.application.count({ where: { eventId } })
     const payments = await prisma.payment.count()

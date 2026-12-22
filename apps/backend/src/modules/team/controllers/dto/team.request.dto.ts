@@ -63,7 +63,7 @@ export class TeamMemberRequestDto {
 
 export class TeamBedRequestDto {
   @ApiProperty({ nullable: true, description: "Room of the term; null takes the bed away" })
-  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
   @IsString()
   roomId!: string | null
 
