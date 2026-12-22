@@ -85,6 +85,33 @@ describe("room form", () => {
     expect(post).not.toHaveBeenCalled()
   })
 
+  it("shows a known duplicate name and invalid capacity on the same submit", async () => {
+    const { user } = renderDialog({
+      ...event,
+      rooms: [
+        {
+          id: "r1",
+          name: "Modrá",
+          capacity: 4,
+          extraBeds: 0,
+          beds: 4,
+          gender: "FEMALE",
+          individual: false,
+          isLocked: false,
+        },
+      ],
+    })
+    await user.type(screen.getByLabelText("Room name *"), " modrá ")
+    await user.type(screen.getByLabelText("Capacity *"), "0")
+    await user.click(screen.getByRole("button", { name: "Add room" }))
+
+    expect(
+      await screen.findByText("A room with this name already exists in the term."),
+    ).toBeVisible()
+    expect(screen.getByText("Enter a whole number of at least 1.")).toBeVisible()
+    expect(post).not.toHaveBeenCalled()
+  })
+
   it("omits field hints when adding one room and still shows a duplicate-name error", async () => {
     const duplicate = new Error("Duplicate room")
     post.mockRejectedValueOnce(duplicate)
