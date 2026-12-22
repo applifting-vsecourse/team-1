@@ -60,11 +60,16 @@ export function computePaymentDeadline(input: {
   if (startedAt === null) return null
   const fixedDeadline = fixedPaymentDeadlineAt(input.fixedPaymentDate, startedAt)
   if (fixedDeadline) return fixedDeadline
-  const lastDay = new Date(startsOn.getTime() - DAY_MS).toISOString().slice(0, 10)
-  if (toPragueWallTime(startedAt).slice(0, 10) >= lastDay) return startedAt
-  const days = paymentPeriodDaysAt(paymentPeriod, startedAt)
-  const deadline = addPragueDays(startedAt, days)
+  const lastDayMs = startsOn.getTime() - DAY_MS
+  const lastDay = new Date(lastDayMs).toISOString().slice(0, 10)
+  const startDay = toPragueWallTime(startedAt).slice(0, 10)
+  if (startDay >= lastDay) return startedAt
   const latest = fromPragueWallTime(`${lastDay}T23:59`)!
+  const days = paymentPeriodDaysAt(paymentPeriod, startedAt)
+  // Cap by calendar day first, since adding a large period can overflow Date.
+  const remainingDays = (lastDayMs - Date.parse(startDay)) / DAY_MS
+  if (days > remainingDays) return latest
+  const deadline = addPragueDays(startedAt, days)
   return deadline > latest ? latest : deadline
 }
 

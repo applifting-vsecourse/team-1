@@ -320,7 +320,7 @@
     "fixedMode": "Pevné datum",
     "hint": "Změna platí pro nově potvrzené přihlášky.",
     "increase": "Přidat den",
-    "invalid": "Zadejte celé číslo. Povolený rozsah (dny): 1–60.",
+    "invalid": "Zadejte celý počet dní, nejméně 1.",
     "label": "Počet dní",
     "revert": "Zrušit změny",
     "save": "Uložit změny",
@@ -330,7 +330,8 @@
     "selectDate": "Vyberte datum",
     "termDates": "Datum splatnosti u termínu",
     "termNamePlaceholder": "Např. Letní kemp",
-    "title": "Splatnost"
+    "title": "Splatnost",
+    "tooLarge": "Zadejte lhůtu nejvýše 2 147 483 647 dní."
   },
   "paymentReminder": {
     "cancel": "Zrušit",

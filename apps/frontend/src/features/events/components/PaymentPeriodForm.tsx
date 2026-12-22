@@ -18,7 +18,6 @@ import type { OrganizerEvent } from "@/features/events/api/events"
 import { PaymentDueDateField } from "@/features/events/components/PaymentDueDateField"
 import { PaymentPeriodDaysField } from "@/features/events/components/PaymentPeriodDaysField"
 import { usePaymentPeriodForm } from "@/features/events/hooks/usePaymentPeriodForm"
-import { isPaymentPeriod } from "@/features/events/lib/payment-period-days"
 
 // Figma: Splatnost · počet dní · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-252512 (mobile 27789-252693)
 // Splatnost · pevné datum (27789-252802, 27789-252978), datum v minulosti (27789-253082, 27789-253258), uloženo (27789-253362, 27789-253548)
@@ -26,6 +25,7 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation("events")
   const {
     days,
+    daysError,
     isFixed,
     fields,
     isDirty,
@@ -82,7 +82,7 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
                     <PaymentPeriodDaysField
                       days={days}
                       isPending={mutation.isPending}
-                      isInvalid={hasAttempted && !isPaymentPeriod(days)}
+                      error={daysError}
                       onChange={changeDays}
                     />
                   ) : null}

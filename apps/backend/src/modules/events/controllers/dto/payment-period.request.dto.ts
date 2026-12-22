@@ -16,6 +16,9 @@ import {
   ValidateNested,
 } from "class-validator"
 
+// The event and its period history store days as a PostgreSQL integer.
+const MAX_PAYMENT_PERIOD_DAYS = 2_147_483_647
+
 class TermPaymentDateDto {
   @ApiProperty()
   @IsString()
@@ -29,14 +32,14 @@ class TermPaymentDateDto {
 }
 
 export class PaymentPeriodRequestDto {
-  @ApiPropertyOptional({ minimum: 1, maximum: 60, example: 10 })
+  @ApiPropertyOptional({ minimum: 1, maximum: MAX_PAYMENT_PERIOD_DAYS, example: 10 })
   @ValidateIf(
     (dto: PaymentPeriodRequestDto) =>
       dto.paymentDates === undefined || dto.paymentPeriodDays !== undefined,
   )
   @IsInt()
   @Min(1)
-  @Max(60)
+  @Max(MAX_PAYMENT_PERIOD_DAYS)
   paymentPeriodDays?: number
 
   @ApiPropertyOptional({ type: [TermPaymentDateDto], maxItems: 999 })

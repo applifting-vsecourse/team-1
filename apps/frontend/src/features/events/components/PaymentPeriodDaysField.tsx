@@ -5,22 +5,26 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
-import { isPaymentPeriod, MAX_DAYS, MIN_DAYS } from "@/features/events/lib/payment-period-days"
+import {
+  MAX_DAYS,
+  MIN_DAYS,
+  paymentPeriodDaysError,
+} from "@/features/events/lib/payment-period-days"
 
 export function PaymentPeriodDaysField({
   days,
   isPending,
-  isInvalid,
+  error,
   onChange,
 }: {
   days: string
   isPending: boolean
-  isInvalid: boolean
+  error: ReturnType<typeof paymentPeriodDaysError>
   onChange: (value: string) => void
 }) {
   const { t } = useTranslation("events")
   const count = Number(days)
-  const isValid = isPaymentPeriod(days)
+  const isValid = !paymentPeriodDaysError(days)
   return (
     <div className="ml-8 flex w-auto max-w-xs flex-col gap-2">
       <Label htmlFor="payment-period">{t("paymentPeriod.label")}</Label>
@@ -35,8 +39,8 @@ export function PaymentPeriodDaysField({
           onBlur={() => {
             if (isValid && days !== String(count)) onChange(String(count))
           }}
-          aria-invalid={isInvalid || undefined}
-          aria-describedby={isInvalid ? "payment-period-error" : undefined}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? "payment-period-error" : undefined}
           className="peer pr-16"
         />
         {isValid ? (
@@ -71,12 +75,12 @@ export function PaymentPeriodDaysField({
           </Button>
         </div>
       </div>
-      {isInvalid ? (
+      {error ? (
         <p
           id="payment-period-error"
           className="text-sm text-destructive"
         >
-          {t("paymentPeriod.invalid")}
+          {t(error)}
         </p>
       ) : null}
     </div>

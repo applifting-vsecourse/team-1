@@ -4,9 +4,9 @@ const today = "2027-06-05"
 
 describe("planPaymentPeriodChange", () => {
   const terms: TermPaymentDate[] = [
-    { termId: "a", paymentDueOn: "2027-06-01", cancelled: false },
-    { termId: "b", paymentDueOn: "2027-06-09", cancelled: false },
-    { termId: "c", paymentDueOn: "2027-06-08", cancelled: true },
+    { termId: "a", endsOn: "2027-06-05", paymentDueOn: "2027-06-01", cancelled: false },
+    { termId: "b", endsOn: "2027-06-20", paymentDueOn: "2027-06-09", cancelled: false },
+    { termId: "c", endsOn: "2027-06-20", paymentDueOn: "2027-06-08", cancelled: true },
   ]
 
   it("remembers old dates and a changed number of days when switching to days", () => {
@@ -33,6 +33,15 @@ describe("planPaymentPeriodChange", () => {
         error: "PAYMENT_DATES_REQUIRED",
       })
     }
+  })
+
+  it("does not require a fixed date for a finished term", () => {
+    const finished = { termId: "past", endsOn: "2027-06-04", paymentDueOn: null, cancelled: false }
+    expect(planPaymentPeriodChange(10, [finished], { paymentDates: [] }, today)).toEqual({
+      isPaymentDateFixed: true,
+      days: null,
+      dates: [],
+    })
   })
 
   it("records only changed dates and permits today's date", () => {

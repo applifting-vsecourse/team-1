@@ -318,7 +318,7 @@ describe("organizer events (integration)", () => {
     ).toBeNull()
   })
 
-  it("saves the payment period of an event as whole days from 1 to 60 (US-139)", async () => {
+  it("saves positive whole-day payment periods beyond 60 days", async () => {
     const created = (await (await post(cookieA, { name: "Lhůta" })).json()) as EventBody
     const save = (cookie: string | null, value: unknown): Promise<Response> =>
       fetch(api(`/organizer/events/${created.id}/payment-period`), {
@@ -332,11 +332,11 @@ describe("organizer events (integration)", () => {
     expect(await detail()).toMatchObject({ paymentPeriodDays: 10 })
     expect((await save(null, 14)).status).toBe(401)
     expect((await save(cookieB, 14)).status).toBe(403)
-    for (const value of [0, 61, 2.5, "14", "", null, undefined]) {
+    for (const value of [0, -1, 2_147_483_648, 2.5, "14", "", null, undefined]) {
       expect((await save(cookieA, value)).status).toBe(400)
     }
     expect(await detail()).toMatchObject({ paymentPeriodDays: 10 })
-    for (const value of [1, 60]) {
+    for (const value of [1, 61, 180, 2_147_483_647]) {
       expect((await save(cookieA, value)).status).toBe(200)
       expect(await detail()).toMatchObject({ paymentPeriodDays: value })
     }
@@ -363,6 +363,9 @@ describe("organizer events (integration)", () => {
         priceCzk: 6900,
         ...body,
       })
+    const finished = await createTerm({ startsOn: "2000-07-12", endsOn: "2000-07-18" })
+    expect(finished.status).toBe(201)
+    const { id: finishedId } = (await finished.json()) as { id: string }
     const first = (await (await createTerm()).json()) as { id: string }
     const second = (await (await createTerm()).json()) as { id: string }
     const paymentDates = [
@@ -396,7 +399,10 @@ describe("organizer events (integration)", () => {
     expect(await fixed.json()).toMatchObject({
       isPaymentDateFixed: true,
       paymentPeriodDays: 10,
-      terms: paymentDates.map(({ termId, paymentDueOn }) => ({ id: termId, paymentDueOn })),
+      terms: [
+        { id: finishedId, paymentDueOn: null },
+        ...paymentDates.map(({ termId, paymentDueOn }) => ({ id: termId, paymentDueOn })),
+      ],
     })
     const missing = await createTerm()
     expect(missing.status).toBe(400)
@@ -427,7 +433,7 @@ describe("organizer events (integration)", () => {
     expect(await days.json()).toMatchObject({
       isPaymentDateFixed: false,
       paymentPeriodDays: 14,
-      terms: [{ paymentDueOn: null }, { paymentDueOn: null }, { paymentDueOn: null }],
+      terms: Array.from({ length: 4 }, () => ({ paymentDueOn: null })),
     })
   })
 

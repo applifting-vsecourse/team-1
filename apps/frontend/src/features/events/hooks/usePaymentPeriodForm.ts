@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
+import { todayIsoInAppZone } from "@/lib/date-input"
 import { notify } from "@/lib/notify"
 import { eventKeys } from "@/lib/queryKeys"
 
@@ -11,7 +12,7 @@ import {
   type PaymentPeriodInput,
 } from "@/features/events/api/events"
 import { paymentDateError } from "@/features/events/lib/payment-date"
-import { isPaymentPeriod } from "@/features/events/lib/payment-period-days"
+import { paymentPeriodDaysError } from "@/features/events/lib/payment-period-days"
 
 export function usePaymentPeriodForm(event: OrganizerEvent) {
   const { t } = useTranslation("events")
@@ -32,12 +33,16 @@ export function usePaymentPeriodForm(event: OrganizerEvent) {
     },
   })
 
-  const fields = event.terms.map((term) => {
-    const value = dates[term.id] ?? term.paymentDueOn ?? ""
-    const error =
-      event.isPaymentDateFixed && value === term.paymentDueOn ? null : paymentDateError(value)
-    return { term, value, error }
-  })
+  const today = todayIsoInAppZone()
+  const daysError = paymentPeriodDaysError(days)
+  const fields = event.terms
+    .filter((term) => term.endsOn >= today)
+    .map((term) => {
+      const value = dates[term.id] ?? term.paymentDueOn ?? ""
+      const error =
+        event.isPaymentDateFixed && value === term.paymentDueOn ? null : paymentDateError(value)
+      return { term, value, error }
+    })
   const isDirty =
     isFixed !== event.isPaymentDateFixed ||
     (isFixed
@@ -53,6 +58,7 @@ export function usePaymentPeriodForm(event: OrganizerEvent) {
 
   return {
     days,
+    daysError: hasAttempted ? daysError : null,
     isFixed,
     fields,
     isDirty,
@@ -83,7 +89,7 @@ export function usePaymentPeriodForm(event: OrganizerEvent) {
         mutation.mutate({
           paymentDates: fields.map(({ term, value }) => ({ termId: term.id, paymentDueOn: value })),
         })
-      } else if (!isFixed && isPaymentPeriod(days)) {
+      } else if (!isFixed && !daysError) {
         mutation.mutate({ paymentPeriodDays: Number(days) })
       }
     },

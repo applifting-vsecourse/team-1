@@ -4,6 +4,7 @@ export type PaymentPeriodInput =
 export type TermPaymentDate = {
   termId: string
   paymentDueOn: string | null
+  endsOn: string
   cancelled: boolean
 }
 
@@ -36,7 +37,7 @@ export function planPaymentPeriodChange(
     }
   }
 
-  const active = terms.filter((term) => !term.cancelled)
+  const active = terms.filter((term) => !term.cancelled && term.endsOn >= today)
   const requestedDates = new Map(input.paymentDates.map((date) => [date.termId, date.paymentDueOn]))
   if (
     requestedDates.size !== active.length ||
