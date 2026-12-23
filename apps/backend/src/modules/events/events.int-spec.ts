@@ -441,6 +441,27 @@ describe("organizer events (integration)", () => {
     })
     expect(seriesInTerm.status).toBe(400)
     expect(await seriesInTerm.json()).toMatchObject({ code: "PAYMENT_DATE_AFTER_TERM_START" })
+
+    const begunTerm = { startsOn: "2000-07-12", endsOn: "2000-07-18", priceCzk: 6900 }
+    const lateForBegunTerm = await createTerm({ ...begunTerm, paymentDueOn: "2099-06-10" })
+    expect(lateForBegunTerm.status).toBe(400)
+    expect(await lateForBegunTerm.json()).toMatchObject({
+      code: "PAYMENT_DATE_AFTER_TERM_START",
+      params: { latest: "2000-07-11" },
+    })
+    const mixedSeries = await send("POST", "/terms/series", {
+      terms: [
+        begunTerm,
+        {
+          startsOn: "2099-07-20",
+          endsOn: "2099-07-27",
+          priceCzk: 6900,
+          paymentDueOn: "2099-07-19",
+        },
+      ],
+    })
+    expect(mixedSeries.status).toBe(204)
+
     const third = await createTerm({ paymentDueOn: "2099-06-10" })
     expect(third.status).toBe(201)
     expect(await third.json()).toMatchObject({ paymentDueOn: "2099-06-10" })
@@ -466,7 +487,7 @@ describe("organizer events (integration)", () => {
     expect(await days.json()).toMatchObject({
       isPaymentDateFixed: false,
       paymentPeriodDays: 14,
-      terms: Array.from({ length: 4 }, () => ({ paymentDueOn: null })),
+      terms: Array.from({ length: 6 }, () => ({ paymentDueOn: null })),
     })
   })
 

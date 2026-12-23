@@ -83,14 +83,13 @@ export function planPaymentPeriodChange(
   return { isPaymentDateFixed: true, days: null, dates }
 }
 
-/** A term that has already begun takes no due date: whatever was sent is dropped. */
 export function newTermPaymentDate(
   isPaymentDateFixed: boolean,
   paymentDueOn: string | undefined,
   startsOn: string,
   today: string,
 ): string | undefined | PaymentDateError {
-  if (!isPaymentDateFixed || startsOn <= today) return undefined
-  if (!paymentDueOn) return { error: "PAYMENT_DATES_REQUIRED" }
-  return dateError(paymentDueOn, startsOn, today) ?? paymentDueOn
+  if (!isPaymentDateFixed) return undefined
+  if (paymentDueOn) return dateError(paymentDueOn, startsOn, today) ?? paymentDueOn
+  return startsOn <= today ? undefined : { error: "PAYMENT_DATES_REQUIRED" }
 }

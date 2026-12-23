@@ -59,28 +59,29 @@ export function useBatchTermDialog({
   const mutation = useBatchTermMutation(eventId)
   const isPending = mutation.isPending
 
-  const isPaymentDateRequired =
-    isPaymentDateFixed && !isPriceChange && !hasTermBegun(period.startsOn)
   const hasPeriod = Boolean(period.startsOn && period.endsOn)
   const priceCzk = Number(price)
   const invalidPrice = termPriceError(price)
   const count = Number(countText)
   const isValidCount = /^\d+$/.test(countText) && count >= 1 && count <= MAX_SERIES_COUNT
-  const seriesPeriods =
-    isSeries && isReviewing
+  const termPeriods =
+    isSeries && isValidCount && hasPeriod
       ? Array.from({ length: count }, (_, index) => shiftPeriod(period, index * DAYS_PER_WEEK))
-      : []
+      : [period]
+  const firstPaymentStart =
+    isPaymentDateFixed && !isPriceChange
+      ? termPeriods.find(({ startsOn }) => !hasTermBegun(startsOn))?.startsOn
+      : undefined
   const hasCountError = hasSubmitted && !isValidCount
   const priceError = hasSubmitted ? invalidPrice : null
   const hasPeriodError = hasSubmitted && !hasPeriod
-  const invalidPaymentDate = isPaymentDateRequired
-    ? paymentDateError(paymentDueOn, period.startsOn)
-    : null
+  const invalidPaymentDate =
+    firstPaymentStart === undefined ? null : paymentDateError(paymentDueOn, firstPaymentStart)
 
   const submit = () => {
     setSubmitted(true)
     if (isPending || invalidPrice || invalidPaymentDate || (!isPriceChange && !hasPeriod)) return
-    const input = { ...period, name, priceCzk, ...(isPaymentDateRequired && { paymentDueOn }) }
+    const details = { name, priceCzk }
     switch (action.kind) {
       case "price":
         if (action.termIds.length === 0) return
@@ -94,7 +95,12 @@ export function useBatchTermDialog({
           {
             kind: "duplicate",
             termId: action.term.id,
-            input: { ...input, includeExtraBeds: shouldIncludeExtraBeds },
+            input: {
+              ...details,
+              ...period,
+              ...(firstPaymentStart !== undefined && { paymentDueOn }),
+              includeExtraBeds: shouldIncludeExtraBeds,
+            },
           },
           { onSuccess: (ids) => onSaved(ids, 1) },
         )
@@ -108,7 +114,12 @@ export function useBatchTermDialog({
         mutation.mutate(
           {
             kind: "series",
-            terms: seriesPeriods.map((dates) => ({ ...input, ...dates })),
+            terms: termPeriods.map((dates) => ({
+              ...details,
+              ...dates,
+              ...(firstPaymentStart !== undefined &&
+                dates.startsOn >= firstPaymentStart && { paymentDueOn }),
+            })),
           },
           { onSuccess: (ids) => onSaved(ids, count) },
         )
@@ -132,12 +143,12 @@ export function useBatchTermDialog({
     isPriceChange,
     period,
     setPeriod,
-    isPaymentDateRequired,
-    latestPaymentDate: latestPaymentDate(period.startsOn),
+    isPaymentDateRequired: firstPaymentStart !== undefined,
+    latestPaymentDate: latestPaymentDate(firstPaymentStart ?? ""),
     paymentDueOn,
     setPaymentDueOn,
     paymentDateError: hasSubmitted ? invalidPaymentDate : null,
-    paymentDateErrorParams: paymentDateErrorParams(period.startsOn),
+    paymentDateErrorParams: paymentDateErrorParams(firstPaymentStart ?? ""),
     name,
     setName,
     price,
@@ -146,7 +157,7 @@ export function useBatchTermDialog({
     countText,
     setCountText,
     count,
-    seriesPeriods,
+    seriesPeriods: termPeriods,
     shouldIncludeExtraBeds,
     setIncludeExtraBeds,
     isReviewing,

@@ -146,7 +146,7 @@ describe("PaymentPeriodForm", () => {
     renderForm()
     expect(screen.getByRole("heading", { name: "Payment due" })).toBeVisible()
     expect(
-      screen.getByText("When a participant has to pay after the application is confirmed."),
+      screen.getByText("When the applicant has to pay after the application is confirmed."),
     ).toBeVisible()
     expect(screen.getByRole("button", { name: "Save changes" })).toBeVisible()
     expect(screen.getByRole("button", { name: "Discard changes" })).toBeVisible()

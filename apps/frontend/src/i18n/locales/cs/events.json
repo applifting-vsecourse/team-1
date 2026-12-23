@@ -319,7 +319,7 @@
     "days_one": "den",
     "days_other": "dní",
     "decrease": "Ubrat den",
-    "description": "Do kdy má účastník po potvrzení přihlášky zaplatit.",
+    "description": "Do kdy má přihlašovatel po potvrzení přihlášky zaplatit.",
     "fixedMode": "Pevné datum",
     "hint": "Změna platí pro nově potvrzené přihlášky.",
     "increase": "Přidat den",

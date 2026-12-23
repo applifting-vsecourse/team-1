@@ -343,6 +343,49 @@ describe("EventTerms", () => {
     },
   )
 
+  it("uses the first upcoming term to validate the series due date", async () => {
+    vi.setSystemTime(new Date("2026-12-12T12:00:00Z"))
+    const fetchMock = renderTerms(terms, firstTerm, true)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Add series" }))
+    const dialog = within(screen.getByRole("dialog", { name: "Add series" }))
+    await user.click(dialog.getByRole("button", { name: /First term/ }))
+    const calendar = within(await screen.findByRole("grid"))
+    await user.click(calendar.getByText("10"))
+    await user.click(calendar.getByText("14"))
+    expect(dialog.queryByLabelText("Payment due date *")).not.toBeInTheDocument()
+
+    await user.click(dialog.getByRole("button", { name: "Increase the term count" }))
+    await user.type(dialog.getByLabelText("Term price (CZK) *"), "5600")
+    const dueDate = dialog.getByLabelText("Payment due date *")
+    fireEvent.change(dueDate, { target: { value: "2026-12-17" } })
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    expect(
+      dialog.getByText(
+        "The due date must be 16 Dec 2026 at the latest, the day before the term starts.",
+      ),
+    ).toBeVisible()
+
+    fireEvent.change(dueDate, { target: { value: "2026-12-16" } })
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    await user.click(dialog.getByRole("button", { name: "Create series" }))
+    await waitFor(() => expect(posts(fetchMock)).toHaveLength(1))
+    expect(sentBodies).toEqual([
+      {
+        terms: [
+          { name: "", startsOn: "2026-12-10", endsOn: "2026-12-14", priceCzk: 5600 },
+          {
+            name: "",
+            startsOn: "2026-12-17",
+            endsOn: "2026-12-21",
+            priceCzk: 5600,
+            paymentDueOn: "2026-12-16",
+          },
+        ],
+      },
+    ])
+  })
+
   it("shows a price alert without highlighting the term after an individual edit", async () => {
     renderTerms(terms, { ...terms[0], priceCzk: 5500 })
     await userEvent.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))

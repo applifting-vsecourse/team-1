@@ -110,26 +110,26 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
             error={mutation.error}
           />
         ) : null}
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="sm:w-56"
-            disabled={mutation.isPending || !isDirty}
-            onClick={reset}
-          >
-            {t("paymentPeriod.revert")}
-          </Button>
+        <div className="flex flex-col gap-3 sm:flex-row-reverse">
           <PendingButton
             type="submit"
             size="lg"
-            className="sm:w-56"
+            className="sm:flex-1"
             isPending={mutation.isPending}
             disabled={!isDirty}
           >
             {t("paymentPeriod.save")}
           </PendingButton>
+          <Button
+            type="button"
+            variant="ghost"
+            size="lg"
+            className="sm:flex-1"
+            disabled={mutation.isPending || !isDirty}
+            onClick={reset}
+          >
+            {t("paymentPeriod.revert")}
+          </Button>
         </div>
       </form>
     </SettingsCard>

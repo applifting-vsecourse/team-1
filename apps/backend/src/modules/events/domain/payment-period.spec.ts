@@ -136,8 +136,18 @@ describe("newTermPaymentDate", () => {
     }
   })
 
-  it("takes no date for a term that has already begun", () => {
+  it("allows omitting the date but rejects a supplied date for a term that has already begun", () => {
     expect(newTermPaymentDate(true, undefined, today, today)).toBeUndefined()
-    expect(newTermPaymentDate(true, "2027-06-30", "2027-06-01", today)).toBeUndefined()
+    expect(newTermPaymentDate(true, today, today, today)).toEqual({
+      error: "PAYMENT_DATE_AFTER_TERM_START",
+      latest: "2027-06-04",
+    })
+    expect(newTermPaymentDate(true, "2027-06-30", "2027-06-01", today)).toEqual({
+      error: "PAYMENT_DATE_AFTER_TERM_START",
+      latest: "2027-05-31",
+    })
+    expect(newTermPaymentDate(true, "2027-05-31", "2027-06-01", today)).toEqual({
+      error: "PAYMENT_DATE_IN_PAST",
+    })
   })
 })
