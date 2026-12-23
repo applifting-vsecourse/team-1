@@ -175,9 +175,19 @@ export class TermsService {
 
     const today = todayInPrague(new Date()).toISOString().slice(0, 10)
     return inputs.map((input, index) => {
-      const paymentDueOn = newTermPaymentDate(context.isPaymentDateFixed, input.paymentDueOn, today)
+      const paymentDueOn = newTermPaymentDate(
+        context.isPaymentDateFixed,
+        input.paymentDueOn,
+        input.startsOn,
+        today,
+      )
       if (typeof paymentDueOn === "object") {
-        throw new AppException(HttpStatus.BAD_REQUEST, paymentDueOn.error)
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          paymentDueOn.error,
+          undefined,
+          paymentDueOn.latest ? { latest: paymentDueOn.latest } : undefined,
+        )
       }
       return { ...input, paymentDueOn, number: firstNumber + index }
     })

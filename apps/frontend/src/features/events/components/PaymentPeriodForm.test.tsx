@@ -13,8 +13,8 @@ vi.mock("@/lib/notify", () => ({ notify: { success: vi.fn() } }))
 const firstTerm = {
   id: "t1",
   name: "First week",
-  startsOn: "2027-07-12",
-  endsOn: "2027-07-18",
+  startsOn: "2099-07-12",
+  endsOn: "2099-07-18",
   paymentDueOn: null,
   roomMode: "GENDERED",
   roomCount: 0,
@@ -140,5 +140,88 @@ describe("PaymentPeriodForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Discard changes" }))
     expect(screen.getByRole("radio", { name: "Fixed date" })).toBeChecked()
     expect(screen.getByRole("textbox", { name: /First week/ })).toHaveValue("31/03/2099")
+  })
+
+  it("has the header of the other settings cards: title, description and an always visible form", () => {
+    renderForm()
+    expect(screen.getByRole("heading", { name: "Payment due" })).toBeVisible()
+    expect(
+      screen.getByText("When the applicant has to pay after the application is confirmed."),
+    ).toBeVisible()
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeVisible()
+    expect(screen.getByRole("button", { name: "Discard changes" })).toBeVisible()
+  })
+
+  it("enables discarding only while there is something to discard, and restores the saved days", async () => {
+    renderForm()
+    const discard = screen.getByRole("button", { name: "Discard changes" })
+    expect(discard).toBeDisabled()
+    const input = screen.getByLabelText("Number of days")
+    await userEvent.clear(input)
+    await userEvent.type(input, "30")
+    expect(discard).toBeEnabled()
+    await userEvent.click(discard)
+    expect(input).toHaveValue("10")
+    expect(discard).toBeDisabled()
+  })
+
+  it.each(["0", ""])("sets 1 with the plus button when the field holds %j", async (value) => {
+    renderForm()
+    const input = screen.getByLabelText("Number of days")
+    await userEvent.clear(input)
+    if (value) await userEvent.type(input, value)
+    await userEvent.click(screen.getByRole("button", { name: "Increase by one day" }))
+    expect(input).toHaveValue("1")
+  })
+
+  it("never goes below 1 with the minus button", async () => {
+    renderForm()
+    const input = screen.getByLabelText("Number of days")
+    await userEvent.clear(input)
+    await userEvent.type(input, "0")
+    expect(screen.getByRole("button", { name: "Decrease by one day" })).toBeDisabled()
+    await userEvent.clear(input)
+    await userEvent.type(input, "2")
+    await userEvent.click(screen.getByRole("button", { name: "Decrease by one day" }))
+    expect(input).toHaveValue("1")
+    expect(screen.getByRole("button", { name: "Decrease by one day" })).toBeDisabled()
+  })
+
+  it("has no upper limit of its own: 200 days saves", async () => {
+    put.mockReturnValue({ json: () => new Promise(vi.fn()) })
+    renderForm()
+    const input = screen.getByLabelText("Number of days")
+    await userEvent.clear(input)
+    await userEvent.type(input, "200")
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
+    await waitFor(() => expect(put).toHaveBeenCalled())
+  })
+
+  it("rejects a due date on the day the term starts and says the latest day", async () => {
+    renderForm()
+    await userEvent.click(screen.getByRole("radio", { name: "Fixed date" }))
+    const first = screen.getByRole("textbox", { name: /First week/ })
+    fireEvent.change(first, { target: { value: "2099-07-12" } })
+    fireEvent.change(screen.getByRole("textbox", { name: /Second week/ }), {
+      target: { value: "2099-07-11" },
+    })
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
+    expect(first).toHaveAccessibleDescription(
+      "The due date must be 11 Jul 2099 at the latest, the day before the term starts.",
+    )
+    expect(put).not.toHaveBeenCalled()
+  })
+
+  it("asks for no date of a term that is running", async () => {
+    const running = {
+      ...firstTerm,
+      id: "now",
+      name: "Running week",
+      startsOn: "2000-07-12",
+      endsOn: "2099-07-18",
+    }
+    renderForm({ ...event, terms: [running, ...event.terms] })
+    await userEvent.click(screen.getByRole("radio", { name: "Fixed date" }))
+    expect(screen.queryByRole("textbox", { name: /Running week/ })).not.toBeInTheDocument()
   })
 })

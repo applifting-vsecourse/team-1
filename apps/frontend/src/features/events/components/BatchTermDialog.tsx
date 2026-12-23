@@ -111,7 +111,9 @@ export function BatchTermDialog(props: BatchTermDialogProps) {
             <Alert variant="destructive">
               <CircleAlert />
               <AlertDescription>
-                {state.paymentDateError ? t(state.paymentDateError) : error?.message}
+                {state.paymentDateError
+                  ? t(state.paymentDateError, state.paymentDateErrorParams)
+                  : error?.message}
               </AlertDescription>
             </Alert>
           ) : null}
