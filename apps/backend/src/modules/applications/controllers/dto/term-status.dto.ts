@@ -1,8 +1,21 @@
 import { SubstituteRecordDto } from "@/modules/applications/controllers/dto/substitute-record.dto"
 import { manualStatusTargets } from "@/modules/applications/domain/status-transition"
 import { TermStatusDetail } from "@/modules/applications/domain/term-status"
+import { MAX_TERM_NUMBER } from "@/modules/applications/domain/variable-symbol"
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
-import { IsBoolean, IsIn, IsOptional } from "class-validator"
+import { Type } from "class-transformer"
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  ValidateNested,
+} from "class-validator"
 
 const STATUSES = ["TO_EVALUATE", "CONFIRMED", "WAITLISTED", "CANCELLED", "ARCHIVED"] as const
 /** What an organizer can set: nothing leads back to "to evaluate" (US-102). */
@@ -19,6 +32,37 @@ export class ChangeTermStatusRequestDto {
   @IsOptional()
   @IsBoolean()
   confirmOverCapacity?: boolean
+}
+
+class ApplicationDecisionTermDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  termId!: string
+
+  @ApiProperty({ enum: ["TO_EVALUATE", "WAITLISTED"] })
+  @IsIn(["TO_EVALUATE", "WAITLISTED"])
+  expectedFrom!: "TO_EVALUATE" | "WAITLISTED"
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  confirmOverCapacity?: boolean
+}
+
+export class ApplyApplicationDecisionDto {
+  @ApiProperty({ enum: TARGET_STATUSES })
+  @IsIn(TARGET_STATUSES)
+  status!: (typeof TARGET_STATUSES)[number]
+
+  @ApiProperty({ type: [ApplicationDecisionTermDto], maxItems: MAX_TERM_NUMBER })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_TERM_NUMBER)
+  @ArrayUnique((term: ApplicationDecisionTermDto | null) => term?.termId)
+  @ValidateNested({ each: true })
+  @Type(() => ApplicationDecisionTermDto)
+  terms!: ApplicationDecisionTermDto[]
 }
 
 class StatusChangeEntryDto {

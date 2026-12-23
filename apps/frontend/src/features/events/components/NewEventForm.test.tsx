@@ -37,6 +37,10 @@ const earlierEvent = {
   scheduledRegistrationAt: null,
   registrationLaunchedAt: null,
   registrationOverdue: false,
+  registrationPaused: false,
+  registrationPausedAt: null,
+  registrationPausedByName: null,
+  registrationPauseNote: null,
   termCount: 0,
   startsOn: null,
   endsOn: null,
@@ -53,6 +57,8 @@ const earlierEvent = {
   terms: [],
   modules: { payments: true, documentsLogistics: true, economics: true },
   modulesLocked: true,
+  paymentPeriodDays: 10,
+  isPaymentDateFixed: false,
 } satisfies OrganizerEvent
 
 function renderPage(

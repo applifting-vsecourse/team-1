@@ -1,12 +1,12 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
@@ -20,13 +20,17 @@ import {
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { apiErrorCode } from "@/lib/api-client"
-import { formatDateRange, formatDateTime } from "@/lib/date"
+import { useApplicationListLink } from "@/lib/application-detail-link"
+import { formatDate, formatDateRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { applicationKeys } from "@/lib/queryKeys"
+import { opensDetail } from "@/lib/row-click"
+import { cn } from "@/lib/utils"
 
 import {
   decideChangeRequest,
+  eventChangeRequestQueryOptions,
   eventChangeRequestsQueryOptions,
   type EventChangeRequest,
 } from "@/features/event-overview/api/changeRequests"
@@ -43,13 +47,26 @@ const termLabels = (request: EventChangeRequest, ids: string[]) =>
     .filter(Boolean)
     .join(", ")
 
-// Figma v2: US-114 Přihlášky · Žádosti o změnu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21584-78141
+// Figma (Design system v2): Žádosti ke schválení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-17950 (360 px: 28045-18304)
+// Figma (Design system v2): Žádosti · posouzení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28138-40480 (360 px: 28138-40636)
 export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
   const { t } = useTranslation("eventOverview")
   const query = useQuery(eventChangeRequestsQueryOptions(eventId))
   const occupancy = useQuery(occupancyQueryOptions(eventId))
   const client = useQueryClient()
+  const detailLink = useApplicationListLink(eventId, "requests")
+  const panelId = useId()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [reviewNumber, setReviewNumber] = useState(0)
+  const selectedKind = query.data?.find((item) => item.id === selectedId)?.kind
+  // The list carries no health notes: the detail loads them (and the server logs the view) when the dialog opens.
+  const healthDetail = useQuery({
+    ...eventChangeRequestQueryOptions(eventId, selectedId ?? "", `${panelId}-${reviewNumber}`),
+    enabled: selectedKind === "HEALTH",
+    refetchOnWindowFocus: false,
+  })
+  // The decision is made on what is read: not while the notes are loading or failed to load.
+  const isHealthUnread = selectedKind === "HEALTH" && !healthDetail.data
   const [isDeclining, setDeclining] = useState(false)
   const [completed, setCompleted] = useState<EventChangeRequest | null>(null)
   const [reason, setReason] = useState("")
@@ -124,13 +141,15 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
             ? "changeRequests.cancelType"
             : "changeRequests.changeType",
         )
-  const requestValue = (item: EventChangeRequest) =>
-    item.requestedTermIds.length === 0
-      ? t("changeRequests.cancelValue", { current: termLabels(item, item.currentTermIds) })
-      : t("changeRequests.changeValue", {
-          current: termLabels(item, item.currentTermIds),
-          requested: termLabels(item, item.requestedTermIds),
-        })
+  const caption = (item: EventChangeRequest) =>
+    `${requestType(item)} · ${t("changeRequests.submittedCompact", { date: formatDate(item.createdAt) })}`
+  const review = (item: EventChangeRequest) => {
+    mutation.reset()
+    setDeclining(false)
+    setReviewNumber((number) => number + 1)
+    setSelectedId(item.id)
+    setReason("")
+  }
   const freePlaces = (item: EventChangeRequest, termId: string) => {
     const term = occupancy.data?.terms.find((term) => term.id === termId)
     return term?.byGender ? term.byGender[item.participantGender].free : term?.free
@@ -155,39 +174,30 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
           <p>{t("changeRequests.empty")}</p>
         </Card>
       ) : (
-        query.data.map((item) => (
-          <Card
-            key={item.id}
-            className="min-w-0 flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-6"
-          >
-            <div className="flex min-w-0 flex-1 flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-xl font-semibold tracking-tight">{item.participantName}</h3>
-                <Badge variant="neutral">{t("changeRequests.pending")}</Badge>
-              </div>
-              <div className="flex flex-col gap-1">
-                <p className="text-sm text-muted-foreground">{requestType(item)}</p>
-                {item.kind === "TERMS" ? <p className="break-words">{requestValue(item)}</p> : null}
-              </div>
-              <p className="text-sm text-muted-foreground">
-                {t("changeRequests.submitted", { date: formatDateTime(item.createdAt) })}
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full sm:w-auto"
-              onClick={() => {
-                mutation.reset()
-                setDeclining(false)
-                setSelectedId(item.id)
-                setReason("")
+        <Card className="gap-0 divide-y overflow-hidden p-0">
+          {query.data.map((item) => (
+            <div
+              key={item.id}
+              role="presentation"
+              className="flex min-w-0 cursor-pointer items-center justify-between gap-3 px-4 py-2 hover:bg-muted"
+              onClick={(event) => {
+                if (opensDetail(event)) review(item)
               }}
             >
-              {t("changeRequests.review")}
-            </Button>
-          </Card>
-        ))
+              <div className="min-w-0 wrap-anywhere">
+                <h3 className="text-sm font-semibold">{item.participantName}</h3>
+                <p className="text-sm text-muted-foreground">{caption(item)}</p>
+              </div>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => review(item)}
+              >
+                {t("changeRequests.review")}
+              </Button>
+            </div>
+          ))}
+        </Card>
       )}
       <Dialog
         open={Boolean(request)}
@@ -196,31 +206,46 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
         }}
       >
         {request ? (
-          <DialogContent className="h-dvh max-h-dvh max-w-none overflow-y-auto rounded-none border-0 p-4 sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:max-w-160 sm:rounded-lg sm:border sm:p-6">
+          <DialogContent
+            className={cn(
+              "max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto p-6 text-sm sm:max-w-160",
+              request.kind === "HEALTH" && "print:hidden",
+            )}
+          >
             <DialogHeader className="text-left">
-              <DialogTitle className="text-2xl">{t("changeRequests.review")}</DialogTitle>
-              <DialogDescription className="sr-only">{summary(request)}</DialogDescription>
+              <DialogTitle className="text-2xl">
+                {t("changeRequests.reviewTitle", { name: request.participantName })}
+              </DialogTitle>
+              <DialogDescription>{caption(request)}</DialogDescription>
             </DialogHeader>
-            <div>
-              <p className="text-sm text-muted-foreground">{t("changeRequests.participant")}</p>
-              <p>{request.participantName}</p>
-            </div>
-            {request.kind === "HEALTH" ? (
+            {request.kind === "HEALTH" && !healthDetail.data ? (
+              healthDetail.error ? (
+                <ErrorState
+                  title={t("changeRequests.healthLoadFailed")}
+                  error={healthDetail.error}
+                  onRetry={() => void healthDetail.refetch()}
+                />
+              ) : (
+                <LoadingState />
+              )
+            ) : request.kind === "HEALTH" ? (
               <>
                 <div>
                   <p className="text-sm text-muted-foreground">
                     {t("changeRequests.healthCurrent")}
                   </p>
-                  <p className="break-words whitespace-pre-line">{request.currentHealthNote}</p>
+                  <p className="break-words whitespace-pre-line">
+                    {healthDetail.data?.currentHealthNote}
+                  </p>
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">
                     {t("changeRequests.healthRequested")}
                   </p>
                   <p className="break-words whitespace-pre-line">
-                    {request.requestedHealthNote === ""
+                    {healthDetail.data?.requestedHealthNote === ""
                       ? t("changeRequests.healthRemoved")
-                      : request.requestedHealthNote}
+                      : healthDetail.data?.requestedHealthNote}
                   </p>
                 </div>
                 <p>{t("changeRequests.healthNote")}</p>
@@ -276,16 +301,23 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
                 <AlertDescription>{mutation.error.message}</AlertDescription>
               </Alert>
             ) : null}
+            <Link
+              {...detailLink(request.applicationId)}
+              className="self-start text-link underline"
+            >
+              {t("applications.applicationDetail")}
+            </Link>
             <div className="flex flex-col gap-2">
               {!isStale && (
-                <>
+                <div className="grid gap-3 sm:grid-cols-2">
                   <PendingButton
                     isPending={
                       mutation.isPending &&
                       mutation.variables?.request.id === request.id &&
                       mutation.variables.decision === "approve"
                     }
-                    disabled={mutation.isPending || hasCapacityChanged}
+                    className="sm:order-2"
+                    disabled={mutation.isPending || hasCapacityChanged || isHealthUnread}
                     onClick={() => mutation.mutate({ request, decision: "approve" })}
                   >
                     {t("changeRequests.approve")}
@@ -296,8 +328,8 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
                       mutation.variables?.request.id === request.id &&
                       mutation.variables.decision === "reject"
                     }
-                    variant="destructive"
-                    disabled={mutation.isPending}
+                    variant="outline"
+                    disabled={mutation.isPending || isHealthUnread}
                     onClick={() =>
                       request.kind === "HEALTH"
                         ? mutation.mutate({ request, decision: "reject", reason })
@@ -306,7 +338,7 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
                   >
                     {t("changeRequests.reject")}
                   </PendingButton>
-                </>
+                </div>
               )}
               {(isStale || hasCapacityChanged) && (
                 <Button

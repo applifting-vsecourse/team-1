@@ -7,6 +7,7 @@ import { ApplicationsModule } from "./modules/applications/applications.module"
 import { BoardModule } from "./modules/board/board.module"
 import { EconomicsModule } from "./modules/economics/economics.module"
 import { EventsModule } from "./modules/events/events.module"
+import { HealthAccessModule } from "./modules/health-access/health-access.module"
 import { HealthModule } from "./modules/health/health.module"
 import { MealsModule } from "./modules/meals/meals.module"
 import { MonitoringModule } from "./modules/monitoring/monitoring.module"
@@ -16,6 +17,7 @@ import { OverviewModule } from "./modules/overview/overview.module"
 import { ParticipantsModule } from "./modules/participants/participants.module"
 import { PaymentsModule } from "./modules/payments/payments.module"
 import { ProgramModule } from "./modules/program/program.module"
+import { TeamModule } from "./modules/team/team.module"
 import { TransportModule } from "./modules/transport/transport.module"
 import { WelcomeModule } from "./modules/welcome/welcome.module"
 import { AuthModule } from "./shared/auth/auth.module"
@@ -38,7 +40,9 @@ const imports = [
   ParticipantsModule,
   PaymentsModule,
   MealsModule,
+  TeamModule,
   HealthModule,
+  HealthAccessModule,
   NotificationsModule,
   OverviewModule,
   BoardModule,

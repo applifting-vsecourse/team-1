@@ -35,7 +35,7 @@ export function KitchenDailyMeals({
 }) {
   const { t } = useTranslation("meals")
   const mealLabel = useMealLabel()
-  const participants = t("kitchen.participantCount", { count: term.total })
+  const diners = t("kitchen.dinerCount", { count: term.total })
   const combinationName = getKitchenCombinationName(term.options, t("kitchen.regularCombination"))
 
   return (
@@ -45,7 +45,7 @@ export function KitchenDailyMeals({
           <h1 className="text-2xl font-bold">{t("kitchen.summaryView")}</h1>
           <p>{eventName}</p>
           <p className="text-sm">
-            {t("kitchen.printDetails", { dates: termDatesLine(term), participants })}
+            {t("kitchen.printDetails", { dates: termDatesLine(term), diners })}
           </p>
         </div>
         <Logo isSmall />
@@ -54,7 +54,7 @@ export function KitchenDailyMeals({
       <Card className="gap-0 overflow-hidden p-0 print:hidden">
         <div className="flex flex-col gap-1 px-4 pt-4 pb-2 sm:flex-row sm:items-center sm:justify-between">
           <h3 className="text-xl font-bold">{t("kitchen.dailyMeals")}</h3>
-          <p className="text-sm text-muted-foreground">{participants}</p>
+          <p className="text-sm text-muted-foreground">{diners}</p>
         </div>
         <Table
           aria-label={t("kitchen.dailyMeals")}

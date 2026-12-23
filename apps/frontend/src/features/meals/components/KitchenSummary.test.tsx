@@ -13,7 +13,11 @@ import type { SheetData } from "write-excel-file/browser"
 
 import { spreadsheetDate, spreadsheetDateTime } from "@/lib/spreadsheet-date"
 
-import type { KitchenTerm, TermMealBounds } from "@/features/meals/api/meals"
+import {
+  kitchenSummaryQueryOptions,
+  type KitchenTerm,
+  type TermMealBounds,
+} from "@/features/meals/api/meals"
 import { KitchenSummary } from "@/features/meals/components/KitchenSummary"
 
 const { writeXlsxFile, toFile } = vi.hoisted(() => {
@@ -24,14 +28,19 @@ const { writeXlsxFile, toFile } = vi.hoisted(() => {
   return { writeXlsxFile, toFile }
 })
 vi.mock("write-excel-file/browser", () => ({ default: writeXlsxFile }))
+const { notifyError } = vi.hoisted(() => ({ notifyError: vi.fn() }))
+vi.mock("@/lib/notify", () => ({ notify: { success: vi.fn(), error: notifyError } }))
+const posts: { url: string; body: unknown }[] = []
 
 const terms: KitchenTerm[] = [
   {
     termId: "t1",
+    snapshotProof: "summary-one",
     name: "Summer week",
     startsOn: "2027-07-12",
     endsOn: "2027-07-19",
     total: 10,
+    confirmedParticipants: 9,
     meals: [
       { id: "breakfast", name: null, time: "08:00" },
       { id: "lunch", name: null, time: "12:00" },
@@ -113,6 +122,7 @@ const terms: KitchenTerm[] = [
   },
   {
     termId: "t2",
+    snapshotProof: "summary-two",
     name: null,
     startsOn: "2027-08-02",
     endsOn: "2027-08-09",
@@ -140,13 +150,32 @@ const terms: KitchenTerm[] = [
   },
 ]
 
-function renderPage(data: KitchenTerm[] = terms) {
-  vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response(JSON.stringify(data), {
+function renderPage(
+  data: KitchenTerm[] = terms,
+  beforeRecord?: Promise<void>,
+  {
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+    beforeRead,
+  }: { client?: QueryClient; beforeRead?: Promise<void> } = {},
+) {
+  // A response body can be read once, and a term switch requests the summary again.
+  posts.length = 0
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const request = input as Request
+    if (request.method === "POST") {
+      posts.push({ url: request.url, body: JSON.parse(await request.clone().text()) as unknown })
+      await beforeRecord
+      return new Response(null, { status: 204 })
+    }
+    if (new URL(request.url).pathname.endsWith("/participants")) {
+      return Response.json({ rows: [], counts: { all: 0, missing: 0, none: 0, restricted: 0 } })
+    }
+    await beforeRead
+    return new Response(JSON.stringify(data), {
       status: 200,
       headers: { "Content-Type": "application/json" },
-    }),
-  )
+    })
+  })
   const root = createRootRoute()
   const page = createRoute({
     getParentRoute: () => root,
@@ -163,9 +192,7 @@ function renderPage(data: KitchenTerm[] = terms) {
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
@@ -219,7 +246,7 @@ describe("KitchenSummary", () => {
     await showByCategory()
     // The selected tab names the section: its h2 is only for screen readers (DESIGN.md, event header).
     expect(await screen.findByRole("heading", { level: 2, name: "Meals" })).toHaveClass("sr-only")
-    expect(screen.getAllByText("Participants: 10", { exact: true })[0]).toBeVisible()
+    expect(screen.getAllByText("Diners: 10", { exact: true })[0]).toBeVisible()
     expect(screen.queryByText("Each participant is counted once.")).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Back to event overview" })).not.toBeInTheDocument()
     expectRow("Adam Dvořák", "Peanuts")
@@ -431,16 +458,24 @@ describe("KitchenSummary", () => {
     expect(within(notes).getAllByRole("row")).toHaveLength(3)
   })
 
-  it("exports daily totals, combinations and notes with the participant count for the term", async () => {
+  it("exports daily totals, combinations and notes with team allergies and the diner count", async () => {
     const user = userEvent.setup()
-    renderPage()
+    renderPage([
+      {
+        ...terms[0]!,
+        team: [
+          { id: "team-1", name: "Jana Zelená", allergies: "Sesame", optionIds: [] },
+          { id: "team-2", name: "Jan Modrý", allergies: null, optionIds: ["veg"] },
+        ],
+      },
+    ])
     await user.click(await screen.findByRole("button", { name: "Export" }))
     await waitFor(() => expect(toFile).toHaveBeenCalledWith("Kitchen summary.xlsx"))
     const [daily, notes, summary] = writeXlsxFile.mock.calls[0]![0]
     const term = "12–19 Jul 2027 · Summer week"
     expect(writeXlsxFile.mock.calls[0]![0].map((sheet) => sheet.sheet)).toEqual([
       "Meal counts by day",
-      "Participant notes",
+      "Diner notes",
       "Term",
     ])
     const day12 = spreadsheetDate("2027-07-12")
@@ -479,8 +514,19 @@ describe("KitchenSummary", () => {
       "test@example.com",
       null,
     ])
+    expect(notes?.data).toContainEqual([
+      term,
+      "Jana Zelená (Team)",
+      "Sesame",
+      null,
+      null,
+      null,
+      null,
+      null,
+    ])
+    expect(notes?.data.flat()).not.toContain("Jan Modrý (Team)")
     expect(summary?.data).toEqual([
-      ["Term", "Participant count"].map((value) => ({ value, fontWeight: "bold" })),
+      ["Term", "Diner count"].map((value) => ({ value, fontWeight: "bold" })),
       [term, 10],
     ])
   })
@@ -518,7 +564,7 @@ describe("KitchenSummary", () => {
 
     await user.click(await screen.findByRole("combobox", { name: "Term" }))
     await user.click(await screen.findByRole("option", { name: /Aug 2027/ }))
-    await user.click(screen.getByRole("button", { name: "Export" }))
+    await user.click(await screen.findByRole("button", { name: "Export" }))
 
     await waitFor(() => expect(writeXlsxFile).toHaveBeenCalledOnce())
     const [daily] = writeXlsxFile.mock.calls[0]![0]
@@ -538,7 +584,13 @@ describe("KitchenSummary", () => {
     await showByCategory()
     await user.click(await screen.findByRole("combobox", { name: "Term" }))
     await user.click(await screen.findByRole("option", { name: /Aug 2027/ }))
-    const table = screen.getByRole("table", { name: "Meal counts by day" })
+    // The restrictions of the chosen term are named by a request for that term.
+    await waitFor(() =>
+      expect((vi.mocked(globalThis.fetch).mock.calls.at(-1)?.[0] as Request).url).toMatch(
+        new RegExp(`/meals/summary\\?termId=${terms[1]!.termId}`),
+      ),
+    )
+    const table = await screen.findByRole("table", { name: "Meal counts by day" })
     expect(within(table).getAllByRole("rowheader")).toHaveLength(1)
     expect(within(table).getByRole("rowheader")).toHaveAccessibleName("Mon 2 Aug")
     expect(screen.queryByText("Peanuts")).not.toBeInTheDocument()
@@ -548,17 +600,142 @@ describe("KitchenSummary", () => {
     ).not.toBeInTheDocument()
   })
 
+  describe("access log of the summary", () => {
+    const posted = () => posts
+
+    it("waits for an audited read before displaying or outputting a cached summary", async () => {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      client.setQueryData(kitchenSummaryQueryOptions("e1").queryKey, terms)
+      const pendingRead = Promise.withResolvers<void>()
+      renderPage(terms, undefined, { client, beforeRead: pendingRead.promise })
+
+      expect(await screen.findByText("Loading…")).toBeVisible()
+      expect(screen.queryByText("Peanuts")).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: "Print summary" })).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: "Export" })).not.toBeInTheDocument()
+
+      pendingRead.resolve()
+      expect(await screen.findByRole("button", { name: "Print summary" })).toBeVisible()
+      expect(screen.getAllByText("Peanuts").length).toBeGreaterThan(0)
+    })
+
+    it("records the print before printing, once", async () => {
+      const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+      renderPage()
+      await userEvent.setup().click(await screen.findByRole("button", { name: "Print summary" }))
+      await waitFor(() => expect(print).toHaveBeenCalledOnce())
+
+      expect(posted()).toHaveLength(1)
+      expect(posted()[0]!.url).toMatch(/\/meals\/summary\/access$/)
+      expect(posted()[0]!.body).toMatchObject({
+        action: "PRINT",
+        termId: terms[0]!.termId,
+        snapshotProof: terms[0]!.snapshotProof,
+      })
+      expect(
+        (posted()[0]!.body as { applicationIds: string[] }).applicationIds.length,
+      ).toBeGreaterThan(0)
+    })
+
+    it("does not print a different term if the audit response arrives after selection changes", async () => {
+      const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+      const pendingRecord = Promise.withResolvers<void>()
+      renderPage(terms, pendingRecord.promise)
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole("button", { name: "Print summary" }))
+      await waitFor(() => expect(posted()).toHaveLength(1))
+
+      const select = screen.getByRole("combobox", { name: "Term" })
+      await user.click(select)
+      await user.click(await screen.findByRole("option", { name: /Aug 2027/ }))
+      await waitFor(() =>
+        expect(screen.getByRole("combobox", { name: "Term" })).toHaveTextContent(/Aug 2027/),
+      )
+      pendingRecord.resolve()
+
+      // A second click must print the new term with its own audit request.
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Print summary" })).toBeVisible(),
+      )
+      expect(print).not.toHaveBeenCalled()
+      await user.click(screen.getByRole("button", { name: "Print summary" }))
+      await waitFor(() => expect(print).toHaveBeenCalledOnce())
+      expect(posted()[1]?.body).toMatchObject({
+        action: "PRINT",
+        termId: terms[1]!.termId,
+        snapshotProof: terms[1]!.snapshotProof,
+      })
+    })
+
+    it("does not print when the print could not be recorded", async () => {
+      const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+      renderPage()
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole("button", { name: "Print summary" }))
+      await waitFor(() => expect(print).toHaveBeenCalledOnce())
+      print.mockClear()
+      vi.mocked(globalThis.fetch).mockImplementation(() =>
+        Promise.resolve(new Response("{}", { status: 500 })),
+      )
+
+      await user.click(screen.getByRole("button", { name: "Print summary" }))
+
+      await waitFor(() =>
+        expect(notifyError).toHaveBeenCalledWith(
+          "The print could not be recorded, so the summary was not printed.",
+        ),
+      )
+      expect(print).not.toHaveBeenCalled()
+    })
+
+    it("takes Ctrl+P over: it records, then prints with the restrictions", async () => {
+      let isSensitiveHidden: boolean | undefined
+      const print = vi.spyOn(window, "print").mockImplementation(() => {
+        isSensitiveHidden = document
+          .querySelector("[data-print-area]")
+          ?.classList.contains("print:[&_[data-sensitive]]:hidden")
+      })
+      renderPage()
+      await screen.findByRole("button", { name: "Print summary" })
+
+      const event = new KeyboardEvent("keydown", { key: "p", ctrlKey: true, cancelable: true })
+      window.dispatchEvent(event)
+
+      expect(event.defaultPrevented).toBe(true)
+      await waitFor(() => expect(print).toHaveBeenCalledOnce())
+      expect(posted()).toHaveLength(1)
+      expect(isSensitiveHidden).toBe(false)
+    })
+
+    it("leaves the restrictions out of a print the browser menu starts", async () => {
+      renderPage()
+      await screen.findByRole("button", { name: "Print summary" })
+
+      expect(document.querySelector("[data-print-area]")).toHaveClass(
+        "print:[&_[data-sensitive]]:hidden",
+      )
+      expect(posted()).toHaveLength(0)
+    })
+
+    it("records the export before the file is made", async () => {
+      writeXlsxFile.mockClear()
+      renderPage()
+      await userEvent.setup().click(await screen.findByRole("button", { name: "Export" }))
+
+      await waitFor(() => expect(writeXlsxFile).toHaveBeenCalledOnce())
+      expect(posted()[0]!.body).toMatchObject({ action: "EXPORT", termId: terms[0]!.termId })
+    })
+  })
+
   it("prints the summary and links to the options", async () => {
     const user = userEvent.setup()
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
     renderPage()
     await user.click(await screen.findByRole("button", { name: "Print summary" }))
-    expect(print).toHaveBeenCalledOnce()
+    await waitFor(() => expect(print).toHaveBeenCalledOnce())
     const printArea = document.querySelector<HTMLElement>("[data-print-area]")!
     expect(within(printArea).getByText("Summer camp")).toBeInTheDocument()
-    expect(
-      within(printArea).getByText(/Term: .* · Summer week · Participants:/),
-    ).toBeInTheDocument()
+    expect(within(printArea).getByText(/Term: .* · Summer week · Diners:/)).toBeInTheDocument()
     // The screen table is hidden in print; the printed one (every day, all combinations) is aria-hidden.
     expect(
       within(printArea)
@@ -630,10 +807,21 @@ describe("KitchenSummary", () => {
     const user = userEvent.setup()
     renderPage()
     await user.click(await screen.findByRole("radio", { name: "Edit meal preferences" }))
+    expect(await screen.findByText("9 confirmed participants")).toBeVisible()
     expect(screen.queryByRole("button", { name: "Print summary" })).not.toBeInTheDocument()
     expect(screen.queryByRole("combobox", { name: "Grouping" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Set up meal options" })).toBeVisible()
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(globalThis.fetch)
+          .mock.calls.some(
+            ([request]) =>
+              new URL((request as Request).url).searchParams.get("includeRestrictions") === "false",
+          ),
+      ).toBe(true),
+    )
   })
 
   it("shows a very long allergy note in full, wrapped and never clipped (#731)", async () => {

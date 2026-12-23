@@ -12,7 +12,7 @@ const record = (overrides: Partial<MyApplicationRecord> = {}): MyApplicationReco
   individualAccommodation: false,
   eventName: "Letní kemp 2027",
   bankAccount: "2900123456/2010",
-  paymentPeriodDays: 10,
+  paymentPeriod: { days: 10, changes: [] },
   modules: { payments: true, documentsLogistics: true, economics: true },
   organizationName: "Letní kemp z. s.",
   contactEmail: "info@letni-kemp.example",
@@ -244,9 +244,9 @@ describe("buildMyApplication", () => {
       expect(term.paymentDeadline).toEqual(day("2027-05-30"))
     })
 
-    it("is due at once when confirmed inside the window before the term starts (D-099)", () => {
-      const term = withTerm({ confirmedAt: day("2027-06-30") })
-      expect(term.paymentDeadline).toEqual(day("2027-06-30"))
+    it("is due at once when confirmed the day before the term starts (D-363)", () => {
+      const term = withTerm({ confirmedAt: day("2027-07-03") })
+      expect(term.paymentDeadline).toEqual(day("2027-07-03"))
     })
 
     it("has no deadline when nothing is owed", () => {

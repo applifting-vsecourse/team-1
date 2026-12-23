@@ -39,6 +39,7 @@ export function RoomGroupPicker({
   onClose,
   onCloseAutoFocus,
   error,
+  reloadLabel,
 }: GroupPickerProps & {
   participantNames: string
   terms: GroupTerm[]
@@ -49,6 +50,7 @@ export function RoomGroupPicker({
   onToggle: (id: string, value: boolean) => void
   onSubmit: () => void
   error: React.ReactNode
+  reloadLabel?: string
 }) {
   const { t } = useTranslation("events")
   const total = destinations.reduce((sum, { people }) => sum + people.length, 0)
@@ -137,10 +139,11 @@ export function RoomGroupPicker({
             <PendingButton
               size="lg"
               isPending={isPending}
-              disabled={!total || isPending}
+              disabled={(!total && !reloadLabel) || isPending}
               onClick={onSubmit}
             >
-              {t(isConfirmationNeeded ? "roomAssignments.continue" : "roomAssignments.save")}
+              {reloadLabel ??
+                t(isConfirmationNeeded ? "roomAssignments.continue" : "roomAssignments.save")}
             </PendingButton>
           </DialogFooter>
         </div>

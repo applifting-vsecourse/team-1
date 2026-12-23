@@ -55,6 +55,7 @@ import { Route as OrganizerAppEventsEventIdPaymentsRouteImport } from './routes/
 import { Route as OrganizerAppEventsEventIdProgramRouteImport } from './routes/organizer/_app/events/$eventId/program'
 import { Route as OrganizerAppEventsEventIdRoomsRouteImport } from './routes/organizer/_app/events/$eventId/rooms'
 import { Route as OrganizerAppEventsEventIdSettingsRouteImport } from './routes/organizer/_app/events/$eventId/settings'
+import { Route as OrganizerAppEventsEventIdTeamRouteImport } from './routes/organizer/_app/events/$eventId/team'
 import { Route as OrganizerAppEventsEventIdTermsRouteImport } from './routes/organizer/_app/events/$eventId/terms'
 import { Route as OrganizerAppEventsEventIdTransportRouteImport } from './routes/organizer/_app/events/$eventId/transport'
 import { Route as ParticipantAppApplicationsApplicationIdHealthRouteImport } from './routes/participant/_app/applications.$applicationId_.health'
@@ -323,6 +324,12 @@ const OrganizerAppEventsEventIdSettingsRoute =
     path: '/settings',
     getParentRoute: () => OrganizerAppEventsEventIdRouteRoute,
   } as any)
+const OrganizerAppEventsEventIdTeamRoute =
+  OrganizerAppEventsEventIdTeamRouteImport.update({
+    id: '/team',
+    path: '/team',
+    getParentRoute: () => OrganizerAppEventsEventIdRouteRoute,
+  } as any)
 const OrganizerAppEventsEventIdTermsRoute =
   OrganizerAppEventsEventIdTermsRouteImport.update({
     id: '/terms',
@@ -500,6 +507,7 @@ export interface FileRoutesByFullPath {
   '/organizer/events/$eventId/program': typeof OrganizerAppEventsEventIdProgramRoute
   '/organizer/events/$eventId/rooms': typeof OrganizerAppEventsEventIdRoomsRoute
   '/organizer/events/$eventId/settings': typeof OrganizerAppEventsEventIdSettingsRoute
+  '/organizer/events/$eventId/team': typeof OrganizerAppEventsEventIdTeamRoute
   '/organizer/events/$eventId/terms': typeof OrganizerAppEventsEventIdTermsRoute
   '/organizer/events/$eventId/transport': typeof OrganizerAppEventsEventIdTransportRoute
   '/participant/applications/$applicationId/health': typeof ParticipantAppApplicationsApplicationIdHealthRoute
@@ -566,6 +574,7 @@ export interface FileRoutesByTo {
   '/organizer/events/$eventId/program': typeof OrganizerAppEventsEventIdProgramRoute
   '/organizer/events/$eventId/rooms': typeof OrganizerAppEventsEventIdRoomsRoute
   '/organizer/events/$eventId/settings': typeof OrganizerAppEventsEventIdSettingsRoute
+  '/organizer/events/$eventId/team': typeof OrganizerAppEventsEventIdTeamRoute
   '/organizer/events/$eventId/terms': typeof OrganizerAppEventsEventIdTermsRoute
   '/organizer/events/$eventId/transport': typeof OrganizerAppEventsEventIdTransportRoute
   '/participant/applications/$applicationId/health': typeof ParticipantAppApplicationsApplicationIdHealthRoute
@@ -636,6 +645,7 @@ export interface FileRoutesById {
   '/organizer/_app/events/$eventId/program': typeof OrganizerAppEventsEventIdProgramRoute
   '/organizer/_app/events/$eventId/rooms': typeof OrganizerAppEventsEventIdRoomsRoute
   '/organizer/_app/events/$eventId/settings': typeof OrganizerAppEventsEventIdSettingsRoute
+  '/organizer/_app/events/$eventId/team': typeof OrganizerAppEventsEventIdTeamRoute
   '/organizer/_app/events/$eventId/terms': typeof OrganizerAppEventsEventIdTermsRoute
   '/organizer/_app/events/$eventId/transport': typeof OrganizerAppEventsEventIdTransportRoute
   '/participant/_app/applications/$applicationId_/health': typeof ParticipantAppApplicationsApplicationIdHealthRoute
@@ -707,6 +717,7 @@ export interface FileRouteTypes {
     | '/organizer/events/$eventId/program'
     | '/organizer/events/$eventId/rooms'
     | '/organizer/events/$eventId/settings'
+    | '/organizer/events/$eventId/team'
     | '/organizer/events/$eventId/terms'
     | '/organizer/events/$eventId/transport'
     | '/participant/applications/$applicationId/health'
@@ -773,6 +784,7 @@ export interface FileRouteTypes {
     | '/organizer/events/$eventId/program'
     | '/organizer/events/$eventId/rooms'
     | '/organizer/events/$eventId/settings'
+    | '/organizer/events/$eventId/team'
     | '/organizer/events/$eventId/terms'
     | '/organizer/events/$eventId/transport'
     | '/participant/applications/$applicationId/health'
@@ -842,6 +854,7 @@ export interface FileRouteTypes {
     | '/organizer/_app/events/$eventId/program'
     | '/organizer/_app/events/$eventId/rooms'
     | '/organizer/_app/events/$eventId/settings'
+    | '/organizer/_app/events/$eventId/team'
     | '/organizer/_app/events/$eventId/terms'
     | '/organizer/_app/events/$eventId/transport'
     | '/participant/_app/applications/$applicationId_/health'
@@ -1215,6 +1228,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerAppEventsEventIdSettingsRouteImport
       parentRoute: typeof OrganizerAppEventsEventIdRouteRoute
     }
+    '/organizer/_app/events/$eventId/team': {
+      id: '/organizer/_app/events/$eventId/team'
+      path: '/team'
+      fullPath: '/organizer/events/$eventId/team'
+      preLoaderRoute: typeof OrganizerAppEventsEventIdTeamRouteImport
+      parentRoute: typeof OrganizerAppEventsEventIdRouteRoute
+    }
     '/organizer/_app/events/$eventId/terms': {
       id: '/organizer/_app/events/$eventId/terms'
       path: '/terms'
@@ -1392,6 +1412,7 @@ interface OrganizerAppEventsEventIdRouteRouteChildren {
   OrganizerAppEventsEventIdProgramRoute: typeof OrganizerAppEventsEventIdProgramRoute
   OrganizerAppEventsEventIdRoomsRoute: typeof OrganizerAppEventsEventIdRoomsRoute
   OrganizerAppEventsEventIdSettingsRoute: typeof OrganizerAppEventsEventIdSettingsRoute
+  OrganizerAppEventsEventIdTeamRoute: typeof OrganizerAppEventsEventIdTeamRoute
   OrganizerAppEventsEventIdTermsRoute: typeof OrganizerAppEventsEventIdTermsRoute
   OrganizerAppEventsEventIdTransportRoute: typeof OrganizerAppEventsEventIdTransportRoute
   OrganizerAppEventsEventIdIndexRoute: typeof OrganizerAppEventsEventIdIndexRoute
@@ -1428,6 +1449,7 @@ const OrganizerAppEventsEventIdRouteRouteChildren: OrganizerAppEventsEventIdRout
     OrganizerAppEventsEventIdRoomsRoute: OrganizerAppEventsEventIdRoomsRoute,
     OrganizerAppEventsEventIdSettingsRoute:
       OrganizerAppEventsEventIdSettingsRoute,
+    OrganizerAppEventsEventIdTeamRoute: OrganizerAppEventsEventIdTeamRoute,
     OrganizerAppEventsEventIdTermsRoute: OrganizerAppEventsEventIdTermsRoute,
     OrganizerAppEventsEventIdTransportRoute:
       OrganizerAppEventsEventIdTransportRoute,

@@ -44,6 +44,7 @@ function renderParticipants() {
   const page = createRoute({
     getParentRoute: () => root,
     path: "/",
+    validateSearch: (search: Record<string, unknown>) => search,
     component: () => (
       <TransportParticipants
         eventId="e1"
@@ -64,32 +65,27 @@ function renderParticipants() {
 
 afterEach(() => vi.restoreAllMocks())
 
-it("expands contacts across the filtered pages and keeps individual disclosure available", async () => {
+it("keeps contact disclosure independent of the detail link and preserves the filtered URL", async () => {
   renderParticipants()
   const user = userEvent.setup()
   const firstContact = participants[0]!
   const lastContact = participants.at(-1)!
-  const expandAll = await screen.findByRole("button", { name: "Expand all contacts" })
-  expect(screen.getByRole("columnheader", { name: "Name" })).toBeVisible()
-  expect(screen.getByRole("columnheader", { name: "Applicant contact" })).toBeVisible()
+  const toggle = await screen.findByRole("button", { name: /^Jana 0/ })
   expect(screen.queryByText(firstContact.email)).not.toBeInTheDocument()
-  await user.click(expandAll)
+  await user.click(toggle)
   expect(screen.getByText(firstContact.email)).toBeVisible()
   expect(screen.getByText(firstContact.phone!)).toBeVisible()
-  expect(screen.getByText(participants[1]!.email)).toBeVisible()
+  expect(toggle).toHaveAttribute("aria-expanded", "true")
 
   await user.click(screen.getByRole("button", { name: "Page 2" }))
-  expect(screen.getByText(lastContact.email)).toBeVisible()
-  await user.click(screen.getByRole("button", { name: /^Eva Last/ }))
+  expect(screen.getByRole("link", { name: lastContact.name })).toHaveAttribute(
+    "href",
+    expect.stringContaining("listSearch=%3Fpage%3D2&transportId=bus"),
+  )
   expect(screen.queryByText(lastContact.email)).not.toBeInTheDocument()
 
   await user.type(screen.getByRole("searchbox"), "Jana")
-  await user.click(screen.getByRole("button", { name: "Collapse all contacts" }))
-  expect(screen.queryByText(firstContact.email)).not.toBeInTheDocument()
-  await user.click(screen.getByRole("button", { name: "Expand all contacts" }))
+  expect(screen.queryByRole("link", { name: lastContact.name })).not.toBeInTheDocument()
   expect(screen.getByText(firstContact.email)).toBeVisible()
-
-  await user.clear(screen.getByRole("searchbox"))
-  await user.click(screen.getByRole("button", { name: "Page 2" }))
-  expect(screen.queryByText(lastContact.email)).not.toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "Page 2" })).not.toBeInTheDocument()
 })

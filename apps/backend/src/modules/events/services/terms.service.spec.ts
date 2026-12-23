@@ -17,6 +17,7 @@ const term = (overrides: Partial<EventTerm>): EventTerm => ({
   name: "Turnus",
   startsOn: "2027-07-12",
   endsOn: "2027-07-18",
+  paymentDueOn: null,
   priceCzk: 6900,
   roomMode: "GENDERED",
   roomCount: 0,
@@ -47,7 +48,7 @@ describe("TermsService", () => {
     termStatus = mock<TermStatusService>()
     const unitOfWork = mock<UnitOfWork>()
     unitOfWork.forEvent.mockImplementation((_eventId, work) => work(tx))
-    repository.findLastNumber.mockResolvedValue(0)
+    repository.findCreationContext.mockResolvedValue({ lastNumber: 0, isPaymentDateFixed: false })
     meals = mock<MealsService>()
     stays = mock<StayService>()
     eventSetup = mock<EventSetupService>()
@@ -67,7 +68,7 @@ describe("TermsService", () => {
   it("trims the name and stores the term in the event's organization", async () => {
     repository.create.mockResolvedValue(term({}))
     await service.create(organizer, "e1", input)
-    expect(repository.findLastNumber).toHaveBeenCalledWith(tx, "org-a", "e1")
+    expect(repository.findCreationContext).toHaveBeenCalledWith(tx, "org-a", "e1")
     expect(eventSetup.preserveCompletedSetup).toHaveBeenCalledWith(tx, "e1", "org-a")
     expect(repository.create).toHaveBeenCalledWith(tx, "org-a", "e1", {
       ...input,
@@ -99,7 +100,7 @@ describe("TermsService", () => {
   })
 
   it("does not create terms if the event is gone when the transaction reads it", async () => {
-    repository.findLastNumber.mockResolvedValue(null)
+    repository.findCreationContext.mockResolvedValue(null)
     await expect(service.createSeries(organizer, "e1", [input])).rejects.toMatchObject({
       response: { statusCode: 403, code: "FORBIDDEN" },
     })

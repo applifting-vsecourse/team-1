@@ -62,11 +62,17 @@ const event: OrganizerEvent = {
   scheduledRegistrationAt: null,
   registrationLaunchedAt: null,
   registrationOverdue: false,
+  registrationPaused: false,
+  registrationPausedAt: null,
+  registrationPausedByName: null,
+  registrationPauseNote: null,
   allTermsStarted: false,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   cancellationStartsOn: null,
   cancellationTerms: null,
+  paymentPeriodDays: 10,
+  isPaymentDateFixed: false,
   automaticPaymentReminder: false,
   evaluationModeLocked: false,
   modules: { payments: true, documentsLogistics: true, economics: true },
@@ -249,7 +255,11 @@ describe("PublicPageForm", () => {
     renderForm({ ...event, contactEmail: null })
     await open(userEvent.setup())
 
-    expect(screen.getByLabelText("Contact e-mail")).toHaveValue("office@alpine.example")
+    expect(screen.getByLabelText("Contact e-mail")).toHaveAttribute(
+      "placeholder",
+      "office@alpine.example",
+    )
+    expect(screen.getByLabelText("Contact e-mail")).toHaveValue("")
   })
 
   it("does not offer an organization e-mail the API would refuse", async () => {
@@ -260,7 +270,7 @@ describe("PublicPageForm", () => {
     })
     await open(userEvent.setup())
 
-    expect(screen.getByLabelText("Contact e-mail")).toHaveValue("")
+    expect(screen.getByLabelText("Contact e-mail")).toHaveAttribute("placeholder", "")
   })
 
   it("keeps the event's own e-mail over the organization's", async () => {
@@ -325,16 +335,9 @@ describe("PublicPageForm", () => {
     await user.click(screen.getByRole("button", { name: "Save public details" }))
 
     await vi.waitFor(() => expect(sent).toHaveLength(1))
-    expect(sent[0]!.method).toBe("PUT")
+    expect(sent[0]!.method).toBe("PATCH")
     expect(sent[0]!.url).toContain("/organizer/events/e1/public-page")
-    expect(sent[0]!.body).toEqual({
-      name: "Letní kemp Lipno 2027",
-      description: "Týden v přírodě.",
-      location: "Praha ",
-      contactEmail: "info@alpine.example",
-      contactPhone: "+420 000 000 000",
-      publishedInCatalog: true,
-    })
+    expect(sent[0]!.body).toEqual({ location: "Praha ", publishedInCatalog: true })
     await vi.waitFor(() =>
       expect(notify.success).toHaveBeenCalledWith(
         "Public details are saved.",
@@ -654,7 +657,7 @@ describe("PublicPageForm leaving the page", () => {
     const saved = { ...event, name: "Letní kemp Lipno 2027 2028" }
     vi.spyOn(globalThis, "fetch").mockImplementation((input) =>
       Promise.resolve(
-        (input as Request).method === "PUT"
+        (input as Request).method === "PATCH"
           ? new Response(JSON.stringify(saved), json)
           : new Response("[]", json),
       ),
@@ -705,25 +708,28 @@ describe("PublicPageForm leaving the page", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
 
-  it("keeps the saved values when the event changed elsewhere before the save", async () => {
-    const saved = { ...event, name: "Letní kemp Lipno 2027 2028" }
-    vi.spyOn(globalThis, "fetch").mockImplementation((input) =>
-      Promise.resolve(
-        (input as Request).method === "PUT"
-          ? new Response(JSON.stringify(saved), json)
-          : new Response("[]", json),
-      ),
-    )
+  it("sends only local edits and adopts the other organizer's saved change", async () => {
+    const name = "Letní kemp Lipno 2027 2028"
+    const contactEmail = "new@alpine.example"
+    const saved = { ...event, name, contactEmail }
+    const writes: unknown[] = []
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const request = input as Request
+      if (request.method !== "PATCH") return new Response("[]", json)
+      writes.push(await readJson(request))
+      return new Response(JSON.stringify(saved), json)
+    })
     const { user } = await renderPage()
     await user.type(screen.getByLabelText("Event name"), " 2028")
-    reload({ ...event, contactEmail: "new@alpine.example" })
+    reload({ ...event, contactEmail })
 
     await user.click(screen.getByRole("button", { name: "Save public details" }))
     await vi.waitFor(() => expect(notify.success).toHaveBeenCalled())
     await user.click(screen.getByRole("button", { name: "Public details" }))
 
-    expect(screen.getByLabelText("Event name")).toHaveValue("Letní kemp Lipno 2027 2028")
-    expect(screen.getByLabelText("Contact e-mail")).toHaveValue("info@alpine.example")
+    expect(writes).toEqual([{ name }])
+    expect(screen.getByLabelText("Event name")).toHaveValue(name)
+    expect(screen.getByLabelText("Contact e-mail")).toHaveValue(contactEmail)
   })
 
   it("puts the current event back on Cancel after it changed elsewhere while typing", async () => {

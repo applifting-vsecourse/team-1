@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useNavigate, useSearch } from "@tanstack/react-router"
 import { Search, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -10,17 +11,21 @@ import { Pagination } from "@/components/molecules/Pagination"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { eventKeys } from "@/lib/queryKeys"
 
 import {
   roomAssignmentsQueryOptions,
+  setTeamBed,
   type AssignmentParticipant,
   type AssignmentRoom,
+  type AssignmentTeamMember,
   type RoomWarning,
 } from "@/features/events/api/room-assignments"
 import { RoomCard, RoomTableRow } from "@/features/events/components/AssignmentParts"
 import { useRoomAssignmentActions } from "@/features/events/components/RoomAssignmentActions"
 import { RoomDndLayer, useRoomDnd } from "@/features/events/components/RoomDnd"
 import { RoomWarningsSummary, warningsOfRoom } from "@/features/events/components/RoomWarnings"
+import { TeamAssignDialog } from "@/features/events/components/TeamAssignDialog"
 import { CountBadge, UnassignedPanel } from "@/features/events/components/UnassignedPanel"
 import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomPaging"
 
@@ -65,8 +70,25 @@ export function RoomAssignmentsCard({
   paging?: RoomPaging
 }) {
   const { t } = useTranslation("events")
+  const client = useQueryClient()
   const query = useQuery(roomAssignmentsQueryOptions(term.eventId, term.termId))
   const [placement, setPlacement] = useState<{ roomId: string; termId: string; sequence: number }>()
+  const [teamDialog, setTeamDialog] = useState<{
+    member: AssignmentTeamMember
+    roomId: string | null
+  } | null>(null)
+  const removeTeam = useMutation({
+    networkMode: "always",
+    mutationFn: ({
+      member,
+      confirmedRoomIds,
+    }: {
+      member: AssignmentTeamMember
+      confirmedRoomIds: string[]
+    }) =>
+      setTeamBed(term.eventId, term.termId, member.teamMemberTermId, null, false, confirmedRoomIds),
+    onSuccess: () => client.invalidateQueries({ queryKey: eventKeys.detail(term.eventId) }),
+  })
   const actions = useRoomAssignmentActions(term, (room) =>
     setPlacement((previous) => ({
       roomId: room.id,
@@ -74,7 +96,8 @@ export function RoomAssignmentsCard({
       sequence: (previous?.sequence ?? 0) + 1,
     })),
   )
-  const [search, setSearch] = useState("")
+  const { roomQ: search = "" } = useSearch({ strict: false })
+  const navigate = useNavigate()
   // The panel renders only once the data is there, so it is tracked as state, not as a ref object.
   const [panel, setPanel] = useState<HTMLDivElement | null>(null)
   const isPanelScrolledOut = useScrolledOut(panel)
@@ -93,8 +116,12 @@ export function RoomAssignmentsCard({
     resetKey: search,
   })
   const changeSearch = (next: string) => {
-    setSearch(next)
-    if (paging && paging.page > 0) paging.onPageChange(0, { isReplace: true })
+    void navigate({
+      to: ".",
+      resetScroll: false,
+      search: (previous) => ({ ...previous, roomQ: next || undefined, page: undefined }),
+      replace: true,
+    })
   }
   if (!data) {
     return query.isError ? (
@@ -112,9 +139,18 @@ export function RoomAssignmentsCard({
 
   const hasRooms = data.rooms.length > 0
   const regularRooms = data.rooms.filter((room) => !room.individual)
-  const isNobodyAssigned = data.rooms.every((room) => room.participants.length === 0)
+  const isNobodyAssigned = data.rooms.every(
+    (room) => room.participants.length === 0 && (room.team ?? []).length === 0,
+  )
+  const unassignedTeam = data.unassignedTeam ?? []
   const unassigned = data.unassigned
-  const isAllDone = unassigned.length === 0 && !isNobodyAssigned
+  const unassignedCount = unassigned.length + unassignedTeam.length
+  const isAllDone = unassignedCount === 0 && !isNobodyAssigned
+  const unassignedTitle = t(
+    unassignedTeam.length > 0
+      ? "roomAssignments.unassignedPeopleTitle"
+      : "roomAssignments.unassignedTitle",
+  )
 
   const roomProps = (room: AssignmentRoom) => ({
     room,
@@ -136,6 +172,21 @@ export function RoomAssignmentsCard({
     onRemoveParticipant: (participant: AssignmentParticipant) =>
       actions.removeFromRoom(participant, room),
     onToggleLock: (participant: AssignmentParticipant) => actions.toggleLock(participant, room),
+    onMoveTeam: (member: AssignmentTeamMember) => setTeamDialog({ member, roomId: room.id }),
+    onRemoveTeam: (member: AssignmentTeamMember) =>
+      actions.confirmRoomChange(
+        { rooms: [room], name: member.name, kind: "remove" },
+        (confirmedRoomIds) =>
+          removeTeam.mutate(
+            { member, confirmedRoomIds },
+            {
+              onError: (error) => {
+                actions.notifyFailure(error)
+                void actions.refresh()
+              },
+            },
+          ),
+      ),
   })
 
   const roomsEmpty = (
@@ -164,28 +215,28 @@ export function RoomAssignmentsCard({
         {isPanelScrolledOut ? (
           <div
             role="status"
-            aria-label={t("roomAssignments.unassignedTitle")}
+            aria-label={unassignedTitle}
             className="sticky top-29 z-10 -mx-4 flex items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:top-0 xl:hidden"
           >
-            <span className="flex-1 text-sm font-medium">
-              {t("roomAssignments.unassignedTitle")}
-            </span>
+            <span className="flex-1 text-sm font-medium">{unassignedTitle}</span>
             <CountBadge
-              count={unassigned.length}
+              count={unassignedCount}
               isAllDone={isAllDone}
             />
           </div>
         ) : null}
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
           <UnassignedPanel
+            eventId={term.eventId}
             panelRef={setPanel}
             unassigned={unassigned}
-            isAllDone={isAllDone}
             isNobodyAssigned={isNobodyAssigned}
             hasRooms={hasRooms}
             isDragActive={dnd.dragged !== null && dnd.dragged.fromRoomId !== null}
             className="xl:sticky xl:top-20 xl:w-72"
             onAssign={(participant) => actions.openAssign(participant, null)}
+            unassignedTeam={unassignedTeam}
+            onAssignTeam={(member) => setTeamDialog({ member, roomId: null })}
           />
           <div
             ref={listRef}
@@ -227,7 +278,7 @@ export function RoomAssignmentsCard({
                     <TableHeader>
                       <TableRow>
                         <TableHead className="pl-4">{t("roomAssignments.roomColumn")}</TableHead>
-                        <TableHead>{t("roomAssignments.participantsColumn")}</TableHead>
+                        <TableHead>{t("roomAssignments.participantsAndTeamColumn")}</TableHead>
                         <TableHead>{t("rooms.capacityColumn")}</TableHead>
                         <TableHead>{t("roomAssignments.occupancyColumn")}</TableHead>
                         <TableHead className="w-px pr-4">
@@ -271,6 +322,17 @@ export function RoomAssignmentsCard({
           </div>
         </div>
         {actions.dialogs(data.rooms)}
+        {teamDialog ? (
+          <TeamAssignDialog
+            key={teamDialog.member.teamMemberTermId}
+            eventId={term.eventId}
+            termId={term.termId}
+            member={teamDialog.member}
+            currentRoomId={teamDialog.roomId}
+            rooms={data.rooms}
+            onClose={() => setTeamDialog(null)}
+          />
+        ) : null}
       </div>
     </RoomDndLayer>
   )

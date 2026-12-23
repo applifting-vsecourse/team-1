@@ -1,12 +1,15 @@
 import type {
   AssignmentParticipant,
   AssignmentRoom,
+  AssignmentTeamMember,
   UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
+import { occupiedBeds } from "@/features/events/components/room-assignment-labels"
 
 /** One line of a room in the overview: somebody sleeping there, or a bed nobody has. */
 export type OverviewBed =
   | { kind: "taken"; participant: AssignmentParticipant; isExtra: boolean }
+  | { kind: "team"; member: AssignmentTeamMember; isExtra: boolean }
   | { kind: "free"; isExtra: boolean }
 
 const byName = (a: AssignmentParticipant, b: AssignmentParticipant): number =>
@@ -19,11 +22,15 @@ const byName = (a: AssignmentParticipant, b: AssignmentParticipant): number =>
  */
 export function overviewBeds(room: AssignmentRoom): OverviewBed[] {
   const people = [...room.participants].sort(byName)
-  const lines = Math.max(room.beds, people.length)
+  // The team sleeps in the room like the participants; it is listed after them, with its badge.
+  const team = [...(room.team ?? [])].sort((a, b) => a.name.localeCompare(b.name, "cs"))
+  const lines = Math.max(room.beds, people.length + team.length)
   return Array.from({ length: lines }, (_, index): OverviewBed => {
     const isExtra = index >= room.capacity
     const participant = people[index]
-    return participant ? { kind: "taken", participant, isExtra } : { kind: "free", isExtra }
+    if (participant) return { kind: "taken", participant, isExtra }
+    const member = team[index - people.length]
+    return member ? { kind: "team", member, isExtra } : { kind: "free", isExtra }
   })
 }
 
@@ -31,7 +38,7 @@ export type OverviewTotals = { rooms: number; beds: number; occupied: number; fr
 
 export function overviewTotals(rooms: readonly AssignmentRoom[]): OverviewTotals {
   const beds = rooms.reduce((sum, room) => sum + room.beds, 0)
-  const occupied = rooms.reduce((sum, room) => sum + room.participants.length, 0)
+  const occupied = rooms.reduce((sum, room) => sum + occupiedBeds(room), 0)
   return { rooms: rooms.length, beds, occupied, free: Math.max(0, beds - occupied) }
 }
 

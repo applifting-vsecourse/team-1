@@ -19,7 +19,7 @@ function renderDialog(
   beds: number,
   isIndividual = false,
   occupiedBy = { FEMALE: 0, MALE: 0 },
-  isOccupied = false,
+  occupant?: "participant" | "team",
 ) {
   const room: Room = {
     id: "r1",
@@ -46,7 +46,13 @@ function renderDialog(
   }
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
   client.setQueryData(organizerEventKeys.roomAssignments(term.eventId, term.termId), {
-    rooms: [{ id: room.id, participants: isOccupied ? [{ status: "CONFIRMED" }] : [] }],
+    rooms: [
+      {
+        id: room.id,
+        participants: occupant === "participant" ? [{ status: "CONFIRMED" }] : [],
+        team: occupant === "team" ? [{ teamMemberTermId: "team-stay" }] : [],
+      },
+    ],
     unassigned: [],
   })
   render(
@@ -129,9 +135,12 @@ describe("DeleteRoomDialog capacity impact", () => {
   })
 })
 
-it("explains how to empty an occupied room and disables deletion", () => {
-  renderDialog("SHARED", null, 3, 1, false, undefined, true)
-  expect(screen.getByText("Move the participants assigned to this room first.")).toBeVisible()
-  expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled()
-  expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled()
-})
+it.each(["participant", "team"] as const)(
+  "disables deletion when the room has a %s assignment",
+  (occupant) => {
+    renderDialog("SHARED", null, 3, 1, false, undefined, occupant)
+    expect(screen.getByText("Move everyone assigned to this room first.")).toBeVisible()
+    expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled()
+  },
+)

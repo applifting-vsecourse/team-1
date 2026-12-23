@@ -27,6 +27,9 @@ export class EventTermSummaryDto {
   @ApiProperty({ description: "All beds of the term's own rooms." })
   capacity!: number
 
+  @ApiProperty({ type: String, format: "date", nullable: true })
+  paymentDueOn!: string | null
+
   @ApiProperty()
   confirmedCount!: number
 
@@ -80,7 +83,8 @@ export class OrganizerEventResponseDto {
   createdAt!: string
 
   @ApiProperty({
-    description: "The organization's first event: free of charge, with every module (D-322).",
+    description:
+      "The oldest remaining event is free and includes every module for organizations created from the launch of the offer (D-365).",
   })
   isFree!: boolean
 
@@ -118,6 +122,12 @@ export class OrganizerEventResponseDto {
   @ApiProperty({ type: String, nullable: true, description: "Cancellation terms (US-47)." })
   cancellationTerms!: string | null
 
+  @ApiProperty({ example: 10, description: "Days from confirmation to pay (D-099)." })
+  paymentPeriodDays!: number
+
+  @ApiProperty()
+  isPaymentDateFixed!: boolean
+
   @ApiProperty({ description: "The payment reminder goes out by itself after the deadline." })
   automaticPaymentReminder!: boolean
 
@@ -146,7 +156,7 @@ export class OrganizerEventResponseDto {
 
   @ApiProperty({
     description:
-      "A switched-on module can no longer be switched off: the event has an application (D-320) or is the free one (D-322).",
+      "A switched-on module is locked if the event has an application (D-320) or is the free event of an organization created from the launch of the offer (D-365).",
   })
   modulesLocked!: boolean
 
@@ -159,11 +169,26 @@ export class OrganizerEventResponseDto {
   @ApiProperty({ description: "The application link works; otherwise the public page is a 404." })
   applicationsOpen!: boolean
 
+  @ApiProperty()
+  registrationPaused!: boolean
+
+  @ApiProperty({ type: String, nullable: true, description: "Pause instant, in UTC." })
+  registrationPausedAt!: string | null
+
+  @ApiProperty({ type: String, nullable: true, description: "Organizer who paused registration." })
+  registrationPausedByName!: string | null
+
+  @ApiProperty({ type: String, nullable: true, description: "Internal organizer note." })
+  registrationPauseNote!: string | null
+
   @ApiProperty({ type: String, nullable: true, description: "Scheduled launch instant, in UTC." })
   scheduledRegistrationAt!: string | null
 
   @ApiProperty({ type: String, nullable: true, description: "Actual launch instant, in UTC." })
   registrationLaunchedAt!: string | null
+
+  @ApiProperty({ description: "Whether the launch instant was recorded by the data migration." })
+  registrationLaunchBackfilled!: boolean
 
   @ApiProperty({
     description:
@@ -217,6 +242,11 @@ export class OrganizerEventResponseDto {
       applicationsOpen: event.applicationsOpen,
       scheduledRegistrationAt: event.scheduledRegistrationAt?.toISOString() ?? null,
       registrationLaunchedAt: event.registrationLaunchedAt?.toISOString() ?? null,
+      registrationLaunchBackfilled: event.registrationLaunchBackfilled ?? false,
+      registrationPaused: event.registrationPaused,
+      registrationPausedAt: event.registrationPausedAt?.toISOString() ?? null,
+      registrationPausedByName: event.registrationPausedByName,
+      registrationPauseNote: event.registrationPauseNote,
       registrationOverdue: event.registrationOverdue,
       setupCompleted: event.setupCompleted || event.missing.length === 0,
       allTermsStarted: event.allTermsStarted,
@@ -225,6 +255,8 @@ export class OrganizerEventResponseDto {
       evaluationModePending: event.evaluationModePending,
       cancellationStartsOn: event.cancellationStartsOn,
       cancellationTerms: event.cancellationTerms,
+      paymentPeriodDays: event.paymentPeriodDays,
+      isPaymentDateFixed: event.isPaymentDateFixed,
       automaticPaymentReminder: event.automaticPaymentReminder,
       evaluationModeLocked: event.evaluationModeLocked,
       modules: { ...event.modules },

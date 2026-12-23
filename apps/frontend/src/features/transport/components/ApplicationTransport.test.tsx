@@ -10,6 +10,8 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
+
 import { ApplicationTransport } from "@/features/transport/components/ApplicationTransport"
 
 vi.stubGlobal(
@@ -51,7 +53,7 @@ const offer = {
 
 function renderPage(
   data: typeof offer = offer,
-  props: { writer?: "organizer"; eventId?: string } = {},
+  props: ApplicationReturnSearch & { writer?: "organizer"; eventId?: string } = {},
 ) {
   const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
     const method = input instanceof Request ? input.method : (init?.method ?? "GET")
@@ -93,14 +95,14 @@ function renderPage(
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
-  return fetchMock
+  return { fetchMock, router }
 }
 
 afterEach(() => vi.restoreAllMocks())
 
 describe("ApplicationTransport", () => {
   it("closes with Escape without saving the selection", async () => {
-    const fetchMock = renderPage()
+    const { fetchMock } = renderPage()
     await screen.findByRole("dialog", { name: "Choose transport" })
     await userEvent.keyboard("{Escape}")
     expect(await screen.findByText("Application detail")).toBeInTheDocument()
@@ -125,7 +127,16 @@ describe("ApplicationTransport", () => {
   })
 
   it("lets the organizer choose for the participant and returns to the organizer's detail (D-191)", async () => {
-    const fetchMock = renderPage(offer, { writer: "organizer", eventId: "e1" })
+    const returnSearch = {
+      from: "transport",
+      transportId: "ride-1",
+      listSearch: "?q=Jana&page=2",
+    } as const
+    const { fetchMock, router } = renderPage(offer, {
+      writer: "organizer",
+      eventId: "e1",
+      ...returnSearch,
+    })
     await userEvent.click(await screen.findByRole("combobox", { name: "Transport" }))
     await userEvent.click(await screen.findByRole("option", { name: "Autobus z Prahy" }))
     const save = screen.getByRole("button", { name: "Save transport choice" })
@@ -135,6 +146,7 @@ describe("ApplicationTransport", () => {
     await userEvent.click(save)
 
     expect(await screen.findByText("Organizer detail")).toBeInTheDocument()
+    expect(router.state.location.search).toEqual(returnSearch)
     const urls = fetchMock.mock.calls.map(([input]) => (input instanceof Request ? input.url : ""))
     expect(urls.some((url) => url.includes("/organizer/applications/a1/transport"))).toBe(true)
     expect(urls.some((url) => url.includes("/participant/"))).toBe(false)

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { ExpandableRow } from "@/components/molecules/ExpandableRow"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { LogEntryList } from "@/components/molecules/LogEntryList"
 import { formatDate, formatDateTime, formatTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { termTitle } from "@/lib/term-label"
@@ -110,24 +111,19 @@ export function ApplicationHistory({
       title={t("history.title")}
       description={t("history.count", { count: data.length })}
     >
-      <ul className="flex flex-col gap-3 pt-1">
-        {data.map((entry) => (
-          <li
-            key={entry.id}
-            className="flex flex-col gap-0.5"
-          >
-            <p>{describe(entry)}</p>
-            <p className="text-xs text-muted-foreground">
-              {entry.kind === "APPLICATION_CREATED" && entry.createdByOrganizer && !entry.author
-                ? formatDateTime(entry.at)
-                : t("history.entry", {
-                    date: formatDateTime(entry.at),
-                    who: entry.author ?? t("history.system"),
-                  })}
-            </p>
-          </li>
-        ))}
-      </ul>
+      <LogEntryList
+        entries={data.map((entry) => ({
+          id: entry.id,
+          what: describe(entry),
+          meta:
+            entry.kind === "APPLICATION_CREATED" && entry.createdByOrganizer && !entry.author
+              ? formatDateTime(entry.at)
+              : t("history.entry", {
+                  date: formatDateTime(entry.at),
+                  who: entry.author ?? t("history.system"),
+                }),
+        }))}
+      />
     </ExpandableRow>
   )
 }

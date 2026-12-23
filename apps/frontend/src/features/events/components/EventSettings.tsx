@@ -29,6 +29,7 @@ import { CancellationStartForm } from "@/features/events/components/Cancellation
 import { DeleteEventSection } from "@/features/events/components/DeleteEventSection"
 import { EventFeeCard } from "@/features/events/components/EventFeeCard"
 import { EventModulesCard } from "@/features/events/components/EventModulesCard"
+import { PaymentPeriodForm } from "@/features/events/components/PaymentPeriodForm"
 import { PaymentReminderForm } from "@/features/events/components/PaymentReminderForm"
 import { PublicPageForm } from "@/features/events/components/PublicPageForm"
 import { RegistrationSettings } from "@/features/events/components/RegistrationSettings"
@@ -104,6 +105,14 @@ export function EventSettings({
             />
           ) : null}
         </div>
+        {event.modules.payments ? (
+          <div className={CARD_GRID_WIDE}>
+            <PaymentPeriodForm
+              key={event.id}
+              event={event}
+            />
+          </div>
+        ) : null}
         <div className={CARD_GRID_WIDE}>
           <PublicPageForm event={event} />
         </div>
