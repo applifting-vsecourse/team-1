@@ -36,11 +36,13 @@ export function usePaymentPeriodForm(event: OrganizerEvent) {
   const today = todayIsoInAppZone()
   const daysError = paymentPeriodDaysError(days)
   const fields = event.terms
-    .filter((term) => term.endsOn >= today)
+    .filter((term) => term.startsOn > today)
     .map((term) => {
       const value = dates[term.id] ?? term.paymentDueOn ?? ""
       const error =
-        event.isPaymentDateFixed && value === term.paymentDueOn ? null : paymentDateError(value)
+        event.isPaymentDateFixed && value === term.paymentDueOn
+          ? null
+          : paymentDateError(value, term.startsOn)
       return { term, value, error }
     })
   const isDirty =

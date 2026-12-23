@@ -310,6 +310,7 @@
   },
   "paymentPeriod": {
     "date": "Datum splatnosti *",
+    "dateAfterStart": "Datum splatnosti musí být nejpozději {{date}}, tedy den před začátkem termínu.",
     "dateInPast": "Datum nesmí být v minulosti.",
     "dateRequired": "Zadejte datum splatnosti.",
     "daysMode": "Počet dní od potvrzení",
@@ -318,6 +319,7 @@
     "days_one": "den",
     "days_other": "dní",
     "decrease": "Ubrat den",
+    "description": "Do kdy má přihlašovatel po potvrzení přihlášky zaplatit.",
     "fixedMode": "Pevné datum",
     "hint": "Změna platí pro nově potvrzené přihlášky.",
     "increase": "Přidat den",
@@ -327,7 +329,6 @@
     "save": "Uložit změny",
     "saveFailed": "Lhůtu na zaplacení se nepodařilo uložit",
     "saved": "Splatnost byla uložena",
-    "section": "Platby",
     "selectDate": "Vyberte datum",
     "termDates": "Datum splatnosti u termínu",
     "termNamePlaceholder": "Např. Letní kemp",

@@ -274,27 +274,31 @@ describe("participant applications (integration)", () => {
     await addApplication(daysEmail, [])
     const originalDeadlines = await deadlinesOf(daysEmail)
     try {
-      const paymentDates = event.terms.map(({ id }, index) => ({
+      // The latest due date is the day before a term starts; the terms start in summer, so the
+      // end of the day is 22:00 UTC.
+      const daysBefore = (startsOn: Date, days: number): string =>
+        new Date(startsOn.getTime() - days * 86_400_000).toISOString().slice(0, 10)
+      const endOfDay = (day: string): string => `${day}T21:59:59.999Z`
+      const paymentDates = event.terms.map(({ id, startsOn }) => ({
         termId: id,
-        paymentDueOn: `2099-06-0${index + 1}`,
+        paymentDueOn: daysBefore(startsOn, 3),
       }))
       expect((await setPeriod({ paymentDates })).status).toBe(200)
       await addApplication(fixedEmail, [])
-      const fixedDeadlines = ["2099-06-01T21:59:59.999Z", "2099-06-02T21:59:59.999Z"]
+      const fixedDeadlines = paymentDates.map(({ paymentDueOn }) => endOfDay(paymentDueOn))
       expect(await deadlinesOf(fixedEmail)).toEqual(fixedDeadlines)
       expect(await deadlinesOf(daysEmail)).toEqual(originalDeadlines)
 
-      const changedDates = paymentDates.map(({ termId }, index) => ({
-        termId,
-        paymentDueOn: `2099-07-0${index + 1}`,
+      const changedDates = event.terms.map(({ id, startsOn }) => ({
+        termId: id,
+        paymentDueOn: daysBefore(startsOn, 2),
       }))
       expect((await setPeriod({ paymentDates: changedDates })).status).toBe(200)
       const changedEmail = "deadline-after-change@example.com"
       await addApplication(changedEmail, [])
-      expect(await deadlinesOf(changedEmail)).toEqual([
-        "2099-07-01T21:59:59.999Z",
-        "2099-07-02T21:59:59.999Z",
-      ])
+      expect(await deadlinesOf(changedEmail)).toEqual(
+        changedDates.map(({ paymentDueOn }) => endOfDay(paymentDueOn)),
+      )
       expect(await deadlinesOf(fixedEmail)).toEqual(fixedDeadlines)
 
       expect((await setPeriod({ paymentPeriodDays: event.paymentPeriodDays })).status).toBe(200)

@@ -67,9 +67,10 @@ export function PaymentPeriodDaysField({
             type="button"
             variant="ghost"
             size="icon-sm"
-            disabled={isPending || !isValid || count >= MAX_DAYS}
+            disabled={isPending || (isValid && count >= MAX_DAYS)}
             aria-label={t("paymentPeriod.increase")}
-            onClick={() => onChange(String(count + 1))}
+            // Nothing valid to count from (0, empty, text): the nearest valid value is the minimum.
+            onClick={() => onChange(String(isValid ? count + 1 : MIN_DAYS))}
           >
             <Plus aria-hidden />
           </Button>

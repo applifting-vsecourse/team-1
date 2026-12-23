@@ -310,6 +310,7 @@
   },
   "paymentPeriod": {
     "date": "Payment due date *",
+    "dateAfterStart": "The due date must be {{date}} at the latest, the day before the term starts.",
     "dateInPast": "The date cannot be in the past.",
     "dateRequired": "Enter the payment due date.",
     "daysMode": "Days from confirmation",
@@ -318,6 +319,7 @@
     "days_one": "day",
     "days_other": "days",
     "decrease": "Decrease by one day",
+    "description": "When the applicant has to pay after the application is confirmed.",
     "fixedMode": "Fixed date",
     "hint": "Changes apply to newly confirmed applications.",
     "increase": "Increase by one day",
@@ -327,7 +329,6 @@
     "save": "Save changes",
     "saveFailed": "The payment period could not be saved",
     "saved": "Payment deadline saved",
-    "section": "Payments",
     "selectDate": "Select a date",
     "termDates": "Payment due date by term",
     "termNamePlaceholder": "E.g. Summer camp",
