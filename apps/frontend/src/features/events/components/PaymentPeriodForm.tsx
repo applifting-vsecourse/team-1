@@ -116,7 +116,7 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
             variant="ghost"
             size="lg"
             className="sm:w-56"
-            disabled={mutation.isPending}
+            disabled={mutation.isPending || !isDirty}
             onClick={reset}
           >
             {t("paymentPeriod.revert")}

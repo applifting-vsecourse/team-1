@@ -152,6 +152,19 @@ describe("PaymentPeriodForm", () => {
     expect(screen.getByRole("button", { name: "Discard changes" })).toBeVisible()
   })
 
+  it("enables discarding only while there is something to discard, and restores the saved days", async () => {
+    renderForm()
+    const discard = screen.getByRole("button", { name: "Discard changes" })
+    expect(discard).toBeDisabled()
+    const input = screen.getByLabelText("Number of days")
+    await userEvent.clear(input)
+    await userEvent.type(input, "30")
+    expect(discard).toBeEnabled()
+    await userEvent.click(discard)
+    expect(input).toHaveValue("10")
+    expect(discard).toBeDisabled()
+  })
+
   it.each(["0", ""])("sets 1 with the plus button when the field holds %j", async (value) => {
     renderForm()
     const input = screen.getByLabelText("Number of days")
