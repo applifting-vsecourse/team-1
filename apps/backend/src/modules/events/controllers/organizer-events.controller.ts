@@ -4,12 +4,18 @@ import { CreateEventDto } from "@/modules/events/controllers/dto/create-event.dt
 import { EvaluationModeRequestDto } from "@/modules/events/controllers/dto/evaluation-mode.request.dto"
 import { EventModulesDto } from "@/modules/events/controllers/dto/event-modules.dto"
 import { OrganizerEventResponseDto } from "@/modules/events/controllers/dto/organizer-event.response.dto"
-import { PublicPageRequestDto } from "@/modules/events/controllers/dto/public-page.request.dto"
+import { PaymentPeriodRequestDto } from "@/modules/events/controllers/dto/payment-period.request.dto"
+import {
+  PublicPagePatchDto,
+  PublicPageRequestDto,
+} from "@/modules/events/controllers/dto/public-page.request.dto"
+import { RegistrationPauseDto } from "@/modules/events/controllers/dto/registration-pause.dto"
 import { RegistrationScheduleDto } from "@/modules/events/controllers/dto/registration-schedule.dto"
 import { EventsService } from "@/modules/events/services/events.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { AppException } from "@/shared/errors/app.exception"
 import {
   Body,
   Controller,
@@ -17,6 +23,7 @@ import {
   Get,
   Headers,
   HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -108,6 +115,21 @@ export class OrganizerEventsController {
     )
   }
 
+  @Put(":eventId/registration-pause")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Pause or resume registration for a launched event" })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 400, description: "Invalid pause state or note." })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  @ApiResponse({ status: 409, description: "Registration has not launched." })
+  async setRegistrationPause(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() { isPaused, note }: RegistrationPauseDto,
+  ): Promise<void> {
+    await this.events.setRegistrationPause(user, eventId, isPaused, note)
+  }
+
   @Post(":eventId/sections/:section/read")
   @HttpCode(204)
   @ApiOperation({ summary: "Mark an enabled event section as visited by this organizer" })
@@ -140,6 +162,21 @@ export class OrganizerEventsController {
         contactEmail: dto.contactEmail ?? null,
         contactPhone: dto.contactPhone ?? null,
       }),
+    )
+  }
+
+  @Patch(":eventId/public-page")
+  @ApiOperation({ summary: "Update selected public page fields and retain omitted values" })
+  @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
+  @ApiResponse({ status: 400, description: "PUBLIC_PAGE_INCOMPLETE or invalid input." })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  async patchPublicPage(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() dto: PublicPagePatchDto,
+  ): Promise<OrganizerEventResponseDto> {
+    return OrganizerEventResponseDto.fromDomain(
+      await this.events.updatePublicPage(user, eventId, dto),
     )
   }
 
@@ -252,6 +289,31 @@ export class OrganizerEventsController {
   ): Promise<OrganizerEventResponseDto> {
     return OrganizerEventResponseDto.fromDomain(
       await this.events.setCancellationStart(user, eventId, dto.cancellationStartsOn),
+    )
+  }
+
+  @Put(":eventId/payment-period")
+  @ApiOperation({ summary: "Set a payment period in days or fixed term payment dates" })
+  @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
+  @ApiResponse({
+    status: 400,
+    description: "Invalid payment period, incomplete term dates or a changed date in the past.",
+  })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  async setPaymentPeriod(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() dto: PaymentPeriodRequestDto,
+  ): Promise<OrganizerEventResponseDto> {
+    if (dto.paymentDates !== undefined && dto.paymentPeriodDays !== undefined) {
+      throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+    }
+    const input =
+      dto.paymentDates === undefined
+        ? { paymentPeriodDays: dto.paymentPeriodDays! }
+        : { paymentDates: dto.paymentDates }
+    return OrganizerEventResponseDto.fromDomain(
+      await this.events.setPaymentPeriod(user, eventId, input),
     )
   }
 

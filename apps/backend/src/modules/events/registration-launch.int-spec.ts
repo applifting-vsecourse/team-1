@@ -67,6 +67,27 @@ describe("registration launch (integration)", () => {
     return { ...event, termId: event.terms[0].id }
   }
 
+  it("identifies which organizers' launch dates were written by the migration", async () => {
+    const event = await fixture()
+    await prisma.$executeRaw`
+      UPDATE "event" SET "registrationLaunchedAt" = (
+        SELECT "started_at" FROM "_prisma_migrations"
+        WHERE "migration_name" = '20261220091000_registration_launch'
+      ) WHERE "id" = ${event.id}
+    `
+    expect(await detail(event.id)).toMatchObject({
+      applicationsOpen: true,
+      registrationLaunchedAt: expect.any(String),
+      registrationLaunchBackfilled: true,
+    })
+
+    await prisma.event.update({
+      where: { id: event.id },
+      data: { registrationLaunchedAt: new Date("2099-01-01") },
+    })
+    expect(await detail(event.id)).toMatchObject({ registrationLaunchBackfilled: false })
+  })
+
   const publicStatuses = async (token: string) =>
     Promise.all(
       ["", "/page", "/photo"].map(
@@ -74,24 +95,24 @@ describe("registration launch (integration)", () => {
       ),
     )
 
-  const catalogHas = async (token: string) => {
+  const catalogEntry = async (token: string) => {
     const catalog = (await (await fetch(api("/public/catalog"))).json()) as {
-      events: { publicToken: string }[]
+      events: { publicToken: string; isOpenForApplications: boolean }[]
     }
-    return catalog.events.some((event) => event.publicToken === token)
+    return catalog.events.find((event) => event.publicToken === token)
   }
 
-  const apply = (token: string, termId: string) =>
+  const apply = (token: string, termId: string, email = `${randomUUID()}@example.com`) =>
     fetch(api(`/public/events/${token}/applications`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: `${randomUUID()}@example.com`,
+        email,
         consent: true,
         participants: [
           {
             firstName: "Test",
-            lastName: "Launch",
+            lastName: email,
             birthDate: "2014-05-18",
             gender: "FEMALE",
             termIds: [termId],
@@ -114,7 +135,7 @@ describe("registration launch (integration)", () => {
       registrationLaunchedAt: null,
     })
     expect(await publicStatuses(publicToken)).toEqual([404, 404, 404])
-    expect(await catalogHas(publicToken)).toBe(false)
+    expect(await catalogEntry(publicToken)).toBeUndefined()
     expect((await apply(publicToken, termId)).status).toBe(404)
     expect((await launch(id, "")).status).toBe(401)
     expect((await launch(id, foreign)).status).toBe(403)
@@ -126,10 +147,123 @@ describe("registration launch (integration)", () => {
       registrationLaunchedAt: expect.any(String),
     })
     expect(await publicStatuses(publicToken)).toEqual([200, 200, 200])
-    expect(await catalogHas(publicToken)).toBe(true)
+    expect(await catalogEntry(publicToken)).toMatchObject({ isOpenForApplications: true })
     expect((await apply(publicToken, termId)).status).toBe(201)
     expect((await schedule(id, FUTURE_WALL_TIME)).status).toBe(409)
     expect((await schedule(id, null)).status).toBe(409)
+  })
+
+  const setPause = (id: string, body: object, cookie = organizer) =>
+    request(id, "/registration-pause", "PUT", body, cookie)
+
+  it("pauses and resumes public submissions while keeping metadata private and existing applications intact", async () => {
+    const { id, publicToken, termId } = await fixture()
+    const organizerUser = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator@example.com" },
+      select: { name: true },
+    })
+    expect((await setPause(id, { isPaused: true }, "")).status).toBe(401)
+    expect((await setPause(id, { isPaused: true }, foreign)).status).toBe(403)
+    const participant = await signIn("ucastnik@example.com", "password4")
+    expect((await setPause(id, { isPaused: true }, participant)).status).toBe(403)
+    const beforeLaunch = await setPause(id, { isPaused: true })
+    expect(beforeLaunch.status).toBe(409)
+    expect(await beforeLaunch.json()).toMatchObject({ code: "REGISTRATION_NOT_LAUNCHED" })
+
+    expect((await launch(id)).status).toBe(200)
+    expect((await setPause(id, { isPaused: "true" })).status).toBe(400)
+    expect((await setPause(id, { isPaused: true, note: "x".repeat(501) })).status).toBe(400)
+    expect((await apply(publicToken, termId)).status).toBe(201)
+    const readApplications = () =>
+      prisma.application.findMany({ where: { eventId: id }, include: { terms: true } })
+    const existing = await readApplications()
+    expect(existing).toHaveLength(1)
+
+    const note = "Temporary accommodation outage"
+    expect((await setPause(id, { isPaused: true, note: `  ${note}  ` })).status).toBe(204)
+    const pauseDetails = await detail(id)
+    expect(pauseDetails).toMatchObject({
+      applicationsOpen: true,
+      registrationPaused: true,
+      registrationPausedAt: expect.any(String),
+      registrationPausedByName: organizerUser.name,
+      registrationPauseNote: note,
+    })
+    expect((await setPause(id, { isPaused: true })).status).toBe(204)
+    expect(await detail(id)).toMatchObject(pauseDetails)
+
+    for (const suffix of ["", "/page"]) {
+      const response = await fetch(api(`/public/events/${publicToken}${suffix}`))
+      expect(response.status).toBe(200)
+      const payload: unknown = await response.json()
+      expect(payload).toMatchObject({ registrationPaused: true })
+      expect(payload).not.toHaveProperty("registrationPauseNote")
+      expect(payload).not.toHaveProperty("registrationPausedAt")
+      expect(payload).not.toHaveProperty("registrationPausedByName")
+      expect(JSON.stringify(payload)).not.toContain(note)
+    }
+    expect(await catalogEntry(publicToken)).toMatchObject({ isOpenForApplications: false })
+
+    const email = "registration-pause-retry@example.com"
+    const blocked = await apply(publicToken, termId, email)
+    expect(blocked.status).toBe(409)
+    expect(await blocked.json()).toMatchObject({ code: "REGISTRATION_PAUSED" })
+    expect(await prisma.user.count({ where: { email } })).toBe(0)
+    expect(await readApplications()).toEqual(existing)
+
+    expect((await setPause(id, { isPaused: false })).status).toBe(204)
+    expect(await detail(id)).toMatchObject({
+      applicationsOpen: true,
+      registrationPaused: false,
+      registrationPausedAt: null,
+      registrationPausedByName: null,
+      registrationPauseNote: null,
+    })
+    expect(await readApplications()).toEqual(existing)
+    expect(await catalogEntry(publicToken)).toMatchObject({ isOpenForApplications: true })
+    expect((await apply(publicToken, termId, email)).status).toBe(201)
+  })
+
+  it("returns not found when a paused event no longer meets the public link requirements", async () => {
+    const { id, publicToken, termId } = await fixture()
+    expect((await launch(id)).status).toBe(200)
+    expect((await setPause(id, { isPaused: true })).status).toBe(204)
+    await prisma.room.deleteMany({ where: { termId } })
+
+    expect(await publicStatuses(publicToken)).toEqual([404, 404, 404])
+    const response = await apply(publicToken, termId)
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ code: "NOT_FOUND" })
+  })
+
+  it("rejects a submission whose event is paused while it waits for the event lock", async () => {
+    const { id, publicToken, termId } = await fixture()
+    expect((await launch(id)).status).toBe(200)
+    let submission: Promise<Response> | undefined
+
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM event WHERE id = ${id} FOR UPDATE`
+      submission = apply(publicToken, termId)
+      for (let attempt = 0; attempt < 100; attempt++) {
+        const [row] = await prisma.$queryRaw<{ waiting: boolean }[]>`
+          SELECT EXISTS (
+            SELECT 1 FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'
+              AND query LIKE '%FROM event WHERE id = %FOR UPDATE%'
+          ) AS waiting`
+        if (row.waiting) {
+          await tx.event.update({ where: { id }, data: { registrationPausedAt: new Date() } })
+          return
+        }
+        await new Promise((resolve) => setTimeout(resolve, 25))
+      }
+      throw new Error("The new submission did not reach the event lock")
+    })
+
+    const blocked = await submission!
+    expect(blocked.status).toBe(409)
+    expect(await blocked.json()).toMatchObject({ code: "REGISTRATION_PAUSED" })
+    expect(await prisma.application.count({ where: { eventId: id } })).toBe(0)
   })
 
   it("accepts a future Prague time before the requirements are met, and allows editing and cancellation", async () => {

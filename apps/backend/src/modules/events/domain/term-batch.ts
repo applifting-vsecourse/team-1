@@ -1,8 +1,8 @@
 import { MAX_TERM_NUMBER } from "@/modules/applications/domain/variable-symbol"
-import { EventTerm, TermInput } from "./event-term"
+import { EventTerm, NewTermInput } from "./event-term"
 import { Room, RoomMode } from "./rooms"
 
-export type NumberedTermInput = TermInput & { number: number }
+export type NumberedTermInput = NewTermInput & { number: number }
 
 export type TermRoomSetup = {
   roomMode: RoomMode

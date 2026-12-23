@@ -36,6 +36,8 @@ const event = {
   evaluationModePending: false,
   cancellationStartsOn: null,
   cancellationTerms: null,
+  paymentPeriodDays: 10,
+  isPaymentDateFixed: false,
   automaticPaymentReminder: false,
   evaluationModeLocked: true,
   modules: { payments: true, documentsLogistics: true, economics: true },
@@ -48,6 +50,7 @@ const event = {
       name: "Letní turnus 1",
       startsOn: "2027-07-12",
       endsOn: "2027-07-18",
+      paymentDueOn: null,
       roomMode: "GENDERED",
       roomCount: 2,
       capacity: 60,
@@ -58,6 +61,7 @@ const event = {
       name: "Letní turnus 2",
       startsOn: "2027-07-19",
       endsOn: "2027-07-25",
+      paymentDueOn: null,
       roomMode: "GENDERED",
       roomCount: 2,
       capacity: 60,
@@ -79,6 +83,8 @@ const draft = {
   evaluationModePending: false,
   cancellationStartsOn: null,
   cancellationTerms: null,
+  paymentPeriodDays: 10,
+  isPaymentDateFixed: false,
   automaticPaymentReminder: false,
   evaluationModeLocked: false,
   modules: { payments: true, documentsLogistics: true, economics: true },
@@ -200,7 +206,31 @@ describe("EventList", () => {
     expect(screen.queryByRole("heading", { name: draft.name })).not.toBeInTheDocument()
   })
 
-  it("labels an event whose terms all started and lists it as inactive (D-271)", async () => {
+  it("labels paused registration and includes the event only in the inactive status filter", async () => {
+    const user = userEvent.setup()
+    const paused = {
+      ...event,
+      id: "paused",
+      name: "Paused event",
+      registrationLaunchedAt: "2027-01-01T10:00:00Z",
+      registrationPaused: true,
+    }
+    renderList([event, paused])
+    const row = (await screen.findByRole("heading", { name: paused.name })).closest("a")!
+    expect(within(row).getByText("Registration paused")).toHaveAttribute("data-variant", "warning")
+    expect(within(row).queryByText("Published")).not.toBeInTheDocument()
+
+    const status = screen.getByRole("radiogroup", { name: "Event status" })
+    await user.click(within(status).getByRole("radio", { name: "Open" }))
+    expect(screen.getByRole("heading", { name: event.name })).toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: paused.name })).not.toBeInTheDocument()
+
+    await user.click(within(status).getByRole("radio", { name: "Inactive" }))
+    expect(screen.getByRole("heading", { name: paused.name })).toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: event.name })).not.toBeInTheDocument()
+  })
+
+  it("labels a paused event whose terms all started and lists it as inactive (D-271)", async () => {
     const user = userEvent.setup()
     const started = {
       ...event,
@@ -208,6 +238,7 @@ describe("EventList", () => {
       applicationsOpen: false,
       allTermsStarted: true,
       registrationLaunchedAt: "2027-01-01T10:00:00Z",
+      registrationPaused: true,
     }
     renderList([started, { ...draft, name: "Draft" }])
 

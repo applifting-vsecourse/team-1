@@ -68,7 +68,11 @@ const paymentTerms: PaymentOverviewTerm[] = applications.flatMap((application) =
       payments: item.payments,
     })),
 )
-const payments = paymentOverview(paymentTerms, 10, new Date("2026-11-07T12:00:00Z"))
+const payments = paymentOverview(
+  paymentTerms,
+  { days: 10, changes: [] },
+  new Date("2026-11-07T12:00:00Z"),
+)
 
 describe("attention", () => {
   it("counts applications to evaluate like the list filtered by that card", () => {
@@ -113,6 +117,9 @@ describe("attention", () => {
   })
 
   it("passes the number of change requests awaiting approval", () => {
-    expect(computeAttention([], paymentOverview([], 10, new Date()), 2).changeRequestCount).toBe(2)
+    expect(
+      computeAttention([], paymentOverview([], { days: 10, changes: [] }, new Date()), 2)
+        .changeRequestCount,
+    ).toBe(2)
   })
 })

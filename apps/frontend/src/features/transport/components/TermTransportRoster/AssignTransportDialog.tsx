@@ -35,14 +35,8 @@ export function AssignTransportDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation("transport")
-  const { option, preview, saveError, canAssign, choose, assign } = useAssignTransportChoice({
-    eventId,
-    termId,
-    participants,
-    options,
-    error,
-    onAssign,
-  })
+  const { option, preview, saveError, canAssign, unchangedTransportId, choose, assign } =
+    useAssignTransportChoice({ eventId, termId, participants, options, error, onAssign })
   return (
     <Dialog
       open
@@ -73,6 +67,7 @@ export function AssignTransportDialog({
             value={option?.id ?? ""}
             options={options}
             isDisabled={isPending}
+            disabledOptionId={unchangedTransportId}
             placeholder={t("choicePlaceholder")}
             onChange={choose}
           />

@@ -33,7 +33,7 @@ const application = (terms: PaymentTerm[]): PaymentApplication => ({
   id: "a1",
   eventId: "e1",
   eventName: "Camp",
-  paymentPeriodDays: 10,
+  paymentPeriod: { days: 10, changes: [] },
   bankAccount: "123456789/0800",
   number: 12,
   firstName: "Adam",
@@ -68,7 +68,7 @@ describe("paymentSummary refund", () => {
   it("uses the event payment period for the renewed deadline and hides it after settlement", () => {
     const indebted = term("t1", 1, 4900, 500)
     indebted.paymentPeriodStartedAt = new Date("2026-10-31T12:30:00Z")
-    const input = { ...application([indebted]), paymentPeriodDays: 7 }
+    const input = { ...application([indebted]), paymentPeriod: { days: 7, changes: [] } }
     expect(paymentSummary(input).terms[0].paymentDueAt).toEqual(new Date("2026-11-07T12:30:00Z"))
     indebted.payments[0]!.amountCzk = 4900
     expect(paymentSummary(input).terms[0].paymentDueAt).toBeNull()

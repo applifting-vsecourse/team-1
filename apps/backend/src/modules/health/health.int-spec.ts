@@ -230,7 +230,17 @@ describe("health restriction (integration)", () => {
     const list = await request(`/organizer/events/${eventId}/change-requests`, organizer)
     const items = await list.json()
     expect(items).toHaveLength(1)
+    // The list carries no notes; only the detail does (it is logged as a viewing).
     expect(items[0]).toMatchObject({
+      kind: "HEALTH",
+      currentHealthNote: null,
+      requestedHealthNote: null,
+    })
+    const detail = await request(
+      `/organizer/events/${eventId}/change-requests/${items[0].id}`,
+      organizer,
+    )
+    expect(await detail.json()).toMatchObject({
       kind: "HEALTH",
       currentHealthNote: NOTE,
       requestedHealthNote: "Nový údaj",

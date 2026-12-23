@@ -53,7 +53,9 @@ export class RoomsRepository {
           isLocked,
           assignments,
           occupiedBy: countByGender(
-            assignments.map((row) => ({ gender: row.applicationTerm.application.gender })),
+            assignments.flatMap((row) =>
+              row.applicationTerm ? [{ gender: row.applicationTerm.application.gender }] : [],
+            ),
           ),
         }),
       ),
@@ -80,10 +82,23 @@ export class RoomsRepository {
             capacity: true,
             extraBeds: true,
             assignments: {
-              where: { organizationId, applicationTerm: { organizationId, termId } },
+              where: {
+                organizationId,
+                OR: [
+                  { applicationTerm: { organizationId, termId } },
+                  {
+                    teamMemberTerm: {
+                      organizationId,
+                      termId,
+                      teamMember: { organizationId, eventId },
+                    },
+                  },
+                ],
+              },
               orderBy: { id: "asc" },
               select: {
                 id: true,
+                teamMemberTermId: true,
                 applicationTerm: {
                   select: {
                     lateArrivalAt: true,
@@ -103,12 +118,20 @@ export class RoomsRepository {
       endsOn: term.endsOn,
       rooms: term.rooms.map(({ assignments, ...room }) => ({
         ...room,
-        stays: assignments.map(({ id, applicationTerm }) => ({
-          id,
-          ...applicationTerm.application,
-          lateArrivalAt: applicationTerm.lateArrivalAt,
-          earlyDepartureAt: applicationTerm.earlyDepartureAt,
-        })),
+        teamOccupants: assignments.filter(({ teamMemberTermId }) => teamMemberTermId !== null)
+          .length,
+        stays: assignments.flatMap(({ id, applicationTerm }) =>
+          applicationTerm
+            ? [
+                {
+                  id,
+                  ...applicationTerm.application,
+                  lateArrivalAt: applicationTerm.lateArrivalAt,
+                  earlyDepartureAt: applicationTerm.earlyDepartureAt,
+                },
+              ]
+            : [],
+        ),
       })),
     }
   }

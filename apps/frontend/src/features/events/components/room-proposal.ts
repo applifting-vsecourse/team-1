@@ -43,9 +43,12 @@ export function changedPlacements(draft: RoomDraft): RoomProposal["placements"] 
 export const stayingIn = (room: AssignmentRoom, draft: RoomDraft) =>
   room.participants.filter((person) => draft.placements[person.applicationTermId] === undefined)
 
+const draftOccupiedBeds = (room: AssignmentRoom, draft: RoomDraft): number =>
+  (room.team?.length ?? 0) + stayingIn(room, draft).length + proposedIn(draft, room.id).length
+
 /** Beds left in a room once the draft is applied. */
 export const draftFreeBeds = (room: AssignmentRoom, draft: RoomDraft): number =>
-  Math.max(0, room.beds - stayingIn(room, draft).length - proposedIn(draft, room.id).length)
+  Math.max(0, room.beds - draftOccupiedBeds(room, draft))
 
 /** Wishes that stay unfulfilled: nobody the name stands for sleeps in the wisher's room. */
 export function unfulfilledWishes(
@@ -80,7 +83,7 @@ export function movableBeds(
           (room.gender === null || room.gender === person.gender),
       )
       .flatMap((room) => {
-        const taken = stayingIn(room, draft).length + proposedIn(draft, room.id).length
+        const taken = draftOccupiedBeds(room, draft)
         return Array.from({ length: draftFreeBeds(room, draft) }, (_, index) => ({
           room,
           number: taken + index + 1,

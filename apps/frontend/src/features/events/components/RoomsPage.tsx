@@ -25,7 +25,7 @@ import { CopyRoomsDialog } from "@/features/events/components/CopyRoomsDialog"
 import { DeleteRoomDialog } from "@/features/events/components/DeleteRoomDialog"
 import { IndividualRequestsCard } from "@/features/events/components/IndividualRequestsCard"
 import { NightlyOccupancyPanel } from "@/features/events/components/NightlyOccupancyPanel"
-import { useAssignmentLabels } from "@/features/events/components/room-assignment-labels"
+import { occupiedBeds } from "@/features/events/components/room-assignment-labels"
 import type { RoomDraft } from "@/features/events/components/room-proposal"
 import { RoomAssignmentsCard } from "@/features/events/components/RoomAssignmentsCard"
 import { RoomDialog } from "@/features/events/components/RoomDialog"
@@ -39,6 +39,7 @@ import { RoomRowMenu } from "@/features/events/components/RoomRowMenu"
 import { RoomsOverview } from "@/features/events/components/RoomsOverview"
 import { RoomsPublicationCard } from "@/features/events/components/RoomsPublicationCard"
 import { RoomWishesOverview } from "@/features/events/components/RoomWishesOverview"
+import { useRoomGroupActions } from "@/features/events/hooks/useRoomGroupActions"
 import { useRoomOverviewNavigation } from "@/features/events/hooks/useRoomOverviewNavigation"
 import type { RoomPaging } from "@/features/events/hooks/useRoomPaging"
 import type { RoomsView } from "@/features/events/lib/rooms-search"
@@ -90,7 +91,6 @@ export function RoomsPage({
   onPageChange?: RoomPaging["onPageChange"]
 }) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel } = useAssignmentLabels()
   const client = useQueryClient()
   const roomLock = useMutation({
     mutationFn: ({ termId, room }: { termId: string; room: Room }) =>
@@ -139,7 +139,6 @@ export function RoomsPage({
   })
   const [editor, setEditor] = useState<Room | "new" | null>(null)
   const [deleting, setDeleting] = useState<Room | null>(null)
-  const [groupRoom, setGroupRoom] = useState<{ termId: string; id: string } | null>(null)
   const [extraBedsRoom, setExtraBedsRoom] = useState<Room | null>(null)
   const [pendingMode, setPendingMode] = useState<RoomMode | null>(null)
   const [isCopying, setIsCopying] = useState(false)
@@ -164,6 +163,11 @@ export function RoomsPage({
     hasDraft: proposal !== null && proposal.termId === selected?.id,
     onSelectView,
   })
+  const { roomType, groupSource, canAssignGroup, openGroup, closeGroup } = useRoomGroupActions({
+    termId: selected?.id,
+    rooms: assignments.data?.rooms,
+    isAvailable: view === "assignment" && terms.length > 1,
+  })
   const roomIds = query.data?.rooms.map((room) => room.id) ?? []
   const openNewRoom = (trigger?: HTMLButtonElement) => {
     roomMenuTrigger.current = trigger ?? null
@@ -171,8 +175,7 @@ export function RoomsPage({
   }
   const expandableRoomIds =
     view === "assignment"
-      ? (assignments.data?.rooms.flatMap((room) => (room.participants.length ? [room.id] : [])) ??
-        [])
+      ? (assignments.data?.rooms.flatMap((room) => (occupiedBeds(room) > 0 ? [room.id] : [])) ?? [])
       : roomIds
   const isAnyBedListOpen = expandableRoomIds.some((id) => openRoomIds.has(id))
   const canToggleBeds =
@@ -299,16 +302,6 @@ export function RoomsPage({
   }
   const previousIds = new Set(term.rooms.map((room) => room.id))
   const refreshedTerm = () => client.getQueryData(roomsQueryOptions(eventId, term.termId).queryKey)
-  const roomType = (room: { individual?: boolean; gender: Room["gender"] }) =>
-    room.individual
-      ? t("rooms.individual")
-      : room.gender
-        ? roomGenderLabel(room.gender)
-        : t("roomOverview.mixed")
-  const groupSource =
-    groupRoom?.termId === term.termId
-      ? assignments.data?.rooms.find(({ id }) => id === groupRoom.id)
-      : undefined
   const roomActions = (roomId: string) => {
     const room = term.rooms.find((item) => item.id === roomId)
     if (!room) return null
@@ -316,13 +309,7 @@ export function RoomsPage({
       <RoomRowMenu
         name={room.name}
         roomType={roomType(room)}
-        canAssignGroup={
-          view === "assignment" &&
-          terms.length > 1 &&
-          assignments.data?.rooms.some(
-            ({ id, participants }) => id === roomId && participants.length > 0,
-          )
-        }
+        canAssignGroup={canAssignGroup(roomId)}
         isLocked={room.isLocked}
         isLockPending={roomLock.isPending}
         onAction={(action, trigger) => {
@@ -334,7 +321,7 @@ export function RoomsPage({
           if (action === "edit") setEditor(room)
           if (action === "extraBeds") setExtraBedsRoom(room)
           if (action === "delete") setDeleting(room)
-          if (action === "assignGroup") setGroupRoom({ termId: term.termId, id: room.id })
+          if (action === "assignGroup") openGroup(room.id)
         }}
       />
     )
@@ -462,9 +449,9 @@ export function RoomsPage({
           termId={term.termId}
           roomId={groupSource.id}
           roomName={groupSource.name}
-          roomSummary={`${groupSource.name} · ${roomType(groupSource)} · ${groupSource.participants.length} / ${groupSource.beds}`}
+          roomSummary={`${groupSource.name} · ${roomType(groupSource)} · ${occupiedBeds(groupSource)} / ${groupSource.beds}`}
           sourceTerm={term}
-          onClose={() => setGroupRoom(null)}
+          onClose={closeGroup}
           onCloseAutoFocus={restoreRoomMenuFocus}
         />
       )}

@@ -20,6 +20,7 @@ import { formatDateRange } from "@/lib/date"
 import { roomAssignmentsQueryOptions } from "@/features/events/api/room-assignments"
 import { deleteRoom, type Room, type TermRooms } from "@/features/events/api/rooms"
 import { LockedRoomDeleteDialog } from "@/features/events/components/LockedRoomDeleteDialog"
+import { occupiedBeds } from "@/features/events/components/room-assignment-labels"
 
 // Figma: Obsazený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK?node-id=22592-87503 (mobile 22592-87651)
 export function DeleteRoomDialog({
@@ -47,10 +48,10 @@ export function DeleteRoomDialog({
     },
   })
   const { data: assignments } = useQuery(roomAssignmentsQueryOptions(term.eventId, term.termId))
+  const assignment = assignments?.rooms.find((candidate) => candidate.id === room.id)
   const isOccupied =
-    Boolean(
-      assignments?.rooms.find((candidate) => candidate.id === room.id)?.participants.length,
-    ) || apiErrorCode(mutation.error) === "ROOM_HAS_ASSIGNMENTS"
+    (assignment !== undefined && occupiedBeds(assignment) > 0) ||
+    apiErrorCode(mutation.error) === "ROOM_HAS_ASSIGNMENTS"
   const confirmed =
     assignments &&
     [

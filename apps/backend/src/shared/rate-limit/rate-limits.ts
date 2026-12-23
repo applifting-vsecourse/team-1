@@ -15,6 +15,12 @@ export const APPLICATION_SUBMIT_LIMITS = [
   { name: "hour", ttl: HOUR_MS, limit: 500 },
 ]
 
+/** Organizer invitation requests per client IP. Each successful request sends an e-mail. */
+export const ORGANIZER_INVITATION_LIMITS = {
+  minute: { limit: 5, ttl: MINUTE_MS },
+  hour: { limit: 20, ttl: HOUR_MS },
+}
+
 /**
  * Public application submissions per e-mail address of the applicant, from any IP (#739, same
  * decision): the higher IP limit must not allow flooding one mailbox with confirmations.

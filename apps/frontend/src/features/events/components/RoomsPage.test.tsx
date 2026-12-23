@@ -35,7 +35,8 @@ vi.stubGlobal(
 
 // Radix's select uses pointer APIs jsdom doesn't have.
 Element.prototype.hasPointerCapture = () => false
-Element.prototype.scrollIntoView = vi.fn()
+const scroll = vi.fn<Element["scrollIntoView"]>()
+Element.prototype.scrollIntoView = scroll
 
 const { get, post, patch, success } = vi.hoisted(() => ({
   get: vi.fn(),
@@ -253,6 +254,7 @@ function renderRooms(
   }))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const root = createRootRoute({
+    validateSearch: (search: Record<string, unknown>) => search,
     component: function TestRoomsPage() {
       const [selectedTerm, selectTerm] = useState(termId)
       const [selectedView, selectView] = useState(view)
@@ -328,10 +330,12 @@ describe("accommodation by term", () => {
     await user.click(screen.getByRole("button", { name: "Select all empty rooms (21)" }))
     expect(screen.getByText("Selected: 21 · all empty rooms in the term")).toBeVisible()
     await user.click(screen.getByRole("button", { name: "Delete selected (21)" }))
-    const dialog = within(screen.getByRole("dialog", { name: "Delete 21 rooms?" }))
+    const dialog = within(screen.getByRole("dialog", { name: "Delete 21 empty rooms" }))
     expect(dialog.getByText("84", { exact: true })).toBeVisible()
-    expect(dialog.getByText("20 rooms · 80 beds")).toBeVisible()
-    expect(dialog.getByText("1 room · 4 beds")).toBeVisible()
+    await user.click(dialog.getByRole("button", { name: "Room and bed breakdown" }))
+    const breakdown = await screen.findByRole("tooltip", { hidden: true })
+    expect(breakdown).toHaveTextContent("Women's: 20 rooms · 80 beds")
+    expect(breakdown).toHaveTextContent("Men's: 1 room · 4 beds")
     expect(
       dialog.getByText(/confirming will also delete these locked rooms: Bulk 21/i),
     ).toBeVisible()
@@ -366,15 +370,31 @@ describe("accommodation by term", () => {
     expect(screen.queryByText(/Room Bulk 22 was kept/)).not.toBeInTheDocument()
   })
 
-  it("hides the term-wide selection action when all rooms are occupied", async () => {
+  it("hides the term-wide selection action when only a team member occupies the room", async () => {
     renderRooms("t1", "overview", {
       termRooms: termRooms("t1", [gardenRoom], "GENDERED"),
-      assignments: { rooms: [{ ...gardenRoom, participants: [barbora] }] },
+      assignments: {
+        rooms: [
+          {
+            ...gardenRoom,
+            participants: [],
+            team: [
+              {
+                teamMemberTermId: "team-stay",
+                teamMemberId: "member",
+                name: "Jana",
+                function: "Medic",
+                gender: "FEMALE",
+              },
+            ],
+          },
+        ],
+      },
     })
 
     expect(await screen.findByRole("checkbox", { name: "Select room Garden room" })).toBeDisabled()
     expect(screen.getByRole("checkbox", { name: "Select empty rooms on this page" })).toBeDisabled()
-    expect(screen.getByText("Has assigned participants and can’t be deleted.")).toBeInTheDocument()
+    expect(screen.getByText("Has assigned occupants and can’t be deleted.")).toBeInTheDocument()
     expect(
       screen.queryByRole("checkbox", { name: /Select all empty rooms/ }),
     ).not.toBeInTheDocument()
@@ -439,8 +459,10 @@ describe("accommodation by term", () => {
       const { user, onSelectView } = renderRooms(undefined)
       await screen.findByRole("table")
       await user.click(screen.getByRole("radio", { name: "Nightly occupancy" }))
-      const table = await screen.findByRole("table", { name: "Nightly occupancy" })
-      expect(within(table).getByRole("row", { name: /Occupied beds/ })).toHaveTextContent("2 / 5")
+      const [table, printed] = await screen.findAllByRole("table", { name: "Nightly occupancy" })
+      for (const view of [table, printed]) {
+        expect(within(view!).getByRole("row", { name: /Occupied beds/ })).toHaveTextContent("2 / 5")
+      }
       expect(screen.getByRole("combobox", { name: "Term" })).toHaveTextContent("Week 1")
 
       await user.click(screen.getByRole("radio", { name: "Assignment" }))
@@ -455,7 +477,7 @@ describe("accommodation by term", () => {
     vi.setSystemTime(new Date("2027-07-24T22:00:00Z"))
     try {
       const { user, onSelectView } = renderRooms("t1", "nightly")
-      expect(await screen.findByRole("table", { name: "Nightly occupancy" })).toBeInTheDocument()
+      expect(await screen.findAllByRole("table", { name: "Nightly occupancy" })).toHaveLength(2)
       expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t3/rooms/nightly-occupancy")
       expect(get).not.toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/nightly-occupancy")
       const term = screen.getByRole("combobox", { name: "Term" })
@@ -473,8 +495,8 @@ describe("accommodation by term", () => {
 
   it("shows abbreviated stay changes in the room and night with accessible full names (#974)", async () => {
     renderRooms("t3", "nightly")
-    const table = await screen.findByRole("table", { name: "Nightly occupancy" })
-    const room = within(table).getByRole("row", { name: /Night room/ })
+    const [table, printed] = await screen.findAllByRole("table", { name: "Nightly occupancy" })
+    const room = within(table!).getByRole("row", { name: /Night room/ })
     expect(within(room).getByText("Eva H.")).toBeVisible()
     expect(within(room).getByText("Late arrival: Eva Horáková")).toBeInTheDocument()
     expect(within(room).getByText("Petr M.")).toBeVisible()
@@ -487,9 +509,10 @@ describe("accommodation by term", () => {
     expect(card.queryByText(/^(late arrival|early departure)$/i)).not.toBeInTheDocument()
     expect(screen.getByText("Late arrival: first night in the room")).toBeVisible()
     expect(screen.getByText("Early departure: first vacant night")).toBeVisible()
-    const printReport = screen.getByText("Mon 26 Jul → Tue 27 Jul").closest("ul")!
-    expect(within(printReport).getByText("2 / 5")).toBeInTheDocument()
-    expect(within(printReport).queryByText("Eva H.")).not.toBeInTheDocument()
+    const printReport = within(printed!)
+    expect(printReport.getByRole("row", { name: /Occupied beds/ })).toHaveTextContent("2 / 5")
+    expect(printReport.getByText("Eva H.")).toBeInTheDocument()
+    expect(printReport.getByText("Early departure: Petr Malý")).toBeInTheDocument()
   })
 
   it("clears the printable report when Prague midnight ends the last term", async () => {
@@ -497,7 +520,7 @@ describe("accommodation by term", () => {
     vi.setSystemTime(new Date("2027-08-01T21:59:59Z"))
     try {
       renderRooms("t3", "nightly")
-      expect(await screen.findByRole("table", { name: "Nightly occupancy" })).toBeInTheDocument()
+      expect(await screen.findAllByRole("table", { name: "Nightly occupancy" })).toHaveLength(2)
       expect(document.querySelector("[data-print-area]")).toBeInTheDocument()
       vi.setSystemTime(new Date("2027-08-01T22:00:00Z"))
       act(() => {
@@ -522,7 +545,9 @@ describe("accommodation by term", () => {
     ).toBeInTheDocument()
     expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t1/individual-requests")
     expect(screen.getByRole("radio", { name: "Individual requests" })).toBeChecked()
-    const name = screen.getByRole("button", { name: "Barbora Šimková" })
+    const name = screen.getByRole("button", {
+      name: "Expand or collapse request · Barbora Šimková",
+    })
     const note = screen.getByText("Prosím o pokoj v přízemí.")
     expect(name).toHaveAttribute("aria-expanded", "false")
     expect(note).toHaveAttribute("data-state", "closed")
@@ -534,9 +559,10 @@ describe("accommodation by term", () => {
     await user.click(name)
     expect(note).toHaveAttribute("data-state", "closed")
     expect(screen.getByText("Filip Horák")).toBeInTheDocument()
-    expect(
-      screen.getByRole("link", { name: "Open the application detail: Barbora Šimková" }),
-    ).toHaveAttribute("href", "/organizer/events/e1/applications/a1")
+    expect(screen.getByRole("link", { name: "Barbora Šimková" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/organizer/events/e1/applications/a1?from=rooms"),
+    )
     const requestsTable = screen.getByRole("table", { name: "Individual accommodation requests" })
     expect(screen.getAllByRole("table")).toEqual([requestsTable])
     expect(within(requestsTable).getByRole("columnheader", { name: "Participant" })).toBeVisible()
@@ -588,11 +614,15 @@ describe("accommodation by term", () => {
     await user.hover(roomTrigger)
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Jana Šimková")
     expect(screen.getByRole("tooltip")).not.toHaveTextContent("Barbora")
+    scroll.mockClear()
     await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
     expect(onSelectView).toHaveBeenLastCalledWith("overview", "t1", 1)
-    const row = (await screen.findByText("Barbora Šimková", { selector: "li span" })).closest("li")
+    const row = (await screen.findByRole("link", { name: "Barbora Šimková" })).closest("li")
     expect(row).toHaveAttribute("data-participant-highlighted", "true")
     expect(row).toHaveFocus()
+    expect(scroll).toHaveBeenLastCalledWith({ block: "center", behavior: "smooth" })
+    expect(scroll.mock.contexts.at(-1)).toBe(row)
+    expect(row).toHaveClass("scroll-my-8")
     await user.click(screen.getByRole("radio", { name: "Rooms" }))
     expect(row).not.toHaveAttribute("data-participant-highlighted")
   })
@@ -619,9 +649,17 @@ describe("accommodation by term", () => {
       },
     })
     expect(await screen.findByText("No room")).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
-    const row = (await screen.findByText("Barbora Šimková")).closest("li")
-    expect(row).toHaveAttribute("data-participant-highlighted", "true")
+    scroll.mockClear()
+    vi.stubGlobal("matchMedia", () => ({ matches: true }))
+    try {
+      await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
+      const row = (await screen.findByText("Barbora Šimková")).closest("li")
+      expect(row).toHaveAttribute("data-participant-highlighted", "true")
+      expect(scroll).toHaveBeenLastCalledWith({ block: "center", behavior: "instant" })
+      expect(scroll.mock.contexts.at(-1)).toBe(row)
+    } finally {
+      vi.unstubAllGlobals()
+    }
     await user.click(screen.getByRole("radio", { name: "Individual requests" }))
     await user.click(screen.getByRole("radio", { name: "Rooms" }))
     expect((await screen.findByText("Barbora Šimková")).closest("li")).not.toHaveAttribute(
@@ -753,7 +791,7 @@ describe("accommodation by term", () => {
     ).toBeVisible()
     await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
     const name = await screen.findByText("Barbora Šimková", {
-      selector: "[data-participant-highlighted] span",
+      selector: "[data-participant-highlighted] a",
     })
     expect(name.closest("li")).toHaveTextContent("Awaiting evaluation")
   })
@@ -780,12 +818,12 @@ describe("accommodation by term", () => {
     await user.click(await screen.findByRole("button", { name: "Show in rooms: Barbora Šimková" }))
     expect(screen.queryByRole("heading", { name: "Proposed distribution" })).not.toBeInTheDocument()
     const savedParticipant = await screen.findByText("Barbora Šimková", {
-      selector: "[data-participant-highlighted] span",
+      selector: "[data-participant-highlighted] a",
     })
-    await user.click(savedParticipant)
+    await user.click(savedParticipant.closest("li")!)
     expect(savedParticipant.closest("li")).not.toHaveAttribute("data-participant-highlighted")
     expect(screen.getByRole("alert")).toHaveTextContent("Unsaved proposal")
-    expect(screen.getByText("Jana Nováková", { selector: "li div span" })).toBeVisible()
+    expect(screen.getByRole("link", { name: "Jana Nováková" })).toBeVisible()
     expect(screen.queryByRole("button", { name: /Jana Nováková/ })).not.toBeInTheDocument()
     expect(within(savedParticipant.closest("li")!).queryByRole("button")).not.toBeInTheDocument()
     expect(
@@ -865,9 +903,9 @@ describe("accommodation by term", () => {
     await user.click(screen.getByRole("radio", { name: "Fulfilled: 0" }))
     expect(screen.queryByText("Tereza Malá")).not.toBeInTheDocument()
     await user.click(screen.getByRole("radio", { name: "Cannot be fulfilled: 1" }))
-    expect(screen.getByRole("link", { name: "Open application: Jana Nováková" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Jana Nováková" })).toHaveAttribute(
       "href",
-      "/organizer/events/e1/applications/a1",
+      expect.stringContaining("/organizer/events/e1/applications/a1?from=rooms"),
     )
   })
 

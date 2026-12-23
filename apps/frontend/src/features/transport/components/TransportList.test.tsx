@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   createMemoryHistory,
   createRootRoute,
@@ -226,23 +226,18 @@ describe("TransportList", () => {
     expect(details).toHaveAttribute("aria-expanded", "false")
   })
 
-  it("shows the capacity and, once opened, who will not be on the ride", async () => {
+  it("shows the capacity and lists only participants riding this transport", async () => {
     renderList({ ...listing, terms: [listing.terms[0]!] })
 
     expect(await screen.findByText("Capacity: 45")).toBeVisible()
-    // Only the ride has a capacity, own transport has neither it nor the list.
+    // Only the scheduled ride has a capacity.
     expect(screen.getAllByText(/^Capacity:/)).toHaveLength(1)
-    expect(screen.queryByRole("link", { name: "Tereza Test" })).not.toBeInTheDocument()
     await userEvent
       .setup()
       .click(screen.getByRole("button", { name: /^Participants: 24.*Autobus z Prahy/ }))
-    expect(screen.getByRole("heading", { name: "Not taking this ride: 2" })).toBeVisible()
-    expect(screen.getByRole("link", { name: "Tereza Test" })).toHaveAttribute(
-      "href",
-      "/organizer/events/e1/applications/a3",
-    )
-    expect(screen.getByText(/^Arrives later · Mon.*18:30$/)).toBeVisible()
-    expect(screen.getByText("No transport chosen")).toBeVisible()
+    expect(await screen.findByRole("link", { name: "Adam Test" })).toBeVisible()
+    expect(screen.queryByRole("heading", { name: /Not taking this ride/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Tereza Test" })).not.toBeInTheDocument()
   })
 
   it("flags a ride that has more people than its capacity and leaves the others alone", async () => {
@@ -606,6 +601,22 @@ describe("TransportList add dialog", () => {
 })
 
 describe("TransportList term participants", () => {
+  it("shows a no-op bulk destination as disabled", async () => {
+    renderList()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    const row = await screen.findByRole("row", { name: /Jana Nováková/ })
+    await user.click(within(row).getByRole("checkbox"))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    const current = await screen.findByRole("option", { name: /Own transport/ })
+    expect(current).toBeVisible()
+    expect(current).toHaveAttribute("aria-disabled", "true")
+    await user.click(screen.getByRole("option", { name: /Autobus z Prahy/ }))
+    expect(await dialog.findByText("Replaced choices: 1")).toBeVisible()
+  })
+
   it("counts replaced choices separately from unchanged and first-time choices", async () => {
     renderList()
     const info = vi.spyOn(notify, "info")
@@ -750,6 +761,7 @@ describe("TransportList term participants", () => {
     const respond = fetchTransport.getMockImplementation()!
     const { promise: previewing, resolve: finishPreview } = Promise.withResolvers<void>()
     let isStale = false
+    let isDown = false
     fetchTransport.mockImplementation(async (request, init) => {
       const url = request instanceof Request ? request.url : String(request)
       if (request instanceof Request && request.method === "PUT") {
@@ -758,6 +770,9 @@ describe("TransportList term participants", () => {
       }
       if (isStale && url.endsWith("/term1/participants")) {
         return Response.json({ participants: rosterParticipants.slice(0, 1), isEditable: true })
+      }
+      if (isDown && url.endsWith("/assignment-preview")) {
+        return Response.json({ code: "INTERNAL_ERROR" }, { status: 500 })
       }
       if (isStale && url.endsWith("/assignment-preview")) await previewing
       return respond(request, init)
@@ -778,6 +793,17 @@ describe("TransportList term participants", () => {
 
     await waitFor(() => expect(submit).toBeEnabled())
     expect(dialog.queryByText("Couldn't save the transport")).not.toBeInTheDocument()
+
+    // A preview that fails later must not bring it back.
+    isDown = true
+    act(() => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+
+    expect(await dialog.findByRole("button", { name: "Try again" })).toBeVisible()
+    expect(dialog.queryByText("Couldn't save the transport")).not.toBeInTheDocument()
+    focusManager.setFocused(undefined)
   })
 
   it("keeps the failed save when a refresh only reorders the people it was sent for", async () => {
@@ -812,6 +838,86 @@ describe("TransportList term participants", () => {
       expect(dialog.getAllByRole("listitem")[0]).toHaveTextContent(rosterParticipants.at(-1)!.name),
     )
     await waitFor(() => expect(previewsAfterFailure).toBeGreaterThan(0))
+    await waitFor(() => expect(submit).toBeEnabled())
+    expect(dialog.getByText("Couldn't save the transport")).toBeVisible()
+  })
+
+  it("leaves out people dropped by a refresh even once they can be assigned again", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    let isDropped = false
+    let readsSinceReturn = 0
+    const sent: string[][] = []
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (request instanceof Request && request.method === "PUT") {
+        sent.push(((await request.clone().json()) as { applicationIds: string[] }).applicationIds)
+        // Two of the three are cancelled when the first write fails and confirmed again with the second.
+        if (sent.length < 3) {
+          isDropped = sent.length === 1
+          return Response.json({ code: "INTERNAL_ERROR" }, { status: 500 })
+        }
+      }
+      if (url.endsWith("/term1/participants") && !(request as Request).method.startsWith("PUT")) {
+        if (isDropped) {
+          return Response.json({ participants: rosterParticipants.slice(0, 1), isEditable: true })
+        }
+        if (sent.length === 2) readsSinceReturn += 1
+      }
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    const submit = dialog.getByRole("button", { name: "Assign transport" })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+    expect(await dialog.findByText("Selected: 1")).toBeVisible()
+
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+    await waitFor(() => expect(readsSinceReturn).toBeGreaterThan(0))
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+
+    await waitFor(() => expect(sent).toHaveLength(3))
+    expect(sent.slice(1)).toEqual([["a1"], ["a1"]])
+  })
+
+  it("keeps the failed save when the preview that failed to load is tried again", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    let isDown = false
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (request instanceof Request && request.method === "PUT") {
+        isDown = true
+        return Response.json({ code: "INTERNAL_ERROR" }, { status: 500 })
+      }
+      if (isDown && url.endsWith("/assignment-preview")) {
+        return Response.json({ code: "INTERNAL_ERROR" }, { status: 500 })
+      }
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    const submit = dialog.getByRole("button", { name: "Assign transport" })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+    const retry = await dialog.findByRole("button", { name: "Try again" })
+
+    isDown = false
+    await user.click(retry)
+
     await waitFor(() => expect(submit).toBeEnabled())
     expect(dialog.getByText("Couldn't save the transport")).toBeVisible()
   })

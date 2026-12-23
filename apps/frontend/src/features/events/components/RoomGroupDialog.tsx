@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
@@ -20,10 +21,17 @@ export type RoomGroupDialogProps = GroupPickerProps & {
 export function RoomGroupDialog(props: RoomGroupDialogProps) {
   const { t } = useTranslation("events")
   const query = useQuery(roomGroupOptionsQuery(props.eventId, props.termId, props.roomId))
+  const [revision, setRevision] = useState(0)
+  const reload = async () => {
+    const result = await query.refetch()
+    if (result.isSuccess) setRevision((current) => current + 1)
+  }
   if (query.isFetchedAfterMount && !query.isError && query.data) {
     return (
       <LoadedRoomGroup
+        key={revision}
         options={query.data}
+        onReload={reload}
         {...props}
       />
     )

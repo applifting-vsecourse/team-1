@@ -43,12 +43,12 @@ export function NightlyStayBadge({
       ) : null}
       <span
         aria-hidden={Boolean(fullName)}
-        className="min-w-0 wrap-anywhere whitespace-normal md:truncate"
+        className="min-w-0 wrap-anywhere whitespace-normal md:truncate print:overflow-visible print:whitespace-normal"
       >
         {fullName ? (
           <>
-            <span className="md:hidden">{fullName}</span>
-            <span className="hidden md:inline">{shortName}</span>
+            <span className="md:hidden print:hidden">{fullName}</span>
+            <span className="hidden md:inline print:inline">{shortName}</span>
           </>
         ) : (
           shortName

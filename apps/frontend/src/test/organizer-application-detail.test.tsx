@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query"
+import { focusManager, QueryClientProvider } from "@tanstack/react-query"
 import {
   createMemoryHistory,
   createRootRoute,
@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { act, render, screen } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
@@ -17,7 +17,11 @@ import { Route } from "@/routes/organizer/_app/events/$eventId/applications_.$ap
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
-import type { OrganizerMeals } from "@/features/meals/api/meals"
+import {
+  organizerMealsQueryOptions,
+  type OrganizerMeals,
+  type OrganizerMealState,
+} from "@/features/meals/api/meals"
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock("@/lib/api-client", async (importOriginal) => ({
@@ -105,27 +109,52 @@ const meals: OrganizerMeals = {
   editable: true,
 }
 
+const mealState: OrganizerMealState = {
+  applicationId,
+  firstName: participant.firstName,
+  lastName: participant.lastName,
+  state: "none",
+  editable: true,
+}
+const restrictionsPath = "organizer/events/e1/meals/applications/a1"
+
 const paths = {
   payment: "organizer/applications/a1/payments",
-  meals: "organizer/events/e1/meals/applications/a1",
+  mealState: "organizer/events/e1/meals/applications/a1/state",
   terms: "organizer/applications/a1/terms",
   history: "organizer/applications/a1/history",
   transport: "organizer/applications/a1/transport",
+  healthAccess: "organizer/applications/a1/health-access-log",
 }
 
-function renderDetail(loadHistory: () => Promise<unknown>, from?: ApplicationOrigin) {
+function renderDetail(
+  loadHistory: () => Promise<unknown>,
+  from?: ApplicationOrigin,
+  mealsOverride?: {
+    state: OrganizerMealState
+    restrictions: OrganizerMeals
+    loadRestrictions?: () => Promise<OrganizerMeals>
+  },
+) {
   const dataByPath = new Map<string, unknown>([
     [paths.payment, application],
-    [paths.meals, meals],
+    [paths.mealState, mealsOverride?.state ?? mealState],
+    [restrictionsPath, mealsOverride?.restrictions ?? meals],
     [paths.terms, [term]],
     [
       paths.transport,
       { participantName: "Eva Nováková", eventName: participant.eventName, terms: [] },
     ],
     [`${paths.terms}/change-options`, []],
+    [paths.healthAccess, { total: 0, items: [], nextCursor: null }],
   ])
   get.mockImplementation((path: string) => ({
-    json: path === paths.history ? loadHistory : () => Promise.resolve(dataByPath.get(path)),
+    json:
+      path === paths.history
+        ? loadHistory
+        : path === restrictionsPath && mealsOverride?.loadRestrictions
+          ? mealsOverride.loadRestrictions
+          : () => Promise.resolve(dataByPath.get(path)),
   }))
   const root = createRootRoute()
   vi.spyOn(Route, "useParams").mockReturnValue({ eventId, applicationId })
@@ -178,11 +207,89 @@ it("shows one loading state and requests each section once on the first visit", 
 
   expect(await screen.findByRole("button", { name: /History of changes/ })).toBeVisible()
   expectOtherSections()
-  expect(screen.queryByText("Loading…")).not.toBeInTheDocument()
+  // The access log has its own loading state for a moment.
+  await waitFor(() => expect(screen.queryByText("Loading…")).not.toBeInTheDocument())
   for (const path of Object.values(paths)) {
     expect(requestCount(path)).toBe(1)
   }
 })
+
+it("reads the meal restrictions only when the row is opened, and then reloads the access log", async () => {
+  renderDetail(() => Promise.resolve([]), undefined, {
+    state: { ...mealState, state: "restricted" },
+    restrictions: { ...meals, noRestrictions: false, allergies: "Peanuts" },
+  })
+
+  const row = await screen.findByRole("button", { name: /Meals/ })
+  await waitFor(() => expect(requestCount(paths.healthAccess)).toBe(1))
+  expect(requestCount(restrictionsPath)).toBe(0)
+  expect(screen.queryByText(/Peanuts/)).not.toBeInTheDocument()
+
+  await userEvent.setup().click(row)
+
+  const allergies = await screen.findByText(/Peanuts/)
+  expect(allergies).toBeVisible()
+  expect(allergies.closest('[class~="print:hidden"]')).not.toBeNull()
+  expect(requestCount(restrictionsPath)).toBe(1)
+  await waitFor(() => expect(requestCount(paths.healthAccess)).toBe(2))
+})
+
+it("waits for the row's audited read even if the meal restrictions are cached", async () => {
+  const reading = Promise.withResolvers<OrganizerMeals>()
+  queryClient.setQueryData(organizerMealsQueryOptions(eventId, applicationId).queryKey, {
+    ...meals,
+    noRestrictions: false,
+    allergies: "Old restriction",
+  })
+  renderDetail(() => Promise.resolve([]), undefined, {
+    state: { ...mealState, state: "restricted" },
+    restrictions: meals,
+    loadRestrictions: () => reading.promise,
+  })
+  await userEvent.setup().click(await screen.findByRole("button", { name: /Meals/ }))
+  await waitFor(() => expect(requestCount(restrictionsPath)).toBe(1))
+  expect(screen.queryByText("Old restriction")).not.toBeInTheDocument()
+  act(() => reading.resolve({ ...meals, noRestrictions: false, allergies: "Peanuts" }))
+  expect(await screen.findByText(/Peanuts/)).toBeVisible()
+})
+
+it("refreshes the audit trail when focus returns with the meals row closed", async () => {
+  renderDetail(() => Promise.resolve([]))
+  await screen.findByRole("button", { name: /Access to health data/ })
+  await waitFor(() => expect(requestCount(paths.healthAccess)).toBe(1))
+  try {
+    act(() => focusManager.setFocused(false))
+    act(() => focusManager.setFocused(true))
+    await waitFor(() => expect(requestCount(paths.healthAccess)).toBe(2))
+    expect(requestCount(restrictionsPath)).toBe(0)
+  } finally {
+    act(() => focusManager.setFocused(undefined))
+  }
+})
+
+it.each([false, true])(
+  "reads the restrictions on every editor opening (row open: %s)",
+  async (isOpen) => {
+    renderDetail(() => Promise.resolve([]), undefined, {
+      state: { ...mealState, state: "restricted" },
+      restrictions: { ...meals, noRestrictions: false, allergies: "Peanuts" },
+    })
+    const user = userEvent.setup()
+    const edit = await screen.findByRole("button", { name: "Edit meals for Eva Nováková" })
+    if (isOpen) {
+      await user.click(screen.getByRole("button", { name: /Meals/ }))
+      await screen.findByText(/Peanuts/)
+    }
+
+    await user.click(edit)
+    await screen.findByRole("dialog")
+    await user.click(screen.getByRole("button", { name: "Cancel" }))
+    await user.click(edit)
+    await screen.findByRole("dialog")
+
+    await waitFor(() => expect(requestCount(restrictionsPath)).toBe(isOpen ? 3 : 2))
+  },
+)
 
 it("keeps the other sections usable when history fails and retries only on request", async () => {
   const retry = Promise.withResolvers<unknown>()
@@ -215,7 +322,7 @@ it("keeps the other sections usable when history fails and retries only on reque
   expectOtherSections()
   expect(loadHistory).toHaveBeenCalledTimes(3)
   expect(requestCount(paths.payment)).toBe(1)
-  expect(requestCount(paths.meals)).toBe(1)
+  expect(requestCount(paths.mealState)).toBe(1)
   expect(requestCount(paths.terms)).toBe(1)
 })
 

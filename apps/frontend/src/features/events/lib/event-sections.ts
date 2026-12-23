@@ -10,6 +10,7 @@ import {
   LayoutGrid,
   Megaphone,
   Settings,
+  Users,
   Utensils,
   Wallet,
   type LucideIcon,
@@ -21,6 +22,7 @@ import { useEventModules, type EventModule, type EventModules } from "@/lib/even
 const SECTION_ROUTES = {
   overview: ROUTES.organizer.event,
   applications: ROUTES.organizer.eventApplications,
+  team: ROUTES.organizer.eventTeam,
   payments: ROUTES.organizer.eventPayments,
   economics: ROUTES.organizer.eventEconomics,
   capacity: ROUTES.organizer.eventCapacity,
@@ -65,6 +67,8 @@ export const EVENT_SECTION_GROUPS: EventSection[][] = [
   [
     section("overview", LayoutGrid, { isExact: true }),
     section("applications", ClipboardList),
+    // Figma (Design system v2): Organizační tým · Sekce v postranním panelu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28311-140482
+    section("team", Users),
     section("payments", Wallet, { module: "payments" }),
     section("economics", ChartColumn, { module: "economics" }),
   ],

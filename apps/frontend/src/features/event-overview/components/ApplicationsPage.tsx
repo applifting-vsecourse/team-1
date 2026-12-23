@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link, useNavigate } from "@tanstack/react-router"
+import { Link } from "@tanstack/react-router"
 import { BedDouble, FilterX, Plus, Printer, Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
-import { MoneyAmount } from "@/components/atoms/MoneyAmount"
 import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { ListSkeleton } from "@/components/molecules/ListSkeleton"
@@ -18,20 +17,11 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { useConnectionFeedback } from "@/hooks/useConnectionFeedback"
 import { PAGE_SIZE } from "@/hooks/usePagination"
 import { formatDateRange } from "@/lib/date"
 import { useEventModules } from "@/lib/event-modules"
 import { notify } from "@/lib/notify"
-import { opensDetail } from "@/lib/row-click"
 
 import {
   applicationsQueryOptions,
@@ -40,13 +30,11 @@ import {
 import type { BulkEvaluationResult } from "@/features/event-overview/api/bulkEvaluation"
 import { occupancyQueryOptions, type TermOccupancy } from "@/features/event-overview/api/occupancy"
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
-import { ApplicationCards } from "@/features/event-overview/components/ApplicationCards"
+import { ApplicationDecisionDialog } from "@/features/event-overview/components/ApplicationDecisionDialog"
 import { ApplicationFilters } from "@/features/event-overview/components/ApplicationFilters"
-import { ApplicationIdentity } from "@/features/event-overview/components/ApplicationIdentity"
-import { ApplicationPaymentStatus } from "@/features/event-overview/components/ApplicationPaymentStatus"
+import { ApplicationListRow } from "@/features/event-overview/components/ApplicationListRow"
 import { ApplicationPrintTermDialog } from "@/features/event-overview/components/ApplicationPrintTermDialog"
 import { ApplicationSelectRow } from "@/features/event-overview/components/ApplicationSelectRow"
-import { ApplicationTerms } from "@/features/event-overview/components/ApplicationTerms"
 import { ApplicationViews } from "@/features/event-overview/components/ApplicationViews"
 import { BulkDecisionDialog } from "@/features/event-overview/components/BulkDecisionDialog"
 import { BulkEvaluateDialog } from "@/features/event-overview/components/BulkEvaluateDialog"
@@ -59,8 +47,10 @@ import {
 } from "@/features/event-overview/components/SubstitutesPanel"
 import { SubstituteTaken } from "@/features/event-overview/components/SubstituteTaken"
 import { UnfinishedEvent } from "@/features/event-overview/components/UnfinishedEvent"
+import { WaitlistRows } from "@/features/event-overview/components/WaitlistRows"
 import { useApplicationPrint } from "@/features/event-overview/hooks/useApplicationPrint"
 import { useApplicationsSpreadsheetExport } from "@/features/event-overview/hooks/useApplicationsSpreadsheetExport"
+import type { ApplicationDecisionDialogProps } from "@/features/event-overview/lib/application-decision"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 const mobileLayout = () => window.matchMedia?.("(width < 48rem)")
@@ -72,7 +62,7 @@ function subscribeToLayout(onChange: () => void) {
 const isMobileLayout = () => mobileLayout()?.matches ?? false
 
 // Figma (Design system v2): Applications export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-249309 (360 px: 27789-249557)
-// Figma v2: US-52 Přihlášky · Seznam přihlášek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15628-3232 (mobile 15628-3407); empty 15628-3783 (mobile 15628-3874)
+// Figma v2: Přihlášky · Seznam přihlášek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-16217 (360 px: 28045-16614)
 // Figma v2: US-30 Pořadník · Dámská skupina · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19316-26503 (mobile 19316-26798)
 // Figma v2: US-103 view chips + queue (ApplicationViews, ApplicationQueue) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15765-4897 (mobile 15765-5018)
 // Figma (Design system v2): #55 Přihlášky · Vytisknout seznam termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-250131 (360 px: 27789-250379)
@@ -97,7 +87,6 @@ export function ApplicationsPage({
   useConnectionFeedback()
   const { t } = useTranslation("eventOverview")
   const searchInput = useRef<HTMLInputElement>(null)
-  const navigate = useNavigate()
   useEffect(() => {
     if (searchInput.current) searchInput.current.value = filters.q ?? ""
   }, [filters.q])
@@ -130,6 +119,11 @@ export function ApplicationsPage({
         : undefined
     : undefined
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set())
+  // A refresh can remove the application from the filtered list while its decision is open.
+  const [rowDecision, setRowDecision] = useState<Pick<
+    ApplicationDecisionDialogProps,
+    "application" | "status"
+  > | null>(null)
   const [dialog, setDialog] = useState<{
     action: "EVALUATE" | "REJECT"
     termId: string
@@ -228,6 +222,10 @@ export function ApplicationsPage({
   const clearEmptySearch = () => {
     clearFilters()
     searchInput.current?.focus()
+  }
+  const stayAfterConfirm = () => {
+    void client.invalidateQueries({ queryKey: occupancyQueryOptions(eventId).queryKey })
+    notify.success(t("substitutes.confirmed"))
   }
   const substituteTerm = isWaitlist
     ? filters.term
@@ -388,12 +386,7 @@ export function ApplicationsPage({
           eventId={eventId}
           term={substituteTerm}
           onTaken={setTaken}
-          onConfirmed={(applicationId) => {
-            void client.invalidateQueries({ queryKey: occupancyQueryOptions(eventId).queryKey })
-            notify.success(t("substitutes.confirmed"))
-            // The application of the confirmed participant, where the payment details are.
-            void navigate({ to: ROUTES.organizer.application, params: { eventId, applicationId } })
-          }}
+          onConfirmed={stayAfterConfirm}
         />
       )}
       {substituteTerm && (
@@ -556,102 +549,44 @@ export function ApplicationsPage({
               </div>
             ) : (
               <>
-                <div className="hidden md:-mx-6 md:block">
-                  <Table>
-                    <TableHeader className="[&_th]:h-10 [&_th]:px-4">
-                      <TableRow>
-                        {bulkTerm && (
-                          <TableHead className="w-10">
-                            <span className="sr-only">{t("bulk.selected")}</span>
-                          </TableHead>
-                        )}
-                        {(["participant", "terms", "payment", "dueAndOwed", "detail"] as const)
-                          .filter((key) => hasPayments || key !== "payment")
-                          .map((key) => (
-                            <TableHead key={key}>{t(`applications.${key}`)}</TableHead>
-                          ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {visibleRows.map((row) => (
-                        <TableRow
-                          key={row.id}
-                          data-state={selectedIds.has(row.id) ? "selected" : undefined}
-                          className="cursor-pointer data-[state=selected]:bg-accent [&>td]:px-4 [&>td]:py-2"
-                          onClick={(event) => {
-                            if (!opensDetail(event)) return
-                            void navigate({
-                              to: ROUTES.organizer.application,
-                              params: { eventId, applicationId: row.id },
-                            })
-                          }}
-                        >
-                          {bulkTerm && (
-                            <TableCell onClick={(event) => event.stopPropagation()}>
-                              <ApplicationSelectRow
-                                row={row}
-                                selectedIds={selectedIds}
-                                onChange={setSelectedIds}
-                              />
-                            </TableCell>
-                          )}
-                          <TableCell className="max-w-72 min-w-0 whitespace-normal">
-                            <ApplicationIdentity application={row} />
-                          </TableCell>
-                          <TableCell className="whitespace-normal">
-                            <ApplicationTerms
-                              application={row}
-                              filters={filters}
+                {isWaitlist ? (
+                  <WaitlistRows
+                    eventId={eventId}
+                    rows={visibleRows}
+                    terms={substituteTerm ? [substituteTerm] : terms}
+                    filters={filters}
+                    onConfirmed={stayAfterConfirm}
+                    onTaken={setTaken}
+                  />
+                ) : (
+                  <ul
+                    aria-label={t("applications.title")}
+                    className="list-none divide-y rounded-xl border border-border-strong bg-card"
+                  >
+                    {visibleRows.map((application) => (
+                      <ApplicationListRow
+                        key={application.id}
+                        application={application}
+                        eventId={eventId}
+                        filters={filters}
+                        isAutomatic={isAutomatic}
+                        hasPayments={hasPayments}
+                        selection={
+                          bulkTerm && (
+                            <ApplicationSelectRow
+                              row={application}
+                              selectedIds={selectedIds}
+                              onChange={setSelectedIds}
                             />
-                          </TableCell>
-                          {hasPayments && (
-                            <TableCell>
-                              <ApplicationPaymentStatus application={row} />
-                            </TableCell>
-                          )}
-                          <TableCell>
-                            <p className="tabular-nums">
-                              <MoneyAmount amountCzk={row.amountDueCzk} />
-                            </p>
-                            {hasPayments && (
-                              <p className="text-sm text-muted-foreground tabular-nums">
-                                {t("applications.owed")}{" "}
-                                <MoneyAmount amountCzk={row.amountOwedCzk} />
-                              </p>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <Button
-                              asChild
-                              variant="outline"
-                              size="sm"
-                            >
-                              <Link
-                                to={ROUTES.organizer.application}
-                                params={{ eventId, applicationId: row.id }}
-                              >
-                                {t(
-                                  hasPayments && row.amountOwedCzk > 0
-                                    ? "payment.record"
-                                    : "applications.applicationDetail",
-                                )}
-                              </Link>
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                <ApplicationCards
-                  rows={visibleRows}
-                  eventId={eventId}
-                  filters={filters}
-                  hasPayments={hasPayments}
-                  isSelectable={Boolean(bulkTerm)}
-                  selectedIds={selectedIds}
-                  onSelectedChange={setSelectedIds}
-                />
+                          )
+                        }
+                        isSelected={selectedIds.has(application.id)}
+                        hasCurrentApplications={!query.isPlaceholderData}
+                        onDecide={(status) => setRowDecision({ application, status })}
+                      />
+                    ))}
+                  </ul>
+                )}
                 <Pagination
                   page={currentPage}
                   pageCount={pageCount}
@@ -673,6 +608,14 @@ export function ApplicationsPage({
           </Alert>
         )}
       </>
+      {rowDecision && (
+        <ApplicationDecisionDialog
+          {...rowDecision}
+          eventId={eventId}
+          hasPayments={hasPayments}
+          onClose={() => setRowDecision(null)}
+        />
+      )}
       {dialog?.termId === bulkTerm?.id && dialog?.action === "EVALUATE" && (
         <BulkEvaluateDialog
           eventId={eventId}

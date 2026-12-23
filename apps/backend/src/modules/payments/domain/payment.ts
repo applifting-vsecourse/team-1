@@ -1,6 +1,10 @@
 import { isApplicationEditable } from "@/modules/applications/domain/application-editable"
 import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
-import { computePaymentDeadline } from "@/modules/applications/domain/payment-deadline"
+import {
+  computePaymentDeadline,
+  type FixedPaymentDate,
+  type PaymentPeriod,
+} from "@/modules/applications/domain/payment-deadline"
 import {
   computeApplicationDue,
   computeApplicationPaid,
@@ -41,6 +45,7 @@ export type PaymentTerm = {
   startsOn: Date
   endsOn: Date
   paymentPeriodStartedAt: Date | null
+  fixedPaymentDate?: FixedPaymentDate
   paymentReminderSentAt: Date | null
   paymentReminderDeliveredAt: Date | null
   /** Who sent the reminder by hand; null with a sent time means the scheduler did. */
@@ -53,7 +58,7 @@ export type PaymentApplication = {
   id: string
   eventId: string
   eventName: string
-  paymentPeriodDays: number
+  paymentPeriod: PaymentPeriod
   /** Account the organization receives payments to; shown next to each term's variable symbol. */
   bankAccount: string
   number: number
@@ -182,7 +187,7 @@ export function paymentSummary(
         refundableCzk: computeRefundableAmount(dueCzk, paidCzk),
         paymentDueAt:
           computeTermOwed(term, payments) > 0 && term.status === "CONFIRMED"
-            ? computePaymentDeadline({ ...term, paymentPeriodDays: application.paymentPeriodDays })
+            ? computePaymentDeadline({ ...term, paymentPeriod: application.paymentPeriod })
             : null,
       }
     })

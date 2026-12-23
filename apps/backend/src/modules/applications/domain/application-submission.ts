@@ -17,6 +17,7 @@ export type SubmissionEvent = {
   termsWithoutRooms: number
   /** The organizer has not chosen the evaluation mode yet; the link stays closed (US-560). */
   evaluationModePending: boolean
+  registrationPaused: boolean
   terms: {
     id: string
     name: string | null

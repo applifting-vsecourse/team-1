@@ -67,17 +67,22 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
   const filtered = participants.filter(({ name }) =>
     words.every((word) => normalizeSearch(name).includes(word)),
   )
-  const selected = isSelectable
-    ? participants.filter(
-        ({ applicationId, isEditable }) => isEditable && selection.includes(applicationId),
-      )
-    : []
+  const assignableIds = new Set(
+    isSelectable
+      ? participants.filter(({ isEditable }) => isEditable).map((item) => item.applicationId)
+      : [],
+  )
+  // Forget whoever a refresh made unassignable, or they would be ticked again once they return.
+  if (query.data && selection.some((id) => !assignableIds.has(id))) {
+    setSelection((current) => current.filter((id) => assignableIds.has(id)))
+  }
+  const selected = participants.filter(
+    ({ applicationId }) => assignableIds.has(applicationId) && selection.includes(applicationId),
+  )
   // A refresh dropped everyone from under the open dialog. Not on a term switch (reset above)
   // and not after an assignment (it closes the dialog itself).
   if (shownTermId === term.termId && isAssigning && selected.length === 0) {
     setIsAssigning(false)
-    // Else a later refresh would tick the same people again.
-    setSelection([])
     setLostCount((count) => count + 1)
   }
   // Once per loss: a language switch changes `t` and would repeat the notice and take the focus.
@@ -114,10 +119,7 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
     },
     closeAssignment: () => setIsAssigning(false),
     /** The selection or the rides changed under the dialog: read them again. */
-    reload: () => {
-      clearFailure()
-      return client.invalidateQueries({ queryKey: transportKeys.event(eventId) })
-    },
+    reload: () => client.invalidateQueries({ queryKey: transportKeys.event(eventId) }),
     assignOne: (applicationId: string, transportId: string) => {
       const option = term.transports.find(({ id }) => id === transportId)
       mutation.mutate({

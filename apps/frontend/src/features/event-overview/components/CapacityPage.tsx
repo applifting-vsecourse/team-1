@@ -137,15 +137,19 @@ function Filled({
   label,
   confirmed,
   capacity,
+  team = 0,
 }: {
   label: string
   confirmed: number
   capacity: number
+  /** Beds of the organizing team, drawn in their own colour. */
+  team?: number
 }) {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2">
       <CapacityProgress
         confirmed={confirmed}
+        team={team}
         capacity={capacity}
         label={label}
         className="min-w-0 flex-1 lg:max-w-30"
@@ -153,10 +157,10 @@ function Filled({
       <span
         className={cn(
           "shrink-0 text-sm font-medium whitespace-nowrap tabular-nums",
-          confirmed > capacity && "text-destructive",
+          confirmed + team > capacity && "text-destructive",
         )}
       >
-        {confirmed} / {capacity}
+        {confirmed + team} / {capacity}
       </span>
     </span>
   )
@@ -195,7 +199,7 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
             </>
           ) : (
             <>
-              <span>{t("capacity.confirmedColumn")}</span>
+              <span>{t("capacity.occupiedColumn")}</span>
               <span className="text-right">{t("capacity.freeColumn")}</span>
             </>
           )}
@@ -229,27 +233,30 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
                       <Filled
                         label={t(gender === "FEMALE" ? "capacity.women" : "capacity.men")}
                         confirmed={term.byGender![gender].confirmed}
+                        team={term.byGender![gender].team ?? 0}
                         capacity={term.byGender![gender].capacity}
                       />
                     </Cell>
                   ))
                 ) : isGendered ? (
                   <Cell
-                    label={t("capacity.confirmedColumn")}
+                    label={t("capacity.occupiedColumn")}
                     className="lg:col-span-2"
                   >
                     <Filled
-                      label={t("capacity.confirmedColumn")}
+                      label={t("capacity.occupiedColumn")}
                       confirmed={term.confirmed}
+                      team={term.team ?? 0}
                       capacity={term.capacity}
                     />
                   </Cell>
                 ) : (
                   <>
-                    <Cell label={t("capacity.confirmedColumn")}>
+                    <Cell label={t("capacity.occupiedColumn")}>
                       <Filled
-                        label={t("capacity.confirmedColumn")}
+                        label={t("capacity.occupiedColumn")}
                         confirmed={term.confirmed}
+                        team={term.team ?? 0}
                         capacity={term.capacity}
                       />
                     </Cell>
@@ -305,6 +312,7 @@ function Cell({
   )
 }
 
+// Figma: Kapacita · organizační tým · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28321-151833 (mobile 28321-152640)
 // Figma (Design system v2): Kapacita · detail termínu / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-290322
 // Kapacita · detail termínu / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-290616
 function TermDetail({
@@ -483,7 +491,9 @@ function MetricCard({
   helper: string
 }) {
   const { t } = useTranslation("eventOverview")
-  const isOver = figures.confirmed > figures.capacity
+  const team = figures.team ?? 0
+  const occupied = figures.confirmed + team
+  const isOver = occupied > figures.capacity
 
   return (
     <Card className={cn("gap-2 px-6", isOver && "border-destructive bg-destructive/8")}>
@@ -494,14 +504,29 @@ function MetricCard({
           isOver && "text-destructive",
         )}
       >
-        {figures.confirmed} / {figures.capacity}
+        {occupied} / {figures.capacity}
       </p>
       <CapacityProgress
         confirmed={figures.confirmed}
+        team={team}
         capacity={figures.capacity}
         label={label}
       />
       <p className="text-sm text-muted-foreground">{helper}</p>
+      {team > 0 ? (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span
+            aria-hidden
+            className="size-2.5 shrink-0 rounded-full bg-primary"
+          />
+          {t("capacity.teamParticipants", { count: figures.confirmed })}
+          <span
+            aria-hidden
+            className="size-2.5 shrink-0 rounded-full bg-status-attention"
+          />
+          {t("capacity.teamMembers", { count: team })}
+        </p>
+      ) : null}
       <div className="mt-auto flex flex-wrap gap-2">
         <Button
           asChild

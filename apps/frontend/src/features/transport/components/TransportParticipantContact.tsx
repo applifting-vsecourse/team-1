@@ -25,20 +25,19 @@ export function TransportParticipantContact({
       <Button
         type="button"
         variant="ghost"
-        size="lg"
+        size="icon-lg"
         aria-controls={contactId}
         aria-expanded={isExpanded}
         aria-label={name + " · " + action}
-        className="px-2 text-left [&[aria-expanded=true]>svg]:rotate-180"
+        className="relative z-10 [&[aria-expanded=true]>svg]:rotate-180"
         onClick={() => onToggle(!isExpanded)}
       >
-        {action}
         <ChevronDown aria-hidden />
       </Button>
       <div
         id={contactId}
         hidden={!isExpanded}
-        className="space-y-1 px-2 py-1 wrap-anywhere whitespace-normal text-muted-foreground"
+        className="relative col-span-2 space-y-1 py-1 wrap-anywhere whitespace-normal text-muted-foreground"
       >
         {isExpanded && (
           <>

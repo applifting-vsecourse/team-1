@@ -1,3 +1,6 @@
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
+import { editorOf } from "@/modules/applications/domain/application-scope"
+import { HealthAccessService } from "@/modules/health-access/services/health-access.service"
 import {
   decideHealth,
   HealthInput,
@@ -20,6 +23,8 @@ export class HealthService {
   constructor(
     private readonly health: HealthRepository,
     private readonly organizationAccess: OrganizationAccessService,
+    private readonly access: HealthAccessService,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   /** Someone else's application and a missing one look the same: 403 with no content. */
@@ -54,10 +59,21 @@ export class HealthService {
         "The health restriction needs the explicit consent with its processing",
       )
     }
+    // The access log records the applicant's writes too: who entered or changed the data (D-326).
     if (decision.kind === "clear") {
-      await this.health.clearOwnConfirmation(applicationId)
-    } else if (decision.kind === "none") await this.health.confirmNoRestriction(applicationId)
-    else await this.health.save(organizationId, applicationId, decision.note, new Date())
+      await this.changeConfirmation(user, organizationId, applicationId, false)
+    } else if (decision.kind === "none") {
+      await this.changeConfirmation(user, organizationId, applicationId, true)
+    } else {
+      await this.health.save(
+        organizationId,
+        applicationId,
+        decision.note,
+        new Date(),
+        editorOf(user),
+        false,
+      )
+    }
     return this.getOwn(user, applicationId)
   }
 
@@ -77,9 +93,9 @@ export class HealthService {
     )
     const decision = decideHealth({ ...input, consent: true })
     if (decision.kind === "clear" && input.noRestriction === false) {
-      const editor = { id: user.id, name: user.name?.trim() || user.email }
+      const editor = editorOf(user)
       await this.health.clearOrganizerConfirmation(organizationId, applicationId, editor)
-      return this.getForOrganizer(user, applicationId)
+      return this.readForOrganizer(organizationId, applicationId)
     }
     if (!input.consentConfirmed) {
       throw new AppException(
@@ -97,13 +113,46 @@ export class HealthService {
     if (decision.kind === "invalid" || decision.kind === "clear") {
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Invalid health input")
     }
-    const editor = { id: user.id, name: user.name?.trim() || user.email }
+    const editor = editorOf(user)
     if (decision.kind === "none") {
-      await this.health.confirmNoRestriction(applicationId, { organizationId, editor })
+      await this.changeConfirmation(user, organizationId, applicationId, true, true)
     } else if (decision.kind === "save") {
-      await this.health.save(organizationId, applicationId, decision.note, new Date(), editor)
+      await this.health.save(organizationId, applicationId, decision.note, new Date(), editor, true)
     }
-    return this.getForOrganizer(user, applicationId)
+    return this.readForOrganizer(organizationId, applicationId)
+  }
+
+  private async changeConfirmation(
+    user: Identity,
+    organizationId: string,
+    applicationId: string,
+    isConfirmed: boolean,
+    isOrganizer = false,
+  ): Promise<void> {
+    await this.unitOfWork.run(async (tx) => {
+      const changed = await this.health.setConfirmation(
+        tx,
+        organizationId,
+        applicationId,
+        isConfirmed,
+      )
+      if (!changed) return
+      if (isOrganizer) {
+        await this.health.recordOrganizerConfirmation(
+          tx,
+          organizationId,
+          applicationId,
+          editorOf(user),
+        )
+      }
+      await this.access.record(
+        user,
+        isConfirmed ? "ENTERED" : "CHANGED",
+        "HEALTH",
+        [{ organizationId, applicationId }],
+        tx,
+      )
+    })
   }
 
   /** No first entry once every term is over or cancelled; the change request stays open. */
@@ -111,11 +160,24 @@ export class HealthService {
     return new AppException(HttpStatus.CONFLICT, "HEALTH_EDIT_CLOSED")
   }
 
+  /** Opening the restriction is recorded (D-326) when there is a note or a request to read, before it is returned. */
   async getForOrganizer(user: Identity, applicationId: string): Promise<HealthRecord> {
     const { organizationId } = await this.organizationAccess.assertCanAccessApplication(
       user,
       applicationId,
     )
+    const record = await this.readForOrganizer(organizationId, applicationId)
+    if (record.note !== null || record.pendingRequest !== null) {
+      await this.access.record(user, "VIEWED", "HEALTH", [{ organizationId, applicationId }])
+    }
+    return record
+  }
+
+  /** Returns what a write has just stored: the organizer wrote it, so it is not a view. */
+  private async readForOrganizer(
+    organizationId: string,
+    applicationId: string,
+  ): Promise<HealthRecord> {
     const record = await this.health.findOfOrganization(organizationId, applicationId)
     if (!record) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     return record

@@ -1,5 +1,9 @@
 import { ApplicationTermStatus } from "./evaluation"
-import { computeOverviewPaymentDeadline } from "./payment-deadline"
+import {
+  computeOverviewPaymentDeadline,
+  type FixedPaymentDate,
+  type PaymentPeriod,
+} from "./payment-deadline"
 import {
   computeAmountDue,
   computeAmountPaid,
@@ -22,10 +26,11 @@ export type PaymentTermRecord = {
   /** Price frozen at evaluation. */
   priceCzk: number
   payments: { amountCzk: number }[]
-  /** Latest confirmation of the term; with `paymentPeriodDays` it gives the due date (US-41). */
+  /** Latest confirmation of the term; with the event's payment period it gives the due date (US-41). */
   confirmedAt?: Date | null
   /** Restart of the payment period after a correction (US-112). */
   paymentPeriodStartedAt?: Date | null
+  fixedPaymentDate?: FixedPaymentDate
 }
 
 /** Summary over the terms of one application: Σ due and Σ paid, as before US-137. */
@@ -48,7 +53,7 @@ export type TermPaymentDetail = {
   /** Negative is an overpayment of this term. */
   owedCzk: number
   paymentStatus: PaymentStatus
-  /** When the debt of this term falls due (D-099); `null` when nothing is owed or it is not known. */
+  /** When the debt of this term falls due (D-363); `null` when nothing is owed or it is not known. */
   paymentDeadline: Date | null
 }
 
@@ -74,7 +79,7 @@ export function buildPaymentDetails(
   bankAccount: string,
   terms: PaymentTermRecord[],
   /** Event's payment period; without it no deadline is computed. */
-  paymentPeriodDays?: number,
+  paymentPeriod?: PaymentPeriod,
 ): PaymentDetails | null {
   const confirmed = terms
     .filter((term) => term.status === "CONFIRMED")
@@ -92,12 +97,13 @@ export function buildPaymentDetails(
       owedCzk,
       paymentStatus: computeTermPaymentStatus(term, term.payments),
       paymentDeadline:
-        owedCzk > 0 && term.confirmedAt && paymentPeriodDays !== undefined
+        owedCzk > 0 && term.confirmedAt && paymentPeriod !== undefined
           ? computeOverviewPaymentDeadline({
               confirmedAt: term.confirmedAt,
               paymentPeriodStartedAt: term.paymentPeriodStartedAt ?? null,
               startsOn: term.startsOn,
-              paymentPeriodDays,
+              fixedPaymentDate: term.fixedPaymentDate,
+              paymentPeriod,
             })
           : null,
     }

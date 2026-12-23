@@ -24,9 +24,8 @@ export function useAssignTransportChoice({
   onAssign: (transportId: string) => void
 }) {
   const [transportId, setTransportId] = useState("")
-  // The failed write belongs to the ride it was sent for: choosing another one hides it.
+  // A failed write belongs to the ride and the people it was sent for. Once hidden it stays hidden.
   const [dismissedError, setDismissedError] = useState<Error | null>(null)
-  // Nor does it concern the people left when a refresh drops someone it was sent for.
   const [sentIds, setSentIds] = useState<ReadonlySet<string>>(new Set())
   const applicationIds = participants.map(({ applicationId }) => applicationId)
   const preview = useQuery(
@@ -35,14 +34,21 @@ export function useAssignTransportChoice({
   // Compared as sets: a corrected name only reorders the same people.
   const isSentSelection =
     applicationIds.length === sentIds.size && applicationIds.every((id) => sentIds.has(id))
-  const isErrorOutdated = error === dismissedError || (preview.isSuccess && !isSentSelection)
+  if (error !== dismissedError && preview.isSuccess && !isSentSelection) setDismissedError(error)
   const option = options.find((item) => item.id === transportId)
   const hasChange = participants.some((participant) => participant.transportId !== transportId)
+  const firstTransportId = participants[0]?.transportId
+  const unchangedTransportId =
+    firstTransportId &&
+    participants.every((participant) => participant.transportId === firstTransportId)
+      ? firstTransportId
+      : undefined
 
   return {
     option,
     preview,
-    saveError: isErrorOutdated ? null : error,
+    saveError: error === dismissedError ? null : error,
+    unchangedTransportId,
     canAssign:
       option !== undefined &&
       preview.data !== undefined &&

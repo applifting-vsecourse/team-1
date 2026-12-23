@@ -59,7 +59,7 @@ export type ManualApplicationInput = {
   confirmOverCapacity?: boolean
 }
 
-function requireOpenApplicationLink(event: SubmissionEvent | null): SubmissionEvent {
+function requireAcceptingApplications(event: SubmissionEvent | null): SubmissionEvent {
   if (
     !event ||
     !isOpenForApplications({
@@ -69,6 +69,9 @@ function requireOpenApplicationLink(event: SubmissionEvent | null): SubmissionEv
     })
   ) {
     throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+  }
+  if (event.registrationPaused) {
+    throw new AppException(HttpStatus.CONFLICT, "REGISTRATION_PAUSED")
   }
   return event
 }
@@ -204,7 +207,7 @@ export class ApplicationsService {
     locale: Locale,
   ): Promise<SavedApplication[]> {
     await this.registration.launchDue({ publicToken })
-    const event = requireOpenApplicationLink(
+    const event = requireAcceptingApplications(
       await this.repository.findEventForSubmission(publicToken),
     )
 
@@ -268,7 +271,7 @@ export class ApplicationsService {
 
       return this.unitOfWork.forEvent(event.id, async (transaction) => {
         // A room or term may have disappeared while the participant account was being resolved.
-        const current = requireOpenApplicationLink(
+        const current = requireAcceptingApplications(
           await this.repository.findSubmissionUnderLock(transaction, event.id, publicToken),
         )
         return this.repository.saveEvaluated(

@@ -35,17 +35,19 @@ const renderPage = () =>
 const rowOf = (text: string) =>
   within(within(screen.getByRole("table")).getByText(text).closest("tr")!)
 
+const initialList = {
+  members: [
+    { userId: "me", name: "Eva Malá", email: "eva@example.com" },
+    { userId: "petr", name: "Petr Novák", email: "petr@example.com" },
+  ],
+  invitations: [{ id: "i1", email: "jana@example.com" }],
+}
+
 describe("organizers page", () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.resetAllMocks()
     remove.mockResolvedValue(undefined)
-    get.mockResolvedValue({
-      members: [
-        { userId: "me", name: "Eva Malá", email: "eva@example.com" },
-        { userId: "petr", name: "Petr Novák", email: "petr@example.com" },
-      ],
-      invitations: [{ id: "i1", email: "jana@example.com" }],
-    })
+    get.mockResolvedValue(initialList)
   })
 
   it("lists people with access and sent invitations, yourself with a disabled remove button", async () => {
@@ -107,6 +109,34 @@ describe("organizers page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Remove" }))
 
     expect(remove).toHaveBeenCalledWith("organizer/organizations/org/members/petr")
+  })
+
+  it("refreshes the organizer list when removal fails", async () => {
+    remove.mockRejectedValueOnce(new Error("Organizer already removed."))
+    get.mockResolvedValueOnce(initialList).mockResolvedValue({ members: [], invitations: [] })
+    renderPage()
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Remove organizer: Petr Novák" }),
+    )
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Organizer already removed.")
+    await waitFor(() =>
+      expect(screen.queryByText("Petr Novák", { exact: true })).not.toBeInTheDocument(),
+    )
+  })
+
+  it("refreshes the invitation list when cancellation fails", async () => {
+    remove.mockRejectedValueOnce(new Error("Invitation already cancelled."))
+    get.mockResolvedValueOnce(initialList).mockResolvedValue({ members: [], invitations: [] })
+    renderPage()
+    await userEvent.click(
+      await screen.findByRole("button", { name: "More actions: jana@example.com" }),
+    )
+    await userEvent.click(screen.getByRole("menuitem", { name: "Cancel invitation" }))
+
+    await waitFor(() => expect(failure).toHaveBeenCalledWith("Invitation already cancelled."))
+    expect(screen.queryByText("jana@example.com")).not.toBeInTheDocument()
   })
 
   it("cancels an invitation from the phone's menu", async () => {

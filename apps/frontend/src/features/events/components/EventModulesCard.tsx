@@ -17,7 +17,7 @@ import { useEventModulesForm } from "@/features/events/hooks/useEventModulesForm
 /**
  * The first card of the event settings: which paid modules the event has. Any module can be
  * switched on; once the event has an application the ones that are on stay on. The organization's
- * free first event has them all for good.
+ * free first event of an organization created since the offer began has them all for good.
  */
 // Figma (Design system v2): Moduly akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-105002 (360 px: 28384-105340)
 // Figma (Design system v2): #1144 / Nastavení akce · Moduly akce · akce zdarma · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-273208 (360 px: node-id=28351-273280)

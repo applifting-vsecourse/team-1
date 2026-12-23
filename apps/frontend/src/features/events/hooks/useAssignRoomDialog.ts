@@ -60,7 +60,9 @@ export function useAssignRoomDialog({
     (offer) =>
       offer.state !== "missing" &&
       (toggles[offer.other.termId] ??
-        (isMove ? isMoveOfferCheckedByDefault(offer) : offer.state === "free")),
+        (isMove
+          ? isMoveOfferCheckedByDefault(offer, current?.name ?? "")
+          : offer.state === "free")),
   )
   const change = useSaveRoomSelection({
     eventId,

@@ -16,6 +16,7 @@ import { termAcceptsSelection } from "@/modules/applications/domain/term-selecti
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { areModulesLocked, EventModules } from "@/modules/events/domain/event-modules"
 import { SectionVisits } from "@/modules/events/domain/module-sections"
+import { RegistrationPause } from "@/modules/events/domain/registration-pause"
 
 /** A term in the event list: its dates, name and how full it is. */
 export type EventTermSummary = {
@@ -24,6 +25,7 @@ export type EventTermSummary = {
   /** ISO dates, `2027-07-04`. */
   startsOn: string
   endsOn: string
+  paymentDueOn: string | null
   roomMode: "GENDERED" | "SHARED"
   roomCount: number
   /** All beds of the term's own rooms (US-99). */
@@ -32,7 +34,7 @@ export type EventTermSummary = {
 }
 
 /** What the repository returns: the event plus the counts the readiness check needs. */
-export type StoredEvent = RegistrationLaunch & {
+export interface StoredEvent extends RegistrationLaunch, RegistrationPause {
   id: string
   organizationId: string
   organizationName: string
@@ -63,12 +65,16 @@ export type StoredEvent = RegistrationLaunch & {
   evaluationModePending: boolean
   /** Setup was complete before a later change could close the application link. */
   setupCompleted: boolean
+  registrationLaunchBackfilled?: boolean
   /** Paid modules switched on for this event (D-320). */
   modules: EventModules
   /** First day when cancellation rules apply; null means changes happen immediately. */
   cancellationStartsOn: string | null
   /** Free text shown to applicants (US-47); null until the organizer writes it. */
   cancellationTerms: string | null
+  /** Days from confirmation within which the price is to be paid (D-099). */
+  paymentPeriodDays: number
+  isPaymentDateFixed: boolean
   /** Sends the payment reminder by itself after the deadline; off by default. */
   automaticPaymentReminder: boolean
   /** ISO dates, `2027-07-04`: first term start and last term end; null without terms. */
@@ -85,6 +91,7 @@ export type OrganizerEvent = Omit<StoredEvent, "organizationEvents"> &
     /** Every offered term has started, so nobody can apply any more (D-271). */
     allTermsStarted: boolean
     registrationOverdue: boolean
+    registrationPaused: boolean
     /** The application link works (public page answers 200). */
     applicationsOpen: boolean
     /** What the organizer still has to add before it does. */
@@ -130,6 +137,7 @@ export function toOrganizerEvent(stored: StoredEvent, now: Date, rollout: string
     isFree,
     allTermsStarted,
     registrationOverdue: !canOpen && isRegistrationOverdue(event, now),
+    registrationPaused: event.registrationPausedAt !== null,
     applicationsOpen: event.registrationLaunchedAt !== null && canOpen,
     missing: missingForApplications(setup),
     evaluationModeLocked: isEvaluationModeLocked({ applicationCount: event.applicationCount }),

@@ -1,16 +1,20 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { editorOf } from "@/modules/applications/domain/application-scope"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { EventSetupService } from "@/modules/applications/services/event-setup.service"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import {
   EventTerm,
   isValidTermPeriod,
   isWithinMaxTermLength,
+  NewTermInput,
   sortTerms,
   TermInput,
 } from "@/modules/events/domain/event-term"
+import { newTermPaymentDate } from "@/modules/events/domain/payment-period"
 import {
   firstNewTermNumber,
+  NumberedTermInput,
   planTermDuplication,
   priceSelectionError,
   TermSelectionError,
@@ -45,28 +49,23 @@ export class TermsService {
     ]
   }
 
-  async create(user: Identity, eventId: string, input: TermInput): Promise<EventTerm> {
+  async create(user: Identity, eventId: string, input: NewTermInput): Promise<EventTerm> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const term = this.validated(input)
     return this.unitOfWork.forEvent(eventId, async (tx) => {
-      const number = await this.nextNumber(tx, organizationId, eventId, 1)
+      const [numberedTerm] = await this.newTerms(tx, organizationId, eventId, [term])
       await this.eventSetup.preserveCompletedSetup(tx, eventId, organizationId)
-      return this.repository.create(tx, organizationId, eventId, { ...term, number })
+      return this.repository.create(tx, organizationId, eventId, numberedTerm)
     })
   }
 
-  async createSeries(user: Identity, eventId: string, inputs: TermInput[]): Promise<void> {
+  async createSeries(user: Identity, eventId: string, inputs: NewTermInput[]): Promise<void> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const terms = inputs.map((input) => this.validated(input))
     await this.unitOfWork.forEvent(eventId, async (tx) => {
-      const firstNumber = await this.nextNumber(tx, organizationId, eventId, terms.length)
+      const numberedTerms = await this.newTerms(tx, organizationId, eventId, terms)
       await this.eventSetup.preserveCompletedSetup(tx, eventId, organizationId)
-      await this.repository.createSeries(
-        tx,
-        organizationId,
-        eventId,
-        terms.map((term, index) => ({ ...term, number: firstNumber + index })),
-      )
+      await this.repository.createSeries(tx, organizationId, eventId, numberedTerms)
     })
   }
 
@@ -74,7 +73,7 @@ export class TermsService {
     user: Identity,
     eventId: string,
     termId: string,
-    input: TermInput,
+    input: NewTermInput,
     includeExtraBeds: boolean,
   ): Promise<EventTerm> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
@@ -89,12 +88,12 @@ export class TermsService {
       const plan = planTermDuplication(source, includeExtraBeds)
       if ("error" in plan) throw this.selectionException(plan.error)
 
-      const number = await this.nextNumber(tx, organizationId, eventId, 1)
+      const [numberedTerm] = await this.newTerms(tx, organizationId, eventId, [term])
       const created = await this.repository.create(
         tx,
         organizationId,
         eventId,
-        { ...term, number },
+        numberedTerm,
         plan.roomSetup,
       )
       await this.eventSetup.launchDueRegistration(tx, eventId)
@@ -163,17 +162,35 @@ export class TermsService {
     return { term: term!, cancelledApplications }
   }
 
-  private async nextNumber(
+  private async newTerms(
     tx: Transaction,
     organizationId: string,
     eventId: string,
-    count: number,
-  ): Promise<number> {
-    const lastNumber = await this.repository.findLastNumber(tx, organizationId, eventId)
-    if (lastNumber === null) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    const firstNumber = firstNewTermNumber(lastNumber, count)
+    inputs: NewTermInput[],
+  ): Promise<NumberedTermInput[]> {
+    const context = await this.repository.findCreationContext(tx, organizationId, eventId)
+    if (!context) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const firstNumber = firstNewTermNumber(context.lastNumber, inputs.length)
     if (firstNumber === null) throw new AppException(HttpStatus.CONFLICT, "TERM_LIMIT_REACHED")
-    return firstNumber
+
+    const today = todayInPrague(new Date()).toISOString().slice(0, 10)
+    return inputs.map((input, index) => {
+      const paymentDueOn = newTermPaymentDate(
+        context.isPaymentDateFixed,
+        input.paymentDueOn,
+        input.startsOn,
+        today,
+      )
+      if (typeof paymentDueOn === "object") {
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          paymentDueOn.error,
+          undefined,
+          paymentDueOn.latest ? { latest: paymentDueOn.latest } : undefined,
+        )
+      }
+      return { ...input, paymentDueOn, number: firstNumber + index }
+    })
   }
 
   private selectionException(error: TermSelectionError): AppException {
@@ -183,7 +200,7 @@ export class TermsService {
     )
   }
 
-  private validated(input: TermInput): TermInput {
+  private validated<T extends TermInput>(input: T): T {
     // Blank is no name: stored as null, never as an empty string (D-053).
     const name = input.name?.trim() || null
     if (!isValidTermPeriod(input.startsOn, input.endsOn)) {
