@@ -613,6 +613,31 @@ describe("TransportList term participants", () => {
     expect(await dialog.findByText("Replaced choices: 1")).toBeVisible()
   })
 
+  it("keeps all bulk destinations enabled for participants on different transports", async () => {
+    renderList()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    const ownRow = await screen.findByRole("row", { name: /Jana Nováková/ })
+    const busRow = screen.getByRole("row", { name: /Nela Test/ })
+    await user.click(within(ownRow).getByRole("checkbox"))
+    await user.click(within(busRow).getByRole("checkbox"))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+
+    const dialog = within(await screen.findByRole("dialog"))
+    expect(dialog.getByText("Selected: 2")).toBeVisible()
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+
+    const options = within(await screen.findByRole("listbox"))
+    expect(options.getByRole("option", { name: /Own transport/ })).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
+    expect(options.getByRole("option", { name: /Autobus z Prahy/ })).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
+  })
+
   it("counts replaced choices separately from unchanged and first-time choices", async () => {
     renderList()
     const user = userEvent.setup()

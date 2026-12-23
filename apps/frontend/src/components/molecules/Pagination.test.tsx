@@ -16,7 +16,7 @@ const renderPagination = (page: number, onPageChange = vi.fn()) =>
   )
 
 describe("Pagination", () => {
-  it("centers the range and the controls when requested in compact mode", () => {
+  it("centers the range and controls while keeping the compact layout", () => {
     render(
       <Pagination
         isCompact
@@ -28,10 +28,13 @@ describe("Pagination", () => {
         onPageChange={vi.fn()}
       />,
     )
-    expect(screen.getByRole("navigation", { name: "Pagination" })).toHaveClass("text-center")
-    expect(screen.getByRole("button", { name: "Page 1" }).parentElement).toHaveClass(
-      "justify-center",
-    )
+    const navigation = screen.getByRole("navigation", { name: "Pagination" })
+    const controls = screen.getByRole("button", { name: "Page 1" }).parentElement
+
+    expect(navigation).toHaveClass("@container/pagination", "text-center")
+    expect(navigation).not.toHaveClass("md:grid")
+    expect(controls).toHaveClass("justify-center")
+    expect(controls).not.toHaveClass("md:justify-center")
   })
 
   it("renders nothing when everything fits on one page", () => {
