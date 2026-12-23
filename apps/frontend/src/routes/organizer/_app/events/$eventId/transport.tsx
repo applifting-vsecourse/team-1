@@ -11,10 +11,14 @@ export const Route = createFileRoute("/organizer/_app/events/$eventId/transport"
 function TransportPage() {
   const { eventId } = Route.useParams()
   const { term } = Route.useSearch()
+  const navigate = Route.useNavigate()
   return (
     <TransportList
       eventId={eventId}
-      initialTermId={term}
+      termId={term}
+      onTermChange={(next) => {
+        void navigate({ search: { term: next }, replace: true, resetScroll: false })
+      }}
     />
   )
 }

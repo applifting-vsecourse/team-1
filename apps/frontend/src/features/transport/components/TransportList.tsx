@@ -18,6 +18,7 @@ import { todayIsoInAppZone } from "@/lib/date-input"
 
 import {
   eventTransportQueryOptions,
+  termTransportParticipantsQueryOptions,
   transportKeys,
   transportParticipantsQueryOptions,
   type TransportKind,
@@ -40,11 +41,13 @@ type Editor = { kind: TransportKind; transport?: TransportSummary }
 // Figma: #661 Přepínač pohledů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-7299
 export function TransportList({
   eventId,
-  initialTermId,
+  termId,
+  onTermChange,
 }: {
   eventId: string
-  /** The term to open on, from the link of the overview card. */
-  initialTermId?: string
+  /** From the address, so a reload or a copied link shows the same term. */
+  termId?: string
+  onTermChange: (termId: string) => void
 }) {
   const { t } = useTranslation("transport")
   const client = useQueryClient()
@@ -55,15 +58,22 @@ export function TransportList({
     const filters = { queryKey: transportKeys.event(eventId) }
     // Invalidating joins a first load already on its way, which may carry yesterday's answer.
     await client.cancelQueries(filters)
-    // Yesterday's warnings go at once: they would stay for good if the refresh failed.
-    client.setQueryData(
+    // Yesterday's warnings and editors go at once: they would stay for good if the refresh failed.
+    const today = todayIsoInAppZone()
+    const data = client.setQueryData(
       eventTransportQueryOptions(eventId).queryKey,
-      (data) => data && withoutEndedExcess(data, todayIsoInAppZone()),
+      (data) => data && withoutEndedExcess(data, today),
     )
+    // Closes an open bulk assignment too, its preview may still warn about the ended term.
+    for (const { termId } of data?.terms.filter(({ endsOn }) => endsOn < today) ?? []) {
+      client.setQueryData(
+        termTransportParticipantsQueryOptions(eventId, termId).queryKey,
+        (roster) => roster && { ...roster, isEditable: false },
+      )
+    }
     await client.invalidateQueries(filters)
   })
   const [view, setView] = useState("connections")
-  const [termId, setTermId] = useState<string | null>(initialTermId ?? null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<TransportSummary | null>(null)
 
@@ -120,7 +130,7 @@ export function TransportList({
     <TransportTermSelect
       terms={terms}
       value={term.termId}
-      onChange={setTermId}
+      onChange={onTermChange}
     />
   )
 

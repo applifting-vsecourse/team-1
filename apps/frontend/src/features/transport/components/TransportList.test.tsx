@@ -170,23 +170,29 @@ function renderList(
   const page = createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: () => (
-      <TransportList
-        eventId="e1"
-        initialTermId={initialTermId}
-      />
-    ),
+    validateSearch: (search: { term?: string }) => search,
+    component: function Page() {
+      const { term }: { term?: string } = page.useSearch()
+      const navigate = page.useNavigate()
+      return (
+        <TransportList
+          eventId="e1"
+          termId={term}
+          onTermChange={(next) => void navigate({ search: { term: next }, replace: true })}
+        />
+      )
+    },
   })
-  const router = createRouter({
-    routeTree: root.addChildren([page]),
-    history: createMemoryHistory({ initialEntries: ["/"] }),
+  const history = createMemoryHistory({
+    initialEntries: [initialTermId ? `/?term=${initialTermId}` : "/"],
   })
+  const router = createRouter({ routeTree: root.addChildren([page]), history })
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
-  return fetchTransport
+  return Object.assign(fetchTransport, { history })
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -212,6 +218,22 @@ describe("TransportList", () => {
     // Only the first term has own transport.
     expect(await screen.findByRole("heading", { name: "Autobus z Prahy" })).toBeVisible()
     expect(screen.queryByRole("heading", { name: "Own transport" })).not.toBeInTheDocument()
+  })
+
+  it("falls back to the first term when the address names an unknown one", async () => {
+    renderList(listing, ownParticipants, true, "gone")
+
+    expect(await screen.findByRole("heading", { name: "Own transport" })).toBeVisible()
+  })
+
+  it("writes the chosen term to the address, so a reload shows the same one", async () => {
+    const { history } = renderList()
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole("combobox", { name: /Term/ }))
+    await user.click(await screen.findByRole("option", { name: /19–25 Jul 2027/ }))
+
+    await waitFor(() => expect(history.location.search).toBe("?term=term2"))
   })
 
   it("keeps the transport details stable while its summary text is selected", async () => {
@@ -358,6 +380,29 @@ describe("TransportList", () => {
     await user.click(screen.getByRole("combobox", { name: /Term/ }))
     await user.click(await screen.findByRole("option", { name: /19–25 Jul 2027/ }))
     expect(await screen.findByRole("button", { name: "Over capacity: 2" })).toBeVisible()
+  })
+
+  it("closes a bulk assignment of a term that ended at midnight even when the refresh fails", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-07-18T21:59:30Z") })
+    onTestFinished(() => void vi.useRealTimers())
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const fetchTransport = renderList(listing, ownParticipants, true, undefined, client)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    expect(await dialog.findByRole("alert")).toBeVisible()
+
+    vi.setSystemTime(new Date("2027-07-18T22:00:30Z"))
+    fetchTransport.mockImplementation(() => Promise.resolve(Response.json({}, { status: 503 })))
+    fireEvent.focus(window)
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(screen.queryByText(/^Excess:/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
   })
 
   it("leaves the term switcher unmarked while no ride is over capacity", async () => {
