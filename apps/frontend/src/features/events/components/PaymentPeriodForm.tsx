@@ -113,7 +113,7 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="lg"
             className="sm:w-56"
             disabled={mutation.isPending || !isDirty}
