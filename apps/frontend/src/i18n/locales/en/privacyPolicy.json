@@ -1,5 +1,5 @@
 {
-  "effective": "Version 1.2, effective 21 Dec 2026.",
+  "effective": "Version 1.2, effective 23 Dec 2026.",
   "sections": {
     "access": {
       "paragraph": "Application data is visible only to organizers of the organization that owns the event. Data of one organization is separated from other organizations. We do not pass data to third parties for their own purposes. For a participant's health data, including dietary restrictions, we record who entered or changed it and when, and which organizer viewed it. The record does not contain the data itself, is visible only to organizers of the organization and is kept for as long as the application exists.",

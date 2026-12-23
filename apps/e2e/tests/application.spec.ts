@@ -34,14 +34,14 @@ test.describe("Application from a link", { tag: "@mobile" }, () => {
       policy,
       policy.getByRole("heading", { name: "Togena personal data processing policy" }),
     )
-    await expect(policy.getByText("Version 1.2, effective 21 Dec 2026.")).toBeVisible()
+    await expect(policy.getByText("Version 1.2, effective 23 Dec 2026.")).toBeVisible()
     await policy.getByRole("button", { name: "Change language" }).click()
     await policy.getByRole("menuitemradio", { name: "Čeština" }).click()
     await expectFitsViewport(
       policy,
       policy.getByRole("heading", { name: "Zásady zpracování osobních údajů platformy Togena" }),
     )
-    await expect(policy.getByText("Verze 1.2, platné od 21. 12. 2026.")).toBeVisible()
+    await expect(policy.getByText("Verze 1.2, platné od 23. 12. 2026.")).toBeVisible()
     await policy.close()
     await expect(page.getByLabel("First name")).toHaveValue("Karel")
     await expect(consent).not.toBeChecked()

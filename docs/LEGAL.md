@@ -7,7 +7,7 @@ Tento dokument je konceptuální vrstva ([US-97](https://github.com/applifting-v
 | Údaj                                | Hodnota               |
 | ----------------------------------- | --------------------- |
 | Verze                               | 1.2                   |
-| Datum platnosti                     | 21. 12. 2026          |
+| Datum platnosti                     | 23. 12. 2026          |
 | Kontakt pro dotazy k osobním údajům | support@togena.com    |
 | Provozovatel Togeny                 | Togena Systems s.r.o. |
 
@@ -19,7 +19,7 @@ Kontakt `support@togena.com` a provozovatel Togena Systems s.r.o. jsou fiktivní
 
 ### Zásady zpracování osobních údajů platformy Togena
 
-Verze 1.2, platné od 21. 12. 2026.
+Verze 1.2, platné od 23. 12. 2026.
 
 #### 1. Kdo je kdo
 
@@ -54,7 +54,7 @@ Tyto zásady mají verzi a datum platnosti. Při změně se zvýší verze a upr
 
 ### Togena personal data processing policy
 
-Version 1.2, effective 21 Dec 2026.
+Version 1.2, effective 23 Dec 2026.
 
 #### 1. Roles
 
