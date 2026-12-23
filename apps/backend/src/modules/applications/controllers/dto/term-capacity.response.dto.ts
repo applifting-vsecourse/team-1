@@ -36,6 +36,8 @@ class CapacityTermDetailsDto {
   capacity!: GenderCapacityDto
   @ApiProperty({ type: GenderCapacityDto })
   freePlaces!: GenderCapacityDto
+  @ApiProperty({ description: "Beds taken by the organizing team, already off freePlaces" })
+  teamBeds!: number
   @ApiProperty({ nullable: true, type: String })
   name!: string | null
   @ApiProperty({ example: "2027-07-04" })
@@ -74,12 +76,16 @@ export class TermCapacityResponseDto {
   @ApiProperty({ type: GenderCapacityDto, description: "Can be negative when overbooked." })
   freePlaces!: GenderCapacityDto
 
+  @ApiProperty({ description: "Beds taken by the organizing team, already off freePlaces" })
+  teamBeds!: number
+
   static fromDomain(term: TermCapacity): TermCapacityResponseDto {
     return {
       termId: term.termId,
       roomMode: term.roomMode,
       capacity: { ...term.capacity },
       freePlaces: { ...term.freePlaces },
+      teamBeds: term.teamBeds,
     }
   }
 }

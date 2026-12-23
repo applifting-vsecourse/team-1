@@ -47,7 +47,8 @@ export type RoomWarningsInput = {
   }[]
   assignments: {
     roomId: string
-    applicationTermId: string
+    /** `null` for a member of the organizing team, who has no application. */
+    applicationTermId: string | null
     gender: Gender
     /** Asked to settle the accommodation individually (US-38): not counted as mixed gender. */
     individualAccommodation: boolean

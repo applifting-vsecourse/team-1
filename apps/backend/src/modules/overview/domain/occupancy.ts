@@ -2,6 +2,7 @@ import {
   computeAvailablePlaces,
   computeRoomCapacity,
   computeSharedFreePlaces,
+  computeTeamOccupancy,
   computeTermCapacity,
   countByGender,
   RoomCapacity,
@@ -32,6 +33,8 @@ export type OccupancyFigures = {
   confirmed: number
   /** Not clamped at zero: an overbooked term shows a negative number (docs/PROJEKT.md, section 9). */
   free: number
+  /** Beds taken by the organizing team; they are in `free`, not in `confirmed`. */
+  team: number
   waitlisted: number
 }
 
@@ -64,6 +67,7 @@ export function computeEventOccupancy(source: EventOccupancySource): EventOccupa
     const genderedCapacity = computeTermCapacity(rooms)
     const confirmed = countByGender(term.confirmed.map((gender) => ({ gender })))
     const waitlisted = countByGender(term.waitlisted.map((gender) => ({ gender })))
+    const team = computeTeamOccupancy(rooms)
     const base = {
       id: term.id,
       name: term.name,
@@ -80,6 +84,7 @@ export function computeEventOccupancy(source: EventOccupancySource): EventOccupa
         capacity: sharedCapacity,
         confirmed: term.confirmed.length,
         free,
+        team: team.total,
         waitlisted: term.waitlisted.length,
         byGender: null,
       }
@@ -92,6 +97,7 @@ export function computeEventOccupancy(source: EventOccupancySource): EventOccupa
         capacity: genderedCapacity[gender],
         confirmed: confirmed[gender],
         free: free[gender],
+        team: team[gender],
         waitlisted: waitlisted[gender],
       }
     }
@@ -100,6 +106,7 @@ export function computeEventOccupancy(source: EventOccupancySource): EventOccupa
       capacity: byGender.FEMALE.capacity + byGender.MALE.capacity,
       confirmed: term.confirmed.length,
       free: byGender.FEMALE.free + byGender.MALE.free,
+      team: team.total,
       waitlisted: term.waitlisted.length,
       byGender,
     }

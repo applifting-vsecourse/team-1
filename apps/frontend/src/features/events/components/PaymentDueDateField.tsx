@@ -10,6 +10,7 @@ export function PaymentDueDateField({
   value,
   onChange,
   error,
+  max,
   isDisabled,
 }: {
   id: string
@@ -17,6 +18,8 @@ export function PaymentDueDateField({
   value: string
   onChange: (value: string) => void
   error?: string | null
+  /** The latest selectable day: the day before the term starts. */
+  max?: string
   isDisabled: boolean
 }) {
   const { t } = useTranslation("events")
@@ -29,6 +32,7 @@ export function PaymentDueDateField({
         disabled={isDisabled}
         onChange={onChange}
         min={todayIsoInAppZone()}
+        max={max}
         placeholder={t("paymentPeriod.selectDate")}
         required
         aria-invalid={Boolean(error)}

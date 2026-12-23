@@ -142,18 +142,17 @@ function ExpenseButtons({
   const name = expenseName(expense)
 
   const canChangeExpense = !item?.closed
-  if (!canChangeExpense && !expense.receiptFileName) return null
+  if (!canChangeExpense && expense.receipts.length === 0) return null
 
   return (
     <div className="flex shrink-0 justify-end">
-      {expense.receiptFileName ? (
+      {expense.receipts.length > 0 ? (
         <ExpenseReceiptDialog
           className={iconButton}
           eventId={actions.eventId}
           expenseId={expense.id}
           name={name}
-          fileName={expense.receiptFileName}
-          contentType={expense.receiptContentType}
+          receipts={expense.receipts}
         />
       ) : null}
       {canChangeExpense ? (

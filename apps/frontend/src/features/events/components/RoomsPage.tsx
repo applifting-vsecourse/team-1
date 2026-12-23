@@ -25,6 +25,7 @@ import { CopyRoomsDialog } from "@/features/events/components/CopyRoomsDialog"
 import { DeleteRoomDialog } from "@/features/events/components/DeleteRoomDialog"
 import { IndividualRequestsCard } from "@/features/events/components/IndividualRequestsCard"
 import { NightlyOccupancyPanel } from "@/features/events/components/NightlyOccupancyPanel"
+import { occupiedBeds } from "@/features/events/components/room-assignment-labels"
 import type { RoomDraft } from "@/features/events/components/room-proposal"
 import { RoomAssignmentsCard } from "@/features/events/components/RoomAssignmentsCard"
 import { RoomDialog } from "@/features/events/components/RoomDialog"
@@ -174,8 +175,7 @@ export function RoomsPage({
   }
   const expandableRoomIds =
     view === "assignment"
-      ? (assignments.data?.rooms.flatMap((room) => (room.participants.length ? [room.id] : [])) ??
-        [])
+      ? (assignments.data?.rooms.flatMap((room) => (occupiedBeds(room) > 0 ? [room.id] : [])) ?? [])
       : roomIds
   const isAnyBedListOpen = expandableRoomIds.some((id) => openRoomIds.has(id))
   const canToggleBeds =
@@ -449,7 +449,7 @@ export function RoomsPage({
           termId={term.termId}
           roomId={groupSource.id}
           roomName={groupSource.name}
-          roomSummary={`${groupSource.name} · ${roomType(groupSource)} · ${groupSource.participants.length} / ${groupSource.beds}`}
+          roomSummary={`${groupSource.name} · ${roomType(groupSource)} · ${occupiedBeds(groupSource)} / ${groupSource.beds}`}
           sourceTerm={term}
           onClose={closeGroup}
           onCloseAutoFocus={restoreRoomMenuFocus}

@@ -85,18 +85,19 @@ type DetailRow = Prisma.ApplicationGetPayload<{ include: ReturnType<typeof detai
 type DetailRoom = Prisma.RoomGetPayload<{ select: ReturnType<typeof roomDetailSelect> }>
 
 function roomOccupancy(room: DetailRoom, ownApplicationTermId: string): RoomOccupancy {
+  // The organizing team is never listed (D-372); its beds are only not free, via the count below.
   const occupants = room.assignments
-    .map(
-      ({
-        applicationTermId,
-        applicationTerm: {
-          application: { firstName, lastName },
-        },
-      }) => ({
-        firstName,
-        initials: `${Array.from(firstName)[0] ?? ""}${Array.from(lastName)[0] ?? ""}`.toUpperCase(),
-        isSelf: applicationTermId === ownApplicationTermId,
-      }),
+    .flatMap(({ applicationTermId, applicationTerm }) =>
+      applicationTerm
+        ? [
+            {
+              firstName: applicationTerm.application.firstName,
+              initials:
+                `${Array.from(applicationTerm.application.firstName)[0] ?? ""}${Array.from(applicationTerm.application.lastName)[0] ?? ""}`.toUpperCase(),
+              isSelf: applicationTermId === ownApplicationTermId,
+            },
+          ]
+        : [],
     )
     .sort((a, b) => Number(b.isSelf) - Number(a.isSelf))
   return {

@@ -85,6 +85,25 @@ describe("room proposal draft", () => {
     expect(draftFreeBeds(room("r1", 2, [], "FEMALE"), draft)).toBe(0)
   })
 
+  it("reserves team beds when editing the proposal", () => {
+    const team = [
+      {
+        teamMemberTermId: "team-stay",
+        teamMemberId: "member",
+        name: "Jana",
+        function: "Medic",
+        gender: "FEMALE" as const,
+      },
+    ]
+    const full = { ...room("full", 1, [], "FEMALE"), team }
+    const available = { ...room("available", 3, ["old"], "FEMALE"), team }
+    expect(draftFreeBeds(full, draft)).toBe(0)
+    expect(draftFreeBeds(available, draft)).toBe(1)
+    expect(
+      movableBeds([full, available], draft, { applicationTermId: "a", gender: "FEMALE" }),
+    ).toEqual([{ room: available, number: 3 }])
+  })
+
   it("re-checks wishes after an edit, including people already in a room", () => {
     const rooms = [room("r1", 4, [], "FEMALE"), room("r2", 4, ["old"], "FEMALE")]
     expect(unfulfilledWishes(rooms, draft).map((wish) => wish.name)).toEqual(["Old X"])

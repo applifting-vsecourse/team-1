@@ -11,6 +11,7 @@ import {
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
 import { RoomProposalIndividualBadge } from "@/features/events/components/RoomProposalIndividualBadge"
+import { TeamChip } from "@/features/events/components/TeamChip"
 
 // Figma: Výsledek návrhu · zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28247-61231 (mobile 28247-61951)
 // Figma (Design system v2): Štítek Individuální u účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28227-47619
@@ -33,6 +34,7 @@ export function RoomProposalRoomCard({
 }) {
   const { t } = useTranslation("events")
   const { roomGenderLabel } = useAssignmentLabels()
+  const occupied = staying.length + proposed.length + (room.team?.length ?? 0)
   return (
     <Card className={cn("gap-3 py-4", !room.isLocked && "h-full")}>
       <CardHeader
@@ -58,7 +60,7 @@ export function RoomProposalRoomCard({
         <p className="text-sm text-muted-foreground">
           {[
             t("roomProposal.occupancy", {
-              occupied: staying.length + proposed.length,
+              occupied,
               beds: room.beds,
             }),
             proposed.length > 0
@@ -72,7 +74,7 @@ export function RoomProposalRoomCard({
           <p className="text-sm text-muted-foreground">{t("roomLock.proposalNote")}</p>
         ) : null}
       </CardHeader>
-      {staying.length + proposed.length > 0 ? (
+      {occupied > 0 ? (
         <CardContent>
           <ul className="flex flex-wrap gap-2">
             {staying.map((person) => (
@@ -93,6 +95,14 @@ export function RoomProposalRoomCard({
                     isCompact={isCompact}
                   />
                 ) : null}
+              </li>
+            ))}
+            {room.team?.map((member) => (
+              <li key={member.teamMemberTermId}>
+                <TeamChip
+                  member={member}
+                  scope="row"
+                />
               </li>
             ))}
             {proposed.map((id) => (

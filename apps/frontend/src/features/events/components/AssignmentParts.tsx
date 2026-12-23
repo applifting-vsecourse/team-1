@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils"
 import type {
   AssignmentParticipant,
   AssignmentRoom,
+  AssignmentTeamMember,
   RoomWarning,
   UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
@@ -27,6 +28,8 @@ import {
   participantHighlightClass,
 } from "@/features/events/components/participant-highlight"
 import {
+  assignmentChipClass,
+  occupiedBeds,
   participantName,
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
@@ -39,17 +42,15 @@ import { RoomWarningMark, RoomWarningStrip } from "@/features/events/components/
 
 import { ParticipantChipMenu } from "./ParticipantChipMenu"
 import { RoomDragHandle } from "./RoomDragHandle"
+import { TeamChip } from "./TeamChip"
 
 /** What is being dragged: a participant of the unassigned list, or one taken out of a room. */
 export type DragData = { applicationTermId: string; name: string; fromRoomId: string | null }
 
-const chipClass =
-  "inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-border bg-secondary px-2 py-1 text-sm"
-
 /** The chip that follows the pointer while dragging. */
 export function ParticipantGhost({ name }: { name: string }) {
   return (
-    <span className={cn(chipClass, "cursor-grabbing border-border-strong bg-card")}>
+    <span className={cn(assignmentChipClass, "cursor-grabbing border-border-strong bg-card")}>
       <GripVertical
         className="size-3 text-muted-foreground"
         aria-hidden
@@ -93,7 +94,7 @@ export function ParticipantChip({
     <div
       ref={setNodeRef}
       className={cn(
-        chipClass,
+        assignmentChipClass,
         isBlock && "min-h-control w-full justify-start",
         isDragging && "opacity-40",
       )}
@@ -283,6 +284,8 @@ type RoomProps = {
   onMoveParticipant: (participant: AssignmentParticipant) => void
   onRemoveParticipant: (participant: AssignmentParticipant) => void
   onToggleLock: (participant: AssignmentParticipant) => void
+  onMoveTeam?: (member: AssignmentTeamMember) => void
+  onRemoveTeam?: (member: AssignmentTeamMember) => void
 }
 
 function Chips({
@@ -291,7 +294,17 @@ function Chips({
   onMoveParticipant,
   onRemoveParticipant,
   onToggleLock,
-}: Pick<RoomProps, "room" | "onMoveParticipant" | "onRemoveParticipant" | "onToggleLock"> & {
+  onMoveTeam,
+  onRemoveTeam,
+}: Pick<
+  RoomProps,
+  | "room"
+  | "onMoveParticipant"
+  | "onRemoveParticipant"
+  | "onToggleLock"
+  | "onMoveTeam"
+  | "onRemoveTeam"
+> & {
   scope: "row" | "card"
 }) {
   return (
@@ -307,6 +320,18 @@ function Chips({
           onToggleLock={() => onToggleLock(participant)}
         />
       ))}
+      {(room.team ?? []).map((member) => (
+        <TeamChip
+          key={member.teamMemberTermId}
+          member={member}
+          scope={scope}
+          actions={
+            onMoveTeam && onRemoveTeam
+              ? { onMove: () => onMoveTeam(member), onRemove: () => onRemoveTeam(member) }
+              : undefined
+          }
+        />
+      ))}
     </div>
   )
 }
@@ -317,18 +342,24 @@ function AssignedParticipants({
   onMoveParticipant,
   onRemoveParticipant,
   onToggleLock,
+  onMoveTeam,
+  onRemoveTeam,
   isParticipantsOpen,
   onToggleParticipants,
 }: ComponentProps<typeof Chips> & Pick<RoomProps, "isParticipantsOpen" | "onToggleParticipants">) {
   const { t } = useTranslation("events")
   const first = room.participants[0]
-  if (!first) return null
+  const firstTeam = room.team?.[0]
+  if (!first && !firstTeam) return null
 
-  const name = participantName(first)
-  const remaining = room.participants.length - 1
-  const summary = remaining
-    ? t("roomAssignments.listPreview", { first: name, count: remaining })
-    : name
+  const name = first ? participantName(first) : (firstTeam?.name ?? "")
+  const remaining = occupiedBeds(room) - 1
+  const teamCount = room.team?.length ?? 0
+  const summary = teamCount
+    ? t("roomAssignments.teamSummary", { participants: room.participants.length, team: teamCount })
+    : remaining
+      ? t("roomAssignments.listPreview", { first: name, count: remaining })
+      : name
   return (
     <Accordion
       type="single"
@@ -353,6 +384,8 @@ function AssignedParticipants({
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
             onToggleLock={onToggleLock}
+            onMoveTeam={onMoveTeam}
+            onRemoveTeam={onRemoveTeam}
           />
         </AccordionContent>
       </AccordionItem>
@@ -395,7 +428,7 @@ function Occupancy({
     <div className="flex flex-col items-start gap-1 text-sm">
       <span className="relative px-2 py-1 font-medium tabular-nums">
         <PlacementMark sequence={placementSequence} />
-        {room.participants.length} / {room.beds}
+        {occupiedBeds(room)} / {room.beds}
       </span>
       {kinds.includes("OVERCROWDED") ? null : (
         <span className={cn("font-medium", isDropping ? "text-link" : "text-muted-foreground")}>
@@ -509,6 +542,8 @@ export function RoomTableRow({
   onMoveParticipant,
   onRemoveParticipant,
   onToggleLock,
+  onMoveTeam,
+  onRemoveTeam,
   isParticipantsOpen,
   onToggleParticipants,
 }: RoomProps) {
@@ -567,6 +602,8 @@ export function RoomTableRow({
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
             onToggleLock={onToggleLock}
+            onMoveTeam={onMoveTeam}
+            onRemoveTeam={onRemoveTeam}
           />
         </TableCell>
         <TableCell className="w-40 whitespace-normal">{roomCapacityLabel(room)}</TableCell>
@@ -624,6 +661,8 @@ export function RoomCard({
   onMoveParticipant,
   onRemoveParticipant,
   onToggleLock,
+  onMoveTeam,
+  onRemoveTeam,
   isParticipantsOpen,
   onToggleParticipants,
 }: RoomProps) {
@@ -634,9 +673,10 @@ export function RoomCard({
     data: { roomId: room.id },
   })
   const isDropping = isEligible && isOver
-  const isFull = room.participants.length >= room.beds
+  const occupied = occupiedBeds(room)
+  const isFull = occupied >= room.beds
   const kinds = openKinds(warnings)
-  const share = Math.min(100, Math.round((room.participants.length / Math.max(1, room.beds)) * 100))
+  const share = Math.min(100, Math.round((occupied / Math.max(1, room.beds)) * 100))
   return (
     <li
       ref={setNodeRef}
@@ -668,7 +708,7 @@ export function RoomCard({
             <PlacementMark sequence={placementSequence} />
             <span className="font-normal">{t("roomAssignments.occupancyColumn")}: </span>
             <span>
-              {room.participants.length} / {room.beds}
+              {occupied} / {room.beds}
             </span>
           </span>
           <div
@@ -685,7 +725,7 @@ export function RoomCard({
           )}
         </div>
       </div>
-      {room.participants.length ? (
+      {occupied > 0 ? (
         <div className="border-t border-border px-3">
           <AssignedParticipants
             room={room}
@@ -695,6 +735,8 @@ export function RoomCard({
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
             onToggleLock={onToggleLock}
+            onMoveTeam={onMoveTeam}
+            onRemoveTeam={onRemoveTeam}
           />
         </div>
       ) : null}

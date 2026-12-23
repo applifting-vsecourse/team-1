@@ -304,7 +304,7 @@ export class EventsRepository {
         isPaymentDateFixed: true,
         terms: {
           where: { organizationId },
-          select: { id: true, endsOn: true, paymentDueOn: true, cancelledAt: true },
+          select: { id: true, startsOn: true, endsOn: true, paymentDueOn: true, cancelledAt: true },
         },
       },
     })
@@ -314,6 +314,7 @@ export class EventsRepository {
         isPaymentDateFixed: event.isPaymentDateFixed,
         terms: event.terms.map((term) => ({
           termId: term.id,
+          startsOn: isoDate(term.startsOn),
           endsOn: isoDate(term.endsOn),
           paymentDueOn: term.paymentDueOn && isoDate(term.paymentDueOn),
           cancelled: term.cancelledAt !== null,

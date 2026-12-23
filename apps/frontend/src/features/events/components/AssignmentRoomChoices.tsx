@@ -19,6 +19,7 @@ export function AssignmentRoomChoices({
   currentRoomId,
   selectedRoomId,
   isMove,
+  isDisabled = false,
   onSelect,
 }: {
   rooms: AssignmentRoom[]
@@ -26,6 +27,7 @@ export function AssignmentRoomChoices({
   currentRoomId: string | null
   selectedRoomId: string
   isMove: boolean
+  isDisabled?: boolean
   onSelect: (id: string) => void
 }) {
   const { t } = useTranslation("events")
@@ -35,6 +37,7 @@ export function AssignmentRoomChoices({
   return (
     <RadioGroup
       aria-label={t("roomAssignments.roomChoice")}
+      disabled={isDisabled}
       value={selectedRoomId}
       onValueChange={onSelect}
       className="gap-2"

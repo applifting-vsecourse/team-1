@@ -78,10 +78,11 @@ export class LockedRequirementsNotificationsRepository {
       },
       select: { id: true, applicationTermId: true, applicationTerm: { select: { termId: true } } },
     })
-    return assignments.map(({ applicationTerm, ...assignment }) => ({
-      ...assignment,
-      termId: applicationTerm.termId,
-    }))
+    return assignments.flatMap(({ applicationTerm, applicationTermId, ...assignment }) =>
+      applicationTerm && applicationTermId
+        ? [{ ...assignment, applicationTermId, termId: applicationTerm.termId }]
+        : [],
+    )
   }
 
   async findMembers(tx: Transaction, organizationId: string): Promise<WarningMember[]> {
