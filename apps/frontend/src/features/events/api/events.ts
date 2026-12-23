@@ -13,6 +13,7 @@ export const eventTermSummarySchema = z.object({
   name: z.string().nullable(),
   startsOn: z.string(),
   endsOn: z.string(),
+  paymentDueOn: z.iso.date().nullable(),
   roomMode: z.enum(["GENDERED", "SHARED"]),
   roomCount: z.number().int(),
   /** All beds of the term's own rooms. */
@@ -61,7 +62,12 @@ export const organizerEventSchema = z.object({
   applicationsOpen: z.boolean(),
   scheduledRegistrationAt: z.string().nullable().default(null),
   registrationLaunchedAt: z.string().nullable().default(null),
+  registrationLaunchBackfilled: z.boolean().optional(),
   registrationOverdue: z.boolean().default(false),
+  registrationPaused: z.boolean().default(false),
+  registrationPausedAt: z.string().nullable().default(null),
+  registrationPausedByName: z.string().nullable().default(null),
+  registrationPauseNote: z.string().nullable().default(null),
   /** The event meets or has previously met the initial setup requirements. */
   setupCompleted: z.boolean().optional(),
   /** Every offered term has started: registration is closed (D-271). */
@@ -73,6 +79,9 @@ export const organizerEventSchema = z.object({
   cancellationStartsOn: z.string().nullable(),
   /** Free text shown to applicants; null until the organizer writes it. */
   cancellationTerms: z.string().nullable(),
+  /** Days from confirmation within which the price is to be paid. */
+  paymentPeriodDays: z.number().int(),
+  isPaymentDateFixed: z.boolean(),
   automaticPaymentReminder: z.boolean(),
   /** The event has received an application (cancelled ones too), so the mode can no longer change. */
   evaluationModeLocked: z.boolean(),
@@ -174,6 +183,23 @@ export async function setCancellationStart(
   )
 }
 
+export type PaymentPeriodInput =
+  { paymentPeriodDays: number } | { paymentDates: { termId: string; paymentDueOn: string }[] }
+
+/** `PUT /api/organizer/events/:eventId/payment-period`. */
+export async function setPaymentPeriod(
+  eventId: string,
+  input: PaymentPeriodInput,
+): Promise<OrganizerEvent> {
+  return organizerEventSchema.parse(
+    await api
+      .put(`organizer/events/${encodeURIComponent(eventId)}/payment-period`, {
+        json: input,
+      })
+      .json(),
+  )
+}
+
 /** `PUT /api/organizer/events/:eventId/cancellation-terms` — the text applicants see. */
 export async function setCancellationTerms(
   eventId: string,
@@ -199,14 +225,14 @@ export type PublicPageInput = {
   publishedInCatalog: boolean
 }
 
-/** `PUT /api/organizer/events/:eventId/public-page` — 400 `PUBLIC_PAGE_INCOMPLETE` for the catalog. */
+/** `PATCH /api/organizer/events/:eventId/public-page` — 400 `PUBLIC_PAGE_INCOMPLETE` for the catalog. */
 export async function savePublicPage(
   eventId: string,
-  input: PublicPageInput,
+  input: Partial<PublicPageInput>,
 ): Promise<OrganizerEvent> {
   return organizerEventSchema.parse(
     await api
-      .put(`organizer/events/${encodeURIComponent(eventId)}/public-page`, { json: input })
+      .patch(`organizer/events/${encodeURIComponent(eventId)}/public-page`, { json: input })
       .json(),
   )
 }

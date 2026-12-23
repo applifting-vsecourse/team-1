@@ -17,6 +17,9 @@ export class TermResponseDto {
   @ApiProperty({ example: "2027-07-18" })
   endsOn!: string
 
+  @ApiProperty({ type: String, format: "date", nullable: true })
+  paymentDueOn!: string | null
+
   @ApiProperty()
   priceCzk!: number
 
@@ -51,6 +54,7 @@ export class TermResponseDto {
       name: term.name,
       startsOn: term.startsOn,
       endsOn: term.endsOn,
+      paymentDueOn: term.paymentDueOn,
       priceCzk: term.priceCzk,
       roomMode: term.roomMode,
       roomCount: term.roomCount,

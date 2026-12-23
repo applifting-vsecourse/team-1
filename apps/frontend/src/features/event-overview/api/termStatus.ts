@@ -50,10 +50,14 @@ export type TermStatusDetail = z.infer<typeof termStatusSchema>
 const path = (applicationId: string) =>
   `organizer/applications/${encodeURIComponent(applicationId)}/terms`
 
+export async function fetchTermStatuses(applicationId: string): Promise<TermStatusDetail[]> {
+  return z.array(termStatusSchema).parse(await api.get(path(applicationId)).json())
+}
+
 export const termStatusesQueryOptions = (applicationId: string) =>
   queryOptions({
     queryKey: overviewKeys.termStatuses(applicationId),
-    queryFn: async () => z.array(termStatusSchema).parse(await api.get(path(applicationId)).json()),
+    queryFn: () => fetchTermStatuses(applicationId),
   })
 
 export async function changeTermStatus(
@@ -65,4 +69,16 @@ export async function changeTermStatus(
   await api.patch(`${path(applicationId)}/${encodeURIComponent(termId)}/status`, {
     json: { status, ...(isOverCapacityConfirmed ? { confirmOverCapacity: true } : {}) },
   })
+}
+
+export async function decideApplication(
+  applicationId: string,
+  status: TermStatus,
+  terms: {
+    termId: string
+    expectedFrom: "TO_EVALUATE" | "WAITLISTED"
+    confirmOverCapacity?: boolean
+  }[],
+) {
+  await api.patch(`${path(applicationId)}/decision`, { json: { status, terms } })
 }

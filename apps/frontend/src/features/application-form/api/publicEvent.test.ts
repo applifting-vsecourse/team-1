@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { publicEventQueryOptions } from "@/features/application-form/api/publicEvent"
 
-const event = { name: "Summer camp", description: null, location: null, terms: [] }
+const event = {
+  name: "Summer camp",
+  description: null,
+  location: null,
+  registrationPaused: false,
+  terms: [],
+}
 const fetchMock = vi.fn<typeof fetch>()
 
 /** A request nobody answers, as while the backend container is being replaced. */

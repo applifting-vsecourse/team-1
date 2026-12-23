@@ -56,8 +56,10 @@ export const singleLockedRoom = (offer: OtherTermOffer): LockableRoom | undefine
 export const hasOfferLock = (offer: OtherTermOffer): boolean =>
   offer.lockedRooms.length > 0 || offer.currentAssignment?.isLocked === true
 
-export const isMoveOfferCheckedByDefault = (offer: OtherTermOffer): boolean =>
-  offer.state === "free" && !offer.currentAssignment && !hasOfferLock(offer)
+export const isMoveOfferCheckedByDefault = (offer: OtherTermOffer, sourceName: string): boolean =>
+  offer.state === "free" &&
+  !hasOfferLock(offer) &&
+  (!offer.currentAssignment || sameRoomName(offer.currentAssignment.room.name, sourceName))
 
 export function toRoomMove(sourceRoomId: string, offers: OtherTermOffer[]): RoomMove {
   return {

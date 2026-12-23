@@ -10,11 +10,11 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import type { ApplicationOrigin } from "@/lib/application-detail-link"
+import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 import { notify } from "@/lib/notify"
 import { eventOverviewKeys, organizerKeys, participantKeys } from "@/lib/queryKeys"
 
-import { organizerHealthQueryOptions, saveOrganizerHealth } from "@/features/health/api/health"
+import { saveOrganizerHealth, type Health } from "@/features/health/api/health"
 
 /** Same limit as the API (`HEALTH_NOTE_MAX_LENGTH`). */
 const NOTE_MAX_LENGTH = 2000
@@ -29,17 +29,18 @@ const NOTE_MAX_LENGTH = 2000
 export function OrganizerHealthForm({
   eventId,
   applicationId,
-  from,
   hasConfirmedNone,
   isClosed = false,
-}: {
+  onSaved,
+  ...returnSearch
+}: ApplicationReturnSearch & {
   eventId: string
   applicationId: string
-  from?: ApplicationOrigin
   /** „No restriction“ is already stored: the organizer may withdraw it or enter a note. */
   hasConfirmedNone: boolean
   /** Every term is over or cancelled: nothing can be entered any more. */
   isClosed?: boolean
+  onSaved?: (saved: Health) => void
 }) {
   const { t } = useTranslation("health")
   const client = useQueryClient()
@@ -57,7 +58,7 @@ export function OrganizerHealthForm({
         consentConfirmed: hasConsent,
       }),
     onSuccess: async (saved) => {
-      client.setQueryData(organizerHealthQueryOptions(applicationId).queryKey, saved)
+      onSaved?.(saved)
       void client.invalidateQueries({ queryKey: participantKeys.applications() })
       void client.invalidateQueries({ queryKey: organizerKeys.application(applicationId) })
       void client.invalidateQueries({ queryKey: eventOverviewKeys.all() })
@@ -65,7 +66,7 @@ export function OrganizerHealthForm({
       await navigate({
         to: ROUTES.organizer.application,
         params: { eventId, applicationId },
-        search: { from },
+        search: returnSearch,
       })
     },
   })
@@ -77,7 +78,7 @@ export function OrganizerHealthForm({
   const noteId = "organizer-health-note"
 
   return (
-    <Card className="gap-4 p-4 md:p-6">
+    <Card className="gap-4 p-4 md:p-6 print:hidden">
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {

@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -17,6 +17,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
@@ -29,10 +30,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { useApplicationListLink } from "@/lib/application-detail-link"
 import { termDatesLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import { kitchenSummaryQueryOptions, type KitchenTerm } from "@/features/meals/api/meals"
+import { useKitchenPrint } from "@/features/meals/hooks/useKitchenPrint"
 import { useKitchenSpreadsheetExport } from "@/features/meals/hooks/useKitchenSpreadsheetExport"
 import { getKitchenParticipantNotes } from "@/features/meals/lib/kitchen-participant-notes"
 
@@ -81,17 +84,21 @@ function KitchenSection({
   title,
   count,
   className,
+  isSensitive = false,
   children,
 }: {
   title: string
   count?: number
   className?: string
+  /** Names restrictions: left out of a print that was not recorded. */
+  isSensitive?: boolean
   children: ReactNode
 }) {
   const { t } = useTranslation("meals")
 
   return (
     <Card
+      data-sensitive={isSensitive ? "" : undefined}
       className={cn(
         "gap-0 p-0 [&_[data-slot=accordion-content][data-state=closed]]:hidden print:[&_[data-slot=accordion-content][data-state=closed]]:block print:[&_[data-slot=accordion-trigger]>svg]:hidden [&:has([data-slot=accordion-content][data-state=closed])]:self-start print:[&:has([data-slot=accordion-content][data-state=closed])]:self-stretch",
         className,
@@ -121,15 +128,18 @@ function KitchenSection({
 }
 
 // Figma v2: US-143 souhrn pro kuchyni · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24969-10806 (mobile 24969-12256).
-function ParticipantNotes({ term }: { term: KitchenTerm }) {
+function ParticipantNotes({ eventId, term }: { eventId: string; term: KitchenTerm }) {
   const { t } = useTranslation("meals")
   const people = getKitchenParticipantNotes(term)
+  const team = term.team ?? []
+  const detailLink = useApplicationListLink(eventId, "meals", "meals")
   return (
     <KitchenSection
       title={t("kitchen.participantNotesTitle")}
-      className={cn(CARD_GRID_WIDE, people.length === 0 && "print:hidden")}
+      isSensitive
+      className={cn(CARD_GRID_WIDE, people.length + team.length === 0 && "print:hidden")}
     >
-      {people.length > 0 && (
+      {people.length + team.length > 0 && (
         <Table aria-label={t("kitchen.participantNotesTitle")}>
           <TableHeader className="max-sm:sr-only">
             <TableRow>
@@ -143,12 +153,41 @@ function ParticipantNotes({ term }: { term: KitchenTerm }) {
                 key={person.applicationId}
                 className="max-sm:flex max-sm:flex-col max-sm:border-0"
               >
-                <TableCell className="align-top font-medium wrap-anywhere whitespace-normal max-sm:text-lg">
-                  {person.firstName} {person.lastName}
+                <TableCell className="relative align-top font-medium wrap-anywhere whitespace-normal max-sm:text-lg">
+                  <Link
+                    {...detailLink(person.applicationId)}
+                    className="text-link underline after:absolute after:inset-0 print:text-black"
+                  >
+                    {person.firstName} {person.lastName}
+                  </Link>
                 </TableCell>
                 <TableCell className="space-y-1 text-sm wrap-anywhere whitespace-pre-line text-muted-foreground">
                   {person.allergies && <p>{person.allergies}</p>}
                   {person.specialRequest && <p>{person.specialRequest}</p>}
+                </TableCell>
+              </TableRow>
+            ))}
+            {team.map((member) => (
+              <TableRow
+                key={member.id}
+                className="max-sm:flex max-sm:flex-col max-sm:border-0"
+              >
+                <TableCell className="align-top font-medium wrap-anywhere whitespace-normal max-sm:text-lg">
+                  {member.name}
+                  <Badge
+                    variant="secondary"
+                    className="ml-2 align-middle"
+                  >
+                    {t("kitchen.teamBadge")}
+                  </Badge>
+                </TableCell>
+                <TableCell className="space-y-1 text-sm wrap-anywhere whitespace-pre-line text-muted-foreground">
+                  {term.options
+                    .filter((option) => member.optionIds.includes(option.id))
+                    .map((option) => (
+                      <p key={option.id}>{option.name}</p>
+                    ))}
+                  {member.allergies && <p>{member.allergies}</p>}
                 </TableCell>
               </TableRow>
             ))}
@@ -162,23 +201,39 @@ function ParticipantNotes({ term }: { term: KitchenTerm }) {
 // Figma (Design system v2): Kitchen export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254760 (360 px: 28024-23819)
 export function KitchenSummary({ eventId, eventName }: { eventId: string; eventName: string }) {
   const { t } = useTranslation("meals")
-  const [termId, setTermId] = useState<string | null>(null)
-
-  const [view, setView] = useState<"summary" | "schedule" | "edit">("summary")
-  const { data, isPending, error, refetch } = useQuery({
-    ...kitchenSummaryQueryOptions(eventId),
+  const {
+    termId,
+    mealView: view = "summary",
+    grouping = "participant",
+  } = useSearch({ strict: false })
+  const navigate = useNavigate()
+  const detailLink = useApplicationListLink(eventId, "meals", "meals")
+  const { data, isPending, fetchStatus, error, refetch } = useQuery({
+    ...kitchenSummaryQueryOptions(
+      eventId,
+      view === "summary" ? (termId ?? undefined) : undefined,
+      view === "summary",
+    ),
     enabled: view !== "schedule",
   })
   // The merged table per participant is the drawn default (24969-10806); by category stays a choice.
-  const [grouping, setGrouping] = useState<"participant" | "category">("participant")
   const isByParticipant = grouping === "participant"
 
   const term = data?.find((entry) => entry.termId === termId) ?? data?.[0]
-  const spreadsheet = useKitchenSpreadsheetExport(term)
+  const teamAllergies = term?.team?.filter(({ allergies }) => allergies !== null) ?? []
+  const isAwaitingSummary = view === "summary" && fetchStatus !== "idle"
+  const outputTerm =
+    view === "summary" && !isAwaitingSummary && !error && term?.snapshotProof ? term : undefined
+  const spreadsheet = useKitchenSpreadsheetExport(eventId, outputTerm)
+  const { print, isPrintRecorded } = useKitchenPrint(eventId, outputTerm)
 
   return (
     <section
-      className="flex min-w-0 flex-col gap-6"
+      className={cn(
+        "flex min-w-0 flex-col gap-6",
+        // A print the browser menu starts cannot wait for the record: it leaves the restrictions out.
+        !isPrintRecorded && "print:[&_[data-sensitive]]:hidden",
+      )}
       data-print-area
     >
       <div className="contents print:hidden">
@@ -194,7 +249,17 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
           value={view}
           onValueChange={(next) => {
             // Pressing the active view again must not leave the group empty.
-            if (next === "summary" || next === "schedule" || next === "edit") setView(next)
+            if (next === "summary" || next === "schedule" || next === "edit") {
+              void navigate({
+                to: ".",
+                resetScroll: false,
+                search: (previous) => ({
+                  ...previous,
+                  mealView: next === "summary" ? undefined : next,
+                }),
+                replace: true,
+              })
+            }
           }}
         >
           <ViewToggleGroupItem value="summary">{t("kitchen.summaryView")}</ViewToggleGroupItem>
@@ -206,7 +271,7 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
         ) : (
           <SectionActions
             className="max-lg:[&_button[data-size=lg]]:px-1 max-lg:[&_button[data-size=lg]]:whitespace-normal"
-            pinnedSecondary={term && !error && view === "summary" ? spreadsheet.button : undefined}
+            pinnedSecondary={outputTerm ? spreadsheet.button : undefined}
             secondary={
               <Button
                 asChild
@@ -235,11 +300,11 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
               </DropdownMenuItem>
             }
             primary={
-              term && view === "summary" ? (
+              outputTerm ? (
                 <Button
                   size="lg"
                   variant="outline"
-                  onClick={() => window.print()}
+                  onClick={print}
                 >
                   {t("kitchen.print")}
                 </Button>
@@ -250,20 +315,32 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
       </div>
       {view === "schedule" ? (
         <MealScheduleEditor eventId={eventId} />
-      ) : isPending ? (
-        <LoadingState />
       ) : error ? (
         <ErrorState
           title={t("kitchen.title")}
           error={error}
           onRetry={() => void refetch()}
         />
+      ) : isPending || isAwaitingSummary ? (
+        <LoadingState />
       ) : term && data ? (
         <>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center print:hidden">
             <Select
               value={term.termId}
-              onValueChange={setTermId}
+              onValueChange={(next) => {
+                void navigate({
+                  to: ".",
+                  resetScroll: false,
+                  search: (previous) => ({
+                    ...previous,
+                    termId: next,
+                    q: undefined,
+                    diet: undefined,
+                  }),
+                  replace: true,
+                })
+              }}
             >
               <ToolbarSelectTrigger label={t("kitchen.termLabel")} />
               <SelectContent>
@@ -285,14 +362,24 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
           />
           {view === "edit" && (
             <h2 className="text-lg font-semibold tabular-nums print:hidden">
-              {t("kitchen.confirmed", { count: term.total })}
+              {t("kitchen.confirmed", { count: term.confirmedParticipants ?? term.total })}
             </h2>
           )}
           {view === "summary" ? (
             <Select
               value={grouping}
               onValueChange={(next) => {
-                if (next === "participant" || next === "category") setGrouping(next)
+                if (next === "participant" || next === "category") {
+                  void navigate({
+                    to: ".",
+                    resetScroll: false,
+                    search: (previous) => ({
+                      ...previous,
+                      grouping: next === "participant" ? undefined : next,
+                    }),
+                    replace: true,
+                  })
+                }
               }}
             >
               <ToolbarSelectTrigger
@@ -313,33 +400,53 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
             )}
           >
             {view === "edit" ? (
-              <>
-                <OrganizerMealRoster
-                  key={term.termId}
-                  eventId={eventId}
-                  termId={term.termId}
-                />
-                <div className="hidden print:order-first print:block">
-                  <ParticipantNotes term={term} />
-                </div>
-              </>
+              <OrganizerMealRoster
+                key={term.termId}
+                eventId={eventId}
+                termId={term.termId}
+              />
             ) : isByParticipant ? (
-              <ParticipantNotes term={term} />
+              <ParticipantNotes
+                eventId={eventId}
+                term={term}
+              />
             ) : (
               <>
                 <KitchenSection
                   title={t("kitchen.allergiesTitle")}
-                  count={term.allergies.length}
+                  isSensitive
+                  count={term.allergies.length + teamAllergies.length}
                 >
-                  {term.allergies.length > 0 ? (
+                  {term.allergies.length + teamAllergies.length > 0 ? (
                     <KitchenTable head={[t("kitchen.nameColumn"), t("kitchen.allergiesColumn")]}>
                       {term.allergies.map((entry) => (
                         <TableRow key={entry.applicationId}>
                           <TableCell className="wrap-anywhere whitespace-normal">
-                            {entry.firstName} {entry.lastName}
+                            <Link
+                              {...detailLink(entry.applicationId)}
+                              className="text-link underline print:text-black"
+                            >
+                              {entry.firstName} {entry.lastName}
+                            </Link>
                           </TableCell>
                           <TableCell className="wrap-anywhere whitespace-pre-line">
                             {entry.allergies}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {teamAllergies.map((member) => (
+                        <TableRow key={member.id}>
+                          <TableCell className="wrap-anywhere whitespace-normal">
+                            {member.name}
+                            <Badge
+                              variant="secondary"
+                              className="ml-2 align-middle"
+                            >
+                              {t("kitchen.teamBadge")}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="wrap-anywhere whitespace-pre-line">
+                            {member.allergies}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -349,13 +456,19 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
                 {term.specialRequests.length > 0 ? (
                   <KitchenSection
                     title={t("kitchen.specialRequestsTitle")}
+                    isSensitive
                     count={term.specialRequests.length}
                   >
                     <KitchenTable head={[t("kitchen.nameColumn"), t("kitchen.requestColumn")]}>
                       {term.specialRequests.map((entry) => (
                         <TableRow key={entry.applicationId}>
                           <TableCell className="wrap-anywhere whitespace-normal">
-                            {entry.firstName} {entry.lastName}
+                            <Link
+                              {...detailLink(entry.applicationId)}
+                              className="text-link underline print:text-black"
+                            >
+                              {entry.firstName} {entry.lastName}
+                            </Link>
                           </TableCell>
                           <TableCell className="wrap-anywhere whitespace-pre-line">
                             {entry.specialRequest}

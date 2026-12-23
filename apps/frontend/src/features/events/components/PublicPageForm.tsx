@@ -52,9 +52,7 @@ const valuesOf = (event: OrganizerEvent): PublicPageInput => ({
   name: event.name,
   description: event.description ?? "",
   location: event.location ?? "",
-  // Until the event has its own address, the organization's one is offered (the organizer may
-  // overwrite it) — unless it is longer than the API accepts, which would block every save.
-  contactEmail: event.contactEmail ?? offeredOrganizationEmail(event.organizationContactEmail),
+  contactEmail: event.contactEmail ?? "",
   contactPhone: event.contactPhone ?? "",
   publishedInCatalog: event.publishedInCatalog,
 })
@@ -123,7 +121,15 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
     ])
 
   const save = useMutation({
-    mutationFn: () => savePublicPage(event.id, values),
+    mutationFn: () =>
+      savePublicPage(
+        event.id,
+        Object.fromEntries(
+          (Object.keys(values) as (keyof PublicPageInput)[])
+            .filter((key) => values[key] !== baseline[key])
+            .map((key) => [key, values[key]]),
+        ),
+      ),
     onSuccess: async (saved) => {
       // Started terms outrank every other reason the event is not in the catalog (D-284).
       if (saved.allTermsStarted) {
@@ -320,7 +326,12 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
                     {...field("contactEmail", "public-page-email")}
                     type="email"
                     value={values.contactEmail}
-                    maxLength={200}
+                    placeholder={
+                      event.contactEmail === null
+                        ? offeredOrganizationEmail(event.organizationContactEmail)
+                        : undefined
+                    }
+                    maxLength={MAX_EMAIL_LENGTH}
                     onChange={(e) => change({ contactEmail: e.target.value })}
                   />
                   {fieldError("contactEmail", "public-page-email")}

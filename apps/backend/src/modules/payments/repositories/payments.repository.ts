@@ -4,7 +4,11 @@ import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.re
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
-import { computePaymentDeadline } from "@/modules/applications/domain/payment-deadline"
+import {
+  computePaymentDeadline,
+  type FixedPaymentDate,
+  type PaymentPeriod,
+} from "@/modules/applications/domain/payment-deadline"
 import { planPaymentDebtRenewal } from "@/modules/applications/domain/payment-debt-renewal"
 import {
   allocatePayment,
@@ -16,6 +20,11 @@ import {
   computeTermPaid,
   resolvePaymentAmount,
 } from "@/modules/applications/domain/pricing"
+import {
+  FIXED_PAYMENT_DATE_SELECT,
+  PAYMENT_PERIOD_SELECT,
+  toPaymentPeriod,
+} from "@/modules/applications/repositories/payment-period.select"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
 import { resolveChangeEmailLocale } from "@/modules/participants/domain/change-email-locale"
 import { queuedEmailJob } from "@/modules/participants/domain/queued-email"
@@ -30,13 +39,22 @@ import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
 const include = {
-  event: { select: { name: true, paymentPeriodDays: true } },
+  event: { select: { name: true, ...PAYMENT_PERIOD_SELECT } },
   organization: { select: { bankAccount: true } },
   paymentReminderDisabledBy: { select: { name: true } },
   terms: {
     include: {
       paymentReminderSentBy: { select: { name: true } },
-      term: { select: { id: true, number: true, name: true, startsOn: true, endsOn: true } },
+      term: {
+        select: {
+          id: true,
+          number: true,
+          name: true,
+          startsOn: true,
+          endsOn: true,
+          ...FIXED_PAYMENT_DATE_SELECT,
+        },
+      },
       payments: {
         include: { recordedBy: { select: { name: true } } },
       },
@@ -50,7 +68,7 @@ const toDomain = (row: Row): PaymentApplication => ({
   id: row.id,
   eventId: row.eventId,
   eventName: row.event.name,
-  paymentPeriodDays: row.event.paymentPeriodDays,
+  paymentPeriod: toPaymentPeriod(row.event),
   bankAccount: row.organization.bankAccount,
   number: row.number,
   firstName: row.firstName,
@@ -74,6 +92,7 @@ const toDomain = (row: Row): PaymentApplication => ({
     startsOn: applicationTerm.term.startsOn,
     endsOn: applicationTerm.term.endsOn,
     paymentPeriodStartedAt: applicationTerm.paymentPeriodStartedAt,
+    fixedPaymentDate: applicationTerm.term,
     paymentReminderSentAt: applicationTerm.paymentReminderSentAt,
     paymentReminderDeliveredAt: applicationTerm.paymentReminderDeliveredAt,
     paymentReminderSentByName: applicationTerm.paymentReminderSentBy?.name ?? null,
@@ -145,10 +164,11 @@ export class PaymentsRepository {
   ) {}
 
   async find(applicationId: string, organizationId: string): Promise<PaymentApplication | null> {
-    const row = await this.prisma.application.findFirst({
-      where: { id: applicationId, organizationId },
-      include,
-    })
+    // Prisma reads relations separately. Read the period history and term balances in one snapshot.
+    const row = await this.prisma.$transaction(
+      (tx) => tx.application.findFirst({ where: { id: applicationId, organizationId }, include }),
+      { isolationLevel: "RepeatableRead" },
+    )
     return row ? toDomain(row) : null
   }
 
@@ -327,6 +347,7 @@ export class PaymentsRepository {
     // application lock without first ensuring both writes have committed.
     const committed = await tx.payment.findFirst({ where, select: { id: true } })
     if (!committed) return null
+    await this.lockPaymentPeriod(tx, applicationId)
     const locked = await tx.$queryRaw<
       { id: string }[]
     >`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`
@@ -379,6 +400,19 @@ export class PaymentsRepository {
     return { debt, paid }
   }
 
+  /**
+   * A change of the payment period (event lock) must not land between reading the period and
+   * stamping the restart, or the e-mail and the app show different due dates. Shared, so payments
+   * don't queue behind each other; taken before the application lock, the order the event-lock
+   * holders use (event, then application).
+   */
+  private async lockPaymentPeriod(
+    tx: Prisma.TransactionClient,
+    applicationId: string,
+  ): Promise<void> {
+    await tx.$queryRaw`SELECT id FROM event WHERE id = (SELECT "eventId" FROM application WHERE id = ${applicationId}) FOR SHARE`
+  }
+
   private async confirmedTermBalances(
     tx: Prisma.TransactionClient,
     applicationId: string,
@@ -388,7 +422,8 @@ export class PaymentsRepository {
       termNumber: number
       owedCzk: number
       paymentPeriodStartedAt: Date | null
-      paymentPeriodDays: number
+      paymentPeriod: PaymentPeriod
+      fixedPaymentDate: FixedPaymentDate
       name: string | null
       startsOn: Date
       endsOn: Date
@@ -397,8 +432,16 @@ export class PaymentsRepository {
     const terms = await tx.applicationTerm.findMany({
       where: { applicationId, status: "CONFIRMED" },
       include: {
-        term: { select: { number: true, name: true, startsOn: true, endsOn: true } },
-        application: { select: { event: { select: { paymentPeriodDays: true } } } },
+        term: {
+          select: {
+            number: true,
+            name: true,
+            startsOn: true,
+            endsOn: true,
+            ...FIXED_PAYMENT_DATE_SELECT,
+          },
+        },
+        application: { select: { event: { select: PAYMENT_PERIOD_SELECT } } },
         payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
       },
     })
@@ -407,7 +450,8 @@ export class PaymentsRepository {
       termNumber: term.term.number,
       owedCzk: computeTermOwed(term, term.payments),
       paymentPeriodStartedAt: term.paymentPeriodStartedAt,
-      paymentPeriodDays: term.application.event.paymentPeriodDays,
+      paymentPeriod: toPaymentPeriod(term.application.event),
+      fixedPaymentDate: term.term,
       name: term.term.name,
       startsOn: term.term.startsOn,
       endsOn: term.term.endsOn,
@@ -680,6 +724,7 @@ export class PaymentsRepository {
           },
         })
     }
+    await this.lockPaymentPeriod(tx, applicationId)
     const locked = await tx.$queryRaw<
       { id: string }[]
     >`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`

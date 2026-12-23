@@ -1,5 +1,6 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
+import { Prisma } from "@/generated/prisma/client"
 import { RegistrationLaunchState } from "@/modules/applications/domain/registration-launch"
 import { Injectable } from "@nestjs/common"
 
@@ -10,16 +11,43 @@ export type ScheduledRegistrationScope = {
   publishedInCatalog?: true
 }
 
+const launchStateSelect = {
+  scheduledRegistrationAt: true,
+  registrationLaunchedAt: true,
+  evaluationModePending: true,
+  terms: {
+    where: { cancelledAt: null },
+    select: { startsOn: true, endsOn: true, _count: { select: { rooms: true } } },
+  },
+} satisfies Prisma.EventSelect
+
+function toLaunchState({
+  terms,
+  ...state
+}: Prisma.EventGetPayload<{ select: typeof launchStateSelect }>): RegistrationLaunchState {
+  return {
+    ...state,
+    terms: terms.map(({ startsOn, endsOn, _count }) => ({
+      startsOn,
+      endsOn,
+      roomCount: _count.rooms,
+    })),
+  }
+}
+
 @Injectable()
 export class RegistrationLaunchRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async dueEventIds(now: Date, scope: ScheduledRegistrationScope): Promise<string[]> {
+  async findDueStates(
+    now: Date,
+    scope: ScheduledRegistrationScope,
+  ): Promise<{ id: string; state: RegistrationLaunchState }[]> {
     const rows = await this.prisma.event.findMany({
       where: { ...scope, scheduledRegistrationAt: { lte: now }, registrationLaunchedAt: null },
-      select: { id: true },
+      select: { id: true, ...launchStateSelect },
     })
-    return rows.map(({ id }) => id)
+    return rows.map(({ id, ...row }) => ({ id, state: toLaunchState(row) }))
   }
 
   async findState(
@@ -32,26 +60,9 @@ export class RegistrationLaunchRepository {
         id,
         ...(dueBy && { scheduledRegistrationAt: { lte: dueBy }, registrationLaunchedAt: null }),
       },
-      select: {
-        scheduledRegistrationAt: true,
-        registrationLaunchedAt: true,
-        evaluationModePending: true,
-        terms: {
-          where: { cancelledAt: null },
-          select: { startsOn: true, endsOn: true, _count: { select: { rooms: true } } },
-        },
-      },
+      select: launchStateSelect,
     })
-    return (
-      row && {
-        ...row,
-        terms: row.terms.map(({ startsOn, endsOn, _count }) => ({
-          startsOn,
-          endsOn,
-          roomCount: _count.rooms,
-        })),
-      }
-    )
+    return row && toLaunchState(row)
   }
 
   async launch(tx: Transaction, id: string, now: Date): Promise<void> {

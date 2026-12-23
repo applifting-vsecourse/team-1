@@ -242,23 +242,18 @@ describe("TransportList", () => {
     expect(details).toHaveAttribute("aria-expanded", "false")
   })
 
-  it("shows the capacity and, once opened, who will not be on the ride", async () => {
+  it("shows the capacity and lists only participants riding this transport", async () => {
     renderList({ ...listing, terms: [listing.terms[0]!] })
 
     expect(await screen.findByText("Capacity: 45")).toBeVisible()
-    // Only the ride has a capacity, own transport has neither it nor the list.
+    // Only the scheduled ride has a capacity.
     expect(screen.getAllByText(/^Capacity:/)).toHaveLength(1)
-    expect(screen.queryByRole("link", { name: "Tereza Test" })).not.toBeInTheDocument()
     await userEvent
       .setup()
       .click(screen.getByRole("button", { name: /^Participants: 24.*Autobus z Prahy/ }))
-    expect(screen.getByRole("heading", { name: "Not taking this ride: 2" })).toBeVisible()
-    expect(screen.getByRole("link", { name: "Tereza Test" })).toHaveAttribute(
-      "href",
-      "/organizer/events/e1/applications/a3",
-    )
-    expect(screen.getByText(/^Arrives later · Mon.*18:30$/)).toBeVisible()
-    expect(screen.getByText("No transport chosen")).toBeVisible()
+    expect(await screen.findByRole("link", { name: "Adam Test" })).toBeVisible()
+    expect(screen.queryByRole("heading", { name: /Not taking this ride/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Tereza Test" })).not.toBeInTheDocument()
   })
 
   it("flags a ride that has more people than its capacity and leaves the others alone", async () => {
@@ -720,6 +715,22 @@ describe("TransportList add dialog", () => {
 })
 
 describe("TransportList term participants", () => {
+  it("shows a no-op bulk destination as disabled", async () => {
+    renderList()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    const row = await screen.findByRole("row", { name: /Jana Nováková/ })
+    await user.click(within(row).getByRole("checkbox"))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    const current = await screen.findByRole("option", { name: /Own transport/ })
+    expect(current).toBeVisible()
+    expect(current).toHaveAttribute("aria-disabled", "true")
+    await user.click(screen.getByRole("option", { name: /Autobus z Prahy/ }))
+    expect(await dialog.findByText("Replaced choices: 1")).toBeVisible()
+  })
+
   it("counts replaced choices separately from unchanged and first-time choices", async () => {
     renderList()
     const user = userEvent.setup()

@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**362 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**364 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -106,6 +106,8 @@
 | [D-371](#d-371) | Auditní log: každé otevření, i zápis přihlašovatele | 2026-12-19 | mění [D-326](#d-326) |
 | [D-372](#d-372) | Organizační tým: lůžko až přiřazením, kontakt a stravování | 2026-12-19 | mění [D-336](#d-336) |
 | [D-373](#d-373) | Vyúčtování poplatku po akci s QR platbou a fakturou v PDF | 2026-12-19 | mění [D-323](#d-323), mění [D-368](#d-368) |
+| [D-381](#d-381) | Auditní log: stravování až při skutečném zobrazení | 2026-12-21 | mění [D-371](#d-371) |
+| [D-382](#d-382) | Pevné datum splatnosti nejpozději den před začátkem termínu | 2026-12-22 | mění [D-243](#d-243) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -284,6 +286,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-382](#d-382) | Pevné datum splatnosti nejpozději den před začátkem termínu | 2026-12-22 | `pm` | produkt |
 | [D-380](#d-380) | Splatnost po opravě platby nejpozději den před začátkem termínu | 2026-12-21 | `pm` | produkt |
 | [D-376](#d-376) | Lhůta na zaplacení po opravě platby | 2026-12-20 | `pm` | produkt |
 | [D-364](#d-364) | Import bankovního výpisu: CSV z jakékoli banky s přiřazením sloupců | 2026-12-16 | `pm` | produkt |
@@ -338,6 +341,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-381](#d-381) | Auditní log: stravování až při skutečném zobrazení | 2026-12-21 | `pm` | byznys |
 | [D-374](#d-374) | Faktura za poplatek: DPH, číslování, splatnost a fakturační údaje | 2026-12-19 | `pm` | byznys |
 | [D-373](#d-373) | Vyúčtování poplatku po akci s QR platbou a fakturou v PDF | 2026-12-19 | `pm` | byznys |
 | [D-371](#d-371) | Auditní log: každé otevření, i zápis přihlašovatele | 2026-12-19 | `pm` | byznys |
@@ -3260,6 +3264,7 @@
 - **Dotčené US:** [#500](https://github.com/applifting-vsecourse/team-1/issues/500)
 - **Zdroj:** [rozhodnutí PM 28. 11. 2026 k otázkám designu, #500](https://github.com/applifting-vsecourse/team-1/issues/500#issuecomment-7242958373)
 - **Mění:** [D-099](#d-099)
+- **Změněno v:** [D-382](#d-382)
 - **Dokumentace:** `docs/PROJEKT.md`: ceka, volba režimu splatnosti a datum u termínu
 - **Dokumentace:** `docs/SLOVNIK.md`: ceka, pojem Lhůta na zaplacení
 - **Dokumentace:** `docs/procesy/zpracovani-prihlasky/README.md`: ceka, poznámka o lhůtě v procesech obou režimů (YAML a generované diagramy)
@@ -4581,6 +4586,7 @@
 - **Dotčené US:** [#1147](https://github.com/applifting-vsecourse/team-1/issues/1147)
 - **Zdroj:** [rozhodnutí PM 19. 12. 2026, #1147](https://github.com/applifting-vsecourse/team-1/issues/1147)
 - **Mění:** [D-326](#d-326)
+- **Změněno v:** [D-381](#d-381)
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (9ec856d3), pravidla auditního logu
 
 <a id="d-372"></a>
@@ -4687,3 +4693,26 @@
 - **Dotčené US:** [US-139](https://github.com/applifting-vsecourse/team-1/issues/483)
 - **Zdroj:** [rozhodnutí PM 21. 12. 2026, PR #1317](https://github.com/applifting-vsecourse/team-1/pull/1317)
 - **Poznámka:** Doplňuje D-363 a D-376.
+
+<a id="d-381"></a>
+
+### D-381 – Auditní log: stravování až při skutečném zobrazení
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** platforma
+- **Datum:** 2026-12-21 · **Rozhodl:** `pm`
+- **Text:** Zobrazení stravovacích omezení se zaznamená až ve chvíli, kdy se organizátorovi skutečně ukážou, tedy při rozbalení řádku Stravování nebo otevření editoru. Pouhé otevření detailu přihlášky se sbaleným řádkem se nezaznamenává. V seznamu „Stravování › Upravit“ se zapíše „Zobrazeno“ u každé přihlášky, jejíž omezení je vidět, v detailu žádosti o změnu zdravotního omezení u přihlášky, ke které žádost patří. Zápisy přihlašovatele, doba uchování a viditelnost záznamů podle D-371 se nemění.
+- **Dotčené US:** [#1147](https://github.com/applifting-vsecourse/team-1/issues/1147)
+- **Zdroj:** [rozhodnutí PM 21. 12. 2026, PR #1336](https://github.com/applifting-vsecourse/team-1/pull/1336#issuecomment-7908968908)
+- **Mění:** [D-371](#d-371)
+
+<a id="d-382"></a>
+
+### D-382 – Pevné datum splatnosti nejpozději den před začátkem termínu
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2026-12-22 · **Rozhodl:** `pm`
+- **Text:** Strop z D-363 platí i v režimu pevného data: datum splatnosti termínu smí být nejpozději den před začátkem termínu a nesmí být v minulosti. U termínu, který už začal, se datum nevyžaduje a nejde zadat ani změnit; přihláška v něm potvrzená je rovnou po splatnosti, datum uložené před začátkem termínu zůstává. Při přepnutí akce na pevné datum se datum vyžaduje jen u termínů, které ještě nezačaly. Oprava platby použije datum termínu (D-376); když už uplynulo nebo termín začal, je dluh rovnou po splatnosti.
+- **Dotčené US:** [#500](https://github.com/applifting-vsecourse/team-1/issues/500)
+- **Zdroj:** [rozhodnutí PM 22. 12. 2026, PR #1342](https://github.com/applifting-vsecourse/team-1/pull/1342#issuecomment-7947759864)
+- **Mění:** [D-243](#d-243)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (c44ba413c), nejzazší pevné datum splatnosti u termínu

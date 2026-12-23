@@ -27,8 +27,6 @@
   "chooseSave": "Uložit výběr dopravy",
   "chooseTitle": "Vybrat dopravu",
   "closed": "Termín skončil, dopravu už nelze změnit.",
-  "collapseAllContacts": "Sbalit všechny kontakty",
-  "contactColumn": "Kontakt přihlašovatele",
   "copyHint": "Zkopíruje název a místo odjezdu; datum a čas vyplňte.",
   "copyLabel": "Zkopírovat z existující dopravy",
   "createSteps": {
@@ -64,7 +62,6 @@
   "empty": "Zatím tu nejsou žádné spoje.",
   "exceededBy": "Překročení: {{count}}",
   "exceededWarning": "Kapacita tohoto spoje je plná. Po výběru bude překročena, překročení: {{count}}.",
-  "expandAllContacts": "Rozbalit všechny kontakty",
   "hideContact": "Kontakt skrýt",
   "instructionsLabel": "Pokyny pro účastníky s touto dopravou",
   "instructionsPlaceholder": "Čas srazu, adresa, parkování, zavazadla…",

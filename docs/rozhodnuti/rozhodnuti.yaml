@@ -5018,6 +5018,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-382
   meni:
   - D-099
   z_otazek: []
@@ -7465,6 +7467,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-381
   meni:
   - D-326
   z_otazek: []
@@ -7662,3 +7666,45 @@ rozhodnuti:
   z_otazek: []
   dokumentace: []
   poznamka: 'Doplňuje D-363 a D-376.'
+- id: D-381
+  nazev: 'Auditní log: stravování až při skutečném zobrazení'
+  text: 'Zobrazení stravovacích omezení se zaznamená až ve chvíli, kdy se organizátorovi skutečně ukážou, tedy při rozbalení řádku Stravování nebo otevření editoru. Pouhé otevření detailu přihlášky se sbaleným řádkem se nezaznamenává. V seznamu „Stravování › Upravit“ se zapíše „Zobrazeno“ u každé přihlášky, jejíž omezení je vidět, v detailu žádosti o změnu zdravotního omezení u přihlášky, ke které žádost patří. Zápisy přihlašovatele, doba uchování a viditelnost záznamů podle D-371 se nemění.'
+  typ: byznys
+  oblast: platforma
+  datum: '2026-12-21'
+  zdroj:
+  - popis: 'rozhodnutí PM 21. 12. 2026, PR #1336'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1336#issuecomment-7908968908
+  us:
+  - label: '#1147'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1147
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-371
+  z_otazek: []
+  dokumentace: []
+- id: D-382
+  nazev: 'Pevné datum splatnosti nejpozději den před začátkem termínu'
+  text: 'Strop z D-363 platí i v režimu pevného data: datum splatnosti termínu smí být nejpozději den před začátkem termínu a nesmí být v minulosti. U termínu, který už začal, se datum nevyžaduje a nejde zadat ani změnit; přihláška v něm potvrzená je rovnou po splatnosti, datum uložené před začátkem termínu zůstává. Při přepnutí akce na pevné datum se datum vyžaduje jen u termínů, které ještě nezačaly. Oprava platby použije datum termínu (D-376); když už uplynulo nebo termín začal, je dluh rovnou po splatnosti.'
+  typ: produkt
+  oblast: platby
+  datum: '2026-12-22'
+  zdroj:
+  - popis: 'rozhodnutí PM 22. 12. 2026, PR #1342'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1342#issuecomment-7947759864
+  us:
+  - label: '#500'
+    url: https://github.com/applifting-vsecourse/team-1/issues/500
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-243
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: 'nejzazší pevné datum splatnosti u termínu'
+    stav: hotovo
+    commit: c44ba413c

@@ -1,5 +1,9 @@
 import type { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
-import { computeOverviewPaymentDeadline } from "@/modules/applications/domain/payment-deadline"
+import {
+  computeOverviewPaymentDeadline,
+  type FixedPaymentDate,
+  type PaymentPeriod,
+} from "@/modules/applications/domain/payment-deadline"
 import { isPaymentReminderSendable } from "@/modules/applications/domain/payment-reminder"
 import {
   computePayableAmount,
@@ -30,6 +34,7 @@ export type PaymentOverviewTerm = {
   evaluatedAt: Date
   confirmedAt: Date | null
   paymentPeriodStartedAt: Date | null
+  fixedPaymentDate?: FixedPaymentDate
   paymentReminderSentAt: Date | null
   paymentReminderDeliveredAt: Date | null
   reminderDisabled: boolean
@@ -122,7 +127,7 @@ export type PaymentOverview = {
 /** Each row is one confirmed application in a term; totals count debt, not overpayments. */
 export function paymentOverview(
   terms: PaymentOverviewTerm[],
-  paymentPeriodDays: number,
+  paymentPeriod: PaymentPeriod,
   now: Date,
 ): PaymentOverview {
   const entries = terms.map((term): PaymentOverviewEntry => {
@@ -133,7 +138,8 @@ export function paymentOverview(
       confirmedAt: term.confirmedAt ?? term.evaluatedAt,
       paymentPeriodStartedAt: term.paymentPeriodStartedAt,
       startsOn: term.startsOn,
-      paymentPeriodDays,
+      fixedPaymentDate: term.fixedPaymentDate,
+      paymentPeriod,
     })
     return {
       applicationTermId: term.applicationTermId,

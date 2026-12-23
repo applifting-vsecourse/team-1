@@ -7,8 +7,11 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { translatedErrorMessage } from "@/lib/api-client"
+import { cn } from "@/lib/utils"
 
 import type { OrganizerEvent } from "@/features/events/api/events"
+import { PausedRegistrationDetails } from "@/features/events/components/PausedRegistrationDetails"
+import { RegistrationPauseDialog } from "@/features/events/components/RegistrationPauseDialog"
 import { RegistrationScheduleForm } from "@/features/events/components/RegistrationScheduleForm/RegistrationScheduleForm"
 import { useRegistrationLaunch } from "@/features/events/hooks/useRegistrationLaunch"
 import {
@@ -21,6 +24,8 @@ import {
 // Přihlášky spuštěné 28039-17400 / 28039-17862, Nastavení · čas uplynul 28129-27906 / 28129-28337,
 // Nastavení · požadavky nesplněné 28133-30925 / 28133-31368.
 // https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28039-15400
+// Figma: Nastavení · přihlášky spuštěné / pozastaveno / obnoveno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-233008
+// Desktop 28331-233008, 28331-240588, 28331-242300 / mobile 28331-233050, 28331-240797, 28331-242354.
 export function RegistrationSettings({
   event,
   shouldStartInEditor,
@@ -37,14 +42,24 @@ export function RegistrationSettings({
 
   return (
     <Card
-      className="w-full max-w-3xl gap-4 p-4"
+      className={cn("w-full gap-4 p-4", launched ? "max-w-190" : "max-w-3xl")}
       id={REGISTRATION_SCHEDULE_ANCHOR}
     >
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-sm font-semibold">{t("registration.title")}</h2>
+        {event.registrationPaused && (
+          <Badge
+            variant="warning"
+            className="ml-auto"
+          >
+            {t("registrationPause.paused")}
+          </Badge>
+        )}
         {scheduled && !isEditing && <Badge variant="accent">{t("registration.scheduled")}</Badge>}
       </div>
-      {!launched && (!scheduled || isEditing) ? (
+      {event.registrationPaused ? (
+        <PausedRegistrationDetails event={event} />
+      ) : !launched && (!scheduled || isEditing) ? (
         <RegistrationScheduleForm
           event={event}
           finishEditing={() => setEditing(false)}
@@ -56,12 +71,15 @@ export function RegistrationSettings({
               <p className="text-sm text-muted-foreground">
                 {t(launched ? "registration.launched" : "registration.willLaunch")}
               </p>
-              <p className="font-semibold">
-                {event.registrationOverdue
-                  ? t("registration.whenReady")
-                  : t("registration.pragueDateTime", { dateTime: registrationDateTime(date) })}
-              </p>
+              {!event.registrationLaunchBackfilled && (
+                <p className="font-semibold">
+                  {event.registrationOverdue
+                    ? t("registration.whenReady")
+                    : t("registration.pragueDateTime", { dateTime: registrationDateTime(date) })}
+                </p>
+              )}
             </div>
+            {launched && <RegistrationPauseDialog eventId={event.id} />}
             {scheduled && (
               <>
                 <p className="text-sm text-muted-foreground">

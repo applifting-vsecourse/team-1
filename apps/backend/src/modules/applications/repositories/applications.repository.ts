@@ -98,6 +98,7 @@ export class ApplicationsRepository {
       evaluationMode: event.evaluationMode,
       termsWithoutRooms: event.terms.filter((term) => term._count.rooms === 0).length,
       evaluationModePending: event.evaluationModePending,
+      registrationPaused: event.registrationPausedAt !== null,
       terms: event.terms.map(({ id, name, startsOn, endsOn, number, priceCzk }) => ({
         id,
         name,
@@ -229,6 +230,8 @@ export class ApplicationsRepository {
                           fromStatus: term.status,
                           toStatus: term.status,
                           changedBy: { connect: { id: organizerId } },
+                          // Payment periods use the confirmation time taken under the event lock.
+                          createdAt: submittedAt,
                         },
                       },
                     }

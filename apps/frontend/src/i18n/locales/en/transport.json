@@ -27,8 +27,6 @@
   "chooseSave": "Save transport choice",
   "chooseTitle": "Choose transport",
   "closed": "The term is over, the transport can no longer be changed.",
-  "collapseAllContacts": "Collapse all contacts",
-  "contactColumn": "Applicant contact",
   "copyHint": "Copies the name and the place of departure; fill in the date and time.",
   "copyLabel": "Copy from existing transport",
   "createSteps": {
@@ -64,7 +62,6 @@
   "empty": "There are no transport options yet.",
   "exceededBy": "Excess: {{count}}",
   "exceededWarning": "This ride is at capacity. After this choice the capacity will be exceeded, excess: {{count}}.",
-  "expandAllContacts": "Expand all contacts",
   "hideContact": "Hide contact",
   "instructionsLabel": "Instructions for participants on this transport",
   "instructionsPlaceholder": "Meeting time, address, parking, luggage…",

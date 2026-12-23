@@ -1,4 +1,5 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
+import { editorOf } from "@/modules/applications/domain/application-scope"
 import {
   approvedTermChangeEmail,
   ChangeRequest,
@@ -6,6 +7,7 @@ import {
 import { ChangeRequestRepository } from "@/modules/applications/repositories/change-request.repository"
 import { TermStatusRepository } from "@/modules/applications/repositories/term-status.repository"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
+import { HealthAccessService } from "@/modules/health-access/services/health-access.service"
 import { decideHealth, HealthInput } from "@/modules/health/domain/health"
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { Identity } from "@/shared/auth/domain/identity"
@@ -22,6 +24,7 @@ export class ChangeRequestService {
     private readonly emailQueue: QueuedEmailDispatcher,
     private readonly statuses: TermStatusService,
     private readonly unitOfWork: UnitOfWork,
+    private readonly healthAccess: HealthAccessService,
   ) {}
 
   async submit(user: Identity, applicationId: string, termIds: string[]): Promise<ChangeRequest> {
@@ -51,7 +54,14 @@ export class ChangeRequestService {
 
   async forOrganizer(user: Identity, eventId: string, requestId: string): Promise<ChangeRequest> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    return this.requireOrganizerRequest(organizationId, eventId, requestId)
+    const request = await this.requireOrganizerRequest(organizationId, eventId, requestId)
+    // Only the detail carries the health notes; opening it is the viewing (D-326), recorded before it is returned.
+    if (request.kind === "HEALTH") {
+      await this.healthAccess.record(user, "VIEWED", "HEALTH", [
+        { organizationId, applicationId: request.applicationId },
+      ])
+    }
+    return request
   }
 
   private async requireOrganizerRequest(
@@ -70,14 +80,14 @@ export class ChangeRequestService {
     applicationId: string,
     input: HealthInput,
   ): Promise<ChangeRequest> {
-    return this.requests.createHealth(user.id, applicationId, decideHealth(input))
+    return this.requests.createHealth(user.id, applicationId, decideHealth(input), editorOf(user))
   }
 
   async approve(user: Identity, eventId: string, requestId: string): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const request = await this.requireOrganizerRequest(organizationId, eventId, requestId)
     if (request.kind === "HEALTH") {
-      return this.requests.approveHealth(organizationId, eventId, requestId, user.id)
+      return this.requests.approveHealth(organizationId, eventId, requestId, editorOf(user))
     }
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const change = await this.terms.applyApprovedTermChange(

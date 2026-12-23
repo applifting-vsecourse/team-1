@@ -101,6 +101,10 @@
     "participantTitleNamed": "Účastník {{number}} · {{name}}",
     "pronouns": "Zájmena",
     "pronounsPlaceholder": "Např. ona/její",
+    "registrationPaused": {
+      "description": "Organizace přihlašování dočasně pozastavila. Přihlášku můžete vyplnit, ale odeslat ji půjde až po obnovení přihlašování. Vyplněné údaje zůstanou uložené.",
+      "title": "Přihlašování je pozastavené"
+    },
     "removeParticipantAria": "Odebrat účastníka {{number}}",
     "showFewerTerms": "Zobrazit méně",
     "showMoreTerms_few": "Zobrazit další {{count}} termíny",
@@ -132,6 +136,7 @@
     "participant": "Účastník",
     "participantTotal": "Celkem za účastníka",
     "price": "Cena",
+    "registrationPausedDescription": "Přihlášku teď nejde odeslat. Vyplněné údaje zůstaly uložené, zkuste ji odeslat později.",
     "removed": "Účastník {{number}} byl odebrán z přihlášky.",
     "removedFemale": "{{name}} byla odebrána z přihlášky.",
     "removedMale": "{{name}} byl odebrán z přihlášky.",

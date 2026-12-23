@@ -8,6 +8,12 @@ import {
   computeTermOwed,
   termHasDebt,
 } from "@/modules/applications/domain/pricing"
+import {
+  FIXED_PAYMENT_DATE_SELECT,
+  LATEST_CONFIRMATION_SELECT,
+  PAYMENT_PERIOD_SELECT,
+  toPaymentPeriod,
+} from "@/modules/applications/repositories/payment-period.select"
 import { QueuedEmail } from "@/modules/participants/domain/queued-email"
 import { SubmittedApplication } from "@/modules/participants/domain/submission-confirmation"
 import { Injectable } from "@nestjs/common"
@@ -54,13 +60,8 @@ export class QueuedEmailRepository {
       },
       include: {
         payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
-        term: { select: { startsOn: true } },
-        statusChanges: {
-          where: { toStatus: "CONFIRMED" },
-          orderBy: { createdAt: "desc" },
-          take: 1,
-          select: { createdAt: true },
-        },
+        term: { select: { startsOn: true, ...FIXED_PAYMENT_DATE_SELECT } },
+        statusChanges: LATEST_CONFIRMATION_SELECT,
         application: {
           select: {
             paymentReminderDisabledAt: true,
@@ -68,7 +69,7 @@ export class QueuedEmailRepository {
               select: {
                 paymentsEnabled: true,
                 automaticPaymentReminder: true,
-                paymentPeriodDays: true,
+                ...PAYMENT_PERIOD_SELECT,
               },
             },
           },
@@ -93,7 +94,8 @@ export class QueuedEmailRepository {
           confirmedAt: term.statusChanges[0]?.createdAt ?? term.evaluatedAt,
           paymentPeriodStartedAt: term.paymentPeriodStartedAt,
           startsOn: term.term.startsOn,
-          paymentPeriodDays: event.paymentPeriodDays,
+          fixedPaymentDate: term.term,
+          paymentPeriod: toPaymentPeriod(event),
         }).getTime() <= now,
     )
   }

@@ -18,6 +18,7 @@ type Room = {
   gender: Gender | null
   capacity: number
   extraBeds: number
+  teamOccupants: number
   stays: Stay[]
 }
 
@@ -60,7 +61,7 @@ function departureDay(instant: Date): number {
 }
 
 function occupancyByRoom(
-  { id, name, gender, stays, ...capacity }: Room,
+  { id, name, gender, stays, teamOccupants, ...capacity }: Room,
   start: number,
   count: number,
 ): RoomOccupancy {
@@ -82,7 +83,7 @@ function occupancyByRoom(
     if (until < count) nights[until].changes.push({ id, firstName, lastName, kind: "departure" })
   }
 
-  let occupied = 0
+  let occupied = teamOccupants
   nights.forEach((night, index) => {
     occupied += bedChanges[index]
     night.occupied = occupied
@@ -99,7 +100,7 @@ export function nightlyOccupancy({
   const beds = rooms.reduce((sum, room) => sum + computeRoomBeds(room), 0)
   const start = startsOn.getTime()
   const count = (endsOn.getTime() - start) / DAY_MS
-  if (count === 0 || !rooms.some((room) => room.stays.length > 0)) {
+  if (count === 0 || !rooms.some((room) => room.stays.length > 0 || room.teamOccupants > 0)) {
     return { beds, nights: [], rooms: [] }
   }
   const occupancy = rooms.map((room) => occupancyByRoom(room, start, count))

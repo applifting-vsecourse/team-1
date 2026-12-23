@@ -10,6 +10,7 @@ const makeEvent = (count: number): PublicEvent => ({
   name: "Summer camp 2027",
   description: null,
   location: null,
+  registrationPaused: false,
   terms: Array.from({ length: count }, (_, index) => {
     const start = new Date(Date.UTC(2027, 0, 2 + index * 7))
     const end = new Date(start.getTime() + 6 * 864e5)

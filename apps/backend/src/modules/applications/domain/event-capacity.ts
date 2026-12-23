@@ -1,6 +1,7 @@
 import { Gender, GenderCounts } from "@/shared/domain/gender"
 import {
   computeAvailablePlaces,
+  computeTeamOccupancy,
   computeTermCapacity,
   computeTotalBeds,
   RoomCapacity,
@@ -27,6 +28,8 @@ export type TermCapacity = {
   roomMode: RoomMode
   capacity: GenderCounts
   freePlaces: GenderCounts
+  /** Beds of the term's ordinary rooms taken by the organizing team; they are off `freePlaces` (D-372). */
+  teamBeds: number
 }
 
 export type NamedRoom = RoomCapacity & { id: string; name: string }
@@ -64,7 +67,13 @@ export function computeTermCapacityOf(term: TermCapacitySource): TermCapacity {
     term.roomMode === "SHARED"
       ? { FEMALE: computeTotalBeds(term.rooms), MALE: computeTotalBeds(term.rooms) }
       : computeTermCapacity(term.rooms)
-  return { termId: term.id, roomMode: term.roomMode, capacity, freePlaces }
+  return {
+    termId: term.id,
+    roomMode: term.roomMode,
+    capacity,
+    freePlaces,
+    teamBeds: computeTeamOccupancy(term.rooms).total,
+  }
 }
 
 export function computeEventCapacity(snapshot: CapacitySnapshot): TermCapacity[] {

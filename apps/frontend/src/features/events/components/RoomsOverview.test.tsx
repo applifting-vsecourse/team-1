@@ -1,18 +1,26 @@
 import { useState, type ComponentProps } from "react"
 import type * as Dnd from "@dnd-kit/core"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, render, screen, waitFor, within } from "@testing-library/react"
+import { act, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+import { eventKeys } from "@/lib/queryKeys"
+import { renderTestRoute } from "@/test/render-test-route"
 
 import type { RoomAssignments, RoomWarning } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
 import { RoomsOverview } from "@/features/events/components/RoomsOverview"
 
-const { get, put, del } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), del: vi.fn() }))
+const { get, put, del, post } = vi.hoisted(() => ({
+  get: vi.fn(),
+  put: vi.fn(),
+  del: vi.fn(),
+  post: vi.fn(),
+}))
 vi.mock("@/lib/api-client", () => ({
-  api: { get, put, delete: del },
-  apiErrorCode: () => undefined,
+  api: { get, put, delete: del, post },
+  apiErrorCode: (error: { code?: string }) => error.code,
 }))
 
 // jsdom has no layout, so a drag is driven through the handlers the view gives to the context.
@@ -139,16 +147,22 @@ function Overview(props: ComponentProps<typeof RoomsOverview>) {
   )
 }
 
-function renderOverview(isPrintOnly = false) {
+function renderOverview(isPrintOnly = false, canDelete = false) {
   get.mockImplementation(() => ({ json: () => Promise.resolve(data) }))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  renderTestRoute(
     <QueryClientProvider client={client}>
       <Overview
         term={term}
         isPrintOnly={isPrintOnly}
         onAddRoom={onAddRoom}
         roomActions={roomActions}
+        listHeader={canDelete ? <h2>Rooms</h2> : undefined}
+        onRoomsDeleted={
+          canDelete
+            ? () => client.invalidateQueries({ queryKey: eventKeys.detail(term.eventId) })
+            : undefined
+        }
       />
     </QueryClientProvider>,
   )
@@ -168,6 +182,7 @@ beforeEach(() => {
   get.mockReset()
   onAddRoom.mockReset()
   del.mockReset()
+  post.mockReset()
   put.mockReset()
   put.mockResolvedValue(undefined)
   del.mockResolvedValue(undefined)
@@ -175,6 +190,34 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("RoomsOverview (US-36)", () => {
+  it("lists individual beds and refreshes the room list after a stale deletion", async () => {
+    const individualRoom = room("private", "Private Room", 3, [], 0, null, true)
+    data.rooms.push(individualRoom)
+    post.mockReturnValueOnce({
+      json: () => {
+        data = { ...data, rooms: data.rooms.filter(({ id }) => id !== individualRoom.id) }
+        return Promise.reject(
+          Object.assign(new Error("Room no longer available"), { code: "FORBIDDEN" }),
+        )
+      },
+    })
+    const user = renderOverview(false, true)
+
+    await user.click(within(await roomCard("Private Room")).getByRole("checkbox"))
+    await user.click(screen.getByRole("button", { name: "Delete selected (1)" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("button", { name: "Room and bed breakdown" }))
+    expect(await screen.findByRole("tooltip", { hidden: true })).toHaveTextContent(
+      "Individual: 1 room · 3 beds",
+    )
+
+    await user.click(dialog.getByRole("button", { name: "Delete 1 room" }))
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+      expect(screen.queryByRole("heading", { name: "Private Room" })).not.toBeInTheDocument()
+    })
+  })
+
   it("shows a locked participant's warning even with the bed list collapsed", async () => {
     data.rooms[0] = {
       ...room("r1", "Room A", 4),
@@ -447,11 +490,20 @@ describe("RoomsOverview (US-36)", () => {
       await waitFor(() => expect(del).toHaveBeenCalledOnce())
     })
 
-    it("gives every person in a room a handle to drag", async () => {
-      renderOverview()
+    it("keeps the drag handle separate from the application link", async () => {
+      const user = renderOverview()
       const card = within(await roomCard("Room A"))
-      const handle = card.getByText("Jana Nováková").closest("[aria-roledescription=draggable]")
-      expect(handle).not.toBeNull()
+      await user.click(card.getByRole("button", { name: "Beds · Room A · Eva Horká +1" }))
+      const handle = card.getByRole("button", { name: "Drag Jana Nováková" })
+      const link = card.getByRole("link", { name: "Jana Nováková" })
+      expect(link.closest('[role="button"], button')).toBeNull()
+      expect(handle).toHaveAttribute("aria-roledescription", "draggable")
+
+      handle.focus()
+      await user.keyboard("{Enter}")
+      expect(
+        await screen.findByRole("dialog", { name: "Move the participant to another room" }),
+      ).toBeVisible()
     })
 
     it("lists all the unassigned people in a full-width section with search, like the assignment", async () => {
@@ -594,7 +646,7 @@ describe("RoomsOverview (US-36)", () => {
       renderOverview()
       await roomCard("Room A")
       const name = screen.getByText(LONG_NAME)
-      expect(name).toHaveClass("break-words")
+      expect(name).toHaveClass("wrap-anywhere")
       for (let node: HTMLElement | null = name; node; node = node.parentElement) {
         expect(node.className).not.toMatch(/truncate|text-ellipsis|line-clamp/)
         // The cards clip only their rounded corners on screen, never on paper.

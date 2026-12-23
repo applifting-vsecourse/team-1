@@ -45,7 +45,7 @@ export class AttentionService {
     return {
       ...computeAttention(
         applications,
-        paymentOverview(payments.terms, payments.paymentPeriodDays, new Date()),
+        paymentOverview(payments.terms, payments.paymentPeriod, new Date()),
         pending.length,
       ),
       emailDeliveryIssues,

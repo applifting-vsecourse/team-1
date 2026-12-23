@@ -2,10 +2,12 @@ import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
+import { apiErrorCode } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
 import { deleteRooms, type RemovedRooms, type TermRooms } from "@/features/events/api/rooms"
+import { occupiedBeds } from "@/features/events/components/room-assignment-labels"
 
 export function useBulkRoomRemoval(
   term: TermRooms,
@@ -16,7 +18,7 @@ export function useBulkRoomRemoval(
   const [ids, setIds] = useState<ReadonlySet<string>>(new Set())
   const [confirmation, setConfirmation] = useState<AssignmentRoom[] | null>(null)
   const [result, setResult] = useState<RemovedRooms | null>(null)
-  const selectable = rooms.filter((room) => room.participants.length === 0)
+  const selectable = rooms.filter((room) => occupiedBeds(room) === 0)
   const selected = selectable.filter((room) => ids.has(room.id))
   const selectedIds = new Set(selected.map((room) => room.id))
   const mutation = useMutation({
@@ -27,6 +29,13 @@ export function useBulkRoomRemoval(
         rooms.map((room) => room.id),
         rooms.filter((room) => room.isLocked).map((room) => room.id),
       ),
+    onError: async (error) => {
+      if (apiErrorCode(error) !== "FORBIDDEN") return
+      setIds(new Set())
+      setConfirmation(null)
+      notify.error(error.message)
+      await onDeleted?.()
+    },
     onSuccess: async (removed) => {
       await onDeleted?.()
       setIds(new Set())

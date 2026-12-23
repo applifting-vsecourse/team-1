@@ -38,11 +38,17 @@ const event: OrganizerEvent = {
   scheduledRegistrationAt: null,
   registrationLaunchedAt: null,
   registrationOverdue: false,
+  registrationPaused: false,
+  registrationPausedAt: null,
+  registrationPausedByName: null,
+  registrationPauseNote: null,
   allTermsStarted: false,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   cancellationStartsOn: null,
   cancellationTerms: null,
+  paymentPeriodDays: 10,
+  isPaymentDateFixed: false,
   automaticPaymentReminder: false,
   evaluationModeLocked: true,
   modules: { payments: true, documentsLogistics: true, economics: true },
@@ -148,7 +154,7 @@ describe("EventHeader sections", () => {
           .map((link) => link.textContent),
       ),
     ).toEqual([
-      ["Overview", "Applications", "Payments", "Economics"],
+      ["Overview", "Applications", "Organizing team", "Payments", "Economics"],
       ["Capacity", "Meals", "Accommodation", "Terms", "Transport"],
       ["Program", "Board"],
       ["Settings"],
@@ -209,6 +215,20 @@ describe("EventHeader sections", () => {
 
 // Figma F5: every section has the same header — no band or illustration, the BrandDivider under it.
 describe("EventHeader head", () => {
+  it("shows a pause badge while the application link remains open", async () => {
+    renderHeader("/organizer/events/e1", {
+      ...event,
+      registrationLaunchedAt: "2027-06-01T07:00:00.000Z",
+      registrationPaused: true,
+    })
+
+    expect(await screen.findByText("Registration paused")).toHaveAttribute(
+      "data-variant",
+      "warning",
+    )
+    expect(screen.queryByText("Applications open")).not.toBeInTheDocument()
+  })
+
   it("uses the same term count format as the event list", async () => {
     renderHeader("/organizer/events/e1", {
       ...event,
