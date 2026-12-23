@@ -21,7 +21,6 @@ export type PaymentDateError = {
   latest?: string
 }
 
-/** A due date in the past or on / after the term start can never be a due date before the term. */
 function dateError(paymentDueOn: string, startsOn: string, today: string): PaymentDateError | null {
   if (paymentDueOn < today) return { error: "PAYMENT_DATE_IN_PAST" }
   if (paymentDueOn >= startsOn) {

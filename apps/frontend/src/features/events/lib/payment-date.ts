@@ -16,8 +16,8 @@ export function latestPaymentDate(startsOn: string): string | undefined {
 }
 
 /** A term that has begun takes no due date; a start that isn't a date yet counts as not begun. */
-export function hasTermBegun(startsOn: string): boolean {
-  return isIsoDate(startsOn) && startsOn <= todayIsoInAppZone()
+export function hasTermBegun(startsOn: string, today = todayIsoInAppZone()): boolean {
+  return isIsoDate(startsOn) && startsOn <= today
 }
 
 /** Values for the `{{date}}` placeholder of the messages above. */

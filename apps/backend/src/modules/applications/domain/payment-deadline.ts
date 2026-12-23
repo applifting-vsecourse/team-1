@@ -58,11 +58,15 @@ export function computePaymentDeadline(input: {
 }): Date | null {
   const { paymentPeriodStartedAt: startedAt, startsOn, paymentPeriod } = input
   if (startedAt === null) return null
+  const startDay = toPragueWallTime(startedAt).slice(0, 10)
   const fixedDeadline = fixedPaymentDeadlineAt(input.fixedPaymentDate, startedAt)
-  if (fixedDeadline) return fixedDeadline
+  if (fixedDeadline) {
+    // D-382: an older fixed date may still be in the future after the term has begun.
+    const termHasBegun = startDay >= startsOn.toISOString().slice(0, 10)
+    return termHasBegun && fixedDeadline > startedAt ? startedAt : fixedDeadline
+  }
   const lastDayMs = startsOn.getTime() - DAY_MS
   const lastDay = new Date(lastDayMs).toISOString().slice(0, 10)
-  const startDay = toPragueWallTime(startedAt).slice(0, 10)
   if (startDay >= lastDay) return startedAt
   const latest = fromPragueWallTime(`${lastDay}T23:59`)!
   const days = paymentPeriodDaysAt(paymentPeriod, startedAt)
