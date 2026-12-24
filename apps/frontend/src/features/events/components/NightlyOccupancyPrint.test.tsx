@@ -40,9 +40,7 @@ it("prints every room, night, stay marker and total across printable column grou
     </TooltipProvider>,
   )
   const groups = screen.getAllByRole("table", { name: "Nightly occupancy" })
-  expect(groups.map((group) => within(group).getAllByRole("columnheader").length)).toEqual([
-    7, 7, 2,
-  ])
+  expect(groups.map((group) => within(group).getAllByRole("columnheader").length)).toEqual([8, 7])
   const dates = groups.flatMap((group) =>
     [...group.querySelectorAll<HTMLTimeElement>("thead time")].map((time) => time.dateTime),
   )
@@ -52,5 +50,5 @@ it("prints every room, night, stay marker and total across printable column grou
     expect(within(group).getByRole("rowheader", { name: "Occupied beds" })).toBeInTheDocument()
     expect(within(group).getAllByText("Late arrival: Eva Horáková").length).toBeGreaterThan(0)
   }
-  expect(within(groups[2]!).getAllByText("12 / 16")).toHaveLength(2)
+  expect(within(groups[1]!).getAllByText("12 / 16")).toHaveLength(2)
 })

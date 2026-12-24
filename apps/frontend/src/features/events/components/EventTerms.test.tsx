@@ -103,6 +103,7 @@ function renderTerms(
   list: unknown[] = terms,
   created: unknown = firstTerm,
   isPaymentDateFixed = false,
+  rooms: () => Response = () => Response.json(sourceRooms),
 ) {
   sentBodies.length = 0
   const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
@@ -111,15 +112,10 @@ function renderTerms(
     if (request.url.endsWith("/bulk-price") || request.url.endsWith("/series")) {
       return new Response(null, { status: 204 })
     }
+    if (request.url.endsWith("/terms/t1/rooms")) return rooms()
     const isTerms = request.url.endsWith("/terms")
     const isTermWrite = request.method === "POST" || request.method === "PATCH"
-    const body = isTermWrite
-      ? created
-      : request.url.endsWith("/terms/t1/rooms")
-        ? sourceRooms
-        : isTerms
-          ? list
-          : { ...event, isPaymentDateFixed }
+    const body = isTermWrite ? created : isTerms ? list : { ...event, isPaymentDateFixed }
     return Promise.resolve(
       new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } }),
     )
@@ -135,7 +131,9 @@ function renderTerms(
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
@@ -416,7 +414,9 @@ describe("EventTerms", () => {
       expect(extraBeds).not.toBeChecked()
       expect(within(dialog).getByText("Room mode and rooms are duplicated")).toBeInTheDocument()
       expect(
-        within(dialog).getByText("Not duplicated: applications, program and transport"),
+        within(dialog).getByText(
+          "Not duplicated: applications, program, transport, the first and last meal of the term and board posts",
+        ),
       ).toBeInTheDocument()
       await waitFor(() => expect(summary).toHaveTextContent("By gender · Rooms: 2 · Beds: 10"))
       if (shouldIncludeExtraBeds) {
@@ -440,6 +440,40 @@ describe("EventTerms", () => {
       ])
     },
   )
+
+  const openDuplication = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))
+    await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }))
+    return within(screen.getByRole("dialog", { name: "Duplicate term" }))
+  }
+
+  it("says that the rooms to duplicate could not be loaded and tries again", async () => {
+    let calls = 0
+    renderTerms(terms, firstTerm, false, () =>
+      calls++ ? Response.json(sourceRooms) : new Response(null, { status: 500 }),
+    )
+    const dialog = await openDuplication()
+
+    await waitFor(() =>
+      expect(dialog.getByRole("status")).toHaveTextContent("Could not load rooms"),
+    )
+    await userEvent.click(dialog.getByRole("button", { name: "Try again" }))
+
+    await waitFor(() => expect(dialog.getByRole("status")).toHaveTextContent("Rooms: 2"))
+  })
+
+  it("names the shared room mode", async () => {
+    renderTerms(terms, firstTerm, false, () =>
+      Response.json({ ...sourceRooms, roomMode: "SHARED" }),
+    )
+    const dialog = await openDuplication()
+
+    await waitFor(() =>
+      expect(dialog.getByRole("status")).toHaveTextContent(
+        "Without gender separation · Rooms: 2 · Beds: 10",
+      ),
+    )
+  })
 
   it("requires and sends a payment due date when duplicating a term in fixed-date mode", async () => {
     vi.setSystemTime(new Date("2026-12-01T12:00:00Z"))

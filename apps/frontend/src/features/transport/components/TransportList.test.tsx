@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   createMemoryHistory,
   createRootRoute,
@@ -6,12 +6,15 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
+import { i18n } from "@/i18n"
+import { notify } from "@/lib/notify"
 import { spreadsheetDateTime } from "@/lib/spreadsheet-date"
 
+import { transportKeys } from "@/features/transport/api/transport"
 import { TransportList } from "@/features/transport/components/TransportList"
 
 const { writeXlsxFile } = vi.hoisted(() => ({
@@ -118,7 +121,13 @@ const rosterParticipants = [
   { applicationId: "a3", name: "Nela Test", transportId: bus.id, isEditable: true },
 ]
 
-function renderList(data: object = listing, preview = ownParticipants, isRosterEditable = true) {
+function renderList(
+  data: object = listing,
+  preview = ownParticipants,
+  isRosterEditable = true,
+  initialTermId?: string,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   let participants = rosterParticipants.map((participant) => ({
     ...participant,
     isEditable: isRosterEditable,
@@ -163,18 +172,29 @@ function renderList(data: object = listing, preview = ownParticipants, isRosterE
   const page = createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: () => <TransportList eventId="e1" />,
+    validateSearch: (search: { term?: string }) => search,
+    component: function Page() {
+      const { term }: { term?: string } = page.useSearch()
+      const navigate = page.useNavigate()
+      return (
+        <TransportList
+          eventId="e1"
+          termId={term}
+          onTermChange={(next) => void navigate({ search: { term: next }, replace: true })}
+        />
+      )
+    },
   })
-  const router = createRouter({
-    routeTree: root.addChildren([page]),
-    history: createMemoryHistory({ initialEntries: ["/"] }),
+  const history = createMemoryHistory({
+    initialEntries: [initialTermId ? `/?term=${initialTermId}` : "/"],
   })
+  const router = createRouter({ routeTree: root.addChildren([page]), history })
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
-  return fetchTransport
+  return Object.assign(fetchTransport, { history })
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -192,6 +212,30 @@ describe("TransportList", () => {
     expect(fetchTransport).toHaveBeenCalledTimes(1)
     expect(screen.getAllByRole("button", { name: "Add transport" })).toHaveLength(1)
     expect(screen.queryByRole("button", { name: "Add own transport" })).not.toBeInTheDocument()
+  })
+
+  it("opens on the term of the link from the overview", async () => {
+    renderList(listing, ownParticipants, true, "term2")
+
+    // Only the first term has own transport.
+    expect(await screen.findByRole("heading", { name: "Autobus z Prahy" })).toBeVisible()
+    expect(screen.queryByRole("heading", { name: "Own transport" })).not.toBeInTheDocument()
+  })
+
+  it("falls back to the first term when the address names an unknown one", async () => {
+    renderList(listing, ownParticipants, true, "gone")
+
+    expect(await screen.findByRole("heading", { name: "Own transport" })).toBeVisible()
+  })
+
+  it("writes the chosen term to the address, so a reload shows the same one", async () => {
+    const { history } = renderList()
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole("combobox", { name: /Term/ }))
+    await user.click(await screen.findByRole("option", { name: /19–25 Jul 2027/ }))
+
+    await waitFor(() => expect(history.location.search).toBe("?term=term2"))
   })
 
   it("keeps the transport details stable while its summary text is selected", async () => {
@@ -247,6 +291,127 @@ describe("TransportList", () => {
     expect(
       screen.getByRole("button", { name: /^Participants: 47.*Autobus z Prahy/ }),
     ).toHaveAttribute("aria-expanded", "false")
+  })
+
+  it("marks the term with a ride over capacity in the term switcher", async () => {
+    const over = { ...bus, participantsCount: 47, exceededBy: 2 }
+    renderList({
+      ...listing,
+      terms: [{ ...listing.terms[0]!, transports: [over, own] }, listing.terms[1]!],
+    })
+
+    expect(await screen.findByText("Capacity exceeded")).toBeVisible()
+  })
+
+  it("keeps no rides once left, so a return from the overview never shows a stale excess", async () => {
+    const client = new QueryClient()
+    renderList(listing, ownParticipants, true, undefined, client)
+    await screen.findByRole("heading", { name: "Autobus z Prahy" })
+
+    cleanup()
+
+    await waitFor(() => expect(client.getQueryData(transportKeys.event("e1"))).toBeUndefined())
+  })
+
+  it("abandons a load still running when left, so a return asks for fresh rides", async () => {
+    const client = new QueryClient()
+    const fetchTransport = renderList(listing, ownParticipants, true, undefined, client)
+    fetchTransport.mockReturnValue(new Promise(vi.fn()))
+    await waitFor(() => expect(fetchTransport).toHaveBeenCalledTimes(1))
+
+    cleanup()
+    renderList(listing, ownParticipants, true, undefined, client)
+
+    expect(await screen.findByRole("heading", { name: "Autobus z Prahy" })).toBeVisible()
+  })
+
+  it("drops a first load answered after midnight with yesterday's excess", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-07-18T21:59:30Z") })
+    onTestFinished(() => void vi.useRealTimers())
+    const fetchTransport = renderList()
+    const fresh = fetchTransport.getMockImplementation()!
+    const { promise: stale, resolve } = Promise.withResolvers<Response>()
+    fetchTransport.mockReturnValueOnce(stale)
+    await waitFor(() => expect(fetchTransport).toHaveBeenCalledTimes(1))
+
+    vi.setSystemTime(new Date("2027-07-18T22:00:30Z"))
+    fetchTransport.mockImplementation(fresh)
+    fireEvent.focus(window)
+    resolve(
+      Response.json({
+        ...listing,
+        terms: [{ ...listing.terms[0]!, transports: [{ ...bus, name: "Yesterday's ride" }] }],
+      }),
+    )
+
+    expect(await screen.findByRole("heading", { name: "Autobus z Prahy" })).toBeVisible()
+    expect(screen.queryByText("Yesterday's ride")).not.toBeInTheDocument()
+  })
+
+  it("hides the excess of a term that ended at midnight even when the refresh fails", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-07-18T21:59:30Z") })
+    onTestFinished(() => void vi.useRealTimers())
+    const over = { ...bus, participantsCount: 47, exceededBy: 2 }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const fetchTransport = renderList(
+      {
+        ...listing,
+        terms: [
+          { ...listing.terms[0]!, transports: [over, own] },
+          { ...listing.terms[1]!, transports: [over] },
+        ],
+      },
+      ownParticipants,
+      true,
+      undefined,
+      client,
+    )
+    expect(await screen.findByRole("button", { name: "Over capacity: 2" })).toBeVisible()
+
+    vi.setSystemTime(new Date("2027-07-18T22:00:30Z"))
+    fetchTransport.mockImplementation(() => Promise.resolve(Response.json({}, { status: 503 })))
+    fireEvent.focus(window)
+
+    await waitFor(() =>
+      expect(client.getQueryState(transportKeys.event("e1"))?.status).toBe("error"),
+    )
+    expect(screen.getByRole("heading", { name: "Autobus z Prahy" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: /^Over capacity:/ })).not.toBeInTheDocument()
+    // The term that still runs keeps its warning.
+    const user = userEvent.setup()
+    await user.click(screen.getByRole("combobox", { name: /Term/ }))
+    await user.click(await screen.findByRole("option", { name: /19–25 Jul 2027/ }))
+    expect(await screen.findByRole("button", { name: "Over capacity: 2" })).toBeVisible()
+  })
+
+  it("closes a bulk assignment of a term that ended at midnight even when the refresh fails", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-07-18T21:59:30Z") })
+    onTestFinished(() => void vi.useRealTimers())
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const fetchTransport = renderList(listing, ownParticipants, true, undefined, client)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    expect(await dialog.findByRole("alert")).toBeVisible()
+
+    vi.setSystemTime(new Date("2027-07-18T22:00:30Z"))
+    fetchTransport.mockImplementation(() => Promise.resolve(Response.json({}, { status: 503 })))
+    fireEvent.focus(window)
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(screen.queryByText(/^Excess:/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
+  })
+
+  it("leaves the term switcher unmarked while no ride is over capacity", async () => {
+    renderList()
+
+    await screen.findByRole("heading", { name: "Autobus z Prahy" })
+    expect(screen.queryByText("Capacity exceeded")).not.toBeInTheDocument()
   })
 
   it("leaves no empty capacity column on a card without capacity", async () => {
@@ -640,6 +805,7 @@ describe("TransportList term participants", () => {
 
   it("counts replaced choices separately from unchanged and first-time choices", async () => {
     renderList()
+    const info = vi.spyOn(notify, "info")
     const user = userEvent.setup()
     await user.click(await screen.findByRole("radio", { name: "Participants" }))
     expect(await screen.findByRole("heading", { name: "Confirmed participants: 3" })).toBeVisible()
@@ -660,6 +826,7 @@ describe("TransportList term participants", () => {
     expect(screen.getByRole("combobox", { name: "Transport for Jana Nováková" })).toHaveTextContent(
       bus.name,
     )
+    expect(info).not.toHaveBeenCalled()
   })
 
   it("shows ended terms without selection or editors", async () => {
@@ -672,5 +839,409 @@ describe("TransportList term participants", () => {
     )
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
     expect(screen.getAllByRole("combobox")).toHaveLength(1)
+  })
+
+  it("reads the list and the rides again when the selection changed under the dialog", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    // Petr cancels and the bus is deleted after the dialog has opened.
+    let isStale = false
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (isStale && url.endsWith("/term1/participants/assignment-preview")) {
+        return Response.json({ code: "FORBIDDEN" }, { status: 403 })
+      }
+      if (isStale && url.endsWith("/term1/participants")) {
+        return Response.json({
+          participants: rosterParticipants.filter(({ applicationId }) => applicationId !== "a2"),
+          isEditable: true,
+        })
+      }
+      if (isStale && url.endsWith("/events/e1/transport")) {
+        const [first, second] = listing.terms
+        return Response.json({ ...listing, terms: [{ ...first!, transports: [own] }, second] })
+      }
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    isStale = true
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    expect(await dialog.findByText("You don't have access to this.")).toBeVisible()
+
+    await user.click(dialog.getByRole("button", { name: "Try again" }))
+
+    expect(await dialog.findByText("Selected: 2")).toBeVisible()
+    expect(dialog.queryByText("You don't have access to this.")).not.toBeInTheDocument()
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    expect(screen.queryByRole("option", { name: /Autobus z Prahy/ })).not.toBeInTheDocument()
+  })
+
+  it("offers no retry on a rejected save", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    fetchTransport.mockImplementation(async (request, init) =>
+      request instanceof Request && request.method === "PUT"
+        ? Response.json({ code: "FORBIDDEN" }, { status: 403 })
+        : respond(request, init),
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    const submit = dialog.getByRole("button", { name: "Assign transport" })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+
+    expect(await dialog.findByText("Couldn't save the transport")).toBeVisible()
+    expect(dialog.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument()
+  })
+
+  it("hides the failed save once another ride is chosen", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    const brno = { ...bus, id: "t3", name: "Autobus z Brna" }
+    let isStale = false
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (request instanceof Request && request.method === "PUT") {
+        isStale = true
+        return Response.json({ code: "FORBIDDEN" }, { status: 403 })
+      }
+      if (isStale && url.endsWith("/events/e1/transport")) {
+        const [first, second] = listing.terms
+        return Response.json({
+          ...listing,
+          terms: [{ ...first!, transports: [brno, own] }, second],
+        })
+      }
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    const submit = dialog.getByRole("button", { name: "Assign transport" })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+    expect(await dialog.findByText("Couldn't save the transport")).toBeVisible()
+
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Brna/ }))
+
+    expect(dialog.queryByText("Couldn't save the transport")).not.toBeInTheDocument()
+  })
+
+  it("hides the failed save once the preview succeeds for the people left", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    const { promise: previewing, resolve: finishPreview } = Promise.withResolvers<void>()
+    let isStale = false
+    let isDown = false
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (request instanceof Request && request.method === "PUT") {
+        isStale = true
+        return Response.json({ code: "FORBIDDEN" }, { status: 403 })
+      }
+      if (isStale && url.endsWith("/term1/participants")) {
+        return Response.json({ participants: rosterParticipants.slice(0, 1), isEditable: true })
+      }
+      if (isDown && url.endsWith("/assignment-preview")) {
+        return Response.json({ code: "INTERNAL_ERROR" }, { status: 500 })
+      }
+      if (isStale && url.endsWith("/assignment-preview")) await previewing
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    const submit = dialog.getByRole("button", { name: "Assign transport" })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+    expect(await dialog.findByText("Couldn't save the transport")).toBeVisible()
+
+    finishPreview()
+
+    await waitFor(() => expect(submit).toBeEnabled())
+    expect(dialog.queryByText("Couldn't save the transport")).not.toBeInTheDocument()
+
+    // A preview that fails later must not bring it back.
+    isDown = true
+    act(() => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+
+    expect(await dialog.findByRole("button", { name: "Try again" })).toBeVisible()
+    expect(dialog.queryByText("Couldn't save the transport")).not.toBeInTheDocument()
+    focusManager.setFocused(undefined)
+  })
+
+  it("keeps the failed save when a refresh only reorders the people it was sent for", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    let isStale = false
+    let previewsAfterFailure = 0
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (request instanceof Request && request.method === "PUT") {
+        isStale = true
+        return Response.json({ code: "INTERNAL_ERROR" }, { status: 500 })
+      }
+      if (isStale && url.endsWith("/term1/participants")) {
+        return Response.json({ participants: rosterParticipants.toReversed(), isEditable: true })
+      }
+      if (isStale && url.endsWith("/assignment-preview")) previewsAfterFailure += 1
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    const submit = dialog.getByRole("button", { name: "Assign transport" })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+
+    await waitFor(() =>
+      expect(dialog.getAllByRole("listitem")[0]).toHaveTextContent(rosterParticipants.at(-1)!.name),
+    )
+    await waitFor(() => expect(previewsAfterFailure).toBeGreaterThan(0))
+    await waitFor(() => expect(submit).toBeEnabled())
+    expect(dialog.getByText("Couldn't save the transport")).toBeVisible()
+  })
+
+  it("leaves out people dropped by a refresh even once they can be assigned again", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    let isDropped = false
+    let readsSinceReturn = 0
+    const sent: string[][] = []
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (request instanceof Request && request.method === "PUT") {
+        sent.push(((await request.clone().json()) as { applicationIds: string[] }).applicationIds)
+        // Two of the three are cancelled when the first write fails and confirmed again with the second.
+        if (sent.length < 3) {
+          isDropped = sent.length === 1
+          return Response.json({ code: "INTERNAL_ERROR" }, { status: 500 })
+        }
+      }
+      if (url.endsWith("/term1/participants") && !(request as Request).method.startsWith("PUT")) {
+        if (isDropped) {
+          return Response.json({ participants: rosterParticipants.slice(0, 1), isEditable: true })
+        }
+        if (sent.length === 2) readsSinceReturn += 1
+      }
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    const submit = dialog.getByRole("button", { name: "Assign transport" })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+    expect(await dialog.findByText("Selected: 1")).toBeVisible()
+
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+    await waitFor(() => expect(readsSinceReturn).toBeGreaterThan(0))
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+
+    await waitFor(() => expect(sent).toHaveLength(3))
+    expect(sent.slice(1)).toEqual([["a1"], ["a1"]])
+  })
+
+  it("keeps the failed save when the preview that failed to load is tried again", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    let isDown = false
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (request instanceof Request && request.method === "PUT") {
+        isDown = true
+        return Response.json({ code: "INTERNAL_ERROR" }, { status: 500 })
+      }
+      if (isDown && url.endsWith("/assignment-preview")) {
+        return Response.json({ code: "INTERNAL_ERROR" }, { status: 500 })
+      }
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    const submit = dialog.getByRole("button", { name: "Assign transport" })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+    const retry = await dialog.findByRole("button", { name: "Try again" })
+
+    isDown = false
+    await user.click(retry)
+
+    await waitFor(() => expect(submit).toBeEnabled())
+    expect(dialog.getByText("Couldn't save the transport")).toBeVisible()
+  })
+
+  it("keeps the focus on the term select and drops the choice after a term change", async () => {
+    renderList()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.type(await screen.findByRole("searchbox"), "jana")
+    const termSelect = screen.getByRole("combobox", { name: /Term/ })
+    await user.click(termSelect)
+    await user.click(await screen.findByRole("option", { name: /19–25 Jul 2027/ }))
+
+    await waitFor(() => expect(termSelect).toHaveFocus())
+    expect(screen.getByRole("searchbox")).toHaveValue("")
+  })
+
+  it("leaves the other term free and unhighlighted when a save finishes after the term changed", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    let isSaved = false
+    const { promise: saving, resolve: finishSave } = Promise.withResolvers<void>()
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (url.endsWith("/term2/participants")) {
+        return Response.json({
+          participants: [{ ...rosterParticipants[0]!, transportId: null }],
+          isEditable: true,
+        })
+      }
+      if (request instanceof Request && request.method === "PUT") {
+        await saving
+        isSaved = true
+      }
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("combobox", { name: "Transport for Jana Nováková" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    await user.click(screen.getByRole("combobox", { name: /Term/ }))
+    await user.click(await screen.findByRole("option", { name: /19–25 Jul 2027/ }))
+
+    const choice = await screen.findByRole("combobox", { name: "Transport for Jana Nováková" })
+    expect(choice).toBeEnabled()
+    finishSave()
+    await waitFor(() => expect(isSaved).toBe(true))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(choice.closest("tr")).not.toHaveAttribute("data-state")
+  })
+
+  it("closes the dialog with a notice when a refresh leaves nobody selected", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    const info = vi.spyOn(notify, "info")
+    let isStale = false
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (isStale && url.endsWith("/term1/participants/assignment-preview")) {
+        return Response.json({ code: "FORBIDDEN" }, { status: 403 })
+      }
+      if (isStale && url.endsWith("/term1/participants")) {
+        return Response.json({ participants: [], isEditable: true })
+      }
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    isStale = true
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    await user.click(await dialog.findByRole("button", { name: "Try again" }))
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(info).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.getByRole("searchbox")).toHaveFocus())
+
+    // Switching the language neither repeats the notice nor moves the focus.
+    onTestFinished(async () => {
+      await act(() => i18n.changeLanguage("en"))
+    })
+    screen.getByRole("searchbox").blur()
+    await act(() => i18n.changeLanguage("cs"))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    expect(info).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole("searchbox")).not.toHaveFocus()
+
+    // The people come back with the next refresh: nobody may be ticked on their own.
+    isStale = false
+    window.dispatchEvent(new Event("visibilitychange"))
+    expect(await screen.findByText("Petr Dvořák")).toBeVisible()
+    for (const box of screen.getAllByRole("checkbox")) expect(box).not.toBeChecked()
+  })
+
+  it("keeps a term locked while its save runs and highlights it, although another term saves too", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    const { promise: saving, resolve: finishSave } = Promise.withResolvers<void>()
+    const { promise: unanswered } = Promise.withResolvers<void>()
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (url.endsWith("/term2/participants") && request instanceof Request) {
+        if (request.method === "PUT") await unanswered
+        return Response.json({
+          participants: [{ ...rosterParticipants[0]!, transportId: null }],
+          isEditable: true,
+        })
+      }
+      if (request instanceof Request && request.method === "PUT") await saving
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    const pickBus = async () => {
+      await user.click(await screen.findByRole("combobox", { name: "Transport for Jana Nováková" }))
+      await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    }
+    const openTerm = async (name: RegExp) => {
+      await user.click(screen.getByRole("combobox", { name: /Term/ }))
+      await user.click(await screen.findByRole("option", { name }))
+    }
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await pickBus()
+    await openTerm(/19–25 Jul 2027/)
+    await pickBus()
+    await openTerm(/12–18 Jul 2027/)
+
+    expect(
+      await screen.findByRole("combobox", { name: "Transport for Jana Nováková" }),
+    ).toBeDisabled()
+    finishSave()
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Transport for Jana Nováková" })).toBeEnabled(),
+    )
+    expect(
+      screen.getByRole("combobox", { name: "Transport for Jana Nováková" }).closest("tr"),
+    ).toHaveAttribute("data-state")
   })
 })
