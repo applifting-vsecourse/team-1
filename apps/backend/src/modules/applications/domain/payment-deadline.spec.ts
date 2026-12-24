@@ -178,9 +178,36 @@ describe("fixed term payment dates (D-243)", () => {
     expect(
       computeOverviewPaymentDeadline({
         ...input,
+        startsOn: new Date("2027-11-20"),
         confirmedAt: new Date("2027-11-17T10:00Z"),
         fixedPaymentDate: { paymentDueOn: new Date("2027-11-18"), paymentDateChanges: [] },
       }),
     ).toEqual(new Date("2027-11-18T22:59:59.999Z"))
+  })
+
+  it.each([
+    ["before the term begins in Prague", "2027-07-11T21:59:59Z", "2027-07-30T21:59:59.999Z"],
+    ["at the start day in Prague", "2027-07-11T22:00:00Z", "2027-07-11T22:00:00Z"],
+    ["during the term", "2027-07-13T10:00:00Z", "2027-07-13T10:00:00Z"],
+  ])("handles a legacy late due date for a confirmation %s (D-382)", (_case, at, deadline) => {
+    expect(
+      computeOverviewPaymentDeadline({
+        ...input,
+        startsOn: new Date("2027-07-12"),
+        confirmedAt: new Date(at),
+        fixedPaymentDate: { paymentDueOn: new Date("2027-07-30"), paymentDateChanges: [] },
+      }),
+    ).toEqual(new Date(deadline))
+  })
+
+  it("keeps a fixed deadline that had already passed when the term began", () => {
+    expect(
+      computeOverviewPaymentDeadline({
+        ...input,
+        startsOn: new Date("2027-07-12"),
+        confirmedAt: new Date("2027-07-13T10:00:00Z"),
+        fixedPaymentDate: { paymentDueOn: new Date("2027-07-11"), paymentDateChanges: [] },
+      }),
+    ).toEqual(new Date("2027-07-11T21:59:59.999Z"))
   })
 })

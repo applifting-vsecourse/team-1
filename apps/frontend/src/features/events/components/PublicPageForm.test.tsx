@@ -62,6 +62,10 @@ const event: OrganizerEvent = {
   scheduledRegistrationAt: null,
   registrationLaunchedAt: null,
   registrationOverdue: false,
+  registrationPaused: false,
+  registrationPausedAt: null,
+  registrationPausedByName: null,
+  registrationPauseNote: null,
   allTermsStarted: false,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
@@ -249,13 +253,25 @@ describe("PublicPageForm", () => {
 
   it("offers the organization's e-mail until the event has its own", async () => {
     renderForm({ ...event, contactEmail: null })
-    await open(userEvent.setup())
+    const user = userEvent.setup()
+    await open(user)
 
-    expect(screen.getByLabelText("Contact e-mail")).toHaveAttribute(
-      "placeholder",
-      "office@alpine.example",
+    const email = screen.getByLabelText("Contact e-mail")
+    const hint = "The suggested organization e-mail address is saved only if you enter it."
+    expect(email).toHaveAttribute("placeholder", "office@alpine.example")
+    expect(email).toHaveValue("")
+    expect(email).toHaveAccessibleDescription(hint)
+
+    await user.type(email, "info@alpine.example")
+    expect(screen.queryByText(hint)).not.toBeInTheDocument()
+    await user.clear(email)
+    expect(email).toHaveAccessibleDescription(hint)
+
+    await user.click(screen.getByRole("checkbox", { name: "List the event in the catalog" }))
+    await user.click(screen.getByRole("button", { name: "Save public details" }))
+    expect(email).toHaveAccessibleDescription(
+      `Fill this in before listing the event in the catalog. ${hint}`,
     )
-    expect(screen.getByLabelText("Contact e-mail")).toHaveValue("")
   })
 
   it("does not offer an organization e-mail the API would refuse", async () => {
@@ -267,6 +283,7 @@ describe("PublicPageForm", () => {
     await open(userEvent.setup())
 
     expect(screen.getByLabelText("Contact e-mail")).toHaveAttribute("placeholder", "")
+    expect(screen.getByLabelText("Contact e-mail")).not.toHaveAccessibleDescription()
   })
 
   it("keeps the event's own e-mail over the organization's", async () => {
@@ -274,6 +291,7 @@ describe("PublicPageForm", () => {
     await open(userEvent.setup())
 
     expect(screen.getByLabelText("Contact e-mail")).toHaveValue("info@alpine.example")
+    expect(screen.getByLabelText("Contact e-mail")).not.toHaveAccessibleDescription()
   })
 
   it("lists the offered terms with their prices, not the cancelled ones", async () => {

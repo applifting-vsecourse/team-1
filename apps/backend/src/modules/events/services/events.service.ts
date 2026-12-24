@@ -30,6 +30,7 @@ import {
   photoProblem,
   PublicPageInput,
 } from "@/modules/events/domain/public-page"
+import { decideRegistrationPause } from "@/modules/events/domain/registration-pause"
 import { EventsRepository } from "@/modules/events/repositories/events.repository"
 import { SectionNotificationsRepository } from "@/modules/events/repositories/section-notifications.repository"
 import { Identity } from "@/shared/auth/domain/identity"
@@ -119,6 +120,26 @@ export class EventsService {
     return this.get(user, eventId)
   }
 
+  async setRegistrationPause(
+    user: Identity,
+    eventId: string,
+    isPaused: boolean,
+    note?: string,
+  ): Promise<void> {
+    const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const event = await this.repository.findRegistrationPauseState(tx, eventId, organizationId)
+      if (!event) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+      const decision = decideRegistrationPause(event, { isPaused, note }, user.name, new Date())
+      if (decision.kind === "notLaunched") {
+        throw new AppException(HttpStatus.CONFLICT, "REGISTRATION_NOT_LAUNCHED")
+      }
+      if (decision.kind === "save") {
+        await this.repository.setRegistrationPause(tx, eventId, organizationId, decision.pause)
+      }
+    })
+  }
+
   async readSection(user: Identity, eventId: string, section: string): Promise<void> {
     await this.organizationAccess.assertCanAccessEvent(user, eventId)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
@@ -202,7 +223,14 @@ export class EventsService {
       const now = new Date()
       const today = todayInPrague(now).toISOString().slice(0, 10)
       const change = planPaymentPeriodChange(current.days, current.terms, input, today)
-      if ("error" in change) throw new AppException(HttpStatus.BAD_REQUEST, change.error)
+      if ("error" in change) {
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          change.error,
+          undefined,
+          change.latest ? { latest: change.latest } : undefined,
+        )
+      }
       if (
         change.days ||
         change.dates.length ||

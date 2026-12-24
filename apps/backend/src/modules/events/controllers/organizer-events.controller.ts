@@ -9,6 +9,7 @@ import {
   PublicPagePatchDto,
   PublicPageRequestDto,
 } from "@/modules/events/controllers/dto/public-page.request.dto"
+import { RegistrationPauseDto } from "@/modules/events/controllers/dto/registration-pause.dto"
 import { RegistrationScheduleDto } from "@/modules/events/controllers/dto/registration-schedule.dto"
 import { EventsService } from "@/modules/events/services/events.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
@@ -112,6 +113,21 @@ export class OrganizerEventsController {
     return OrganizerEventResponseDto.fromDomain(
       await this.events.changeRegistration(user, eventId, { scheduledFor }),
     )
+  }
+
+  @Put(":eventId/registration-pause")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Pause or resume registration for a launched event" })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 400, description: "Invalid pause state or note." })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  @ApiResponse({ status: 409, description: "Registration has not launched." })
+  async setRegistrationPause(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() { isPaused, note }: RegistrationPauseDto,
+  ): Promise<void> {
+    await this.events.setRegistrationPause(user, eventId, isPaused, note)
   }
 
   @Post(":eventId/sections/:section/read")

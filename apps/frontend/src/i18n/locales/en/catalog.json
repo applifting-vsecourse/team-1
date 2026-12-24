@@ -10,6 +10,10 @@
     "organizedBy": "Organized by",
     "phone": "Phone",
     "priceColumn": "Price",
+    "registrationPaused": {
+      "description": "The organization has temporarily paused registration. Please try again later.",
+      "title": "Registration is paused"
+    },
     "showFewerTerms": "Show fewer",
     "showMoreTerms_few": "Show {{count}} more terms",
     "showMoreTerms_many": "Show {{count}} more terms",

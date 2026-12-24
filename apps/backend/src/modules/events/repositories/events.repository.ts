@@ -13,6 +13,7 @@ import { sortTerms } from "@/modules/events/domain/event-term"
 import { NewEvent, StoredEvent } from "@/modules/events/domain/organizer-event"
 import { PaymentPeriodChange, TermPaymentDate } from "@/modules/events/domain/payment-period"
 import { PhotoContentType, PublicPageInput } from "@/modules/events/domain/public-page"
+import { RegistrationPause } from "@/modules/events/domain/registration-pause"
 import { DEFAULT_MEAL_OPTION_NAMES } from "@/modules/meals/domain/meals"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
@@ -90,6 +91,9 @@ function toStored(row: EventRow, backfill: MigrationWindow | undefined = undefin
     scheduledRegistrationAt: row.scheduledRegistrationAt,
     registrationLaunchedAt: launchedAt,
     registrationLaunchBackfilled,
+    registrationPausedAt: row.registrationPausedAt,
+    registrationPausedByName: row.registrationPausedByName,
+    registrationPauseNote: row.registrationPauseNote,
     modules: {
       payments: row.paymentsEnabled,
       documentsLogistics: row.documentsLogisticsEnabled,
@@ -124,6 +128,29 @@ export class EventsRepository {
       ? await this.registrationBackfillWindow()
       : undefined
     return row ? toStored(row, backfill) : null
+  }
+
+  async findRegistrationPauseState(
+    tx: Transaction,
+    id: string,
+    organizationId: string,
+  ): Promise<{ registrationLaunchedAt: Date | null; registrationPausedAt: Date | null } | null> {
+    return prismaTransaction(tx).event.findUnique({
+      where: { id, organizationId },
+      select: { registrationLaunchedAt: true, registrationPausedAt: true },
+    })
+  }
+
+  async setRegistrationPause(
+    tx: Transaction,
+    id: string,
+    organizationId: string,
+    pause: RegistrationPause,
+  ): Promise<void> {
+    await prismaTransaction(tx).event.update({
+      where: { id, organizationId },
+      data: pause,
+    })
   }
 
   async findByOrganizations(organizationIds: string[]): Promise<StoredEvent[]> {
@@ -277,7 +304,7 @@ export class EventsRepository {
         isPaymentDateFixed: true,
         terms: {
           where: { organizationId },
-          select: { id: true, endsOn: true, paymentDueOn: true, cancelledAt: true },
+          select: { id: true, startsOn: true, endsOn: true, paymentDueOn: true, cancelledAt: true },
         },
       },
     })
@@ -287,6 +314,7 @@ export class EventsRepository {
         isPaymentDateFixed: event.isPaymentDateFixed,
         terms: event.terms.map((term) => ({
           termId: term.id,
+          startsOn: isoDate(term.startsOn),
           endsOn: isoDate(term.endsOn),
           paymentDueOn: term.paymentDueOn && isoDate(term.paymentDueOn),
           cancelled: term.cancelledAt !== null,

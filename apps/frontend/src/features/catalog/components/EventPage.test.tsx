@@ -25,6 +25,7 @@ const event: CatalogEventDetail = {
     { id: "t2", name: "2. týden", startsOn: "2027-07-19", endsOn: "2027-07-25", priceCzk: 5600 },
   ],
   hasPhoto: true,
+  registrationPaused: false,
 }
 
 async function renderPage(detail: CatalogEventDetail) {
@@ -96,6 +97,18 @@ describe("EventPage", () => {
     expect(screen.getAllByRole("link", { name: "Submit application" })).toHaveLength(2)
     expect(screen.getByText("from CZK 4,900")).toBeInTheDocument()
     expect(screen.queryByText(/\/ participant/)).not.toBeInTheDocument()
+  })
+
+  it("keeps terms and prices visible and replaces the application actions while paused", async () => {
+    await renderPage({ ...event, registrationPaused: true })
+
+    expect(screen.getByRole("heading", { name: "Terms and prices" })).toBeVisible()
+    expect(screen.getByText("12–18 Jul 2027")).toBeVisible()
+    expect(screen.getByText(/CZK 5,600/)).toBeVisible()
+    expect(screen.getByRole("alert")).toHaveTextContent("Registration is paused")
+    expect(screen.getByRole("alert")).toHaveTextContent("Please try again later.")
+    expect(screen.queryByRole("link", { name: "Submit application" })).not.toBeInTheDocument()
+    expect(screen.queryByText("from CZK 4,900")).not.toBeInTheDocument()
   })
 
   it("shows the exact price in the bar of an event with one term", async () => {

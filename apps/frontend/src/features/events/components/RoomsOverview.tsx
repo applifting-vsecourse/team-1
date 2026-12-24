@@ -37,6 +37,7 @@ import {
   participantHighlightClass,
 } from "@/features/events/components/participant-highlight"
 import {
+  occupiedBeds,
   participantName,
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
@@ -174,7 +175,7 @@ export function RoomsOverview({
   ]
 
   const roomsOnScreen = new Set(pages.pageItems.map((room) => room.id))
-  const isNobodyAssigned = data.rooms.every((room) => room.participants.length === 0)
+  const isNobodyAssigned = data.rooms.every((room) => occupiedBeds(room) === 0)
   const emptyRoomClass = cn(
     "px-6 print:hidden",
     isInRoomList
@@ -360,7 +361,6 @@ export function RoomsOverview({
           highlightedParticipant={highlightedParticipant}
           isFullWidth
           unassigned={data.unassigned}
-          isAllDone={data.unassigned.length === 0 && !isNobodyAssigned}
           isNobodyAssigned={isNobodyAssigned}
           hasRooms={hasRooms}
           isDragActive={dnd.dragged !== null && dnd.dragged.fromRoomId !== null}
@@ -465,15 +465,15 @@ function RoomOverviewCard({
 }) {
   const { t } = useTranslation("events")
   const { roomGenderLabel, freeBedsLabel, roomCapacityLabel } = useAssignmentLabels()
-  const count = room.participants.length
+  const count = occupiedBeds(room)
   const isFull = count >= room.beds
   const share = Math.min(100, Math.round((count / Math.max(1, room.beds)) * 100))
   const beds = overviewBeds(room)
   const chunks = chunkBeds(beds)
   const first = beds[0]
   let summary = t("roomOverview.freeBedsSummary", { count: room.beds })
-  if (first?.kind === "taken") {
-    const name = participantName(first.participant)
+  if (first?.kind === "taken" || first?.kind === "team") {
+    const name = first.kind === "taken" ? participantName(first.participant) : first.member.name
     summary = count > 1 ? t("roomAssignments.listPreview", { first: name, count: count - 1 }) : name
   }
   const bedsId = useId()
@@ -683,7 +683,9 @@ function RoomOverviewCard({
                 key={
                   bed.kind === "taken"
                     ? bed.participant.applicationTermId
-                    : `free-${chunkIndex}-${index}`
+                    : bed.kind === "team"
+                      ? bed.member.teamMemberTermId
+                      : `free-${chunkIndex}-${index}`
                 }
                 bed={bed}
                 roomId={room.id}
@@ -738,6 +740,29 @@ function BedRow({
           aria-hidden
           className="hidden h-4 flex-1 border-b border-black print:block"
         />
+        {extra}
+      </li>
+    )
+  }
+  if (bed.kind === "team") {
+    return (
+      <li className={rowClass}>
+        <span
+          aria-hidden
+          className="size-3 shrink-0 rounded-full bg-primary print:hidden"
+        />
+        <span className="min-w-0 flex-1 break-words">
+          {bed.member.name}
+          <span className="ml-2 text-muted-foreground print:text-black/70">
+            {bed.member.function}
+          </span>
+        </span>
+        <Badge
+          variant="secondary"
+          className="shrink-0 print:border print:border-black print:bg-transparent print:text-black"
+        >
+          {t("roomAssignments.teamBadge")}
+        </Badge>
         {extra}
       </li>
     )

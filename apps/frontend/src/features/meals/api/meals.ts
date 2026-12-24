@@ -105,7 +105,8 @@ const kitchenTermSchema = z.object({
     }),
   ),
   total: z.number().int(),
-  /** Confirmed participants without any ticked restriction. */
+  confirmedParticipants: z.number().int().nonnegative().optional(),
+  /** Diners without any ticked restriction. */
   regular: z.number().int(),
   options: z.array(optionSchema.extend({ count: z.number().int() })),
   allergies: z.array(
@@ -118,6 +119,17 @@ const kitchenTermSchema = z.object({
       specialRequest: z.string(),
     }),
   ),
+  /** Members of the organizing team with a meal restriction. */
+  team: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        optionIds: z.array(z.string()),
+        allergies: z.string().nullable(),
+      }),
+    )
+    .optional(),
   /** Later arrival / earlier departure, Prague wall time `yyyy-MM-ddTHH:mm`. */
   stays: z.array(
     kitchenContactSchema.extend({

@@ -12,6 +12,7 @@ const event: PublicEvent = {
   name: "Summer camp 2027",
   description: null,
   location: null,
+  registrationPaused: false,
   terms: [
     { id: "t1", name: "Week 1", startsOn: "2027-07-04", endsOn: "2027-07-10", priceCzk: 4500 },
     { id: "t2", name: "Week 2", startsOn: "2027-07-11", endsOn: "2027-07-17", priceCzk: 4900 },

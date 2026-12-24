@@ -192,6 +192,13 @@ class KitchenSpecialRequestDto extends KitchenContactDto {
   @ApiProperty() specialRequest!: string
 }
 
+class KitchenTeamDto {
+  @ApiProperty() id!: string
+  @ApiProperty() name!: string
+  @ApiProperty({ type: [String] }) optionIds!: string[]
+  @ApiProperty({ type: String, nullable: true }) allergies!: string | null
+}
+
 class KitchenStayDto extends KitchenContactDto {
   @ApiProperty({ type: String, nullable: true, example: "2027-07-13T10:30" })
   lateArrival!: string | null
@@ -275,15 +282,18 @@ export class KitchenTermSummaryDto {
   @ApiProperty({ type: [ScheduledMealDto] }) meals!: ScheduledMealDto[]
   @ApiProperty({ type: [KitchenDailyMealsDto] }) dailyMeals!: KitchenDailyMealsDto[]
   @ApiProperty() total!: number
-  @ApiProperty({
-    description:
-      "Confirmed participants without any ticked restriction (includes those who did not fill meals in).",
-  })
+  @ApiProperty() confirmedParticipants!: number
+  @ApiProperty({ description: "Diners without any ticked restriction." })
   regular!: number
   @ApiProperty({ type: [KitchenOptionCountDto], description: "Counts may overlap." })
   options!: KitchenOptionCountDto[]
   @ApiProperty({ type: [KitchenAllergyDto] }) allergies!: KitchenAllergyDto[]
   @ApiProperty({ type: [KitchenSpecialRequestDto] }) specialRequests!: KitchenSpecialRequestDto[]
+  @ApiProperty({
+    type: [KitchenTeamDto],
+    description: "Members of the organizing team with a meal restriction.",
+  })
+  team!: KitchenTeamDto[]
   @ApiProperty({
     type: [KitchenStayDto],
     description:

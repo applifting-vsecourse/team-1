@@ -1,8 +1,9 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { CostItem, paidAmount } from "@/modules/economics/domain/cost-item"
 import { Expense, ExpenseInput } from "@/modules/economics/domain/expense"
-import { ExpenseReceipt } from "@/modules/economics/domain/expense-receipt"
+import { ExpenseReceipt, ReceiptChanges } from "@/modules/economics/domain/expense-receipt"
 import {
   countParticipations,
   lockedByEvent,
@@ -15,7 +16,10 @@ const select = {
   amount: true,
   date: true,
   description: true,
-  receipt: { select: { fileName: true, contentType: true } },
+  receipts: {
+    select: { id: true, fileName: true, contentType: true },
+    orderBy: { position: "asc" },
+  },
 } satisfies Prisma.ExpenseSelect
 
 /** The ids an expense is looked up by: all of them have to fit. */
@@ -37,11 +41,15 @@ export class ExpensesRepository {
       select,
       orderBy: [{ date: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     })
-    return rows.map(({ receipt, ...expense }) => ({
-      ...expense,
-      receiptFileName: receipt?.fileName,
-      receiptContentType: receipt?.contentType,
-    }))
+    return rows.map(({ receipts, ...expense }) => {
+      const legacy = receipts.find((receipt) => receipt.id === expense.id)
+      return {
+        ...expense,
+        receipts,
+        receiptFileName: legacy?.fileName,
+        receiptContentType: legacy?.contentType,
+      }
+    })
   }
 
   /**
@@ -57,7 +65,7 @@ export class ExpensesRepository {
     eventId: string,
     organizationId: string,
     expense: ExpenseInput,
-    receipt?: ExpenseReceipt | null,
+    receipts: ReceiptChanges,
   ): Promise<
     | {
         id: string
@@ -81,16 +89,12 @@ export class ExpensesRepository {
         item.calculation === "PER_PARTICIPANT"
           ? await countParticipations(tx, eventId, organizationId)
           : 0
-      const { id } = await tx.expense.create({
-        data: {
-          ...expense,
-          costItemId,
-          eventId,
-          organizationId,
-          ...(receipt && { receipt: { create: receipt } }),
-        },
-        select: { id: true },
-      })
+      const { id } = await this.insert(
+        tx,
+        { costItemId, eventId, organizationId },
+        expense,
+        receipts,
+      )
       return { id, item, paidBefore: paidAmount(expenses), participantCount }
     })
   }
@@ -99,76 +103,125 @@ export class ExpensesRepository {
     eventId: string,
     organizationId: string,
     expense: ExpenseInput,
-    receipt?: ExpenseReceipt | null,
+    receipts: ReceiptChanges,
   ): Promise<{ id: string }> {
-    return this.prisma.expense.create({
+    return this.prisma.$transaction((tx) =>
+      this.insert(tx, { costItemId: null, eventId, organizationId }, expense, receipts),
+    )
+  }
+
+  private async insert(
+    tx: Prisma.TransactionClient,
+    scope: Omit<ExpenseKey, "id">,
+    expense: ExpenseInput,
+    receipts: ReceiptChanges,
+  ): Promise<{ id: string }> {
+    const created = await tx.expense.create({
       data: {
         ...expense,
-        costItemId: null,
-        eventId,
-        organizationId,
-        ...(receipt && { receipt: { create: receipt } }),
+        ...scope,
+        receipts: { create: receipts.additions.map((file, position) => ({ ...file, position })) },
       },
       select: { id: true },
     })
+    if (receipts.legacy) {
+      // The singular API owns the receipt whose ID matches the expense ID.
+      await tx.expenseReceipt.create({
+        data: { ...receipts.legacy, expenseId: created.id, id: created.id, position: 0 },
+      })
+    }
+    return created
+  }
+
+  async findReceiptIds(key: ExpenseKey, tx: Transaction): Promise<string[]> {
+    const rows = await prismaTransaction(tx).expenseReceipt.findMany({
+      where: { expenseId: key.id, expense: key },
+      select: { id: true },
+    })
+    return rows.map(({ id }) => id)
   }
 
   /** @returns "MISSING" when the item of the event has no such expense, "CLOSED" when it is closed. */
   update(
     key: ExpenseKey,
     expense: ExpenseInput,
-    receipt?: ExpenseReceipt | null,
+    receipts: ReceiptChanges,
+    transaction: Transaction,
   ): Promise<"UPDATED" | "MISSING" | "CLOSED"> {
-    return this.whileOpen(key, async (tx) => {
+    return this.whileOpen(key, prismaTransaction(transaction), async (tx) => {
+      const expenseId = key.id
+      const { additions, removeIds, legacy } = receipts
       const { count } = await tx.expense.updateMany({ where: key, data: expense })
       if (!count) return "MISSING"
-      const where = { expenseId: key.id }
-      if (receipt) {
-        await tx.expenseReceipt.upsert({
-          where,
-          create: { ...where, ...receipt },
-          update: receipt,
+
+      if (removeIds.length) {
+        await tx.expenseReceipt.deleteMany({ where: { expenseId, id: { in: removeIds } } })
+      }
+      if (additions.length || legacy) {
+        const last = await tx.expenseReceipt.findFirst({
+          where: { expenseId },
+          orderBy: { position: "desc" },
+          select: { position: true },
         })
-      } else if (receipt === null) {
-        await tx.expenseReceipt.deleteMany({ where })
+        const start = (last?.position ?? -1) + 1
+        if (legacy) {
+          await tx.expenseReceipt.upsert({
+            where: { id: expenseId, expenseId },
+            create: { expenseId, id: expenseId, position: start, ...legacy },
+            update: legacy,
+          })
+        } else {
+          await tx.expenseReceipt.createMany({
+            data: additions.map((file, index) => ({ expenseId, position: start + index, ...file })),
+          })
+        }
+      } else if (legacy === null) {
+        await tx.expenseReceipt.deleteMany({ where: { id: expenseId, expenseId } })
       }
       return "UPDATED"
     })
   }
 
-  /** Null means the expense is missing; a null receipt means the expense has no attachment. */
+  /** A missing expense and one without the requested receipt have different responses. */
   async findReceipt(
     key: Omit<ExpenseKey, "costItemId">,
-  ): Promise<{ receipt: ExpenseReceipt | null } | null> {
+    receiptId?: string,
+  ): Promise<{ receipts: ExpenseReceipt[] } | null> {
     return this.prisma.expense.findFirst({
       where: key,
-      select: { receipt: { select: { data: true, contentType: true, fileName: true } } },
+      select: {
+        receipts: {
+          where: { id: receiptId ?? key.id },
+          select: { data: true, contentType: true, fileName: true },
+        },
+      },
     })
   }
 
   /** @returns "MISSING" when the item of the event has no such expense, "CLOSED" when it is closed. */
   delete(key: ExpenseKey): Promise<"DELETED" | "MISSING" | "CLOSED"> {
-    return this.whileOpen(key, async (tx) => {
-      const { count } = await tx.expense.deleteMany({ where: key })
-      return count > 0 ? "DELETED" : "MISSING"
-    })
+    return lockedByEvent(this.prisma, key.eventId, (tx) =>
+      this.whileOpen(key, tx, async (client) => {
+        const { count } = await client.expense.deleteMany({ where: key })
+        return count > 0 ? "DELETED" : "MISSING"
+      }),
+    )
   }
 
-  /** Runs the write under the lock of the event, unless its item is closed or the event has no such item. */
-  private whileOpen<T extends string>(
+  /** The caller holds the event lock until the write completes. */
+  private async whileOpen<T extends string>(
     { costItemId, eventId, organizationId }: ExpenseKey,
+    tx: Prisma.TransactionClient,
     write: (tx: Prisma.TransactionClient) => Promise<T>,
   ): Promise<T | "MISSING" | "CLOSED"> {
-    return lockedByEvent(this.prisma, eventId, async (tx) => {
-      // An expense without an item has nothing to close it.
-      if (costItemId === null) return write(tx)
-      const item = await tx.costItem.findFirst({
-        where: { id: costItemId, eventId, organizationId },
-        select: { closedAt: true },
-      })
-      if (!item) return "MISSING"
-      if (item.closedAt) return "CLOSED"
-      return write(tx)
+    // An expense without an item has nothing to close it.
+    if (costItemId === null) return write(tx)
+    const item = await tx.costItem.findFirst({
+      where: { id: costItemId, eventId, organizationId },
+      select: { closedAt: true },
     })
+    if (!item) return "MISSING"
+    if (item.closedAt) return "CLOSED"
+    return write(tx)
   }
 }

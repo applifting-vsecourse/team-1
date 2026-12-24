@@ -10,7 +10,7 @@ const keys = (modules = NO_OPTIONAL_MODULES) =>
 describe("eventSectionGroups", () => {
   it("keeps only the base sections without a module and drops the groups left empty", () => {
     expect(keys()).toEqual([
-      ["overview", "applications"],
+      ["overview", "applications", "team"],
       ["capacity", "rooms", "terms"],
       ["settings"],
     ])
@@ -20,10 +20,11 @@ describe("eventSectionGroups", () => {
     expect(keys({ ...NO_OPTIONAL_MODULES, payments: true })[0]).toEqual([
       "overview",
       "applications",
+      "team",
       "payments",
     ])
     expect(keys({ ...NO_OPTIONAL_MODULES, documentsLogistics: true })).toEqual([
-      ["overview", "applications"],
+      ["overview", "applications", "team"],
       ["capacity", "meals", "rooms", "terms", "transport"],
       ["program", "board"],
       ["settings"],

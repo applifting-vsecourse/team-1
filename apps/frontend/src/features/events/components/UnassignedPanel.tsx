@@ -8,9 +8,13 @@ import { Input } from "@/components/ui/input"
 import { usePagination } from "@/hooks/usePagination"
 import { cn } from "@/lib/utils"
 
-import type { UnassignedParticipant } from "@/features/events/api/room-assignments"
+import type {
+  AssignmentTeamMember,
+  UnassignedParticipant,
+} from "@/features/events/api/room-assignments"
 import { UnassignedDropZone, UnassignedRow } from "@/features/events/components/AssignmentParts"
 import { participantName } from "@/features/events/components/room-assignment-labels"
+import { UnassignedTeamRow } from "@/features/events/components/UnassignedTeamRow"
 
 /** The unassigned list is paged and searchable: a camp can have hundreds of people. */
 export const UNASSIGNED_PAGE_SIZE = 10
@@ -36,19 +40,19 @@ export function CountBadge({ count, isAllDone }: { count: number; isAllDone: boo
 export function UnassignedPanel({
   eventId,
   unassigned,
-  isAllDone,
   isNobodyAssigned,
   hasRooms,
   isDragActive,
   isFullWidth = false,
   highlightedParticipant,
+  unassignedTeam = [],
+  onAssignTeam,
   panelRef = () => undefined,
   onAssign,
   className,
 }: {
   eventId: string
   unassigned: UnassignedParticipant[]
-  isAllDone: boolean
   isNobodyAssigned: boolean
   hasRooms: boolean
   /** A person sitting in a room is being dragged, so the panel is a valid target. */
@@ -57,6 +61,9 @@ export function UnassignedPanel({
   highlightedParticipant?: string
   panelRef?: (element: HTMLDivElement | null) => void
   onAssign?: (participant: UnassignedParticipant) => void
+  /** Organizing team without a bed in this term; listed apart from the participants. */
+  unassignedTeam?: AssignmentTeamMember[]
+  onAssignTeam?: (member: AssignmentTeamMember) => void
   className?: string
 }) {
   const { t } = useTranslation("events")
@@ -77,6 +84,8 @@ export function UnassignedPanel({
     },
   })
   const rows = isFullWidth ? found : paging.pageItems
+  const count = unassigned.length + unassignedTeam.length
+  const hasUnassignedTeam = unassignedTeam.length > 0
   return (
     <UnassignedDropZone
       panelRef={panelRef}
@@ -88,11 +97,24 @@ export function UnassignedPanel({
     >
       <div className="flex flex-col gap-1 px-3 pt-3 pb-2.5">
         <div className="flex items-center gap-2">
-          <h4 className="flex-1 text-sm font-semibold">{t("roomAssignments.unassignedTitle")}</h4>
-          <span aria-label={t("roomAssignments.unassignedStatus", { count: unassigned.length })}>
+          <h4 className="flex-1 text-sm font-semibold">
+            {t(
+              hasUnassignedTeam
+                ? "roomAssignments.unassignedPeopleTitle"
+                : "roomAssignments.unassignedTitle",
+            )}
+          </h4>
+          <span
+            aria-label={t(
+              hasUnassignedTeam
+                ? "roomAssignments.unassignedPeopleStatus"
+                : "roomAssignments.unassignedStatus",
+              { count },
+            )}
+          >
             <CountBadge
-              count={unassigned.length}
-              isAllDone={isAllDone}
+              count={count}
+              isAllDone={count === 0 && !isNobodyAssigned}
             />
           </span>
         </div>
@@ -100,6 +122,29 @@ export function UnassignedPanel({
           <p className="text-sm text-muted-foreground">{t("roomAssignments.optionalNote")}</p>
         ) : null}
       </div>
+      {unassignedTeam.length > 0 && onAssignTeam ? (
+        <section
+          aria-label={t("roomAssignments.teamGroup")}
+          className="border-t border-border pb-1"
+        >
+          <h5 className="px-3 pt-3 pb-1 text-sm font-semibold">{t("roomAssignments.teamGroup")}</h5>
+          <ul>
+            {unassignedTeam.map((member) => (
+              <UnassignedTeamRow
+                key={member.teamMemberTermId}
+                member={member}
+                isDisabled={!hasRooms}
+                onAssign={() => onAssignTeam(member)}
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {unassignedTeam.length > 0 && onAssignTeam ? (
+        <h5 className="border-t border-border px-3 pt-3 pb-1 text-sm font-semibold">
+          {t("roomAssignments.participantsGroup")}
+        </h5>
+      ) : null}
       {unassigned.length === 0 ? (
         <p className="border-t border-border px-3 pt-3 pb-4 text-sm text-muted-foreground">
           {t(isNobodyAssigned ? "roomAssignments.noConfirmed" : "roomAssignments.allAssigned")}

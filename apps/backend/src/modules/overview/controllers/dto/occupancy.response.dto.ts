@@ -10,6 +10,7 @@ class OccupancyFiguresDto implements OccupancyFigures {
   @ApiProperty() confirmed!: number
   @ApiProperty({ description: "Capacity minus confirmed; negative when overbooked." })
   free!: number
+  @ApiProperty({ description: "Beds taken by the organizing team." }) team!: number
   @ApiProperty() waitlisted!: number
 }
 

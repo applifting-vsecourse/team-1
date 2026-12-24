@@ -126,6 +126,15 @@ export function isRoomMoveOutdated(
 
 export type UnassignedParticipant = AssignmentParticipant & { alsoInTerms: AssignmentOtherTerm[] }
 
+/** A member of the organizing team in a term: shown beside the participants, assigned the same way. */
+export type AssignmentTeamMember = {
+  teamMemberTermId: string
+  teamMemberId: string
+  name: string
+  function: string
+  gender: Gender
+}
+
 export type AssignmentRoom = {
   id: string
   name: string
@@ -137,6 +146,7 @@ export type AssignmentRoom = {
   individual: boolean
   isLocked: boolean
   participants: AssignmentParticipant[]
+  team: AssignmentTeamMember[]
 }
 
 export type TermAssignments = {
@@ -145,6 +155,8 @@ export type TermAssignments = {
   termId: string
   rooms: AssignmentRoom[]
   unassigned: UnassignedParticipant[]
+  /** Members of the organizing team in this term who have no bed yet (D-372). */
+  unassignedTeam: AssignmentTeamMember[]
   /** Rule warnings of the rooms (US-37); only organizers get them. */
   warnings: RoomWarning[]
   summary: RoomWarningsSummary

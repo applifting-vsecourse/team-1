@@ -132,6 +132,10 @@
     },
     "heading": "Needs your attention",
     "loadFailed": "Could not load what needs your attention",
+    "overCapacity": {
+      "body": "Rides chosen by more participants than their capacity",
+      "title": "Transport over capacity: {{count}}"
+    },
     "requests": {
       "body": "Requested changes and withdrawals",
       "title": "Requests awaiting approval: {{count}}"
@@ -302,7 +306,6 @@
     "addRoom": "Add room",
     "addTerm": "Add term and price",
     "backToTerms": "All terms",
-    "confirmedColumn": "Confirmed / capacity",
     "confirmedOnly": "Free places are counted from confirmed applications only.",
     "freeColumn": "Free places",
     "freePlaces_few": "{{count}} free places",
@@ -326,6 +329,7 @@
     "missingBeds_many": "{{count}} beds missing",
     "missingBeds_one": "{{count}} bed missing",
     "missingBeds_other": "{{count}} beds missing",
+    "occupiedColumn": "Occupied / capacity",
     "openApplications": "View applications",
     "overCapacity": "{{gender}} · Confirmed: {{confirmed}} / {{capacity}} · Over capacity: {{excess}}",
     "overCapacityTitle": "Term capacity exceeded",
@@ -340,6 +344,8 @@
     "roomsGroup": "Rooms: {{rooms}} (beds per room: {{beds}})",
     "tableHint": "Click a row to open the capacity detail of that term.",
     "tableTitle": "Occupancy of all terms",
+    "teamMembers": "Organizing team: {{count}}",
+    "teamParticipants": "Participants: {{count}}",
     "termColumn": "Term",
     "title": "Capacity",
     "totalCapacity": "Total term capacity",

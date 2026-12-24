@@ -29,6 +29,8 @@ import { cn } from "@/lib/utils"
 
 import { eventsQueryOptions, type OrganizerEvent } from "@/features/events/api/events"
 import { EventFiltersSheet } from "@/features/events/components/EventFiltersSheet"
+import { EventStatusBadge } from "@/features/events/components/EventStatusBadge"
+import { getRegistrationStatus } from "@/features/events/lib/registration-status"
 import { termsSummary } from "@/features/events/lib/terms-summary"
 
 /**
@@ -121,12 +123,14 @@ function FilteredEvents({
   const hasOrganizationFilter = organizations.size > 1
 
   const needle = query.trim().toLocaleLowerCase()
-  const shown = events.filter(
-    (event) =>
+  const shown = events.filter((event) => {
+    const isOpen = getRegistrationStatus(event) === "open"
+    return (
       (!needle || event.name.toLocaleLowerCase().includes(needle)) &&
-      (status === "all" || event.applicationsOpen === (status === "open")) &&
-      (organizationId === "all" || event.organizationId === organizationId),
-  )
+      (status === "all" || isOpen === (status === "open")) &&
+      (organizationId === "all" || event.organizationId === organizationId)
+    )
+  })
 
   const { pageItems, ...pagination } = usePagination(shown, `${needle}|${status}|${organizationId}`)
 
@@ -321,13 +325,10 @@ function EventRow({ event, hasOrganization }: { event: OrganizerEvent; hasOrgani
           <p className="text-sm text-muted-foreground">{meta}</p>
         </div>
         <div className="pt-1 lg:w-50 lg:shrink-0 lg:pt-0">
-          {event.registrationLaunchedAt && event.allTermsStarted ? (
-            <Badge variant="neutral">{t("list.statusRegistrationClosed")}</Badge>
-          ) : (
-            <Badge variant={event.applicationsOpen ? "success" : "warning"}>
-              {event.applicationsOpen ? t("list.statusOpen") : t("list.statusClosed")}
-            </Badge>
-          )}
+          <EventStatusBadge
+            event={event}
+            openLabel={t("list.statusOpen")}
+          />
         </div>
         <Occupancy event={event} />
       </div>

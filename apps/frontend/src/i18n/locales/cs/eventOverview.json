@@ -132,6 +132,10 @@
     },
     "heading": "Co vyžaduje pozornost",
     "loadFailed": "Nepodařilo se načíst, co vyžaduje pozornost",
+    "overCapacity": {
+      "body": "Spoje, které si vybralo víc účastníků, než je kapacita",
+      "title": "Překročená kapacita dopravy: {{count}}"
+    },
     "requests": {
       "body": "Požadované změny a odhlášení",
       "title": "Žádosti ke schválení: {{count}}"
@@ -302,7 +306,6 @@
     "addRoom": "Přidat pokoj",
     "addTerm": "Přidat termín a cenu",
     "backToTerms": "Všechny termíny",
-    "confirmedColumn": "Potvrzeno / kapacita",
     "confirmedOnly": "Volno se počítá pouze z potvrzených přihlášek.",
     "freeColumn": "Volná místa",
     "freePlaces_few": "{{count}} volná místa",
@@ -326,6 +329,7 @@
     "missingBeds_many": "Chybí {{count}} lůžka",
     "missingBeds_one": "Chybí {{count}} lůžko",
     "missingBeds_other": "Chybí {{count}} lůžek",
+    "occupiedColumn": "Obsazeno / kapacita",
     "openApplications": "Zobrazit přihlášky",
     "overCapacity": "{{gender}} · Potvrzeno: {{confirmed}} / {{capacity}} · Nad kapacitu: {{excess}}",
     "overCapacityTitle": "Kapacita termínu je překročena",
@@ -340,6 +344,8 @@
     "roomsGroup": "Pokoje: {{rooms}} (lůžka na pokoj: {{beds}})",
     "tableHint": "Kliknutím na řádek otevřete detail kapacity daného termínu.",
     "tableTitle": "Obsazenost všech termínů",
+    "teamMembers": "Organizační tým: {{count}}",
+    "teamParticipants": "Účastníci: {{count}}",
     "termColumn": "Termín",
     "title": "Kapacita",
     "totalCapacity": "Celková kapacita termínu",

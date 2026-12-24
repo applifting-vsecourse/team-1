@@ -35,6 +35,10 @@ const event: OrganizerEvent = {
   scheduledRegistrationAt: null,
   registrationLaunchedAt: null,
   registrationOverdue: false,
+  registrationPaused: false,
+  registrationPausedAt: null,
+  registrationPausedByName: null,
+  registrationPauseNote: null,
   allTermsStarted: false,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
@@ -167,7 +171,8 @@ describe("EventSidebarNav", () => {
 
     const nav = await screen.findByRole("navigation", { name: "Event sections" })
     expect(within(nav).getAllByRole("list")).toHaveLength(4)
-    expect(within(nav).getAllByRole("link")).toHaveLength(12)
+    expect(within(nav).getAllByRole("link")).toHaveLength(13)
+    expect(within(nav).getByRole("link", { name: "Organizing team" })).toBeInTheDocument()
     const applications = within(nav).getByRole("link", { name: "Applications" })
     await vi.waitFor(() => expect(applications).toHaveAttribute("aria-current", "page"))
     expect(applications).toHaveClass("min-h-10", "text-sm")

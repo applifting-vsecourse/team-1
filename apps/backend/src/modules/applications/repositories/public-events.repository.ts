@@ -31,6 +31,7 @@ export class PublicEventsRepository {
       termsWithoutRooms: event.terms.filter((term) => term._count.rooms === 0).length,
       evaluationModePending: event.evaluationModePending,
       event: {
+        registrationPaused: event.registrationPausedAt !== null,
         name: event.name,
         description: event.description,
         location: event.location,

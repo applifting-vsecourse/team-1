@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**366 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**367 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -18,7 +18,6 @@
 | [D-195](#d-195) | Štítek potvrzeného termínu v e-mailech je „Potvrzeno / Confirmed“ | `docs/emaily/TEXTY.md` |  |
 | [D-240](#d-240) | Doprava: kapacita autobusu jen informativně a seznam „v autobusu nebudou“ | `docs/SLOVNIK.md` | Doprava: kapacita jen informativní (zatím není v aplikaci) |
 | [D-243](#d-243) | Lhůta na zaplacení: počet dní, nebo pevné datum u termínu | `docs/PROJEKT.md` | volba režimu splatnosti a datum u termínu |
-| [D-243](#d-243) | Lhůta na zaplacení: počet dní, nebo pevné datum u termínu | `docs/SLOVNIK.md` | pojem Lhůta na zaplacení |
 | [D-243](#d-243) | Lhůta na zaplacení: počet dní, nebo pevné datum u termínu | `docs/procesy/zpracovani-prihlasky/README.md` | poznámka o lhůtě v procesech obou režimů (YAML a generované diagramy) |
 | [D-248](#d-248) | Navigace A: sekce akce ve skupinách v sidebaru, na menších šířkách spodní panel | `docs/FIGMA-REMAKE.md` | místo záložek akce popsat kontextový sidebar a spodní panel sekcí (po merge PR 871) |
 | [D-258](#d-258) | Dříve zrušený termín se do přihlášky vrací za původní cenu | `docs/SLOVNIK.md` | Zmrazená cena: platí i po návratu dříve zrušeného termínu do přihlášky; u termínu zrušeného před vyhodnocením je to cena uložená od podání |
@@ -108,6 +107,7 @@
 | [D-373](#d-373) | Vyúčtování poplatku po akci s QR platbou a fakturou v PDF | 2026-12-19 | mění [D-323](#d-323), mění [D-368](#d-368) |
 | [D-381](#d-381) | Auditní log: stravování až při skutečném zobrazení | 2026-12-21 | mění [D-371](#d-371) |
 | [D-382](#d-382) | Pevné datum splatnosti nejpozději den před začátkem termínu | 2026-12-22 | mění [D-243](#d-243) |
+| [D-383](#d-383) | Posun začátku termínu: nové datum splatnosti v dalším kroku kalendáře | 2026-12-23 | mění [D-382](#d-382) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -286,7 +286,8 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
-| [D-384](#d-384) | Import výpisu z jakékoli banky: měna, vadné řádky, uložené přiřazení | 2026-12-24 | `pm` | produkt |
+| [D-385](#d-385) | Import výpisu z jakékoli banky: měna, vadné řádky, uložené přiřazení | 2026-12-24 | `pm` | produkt |
+| [D-383](#d-383) | Posun začátku termínu: nové datum splatnosti v dalším kroku kalendáře | 2026-12-23 | `pm` | produkt |
 | [D-382](#d-382) | Pevné datum splatnosti nejpozději den před začátkem termínu | 2026-12-22 | `pm` | produkt |
 | [D-380](#d-380) | Splatnost po opravě platby nejpozději den před začátkem termínu | 2026-12-21 | `pm` | produkt |
 | [D-376](#d-376) | Lhůta na zaplacení po opravě platby | 2026-12-20 | `pm` | produkt |
@@ -484,7 +485,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
-| [D-383](#d-383) | Organizační tým akce: pohlaví, kontakt, lůžko a dopady | 2026-12-24 | `pm` | produkt |
+| [D-384](#d-384) | Organizační tým akce: pohlaví, kontakt, lůžko a dopady | 2026-12-24 | `pm` | produkt |
 | [D-378](#d-378) | Po nocích na 360 px: u jména jen ikona | 2026-12-20 | `pm` | design |
 | [D-372](#d-372) | Organizační tým: lůžko až přiřazením, kontakt a stravování | 2026-12-19 | `pm` | produkt |
 | [D-369](#d-369) | Individuální ubytování: zaškrtávátko s nepovinnou poznámkou zůstává | 2026-12-16 | `pm` | produkt |
@@ -3268,7 +3269,7 @@
 - **Mění:** [D-099](#d-099)
 - **Změněno v:** [D-382](#d-382)
 - **Dokumentace:** `docs/PROJEKT.md`: ceka, volba režimu splatnosti a datum u termínu
-- **Dokumentace:** `docs/SLOVNIK.md`: ceka, pojem Lhůta na zaplacení
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (624dd7f0d), pojem Lhůta na zaplacení
 - **Dokumentace:** `docs/procesy/zpracovani-prihlasky/README.md`: ceka, poznámka o lhůtě v procesech obou režimů (YAML a generované diagramy)
 
 <a id="d-244"></a>
@@ -4717,11 +4718,24 @@
 - **Dotčené US:** [#500](https://github.com/applifting-vsecourse/team-1/issues/500)
 - **Zdroj:** [rozhodnutí PM 22. 12. 2026, PR #1342](https://github.com/applifting-vsecourse/team-1/pull/1342#issuecomment-7947759864)
 - **Mění:** [D-243](#d-243)
+- **Změněno v:** [D-383](#d-383)
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (c44ba413c), nejzazší pevné datum splatnosti u termínu
 
 <a id="d-383"></a>
 
-### D-383 – Organizační tým akce: pohlaví, kontakt, lůžko a dopady
+### D-383 – Posun začátku termínu: nové datum splatnosti v dalším kroku kalendáře
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2026-12-23 · **Rozhodl:** `pm`
+- **Text:** Když organizátor v režimu pevného data posune začátek termínu tak, že uložené datum splatnosti už není nejpozději den před začátkem, kalendář hned v dalším kroku vyžádá nové datum splatnosti. Vybrat jde den od dneška do dne před novým začátkem. Bez něj úpravu nejde uložit; začátek i splatnost se uloží společně, nebo se neuloží nic. Když je nový začátek dnes nebo v minulosti, krok se neukáže a uložené datum zůstává (D-382). Splatnost dříve potvrzených přihlášek se nemění (D-243).
+- **Dotčené US:** [#1395](https://github.com/applifting-vsecourse/team-1/issues/1395)
+- **Zdroj:** [rozhodnutí PM 23. 12. 2026, #1388](https://github.com/applifting-vsecourse/team-1/issues/1388#issuecomment-8008983414)
+- **Mění:** [D-382](#d-382)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (624dd7f0d), krok s novým datem splatnosti při posunu začátku termínu
+
+<a id="d-384"></a>
+
+### D-384 – Organizační tým akce: pohlaví, kontakt, lůžko a dopady
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** ubytování
 - **Datum:** 2026-12-24 · **Rozhodl:** `pm`
@@ -4729,9 +4743,9 @@
 - **Dotčené US:** [#93](https://github.com/applifting-vsecourse/team-1/issues/93)
 - **Zdroj:** [rozhodnutí PM 24. 12. 2026, #93](https://github.com/applifting-vsecourse/team-1/issues/93#issuecomment-7802190213)
 
-<a id="d-384"></a>
+<a id="d-385"></a>
 
-### D-384 – Import výpisu z jakékoli banky: měna, vadné řádky, uložené přiřazení
+### D-385 – Import výpisu z jakékoli banky: měna, vadné řádky, uložené přiřazení
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** platby
 - **Datum:** 2026-12-24 · **Rozhodl:** `pm`
