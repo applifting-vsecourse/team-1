@@ -7708,3 +7708,39 @@ rozhodnuti:
     popis: 'nejzazší pevné datum splatnosti u termínu'
     stav: hotovo
     commit: c44ba413c
+- id: D-383
+  nazev: 'Organizační tým akce: pohlaví, kontakt, lůžko a dopady'
+  text: 'Člen organizačního týmu má povinné pohlaví a aspoň jeden kontakt (e-mail nebo telefon). Lůžko zabírá až přiřazením na lůžko, zápis do termínu kapacitu neubírá. Přidání člena, které by přeplnilo kapacitu, je možné po potvrzení varování, nikoho se nepřesouvá (obdoba D-059 a D-112). Při odebrání člena v automatickém vyhodnocování se náhradník nepotvrdí sám, jen se nabídne jako u zvýšení kapacity. Návrh rozdělení do pokojů tým nepřesouvá a respektuje jím obsazená lůžka, tisky pokojů tým uvádějí se štítkem; kuchyňský souhrn a Ekonomika zůstávají beze změny. Spolubydlící účastníka po zveřejnění rozdělení jméno člena týmu nevidí, lůžko jen není volné.'
+  typ: produkt
+  oblast: ubytování
+  datum: '2026-12-24'
+  zdroj:
+  - popis: 'rozhodnutí PM 24. 12. 2026, #93'
+    url: https://github.com/applifting-vsecourse/team-1/issues/93#issuecomment-7802190213
+  us:
+  - label: '#93'
+    url: https://github.com/applifting-vsecourse/team-1/issues/93
+  rozhodl:
+  - pm
+  stav: platne
+  meni: []
+  z_otazek: []
+  dokumentace: []
+- id: D-384
+  nazev: 'Import výpisu z jakékoli banky: měna, vadné řádky, uložené přiřazení'
+  text: 'Výpis bez sloupce s měnou se bere jako CZK; je-li měna uvedena, kontroluje se jako u Fio. Při nečitelném datu nebo částce se odmítne celý soubor ještě před uložením přiřazení a plateb; chybějící nebo neznámý variabilní symbol pokračuje mezi nespárované platby. Uložené přiřazení sloupců nemá správu (zobrazení, úprava, smazání); změněná hlavička vyvolá nový výběr.'
+  typ: produkt
+  oblast: platby
+  datum: '2026-12-24'
+  zdroj:
+  - popis: 'rozhodnutí PM 24. 12. 2026, PR #1403'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1403
+  us:
+  - label: '#527'
+    url: https://github.com/applifting-vsecourse/team-1/issues/527
+  rozhodl:
+  - pm
+  stav: platne
+  meni: []
+  z_otazek: []
+  dokumentace: []

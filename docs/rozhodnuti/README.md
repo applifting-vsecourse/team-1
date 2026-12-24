@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**364 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**366 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -286,6 +286,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-384](#d-384) | Import výpisu z jakékoli banky: měna, vadné řádky, uložené přiřazení | 2026-12-24 | `pm` | produkt |
 | [D-382](#d-382) | Pevné datum splatnosti nejpozději den před začátkem termínu | 2026-12-22 | `pm` | produkt |
 | [D-380](#d-380) | Splatnost po opravě platby nejpozději den před začátkem termínu | 2026-12-21 | `pm` | produkt |
 | [D-376](#d-376) | Lhůta na zaplacení po opravě platby | 2026-12-20 | `pm` | produkt |
@@ -483,6 +484,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-383](#d-383) | Organizační tým akce: pohlaví, kontakt, lůžko a dopady | 2026-12-24 | `pm` | produkt |
 | [D-378](#d-378) | Po nocích na 360 px: u jména jen ikona | 2026-12-20 | `pm` | design |
 | [D-372](#d-372) | Organizační tým: lůžko až přiřazením, kontakt a stravování | 2026-12-19 | `pm` | produkt |
 | [D-369](#d-369) | Individuální ubytování: zaškrtávátko s nepovinnou poznámkou zůstává | 2026-12-16 | `pm` | produkt |
@@ -4716,3 +4718,23 @@
 - **Zdroj:** [rozhodnutí PM 22. 12. 2026, PR #1342](https://github.com/applifting-vsecourse/team-1/pull/1342#issuecomment-7947759864)
 - **Mění:** [D-243](#d-243)
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (c44ba413c), nejzazší pevné datum splatnosti u termínu
+
+<a id="d-383"></a>
+
+### D-383 – Organizační tým akce: pohlaví, kontakt, lůžko a dopady
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ubytování
+- **Datum:** 2026-12-24 · **Rozhodl:** `pm`
+- **Text:** Člen organizačního týmu má povinné pohlaví a aspoň jeden kontakt (e-mail nebo telefon). Lůžko zabírá až přiřazením na lůžko, zápis do termínu kapacitu neubírá. Přidání člena, které by přeplnilo kapacitu, je možné po potvrzení varování, nikoho se nepřesouvá (obdoba D-059 a D-112). Při odebrání člena v automatickém vyhodnocování se náhradník nepotvrdí sám, jen se nabídne jako u zvýšení kapacity. Návrh rozdělení do pokojů tým nepřesouvá a respektuje jím obsazená lůžka, tisky pokojů tým uvádějí se štítkem; kuchyňský souhrn a Ekonomika zůstávají beze změny. Spolubydlící účastníka po zveřejnění rozdělení jméno člena týmu nevidí, lůžko jen není volné.
+- **Dotčené US:** [#93](https://github.com/applifting-vsecourse/team-1/issues/93)
+- **Zdroj:** [rozhodnutí PM 24. 12. 2026, #93](https://github.com/applifting-vsecourse/team-1/issues/93#issuecomment-7802190213)
+
+<a id="d-384"></a>
+
+### D-384 – Import výpisu z jakékoli banky: měna, vadné řádky, uložené přiřazení
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2026-12-24 · **Rozhodl:** `pm`
+- **Text:** Výpis bez sloupce s měnou se bere jako CZK; je-li měna uvedena, kontroluje se jako u Fio. Při nečitelném datu nebo částce se odmítne celý soubor ještě před uložením přiřazení a plateb; chybějící nebo neznámý variabilní symbol pokračuje mezi nespárované platby. Uložené přiřazení sloupců nemá správu (zobrazení, úprava, smazání); změněná hlavička vyvolá nový výběr.
+- **Dotčené US:** [#527](https://github.com/applifting-vsecourse/team-1/issues/527)
+- **Zdroj:** [rozhodnutí PM 24. 12. 2026, PR #1403](https://github.com/applifting-vsecourse/team-1/pull/1403)
