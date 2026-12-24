@@ -131,6 +131,9 @@ export type TransportRole = "participant" | "organizer"
 const ofApplication = (applicationId: string, writer: TransportRole = "participant") =>
   `${writer}/applications/${encodeURIComponent(applicationId)}/transport`
 
+export const assignTransportKey = (eventId: string) =>
+  [...transportKeys.event(eventId), "assign"] as const
+
 export const transportKeys = {
   event: (eventId: string) => [...eventKeys.detail(eventId), "transport"] as const,
   participants: (eventId: string, id: string, isForPrint: boolean) =>

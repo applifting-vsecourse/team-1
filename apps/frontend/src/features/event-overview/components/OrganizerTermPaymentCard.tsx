@@ -5,6 +5,7 @@ import { MoneyAmount } from "@/components/atoms/MoneyAmount"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { paymentStatusBadge } from "@/lib/payment-status-badge"
 import { termDates, termName } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
@@ -12,15 +13,6 @@ import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/
 import type { RecordType } from "@/features/event-overview/components/PaymentEditor"
 import { PaymentReminderRow } from "@/features/event-overview/components/PaymentReminderRow"
 import { SummaryItem } from "@/features/event-overview/components/PaymentSummaryItem"
-
-const paymentBadge = {
-  NOTHING_DUE: "secondary",
-  UNPAID: "critical",
-  PARTIALLY_PAID: "attention",
-  PAID: "success",
-  OVERPAID: "warning",
-  WAITLISTED: "waitlist",
-} as const
 
 // Figma (Design system v2): Karta platby · Letní týden · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28358-40869
 export function OrganizerTermPaymentCard({
@@ -47,7 +39,9 @@ export function OrganizerTermPaymentCard({
           <h3 className="text-lg font-semibold wrap-anywhere">{name ?? termDates(term)}</h3>
           {name ? <p className="text-sm text-muted-foreground">{termDates(term)}</p> : null}
         </div>
-        <Badge variant={paymentBadge[status]}>{t(`common:termPayment.status.${status}`)}</Badge>
+        <Badge variant={paymentStatusBadge[status]}>
+          {t(`common:termPayment.status.${status}`)}
+        </Badge>
       </div>
       <dl
         className={cn(
