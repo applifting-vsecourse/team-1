@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { cleanFileName, detectPhotoType } from "@/modules/events/domain/public-page"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus } from "@nestjs/common"
@@ -37,15 +38,55 @@ export type ExpenseReceipt = Omit<ReceiptMetadata, "id"> & { data: Uint8Array<Ar
 
 export type ReceiptUploads = { receipt?: UploadedReceipt[]; receipts?: UploadedReceipt[] }
 export type ReceiptChanges = {
-  additions: ExpenseReceipt[]
+  draftId?: string
+  additions: (ExpenseReceipt & { id?: string })[]
   removeIds: string[]
   legacy: ExpenseReceipt | null | undefined
 }
 
-/** One stale or foreign selection must not cause a partial change to the expense. */
-export function canRemoveReceipts(requestedIds: string[], storedIds: string[]): boolean {
+/** A retried create must still refer to the first expense if the organizer changes the form. */
+export function expenseDraftId(organizationId: string, eventId: string, key: string): string {
+  return createHash("sha256")
+    .update(JSON.stringify([organizationId, eventId, key]))
+    .digest("hex")
+}
+
+/** Bind each selection to its expense and bytes. Equal files picked twice have different keys. */
+export function identifyUploads(
+  changes: ReceiptChanges,
+  keys: string[] | undefined,
+  scope: string,
+): ReceiptChanges {
+  if (!keys) return changes
+  if (keys.length !== changes.additions.length)
+    throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+  const additions = changes.additions.map((file, index) => {
+    const digest = createHash("sha256")
+      .update(JSON.stringify([scope, keys[index], file.fileName, file.contentType]))
+      .update(file.data)
+      .digest("hex")
+    // Preserve existing create IDs. Only edits can discard a committed selection by key.
+    return { ...file, id: changes.draftId ? digest : `${keys[index]}.${digest}` }
+  })
+  return { ...changes, additions }
+}
+
+/** Only a selection already committed on this expense can be skipped on retry. */
+export function pendingReceiptChanges(
+  changes: ReceiptChanges,
+  storedIds: string[],
+  discardedKeys: string[] = [],
+): ReceiptChanges | null {
   const available = new Set(storedIds)
-  return requestedIds.every((id) => available.has(id))
+  if (changes.removeIds.some((id) => !available.has(id))) return null
+  // Only resolve discarded selections against IDs read under this expense's lock.
+  const discarded = new Set(discardedKeys)
+  const committed = storedIds.filter((id) => id.includes(".") && discarded.has(id.split(".")[0]))
+  return {
+    ...changes,
+    removeIds: [...new Set([...changes.removeIds, ...committed])],
+    additions: changes.additions.filter((file) => !file.id || !available.has(file.id)),
+  }
 }
 
 export function receiptChanges(

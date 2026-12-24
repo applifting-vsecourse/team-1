@@ -531,6 +531,94 @@ describe("CostsPage · expenses of an item", () => {
     )
   })
 
+  it("refreshes stale removals once and preserves the other edits and uploads", async () => {
+    const initial = {
+      ...deposit,
+      receipts: [
+        { id: "old", fileName: "old.png", contentType: "image/png" },
+        { id: "current", fileName: "current.png", contentType: "image/png" },
+      ],
+    }
+    const writes = renderPage(overview(initial), (_, state) => {
+      if (writes.length === 1) {
+        state.list = overview({ ...deposit, receipts: initial.receipts.slice(1) })
+        return json({ code: "FORBIDDEN" }, 403)
+      }
+      return json({ id: "deposit" })
+    })
+    const { user, table } = await expand()
+    await user.click(table.getByRole("button", { name: "Edit expense: Deposit" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
+    for (const file of initial.receipts) {
+      await user.click(dialog.getByRole("button", { name: "Remove: " + file.fileName }))
+    }
+    await user.upload(
+      dialog.getByLabelText("Receipts", { selector: "input" }),
+      new File(["photo"], "keep.png", { type: "image/png" }),
+    )
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(writes).toHaveLength(2)
+    const [first, second] = writes.map((write) => (write as [string, string, string])[2])
+    expect(first).toContain('"removeReceiptIds":["old","current"]')
+    expect(second).toContain('"removeReceiptIds":["current"]')
+    expect(second).toContain("Content-Type: image/png")
+    expect(second).toContain('"description":"Deposit"')
+    expect(second?.match(/"receiptKeys":\[[^\]]+\]/)?.[0]).toEqual(
+      first?.match(/"receiptKeys":\[[^\]]+\]/)?.[0],
+    )
+  })
+
+  it("reuses upload keys after a lost response and keeps identical selections distinct", async () => {
+    const writes = renderPage(overview(deposit), () =>
+      writes.length === 1 ? json({ code: "INTERNAL_ERROR" }, 500) : json({ id: "deposit" }),
+    )
+    const { user, table } = await expand()
+    await user.click(table.getByRole("button", { name: "Edit expense: Deposit" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
+    const picker = dialog.getByLabelText("Receipts", { selector: "input" })
+    const photo = new File(["photo"], "same.png", { type: "image/png" })
+    await user.upload(picker, [photo, photo])
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    await dialog.findByRole("alert")
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(writes).toHaveLength(2))
+    const selections = writes.map((write) =>
+      /"receiptKeys":\["([^"]+)","([^"]+)"\]/
+        .exec((write as [string, string, string])[2])
+        ?.slice(1),
+    )
+    expect(selections[0]).toHaveLength(2)
+    expect(new Set(selections[0]).size).toBe(2)
+    expect(selections[1]).toEqual(selections[0])
+  })
+
+  it("discards the last selection after losing an update response", async () => {
+    const writes = renderPage(overview(deposit), () =>
+      writes.length === 1 ? json({ code: "INTERNAL_ERROR" }, 500) : json({ id: "deposit" }),
+    )
+    const { user, table } = await expand()
+    await user.click(table.getByRole("button", { name: "Edit expense: Deposit" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
+    await user.upload(
+      dialog.getByLabelText("Receipts", { selector: "input" }),
+      new File(["photo"], "lost.png", { type: "image/png" }),
+    )
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    await dialog.findByRole("alert")
+    const key = /"receiptKeys":\["([^"]+)"\]/.exec((writes[0] as [string, string, string])[2])?.[1]
+    expect(key).toBeDefined()
+    await user.click(dialog.getByRole("button", { name: "Remove: lost.png" }))
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    await waitFor(() =>
+      expect(writes[1]).toEqual([
+        "PUT",
+        "cost-items/rent/expenses/deposit",
+        expect.objectContaining({ removeReceiptKeys: [key] }),
+      ]),
+    )
+  })
+
   it("keeps other draft changes when the server rejects an individual file", async () => {
     const append = vi.spyOn(FormData.prototype, "append")
     const expense = {
@@ -1220,13 +1308,14 @@ describe("CostsPage · unassigned expenses", () => {
     expect([method, path]).toEqual(["POST", "expenses"])
     expect(body).toMatch(/name="receipts"; filename="[^"]+"/)
     expect(body).toContain("Content-Type: application/pdf")
-    expect(body).toContain(
-      JSON.stringify({
-        amount: 1_250,
-        date: todayIsoInAppZone(),
-        description: supplies.description,
-      }),
-    )
+    const payload = /name="payload"\s+(\{[^\r\n]+\})/.exec(body)?.[1]
+    expect(JSON.parse(payload ?? "null")).toEqual({
+      amount: 1_250,
+      date: todayIsoInAppZone(),
+      description: supplies.description,
+      receiptKeys: [expect.any(String)],
+      draftKey: expect.any(String) as string,
+    })
   })
 
   it("does not offer a closed item in the toolbar dialog", async () => {

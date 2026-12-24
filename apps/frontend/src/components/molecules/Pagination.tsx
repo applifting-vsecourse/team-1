@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 
 type PaginationProps = {
   isCompact?: boolean
-  /** Centers the range and controls at every width. Compact mode still stacks them. */
+  /** Centers both the range and controls only in the compact layout. */
   isCentered?: boolean
   shouldShowSinglePage?: boolean
   page: number

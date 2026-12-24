@@ -22,6 +22,7 @@
   "COST_CATEGORY_NAME_TAKEN": "A category with this name already exists.",
   "COST_CATEGORY_ORDER_CHANGED": "The order could not be saved. The categories have changed.",
   "COST_CATEGORY_REMOVED": "The chosen category has been removed in the meantime. Choose another one.",
+  "COST_EXPENSE_ALREADY_RECORDED": "This expense has already been recorded. Close the dialog and edit the saved expense.",
   "COST_EXPENSE_AMOUNT_INVALID": "Enter the amount in whole crowns, more than 0.",
   "COST_EXPENSE_AMOUNT_TOO_HIGH": "Enter an amount of at most 100,000,000 CZK.",
   "COST_EXPENSE_DATE_INVALID": "Enter the date as DD/MM/YYYY, e.g. 04/05/2011.",
