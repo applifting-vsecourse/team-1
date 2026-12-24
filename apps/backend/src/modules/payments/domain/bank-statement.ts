@@ -276,16 +276,16 @@ function parseStatementRows(
       throw new InvalidStatementError("Missing payment ID")
     if (mapped) {
       // A stable occurrence number preserves multiplicity across reordered and overlapping exports.
-      const unit = currency ?? "CZK"
       const identity = externalId
-        ? ["id", externalId, unit]
-        : [bookedOn, amountCents, variableSymbol, counterpartyName, message, unit]
+        ? ["id", externalId]
+        : [bookedOn, amountCents, variableSymbol, counterpartyName, message, currency ?? "CZK"]
       const hash = createHash("sha256").update(JSON.stringify(identity)).digest("hex")
       // A repeated bank ID with changed details is still the same payment.
       const key = externalId ? JSON.stringify([hash, row]) : hash
       const occurrence = (occurrences.get(key) ?? 0) + 1
       occurrences.set(key, occurrence)
-      externalId = "csv:" + hash + ":" + occurrence
+      // Keep the original bank ID shared with automatic imports and existing transactions.
+      if (!externalId || occurrence > 1) externalId = "csv:" + hash + ":" + occurrence
     }
     incoming.push({
       externalId,

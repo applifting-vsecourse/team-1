@@ -922,6 +922,25 @@ describe("bank statement import (US-42)", () => {
     })
   })
 
+  it.each([true, false])(
+    "deduplicates across CSV formats (mapped first: %s)",
+    async (mappedFirst) => {
+      const vs = numbers.first * 1000 + firstTerm.number
+      const id = randomUUID()
+      const auto = `ID operace;Datum;Objem;VS\n${id};2026-03-15;12;${vs}`
+      const mapped = auto.split(";").join(",")
+      const columns = { paymentId: 0, date: 1, amount: 2, variableSymbol: 3 }
+      const send = (manual: boolean): Promise<Response> =>
+        manual ? upload(mapped, cookie, eventId, columns) : upload(auto)
+      expect(await (await send(mappedFirst)).json()).toMatchObject({ matchedCount: 1 })
+      expect(await (await send(!mappedFirst)).json()).toMatchObject({
+        matchedCount: 0,
+        matchedCzk: 0,
+        duplicateCount: 1,
+      })
+    },
+  )
+
   it("previews without writes, validates all records and remembers column positions for repeated uploads", async () => {
     const vs = numbers.first * 1000 + firstTerm.number
     const header = "When,Sum,Reference,Sender,Details"

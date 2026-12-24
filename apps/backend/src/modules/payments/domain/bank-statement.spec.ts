@@ -9,6 +9,7 @@ import {
   parseStatementDate,
   readStatement,
   StatementColumns,
+  validateColumns,
 } from "./bank-statement"
 
 const FIO = [
@@ -230,6 +231,34 @@ describe("decideMatch", () => {
   })
 })
 
+describe("validateColumns", () => {
+  const minimum = { date: 0, amount: 1, variableSymbol: 2 }
+
+  it("allows column zero and any combination of optional fields", () => {
+    const all = { ...minimum, payer: 3, message: 4, paymentId: 5 }
+    expect(validateColumns(minimum, 3)).toEqual(minimum)
+    expect(validateColumns(all, 6)).toEqual(all)
+    expect(validateColumns({ ...minimum, paymentId: 3 }, 4)).toMatchObject({ paymentId: 3 })
+  })
+
+  it.each([
+    null,
+    [],
+    "0,1,2",
+    { date: 0, amount: 1 },
+    { date: 0, variableSymbol: 2 },
+    { amount: 1, variableSymbol: 2 },
+    { ...minimum, payer: 0 },
+    { ...minimum, amount: -1 },
+    { ...minimum, message: 4 },
+    { ...minimum, amount: 1.5 },
+    { ...minimum, date: "0" },
+    { ...minimum, extra: 3 },
+  ])("rejects invalid mapping %j", (value) => {
+    expect(() => validateColumns(value, 4)).toThrow(InvalidStatementError)
+  })
+})
+
 describe("mapped statements", () => {
   const mapping = { date: 0, amount: 1, variableSymbol: 2, payer: 3, message: 4 }
   const parse = (rows: string[], columns: StatementColumns = mapping): string[] => {
@@ -242,6 +271,7 @@ describe("mapped statements", () => {
     const changed = "2026-04-20;30;12002;B;Balance;ABC"
     const columns = { ...mapping, paymentId: 5 }
     const [original, edit, another] = parse([first, changed, first], columns)
+    expect(original).toBe("ABC")
     expect(original).toBe(edit)
     expect(another).not.toBe(original)
     expect(parse([first], columns)).toEqual(parse([changed], columns))
