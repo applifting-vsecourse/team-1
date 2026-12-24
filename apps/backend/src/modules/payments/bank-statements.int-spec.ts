@@ -943,10 +943,12 @@ describe("bank statement import (US-42)", () => {
 
   it("decodes Windows-1250 and offers remapping when the saved ID is missing", async () => {
     const header = "Date;Amount;Reference;Identifier;Měna účtu"
-    const csv = header + "\n2026-03-15;100;42;" + randomUUID() + ";EUR"
-    const bytes = Uint8Array.from(csv.replace("ě", "\xec").replace("ú", "\xfa"), (c) =>
-      c.charCodeAt(0),
-    )
+    // Windows-1250 encodes ě, ú and č as EC, FA and E8.
+    const bytes = Buffer.concat([
+      Buffer.from("Date;Amount;Reference;Identifier;M"),
+      Buffer.from([0xec, 0x6e, 0x61, 0x20, 0xfa, 0xe8, 0x74, 0x75]),
+      Buffer.from("\n2026-03-15;100;42;" + randomUUID() + ";EUR"),
+    ])
     const preview = await (await upload(bytes)).json()
     expect(preview.headers).toEqual(header.split(";"))
     const columns = { date: 0, amount: 1, variableSymbol: 2, paymentId: 3 }
