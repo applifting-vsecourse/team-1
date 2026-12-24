@@ -549,8 +549,9 @@ describe("CostsPage · expenses of an item", () => {
     const { user, table } = await expand()
     await user.click(table.getByRole("button", { name: "Edit expense: Deposit" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
-    for (const file of initial.receipts)
-      {await user.click(dialog.getByRole("button", { name: "Remove: " + file.fileName }))}
+    for (const file of initial.receipts) {
+      await user.click(dialog.getByRole("button", { name: "Remove: " + file.fileName }))
+    }
     await user.upload(
       dialog.getByLabelText("Receipts", { selector: "input" }),
       new File(["photo"], "keep.png", { type: "image/png" }),
