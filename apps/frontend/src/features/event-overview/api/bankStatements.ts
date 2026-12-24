@@ -84,7 +84,7 @@ export async function uploadBankStatement(
     await api
       .post(`${path(eventId)}/bank-statements`, {
         searchParams: columns ? { columns: JSON.stringify(columns) } : undefined,
-        body: await file.text(),
+        body: file,
         headers: { "Content-Type": "text/csv" },
       })
       .json(),

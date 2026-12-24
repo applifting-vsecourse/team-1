@@ -104,14 +104,23 @@ function findHeader(rows: string[][]): { index: number; columns: Record<string, 
 
 /** `1 443,50`, `1443.50`, `-1034` → hundredths; null when it is not a number. */
 export function parseAmountCents(value: string): number | null {
-  const cleaned = value.replace(/[\s\u00a0]/g, "").replace(",", ".")
+  let cleaned = value
+    .trim()
+    .replace(/\s*CZK$/i, "")
+    .replace(/\s/g, "")
+  if (/^[+-]?\d{1,3}(,\d{3})+\.\d{1,2}$/.test(cleaned)) cleaned = cleaned.replace(/,/g, "")
+  if (/^[+-]?\d{1,3}(\.\d{3})+,\d{1,2}$/.test(cleaned)) cleaned = cleaned.replace(/\./g, "")
+  cleaned = cleaned.replace(",", ".")
   if (!/^[+-]?\d+(\.\d{1,2})?$/.test(cleaned)) return null
   return Math.round(Number(cleaned) * 100)
 }
 
 /** `15.05.2026` → `2026-05-15`; null for anything else or a date that does not exist. */
 export function parseStatementDate(value: string): string | null {
-  const text = value.trim()
+  const text = value
+    .trim()
+    .replace(/[T ](?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/, "")
+    .replace(/\//g, ".")
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)
   if (iso) return parseStatementDate([iso[3], iso[2], iso[1]].join("."))
   const czech = /^(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})$/.exec(text)
@@ -184,7 +193,17 @@ export function readStatement(input: string): AutomaticCsv | GenericCsv {
   }
   for (const delimiter of [";", ",", "\t", "|"]) {
     const records = delimiter === ";" ? rows : splitCsv(text, delimiter)
-    const index = records.findIndex((row) => row.some((value) => value.trim()))
+    // Skip metadata until the heading and a transaction have the same number of fields.
+    let index = records.findIndex(
+      (row, i) =>
+        row.length >= 3 &&
+        row.length === records[i + 1]?.length &&
+        row.some((value) => value.trim()) &&
+        !row.some((value) => parseStatementDate(value)) &&
+        records[i + 1].some((value) => parseStatementDate(value)),
+    )
+    if (index < 0)
+      index = records.findIndex((row) => row.length >= 3 && row.some((value) => value.trim()))
     const headers = records[index]?.map((value) => value.trim())
     if (!headers || headers.length < 3) continue
     const samples = records
@@ -215,7 +234,17 @@ export function parseBankStatement(input: string | AutomaticCsv): ParsedStatemen
 export function parseMappedStatement(csv: GenericCsv, mapping: StatementColumns): ParsedStatement {
   const { date, amount, variableSymbol, payer, message, paymentId } = mapping
   const currency = csv.headers.findIndex((name) =>
-    ["měna", "mena", "currency", "currency code"].includes(normalize(name)),
+    [
+      "měna",
+      "mena",
+      "měna účtu",
+      "mena uctu",
+      "měna transakce",
+      "currency",
+      "currency code",
+      "account currency",
+      "transaction currency",
+    ].includes(normalize(name)),
   )
   return parseStatementRows(
     csv.rows,
@@ -274,18 +303,20 @@ function parseStatementRows(
     let externalId = cell("id")
     if (!externalId && columns.id !== undefined)
       throw new InvalidStatementError("Missing payment ID")
-    if (mapped) {
-      // A stable occurrence number preserves multiplicity across reordered and overlapping exports.
-      const identity = externalId
-        ? ["id", externalId]
-        : [bookedOn, amountCents, variableSymbol, counterpartyName, message, currency ?? "CZK"]
+    if (!externalId) {
+      // Only payments without a bank ID need an occurrence number.
+      const identity = [
+        bookedOn,
+        amountCents,
+        variableSymbol,
+        counterpartyName,
+        message,
+        currency ?? "CZK",
+      ]
       const hash = createHash("sha256").update(JSON.stringify(identity)).digest("hex")
-      // A repeated bank ID with changed details is still the same payment.
-      const key = externalId ? JSON.stringify([hash, row]) : hash
-      const occurrence = (occurrences.get(key) ?? 0) + 1
-      occurrences.set(key, occurrence)
-      // Keep the original bank ID shared with automatic imports and existing transactions.
-      if (!externalId || occurrence > 1) externalId = "csv:" + hash + ":" + occurrence
+      const occurrence = (occurrences.get(hash) ?? 0) + 1
+      occurrences.set(hash, occurrence)
+      externalId = "csv:" + hash + ":" + occurrence
     }
     incoming.push({
       externalId,

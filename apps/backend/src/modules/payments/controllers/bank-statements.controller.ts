@@ -1,3 +1,4 @@
+import { isUtf8 } from "node:buffer"
 import { Locale } from "@/core/email/locale"
 import {
   StatementImportResponseDto,
@@ -86,7 +87,7 @@ export class BankStatementsController {
     const result = await this.statements.import(
       user,
       eventId,
-      body.toString("utf8"),
+      new TextDecoder(isUtf8(body) ? "utf-8" : "windows-1250").decode(body),
       locale,
       columns,
     )

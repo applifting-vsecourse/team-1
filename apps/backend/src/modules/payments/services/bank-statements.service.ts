@@ -79,11 +79,17 @@ export class BankStatementsService {
             : JSON.parse(columns)
         if (raw === undefined)
           return { needsMapping: true, headers: csv.headers, rows: csv.samples }
-        const mapping = validateColumns(raw, csv.headers.length)
-        statement = parseMappedStatement(csv, mapping)
         source = columns === undefined ? "saved" : "mapped"
-        if (source === "mapped")
-          await this.repository.saveMapping(organizationId, csv.headerHash, mapping)
+        try {
+          const mapping = validateColumns(raw, csv.headers.length)
+          statement = parseMappedStatement(csv, mapping)
+          if (source === "mapped")
+            await this.repository.saveMapping(organizationId, csv.headerHash, mapping)
+        } catch (error) {
+          if (source === "saved" && error instanceof InvalidStatementError)
+            return { needsMapping: true, headers: csv.headers, rows: csv.samples }
+          throw error
+        }
       }
     } catch (error) {
       if (error instanceof InvalidStatementError || error instanceof SyntaxError)

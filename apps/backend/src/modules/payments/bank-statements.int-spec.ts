@@ -33,7 +33,7 @@ describe("bank statement import (US-42)", () => {
   let firstTerm: { id: string; number: number }
 
   const upload = (
-    csv: string,
+    csv: string | Uint8Array<ArrayBuffer>,
     auth: string | undefined = cookie,
     id = eventId,
     columns?: object,
@@ -940,6 +940,23 @@ describe("bank statement import (US-42)", () => {
       })
     },
   )
+
+  it("decodes Windows-1250 and offers remapping when the saved ID is missing", async () => {
+    const header = "Date;Amount;Reference;Identifier;Měna účtu"
+    const csv = header + "\n2026-03-15;100;42;" + randomUUID() + ";EUR"
+    const bytes = Uint8Array.from(csv.replace("ě", "\xec").replace("ú", "\xfa"), (c) =>
+      c.charCodeAt(0),
+    )
+    const preview = await (await upload(bytes)).json()
+    expect(preview.headers).toEqual(header.split(";"))
+    const columns = { date: 0, amount: 1, variableSymbol: 2, paymentId: 3 }
+    expect(await (await upload(bytes, cookie, eventId, columns)).json()).toMatchObject({
+      unmatchedCount: 1,
+    })
+    const missing = header + "\n2026-03-15;100;42;;EUR"
+    expect(await (await upload(missing)).json()).toMatchObject({ needsMapping: true })
+    expect((await upload(missing, cookie, eventId, columns)).status).toBe(400)
+  })
 
   it("previews without writes, validates all records and remembers column positions for repeated uploads", async () => {
     const vs = numbers.first * 1000 + firstTerm.number

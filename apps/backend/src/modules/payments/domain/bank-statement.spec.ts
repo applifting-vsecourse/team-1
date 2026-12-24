@@ -76,6 +76,12 @@ describe("parsing values", () => {
   it("parses amounts and dates", () => {
     expect(parseAmountCents("1 443,50")).toBe(144350)
     expect(parseAmountCents("-1034")).toBe(-103400)
+    expect(parseAmountCents("1,234.56")).toBe(123456)
+    expect(parseAmountCents("1.234,56")).toBe(123456)
+    expect(parseAmountCents("1500 CZK")).toBe(150000)
+    expect(parseAmountCents("1500 EUR")).toBeNull()
+    expect(parseStatementDate("15/05/2026 12:34:56")).toBe("2026-05-15")
+    expect(parseStatementDate("2026-05-15T12:34")).toBe("2026-05-15")
     expect(parseAmountCents("abc")).toBeNull()
     expect(parseStatementDate("05.05.2026")).toBe("2026-05-05")
     expect(parseStatementDate("30.02.2026")).toBeNull()
@@ -273,7 +279,7 @@ describe("mapped statements", () => {
     const [original, edit, another] = parse([first, changed, first], columns)
     expect(original).toBe("ABC")
     expect(original).toBe(edit)
-    expect(another).not.toBe(original)
+    expect(another).toBe(original)
     expect(parse([first], columns)).toEqual(parse([changed], columns))
     expect(parse([first], columns)).not.toEqual(parse([first + "2"], columns))
     expect(() => parse([first.slice(0, -3)], columns)).toThrow(InvalidStatementError)
@@ -292,6 +298,17 @@ describe("mapped statements", () => {
     expect(new Set(ids).size).toBe(7)
     expect(parse([...different, equivalent, row])).toEqual([...ids.slice(2), ids[0], ids[1]])
   })
+  it("skips metadata and recognizes the account currency", () => {
+    const csv = readStatement(
+      "Výpis\nÚčet;Období;Banka\nDatum;Částka;Reference;Měna účtu\n15/05/2026;100;42;EUR",
+    )
+    if (csv.kind !== "generic") throw new Error("Expected generic statement")
+    expect(csv.headers).toEqual(["Datum", "Částka", "Reference", "Měna účtu"])
+    expect(
+      parseMappedStatement(csv, { date: 0, amount: 1, variableSymbol: 2 }).incoming[0].currency,
+    ).toBe("EUR")
+  })
+
   it("keeps currencies separate and rejects truncated records", () => {
     const csv = readStatement(
       "When,Sum,Ref,Currency\n2026-03-20,32,12001,EUR\n2026-03-20,32,12001,CZK",
