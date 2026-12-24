@@ -213,7 +213,10 @@ export class AbsentParticipantWithPhoneDto extends AbsentParticipantDto {
 export class TransportSummaryDto extends TransportOptionDto {
   @ApiProperty() participantsCount!: number
   @ApiProperty({ nullable: true, type: Number }) capacity!: number | null
-  @ApiProperty({ description: "People over the capacity; 0 while they fit or without a capacity" })
+  @ApiProperty({
+    description:
+      "People over the capacity; 0 while they fit, without a capacity or once the term is over",
+  })
   exceededBy!: number
   @ApiProperty({ description: "`exceededBy` if one more person chose this ride" })
   exceededByNextChoice!: number
@@ -272,7 +275,10 @@ export class TransportParticipantsResponseDto extends TermDto {
       "People who chose the ride, the number `exceededBy` is counted from; 0 without a capacity",
   })
   taken!: number
-  @ApiProperty({ description: "People over the capacity; 0 while they fit or without a capacity" })
+  @ApiProperty({
+    description:
+      "People over the capacity; 0 while they fit, without a capacity or once the term is over",
+  })
   exceededBy!: number
   @ApiProperty({
     type: [AbsentParticipantWithPhoneDto],

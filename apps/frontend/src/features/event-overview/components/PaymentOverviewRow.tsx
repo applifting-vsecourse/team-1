@@ -7,18 +7,13 @@ import { Button } from "@/components/ui/button"
 import { applicationPaymentsLink } from "@/lib/application-detail-link"
 import { formatDate } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
+import { paymentStatusBadge } from "@/lib/payment-status-badge"
 import { termLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import type { PaymentOverviewEntry } from "@/features/event-overview/api/paymentOverview"
 import { PaymentReminderCheckbox } from "@/features/event-overview/components/PaymentReminderCheckbox"
 import { getDisplayedPaymentStatus } from "@/features/event-overview/lib/payment-overview-status"
-
-const STATUS_BADGE = {
-  PAID: "success",
-  PARTIALLY_PAID: "attention",
-  UNPAID: "critical",
-} as const
 
 export function PaymentOverviewRow({
   entry,
@@ -106,7 +101,9 @@ export function PaymentOverviewRow({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 md:justify-end">
-          <Badge variant={STATUS_BADGE[status]}>{t(`paymentsOverview.statuses.${status}`)}</Badge>
+          <Badge variant={paymentStatusBadge[status]}>
+            {t(`paymentsOverview.statuses.${status}`)}
+          </Badge>
           {entry.overdue ? (
             <Badge variant="critical">
               <Clock aria-hidden />
