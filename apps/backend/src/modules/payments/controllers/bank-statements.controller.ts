@@ -1,6 +1,8 @@
+import { isUtf8 } from "node:buffer"
 import { Locale } from "@/core/email/locale"
 import {
   StatementImportResponseDto,
+  StatementPreviewResponseDto,
   UnmatchedTransactionsResponseDto,
 } from "@/modules/payments/controllers/dto/bank-statement.response.dto"
 import {
@@ -26,7 +28,16 @@ import {
   Query,
   ValidationPipe,
 } from "@nestjs/common"
-import { ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
+import {
+  ApiBody,
+  ApiConsumes,
+  ApiExtraModels,
+  ApiOperation,
+  ApiQuery,
+  ApiResponse,
+  ApiTags,
+  getSchemaPath,
+} from "@nestjs/swagger"
 
 @ApiTags("payments")
 @RequiresModule("payments")
@@ -38,24 +49,49 @@ export class BankStatementsController {
   @Post("bank-statements")
   @HttpCode(200)
   @ApiOperation({
-    summary:
-      "Upload a bank statement (Fio CSV or a generic CSV) as the raw text; matches payments by variable symbol (US-42). The response carries a copy of the CSV with the result of each row (US-561); nothing is stored",
+    summary: "Preview unknown CSV headers or import a recognized or mapped bank statement",
   })
+  @ApiQuery({
+    name: "columns",
+    required: false,
+    type: String,
+    description:
+      "JSON object of zero-based column indices: date, amount, variableSymbol, optional payer, message and paymentId",
+  })
+  @ApiExtraModels(StatementImportResponseDto, StatementPreviewResponseDto)
   @ApiConsumes("text/csv")
   @ApiBody({ schema: { type: "string" } })
-  @ApiResponse({ status: 200, type: StatementImportResponseDto })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(StatementImportResponseDto) },
+        { $ref: getSchemaPath(StatementPreviewResponseDto) },
+      ],
+    },
+  })
   @ApiResponse({ status: 400, description: "BANK_STATEMENT_INVALID" })
   async upload(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Body() body: unknown,
     @RequestLocale() locale: Locale,
-  ): Promise<StatementImportResponseDto> {
-    if (!Buffer.isBuffer(body) || body.length === 0)
-      throw new AppException(HttpStatus.BAD_REQUEST, "BANK_STATEMENT_INVALID")
-    return StatementImportResponseDto.fromDomain(
-      await this.statements.import(user, eventId, body.toString("utf8"), locale),
+    @Query("columns") columns?: string,
+  ): Promise<StatementImportResponseDto | StatementPreviewResponseDto> {
+    if (
+      !Buffer.isBuffer(body) ||
+      body.length === 0 ||
+      (columns !== undefined && typeof columns !== "string")
     )
+      throw new AppException(HttpStatus.BAD_REQUEST, "BANK_STATEMENT_INVALID")
+    const result = await this.statements.import(
+      user,
+      eventId,
+      new TextDecoder(isUtf8(body) ? "utf-8" : "windows-1250").decode(body),
+      locale,
+      columns,
+    )
+    return "needsMapping" in result ? result : StatementImportResponseDto.fromDomain(result)
   }
 
   @Get("bank-transactions/unmatched")

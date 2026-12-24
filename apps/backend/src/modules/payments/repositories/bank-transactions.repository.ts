@@ -6,6 +6,7 @@ import { computeTermOwed, computeTermPaid } from "@/modules/applications/domain/
 import { CandidateSource, isAssignable } from "@/modules/payments/domain/application-candidates"
 import {
   FoundApplication,
+  StatementColumns,
   StatementRow,
   UnmatchedReason,
 } from "@/modules/payments/domain/bank-statement"
@@ -53,6 +54,26 @@ export class BankTransactionsRepository {
     private readonly prisma: PrismaService,
     private readonly payments: PaymentsRepository,
   ) {}
+
+  async findMapping(organizationId: string, headerHash: string): Promise<unknown> {
+    const row = await this.prisma.bankStatementMapping.findUnique({
+      where: { organizationId_headerHash: { organizationId, headerHash } },
+      select: { columns: true },
+    })
+    return row?.columns
+  }
+
+  async saveMapping(
+    organizationId: string,
+    headerHash: string,
+    columns: StatementColumns,
+  ): Promise<void> {
+    await this.prisma.bankStatementMapping.upsert({
+      where: { organizationId_headerHash: { organizationId, headerHash } },
+      create: { organizationId, headerHash, columns },
+      update: { columns },
+    })
+  }
 
   async listReconciliationRows(
     scope: EventScope,

@@ -12,6 +12,10 @@ import {
   InvalidStatementError,
   parseBankStatement,
   ParsedStatement,
+  parseMappedStatement,
+  readStatement,
+  StatementPreview,
+  validateColumns,
 } from "@/modules/payments/domain/bank-statement"
 import { annotateStatement, RowOutcome } from "@/modules/payments/domain/statement-copy"
 import {
@@ -24,6 +28,7 @@ import { OrganizationAccessService } from "@/shared/organization-access/organiza
 import { HttpStatus, Injectable } from "@nestjs/common"
 
 export type StatementImportResult = {
+  source?: "fio" | "saved" | "mapped"
   matchedCount: number
   matchedCzk: number
   unmatchedCount: number
@@ -55,17 +60,44 @@ export class BankStatementsService {
     eventId: string,
     text: string,
     locale: Locale,
-  ): Promise<StatementImportResult> {
+    columns?: string,
+  ): Promise<StatementImportResult | StatementPreview> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    let source: StatementImportResult["source"]
+    let delimiter: string
     let statement: ParsedStatement
     try {
-      statement = parseBankStatement(text)
+      const csv = readStatement(text)
+      delimiter = csv.delimiter
+      if (csv.kind === "automatic") {
+        statement = parseBankStatement(csv)
+        source = csv.fio ? "fio" : undefined
+      } else {
+        const raw: unknown =
+          columns === undefined
+            ? await this.repository.findMapping(organizationId, csv.headerHash)
+            : JSON.parse(columns)
+        if (raw === undefined)
+          return { needsMapping: true, headers: csv.headers, rows: csv.samples }
+        source = columns === undefined ? "saved" : "mapped"
+        try {
+          const mapping = validateColumns(raw, csv.headers.length)
+          statement = parseMappedStatement(csv, mapping)
+          if (source === "mapped")
+            await this.repository.saveMapping(organizationId, csv.headerHash, mapping)
+        } catch (error) {
+          if (source === "saved" && error instanceof InvalidStatementError)
+            return { needsMapping: true, headers: csv.headers, rows: csv.samples }
+          throw error
+        }
+      }
     } catch (error) {
-      if (error instanceof InvalidStatementError)
+      if (error instanceof InvalidStatementError || error instanceof SyntaxError)
         throw new AppException(HttpStatus.BAD_REQUEST, "BANK_STATEMENT_INVALID")
       throw error
     }
     const result: StatementImportResult = {
+      source,
       matchedCount: 0,
       matchedCzk: 0,
       unmatchedCount: 0,
@@ -150,7 +182,13 @@ export class BankStatementsService {
         result.overpaidCzk += decision.overpaidCzk
       }
     }
-    result.annotatedCsv = annotateStatement(text, statement.headerRecord, outcomes, locale)
+    result.annotatedCsv = annotateStatement(
+      text,
+      statement.headerRecord,
+      outcomes,
+      locale,
+      delimiter,
+    )
     return result
   }
 
