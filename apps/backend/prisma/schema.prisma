@@ -295,7 +295,7 @@ model Expense {
   amount         Int
   date           DateTime     @db.Date
   description    String?
-  receipt        ExpenseReceipt?
+  receipts       ExpenseReceipt[]
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @default(now()) @updatedAt
 
@@ -330,12 +330,15 @@ enum IncomeItemKind {
 }
 
 model ExpenseReceipt {
-  expenseId   String  @id
+  id          String  @id @default(cuid())
+  expenseId   String
   expense     Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
   fileName    String
   contentType String
   data        Bytes
+  position    Int
 
+  @@unique([expenseId, position])
   @@map("expense_receipt")
 }
 

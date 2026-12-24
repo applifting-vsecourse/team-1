@@ -340,6 +340,9 @@ describe("accommodation by term", () => {
       dialog.getByText(/confirming will also delete these locked rooms: Bulk 21/i),
     ).toBeVisible()
     await user.click(dialog.getByRole("button", { name: "Keep rooms" }))
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(screen.getByText("Selected: 21 · all empty rooms in the term")).toBeVisible()
+    expect(screen.getByRole("button", { name: "Select all empty rooms (21)" })).toBeVisible()
     expect(post).not.toHaveBeenCalled()
 
     post.mockReturnValueOnce({

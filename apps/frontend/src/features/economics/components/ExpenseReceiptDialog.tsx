@@ -1,42 +1,57 @@
-import { useEffect, useState } from "react"
-import { FileTextIcon, ImageIcon } from "lucide-react"
+import { useState } from "react"
+import { FileTextIcon, ImageIcon, XIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 
-import { expenseReceiptUrl, readExpenseReceipt } from "@/features/economics/api/costs"
+import type { ExpenseReceipt } from "@/features/economics/api/costs"
 
 import { ExpenseReceiptDownload } from "./ExpenseReceiptDownload"
-import { ExpenseReceiptImage } from "./ExpenseReceiptImage"
+import { ExpenseReceiptPreview } from "./ExpenseReceiptPreview"
 
-type PreviewState = { kind: "loading" | "error" | "pdf" } | { kind: "image"; url: string }
-
-// Figma (Design system v2): #824 Dialog · Účtenka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-152688 (360 px: 27782-155578)
+// Figma (Design system v2): Dialog · Účtenky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28017-33566 (360 px: 28017-33813)
 export function ExpenseReceiptDialog({
   eventId,
   expenseId,
   name,
-  fileName,
-  contentType,
+  receipts,
   className,
 }: {
   eventId: string
   expenseId: string
   name: string
-  fileName: string
-  contentType?: string
+  receipts: ExpenseReceipt[]
   className: string
 }) {
-  const { t } = useTranslation("economics")
+  const { t } = useTranslation(["economics", "common"])
   const [isOpen, setOpen] = useState(false)
-  const title = t("receipt.title", { name })
-  const ReceiptIcon = contentType === "application/pdf" ? FileTextIcon : ImageIcon
+  const [selectedId, setSelectedId] = useState<string>()
+  const currentIndex = Math.max(
+    0,
+    receipts.findIndex(({ id }) => id === selectedId),
+  )
+  const receipt = receipts[currentIndex]
+  const title = t(receipts.length === 1 ? "receipt.title" : "receiptViewer.title", { name })
+  const ReceiptIcon =
+    receipts.length === 1 && receipt?.contentType === "application/pdf" ? FileTextIcon : ImageIcon
+
+  if (!receipt) return null
 
   return (
     <Dialog
       open={isOpen}
-      onOpenChange={setOpen}
+      onOpenChange={(isNextOpen) => {
+        setOpen(isNextOpen)
+        if (!isNextOpen) setSelectedId(undefined)
+      }}
     >
       <DialogTrigger asChild>
         <Button
@@ -53,107 +68,84 @@ export function ExpenseReceiptDialog({
       {isOpen ? (
         <DialogContent
           className="gap-4 sm:max-w-120"
+          showCloseButton={false}
           aria-describedby={undefined}
         >
-          <DialogTitle className="pr-10 text-xl/7">{title}</DialogTitle>
-          <ReceiptPreview
+          <div className="flex items-center justify-between gap-3">
+            <DialogTitle className="text-xl/7">{title}</DialogTitle>
+            <DialogClose asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-9"
+                aria-label={t("common:close")}
+              >
+                <XIcon aria-hidden />
+              </Button>
+            </DialogClose>
+          </div>
+          <ExpenseReceiptPreview
+            key={receipt.id}
             eventId={eventId}
             expenseId={expenseId}
-            fileName={fileName}
+            receiptId={receipt.id}
+            fileName={receipt.fileName}
           />
-          <p className="text-sm text-muted-foreground">{fileName}</p>
-          <ExpenseReceiptDownload
-            eventId={eventId}
-            expenseId={expenseId}
-          />
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <p className="min-w-0 text-xs/4.5 font-medium wrap-anywhere text-muted-foreground">
+              {receipt.fileName}
+            </p>
+            <ExpenseReceiptDownload
+              key={receipt.id}
+              eventId={eventId}
+              expenseId={expenseId}
+              receiptId={receipt.id}
+            />
+          </div>
+          {receipts.length > 1 ? (
+            <div className="flex items-center justify-between">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-9 font-semibold"
+                disabled={currentIndex === 0}
+                onClick={() => setSelectedId(receipts[currentIndex - 1]?.id)}
+              >
+                {t("receiptViewer.previous")}
+              </Button>
+              <p
+                role="status"
+                className="text-xs/4.5 font-medium text-muted-foreground"
+              >
+                {t("receiptViewer.position", { current: currentIndex + 1, total: receipts.length })}
+              </p>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-9 font-semibold"
+                disabled={currentIndex === receipts.length - 1}
+                onClick={() => setSelectedId(receipts[currentIndex + 1]?.id)}
+              >
+                {t("receiptViewer.next")}
+              </Button>
+            </div>
+          ) : null}
+          <DialogFooter className="sm:*:flex-none">
+            <DialogClose asChild>
+              <Button
+                variant="outline"
+                size="xl"
+                className="min-h-12 px-5"
+              >
+                {t("delete.close")}
+              </Button>
+            </DialogClose>
+          </DialogFooter>
         </DialogContent>
       ) : null}
     </Dialog>
-  )
-}
-
-function ReceiptPreview({
-  eventId,
-  expenseId,
-  fileName,
-}: {
-  eventId: string
-  expenseId: string
-  fileName: string
-}) {
-  const { t } = useTranslation("economics")
-  const [state, setState] = useState<PreviewState>({ kind: "loading" })
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    let url: string | undefined
-    readExpenseReceipt(eventId, expenseId, controller.signal).then(
-      (blob) => {
-        if (controller.signal.aborted) return
-        if (blob.type === "application/pdf") {
-          setState({ kind: "pdf" })
-        } else {
-          url = URL.createObjectURL(blob)
-          setState({ kind: "image", url })
-        }
-      },
-      () => {
-        if (!controller.signal.aborted) setState({ kind: "error" })
-      },
-    )
-    return () => {
-      controller.abort()
-      if (url) URL.revokeObjectURL(url)
-    }
-  }, [eventId, expenseId, attempt])
-
-  return (
-    <div className="grid h-65 max-h-[50dvh] place-items-center rounded-control bg-wash p-4 sm:h-83">
-      {state.kind === "loading" ? <p role="status">{t("loading")}</p> : null}
-      {state.kind === "error" ? (
-        <div className="flex flex-col items-center gap-2 text-center">
-          <p
-            role="alert"
-            className="text-field-error"
-          >
-            {t("receipt.loadFailed")}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setState({ kind: "loading" })
-              setAttempt(attempt + 1)
-            }}
-          >
-            {t("receipt.retry")}
-          </Button>
-        </div>
-      ) : null}
-      {state.kind === "pdf" ? (
-        <Button
-          asChild
-          variant="outline"
-        >
-          <a
-            href={expenseReceiptUrl(eventId, expenseId).href}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <FileTextIcon aria-hidden />
-            {t("receipt.openPdf")}
-          </a>
-        </Button>
-      ) : null}
-      {state.kind === "image" ? (
-        <ExpenseReceiptImage
-          previewUrl={state.url}
-          openUrl={expenseReceiptUrl(eventId, expenseId).href}
-          fileName={fileName}
-          onError={() => setState({ kind: "error" })}
-        />
-      ) : null}
-    </div>
   )
 }

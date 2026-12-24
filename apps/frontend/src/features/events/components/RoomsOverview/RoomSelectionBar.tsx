@@ -4,8 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 
 // Figma (Design system v2): výběr na stránce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-68830 (360 px: 28404-76263)
-// Výběr přes stránky (desktop 28404:77563, 360 px 28404:78239), všechny prázdné pokoje (desktop 28404:78843, 360 px 28404:79557)
-
+// Cross-page selection (desktop 28404:77563, 360 px 28404:78239)
 export function RoomSelectionBar({
   count,
   emptyCount,

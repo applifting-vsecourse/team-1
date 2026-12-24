@@ -1,4 +1,5 @@
 import { MAX_COST_AMOUNT_CZK } from "@/modules/economics/domain/cost-item"
+import { ReceiptMetadata } from "@/modules/economics/domain/expense-receipt"
 import { ErrorCode } from "@/shared/errors/error-code"
 import { isoDate } from "@/shared/utils/iso-date"
 
@@ -13,6 +14,7 @@ export type Expense = {
   /** A calendar day, at midnight UTC. */
   date: Date
   description: string | null
+  receipts: ReceiptMetadata[]
   receiptFileName?: string
   receiptContentType?: string
 }

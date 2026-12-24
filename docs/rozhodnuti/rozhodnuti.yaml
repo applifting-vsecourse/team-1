@@ -5029,7 +5029,8 @@ rozhodnuti:
     stav: ceka
   - soubor: docs/SLOVNIK.md
     popis: pojem Lhůta na zaplacení
-    stav: ceka
+    stav: hotovo
+    commit: 624dd7f0d
   - soubor: docs/procesy/zpracovani-prihlasky/README.md
     popis: poznámka o lhůtě v procesech obou režimů (YAML a generované diagramy)
     stav: ceka
@@ -7700,6 +7701,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-383
   meni:
   - D-243
   z_otazek: []
@@ -7708,3 +7711,26 @@ rozhodnuti:
     popis: 'nejzazší pevné datum splatnosti u termínu'
     stav: hotovo
     commit: c44ba413c
+- id: D-383
+  nazev: 'Posun začátku termínu: nové datum splatnosti v dalším kroku kalendáře'
+  text: 'Když organizátor v režimu pevného data posune začátek termínu tak, že uložené datum splatnosti už není nejpozději den před začátkem, kalendář hned v dalším kroku vyžádá nové datum splatnosti. Vybrat jde den od dneška do dne před novým začátkem. Bez něj úpravu nejde uložit; začátek i splatnost se uloží společně, nebo se neuloží nic. Když je nový začátek dnes nebo v minulosti, krok se neukáže a uložené datum zůstává (D-382). Splatnost dříve potvrzených přihlášek se nemění (D-243).'
+  typ: produkt
+  oblast: platby
+  datum: '2026-12-23'
+  zdroj:
+  - popis: 'rozhodnutí PM 23. 12. 2026, #1388'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1388#issuecomment-8008983414
+  us:
+  - label: '#1395'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1395
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-382
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: 'krok s novým datem splatnosti při posunu začátku termínu'
+    stav: hotovo
+    commit: 624dd7f0d
