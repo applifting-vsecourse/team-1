@@ -384,6 +384,9 @@
     size: A4;
     margin: 15mm;
   }
+  @page nightly-occupancy {
+    size: A4 landscape;
+  }
   @page checklist {
     @bottom-right {
       content: counter(page) " / " counter(pages);
