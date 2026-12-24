@@ -115,6 +115,7 @@
   "termParticipants_one": "{{count}} participant · {{term}}",
   "termParticipants_other": "{{count}} participants · {{term}}",
   "termRoster": {
+    "alreadySelected": "Already selected",
     "assign": "Assign transport",
     "assigned": "Transport assigned: {{count}}",
     "confirmed": "Confirmed participants: {{count}}",

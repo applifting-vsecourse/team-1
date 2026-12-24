@@ -608,6 +608,8 @@ describe("TransportList term participants", () => {
     await user.click(dialog.getByRole("combobox", { name: "Transport" }))
     const current = await screen.findByRole("option", { name: /Own transport/ })
     expect(current).toBeVisible()
+    expect(current).toHaveAccessibleName(/Own transport · Already selected/)
+    expect(screen.getAllByText(/Already selected/)).toHaveLength(1)
     expect(current).toHaveAttribute("aria-disabled", "true")
     await user.click(screen.getByRole("option", { name: /Autobus z Prahy/ }))
     expect(await dialog.findByText("Replaced choices: 1")).toBeVisible()
@@ -628,6 +630,7 @@ describe("TransportList term participants", () => {
     await user.click(dialog.getByRole("combobox", { name: "Transport" }))
 
     const options = within(await screen.findByRole("listbox"))
+    expect(options.queryByText(/Already selected/)).not.toBeInTheDocument()
     expect(options.getByRole("option", { name: /Own transport/ })).not.toHaveAttribute(
       "aria-disabled",
       "true",
