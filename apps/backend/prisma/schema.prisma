@@ -203,6 +203,7 @@ model Organization {
   expenses         Expense[]
   incomeItems     IncomeItem[]
 
+  statementMappings BankStatementMapping[]
   bankTransactions BankTransaction[]
   emailJobs EmailJob[]
 
@@ -1025,6 +1026,16 @@ enum BankTransactionReason {
   UNKNOWN_VARIABLE_SYMBOL
   UNSUPPORTED_CURRENCY
   AMOUNT_NOT_WHOLE
+}
+
+model BankStatementMapping {
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  headerHash     String
+  columns        Json
+
+  @@id([organizationId, headerHash])
+  @@map("bank_statement_mapping")
 }
 
 // One incoming transaction of an uploaded bank statement (US-42). `externalId` is the bank's id of

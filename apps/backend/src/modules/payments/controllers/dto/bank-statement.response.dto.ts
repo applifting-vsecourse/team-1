@@ -3,7 +3,16 @@ import { StoredBankTransaction } from "@/modules/payments/repositories/bank-tran
 import { StatementImportResult } from "@/modules/payments/services/bank-statements.service"
 import { ApiProperty } from "@nestjs/swagger"
 
+export class StatementPreviewResponseDto {
+  @ApiProperty({ enum: [true] }) needsMapping!: true
+  @ApiProperty({ type: [String] }) headers!: string[]
+  @ApiProperty({ type: "array", items: { type: "array", items: { type: "string" } } })
+  rows!: string[][]
+}
+
 export class StatementImportResponseDto {
+  @ApiProperty({ required: false, type: String, enum: ["fio", "saved", "mapped"] })
+  source?: StatementImportResult["source"]
   @ApiProperty() matchedCount!: number
   @ApiProperty() matchedCzk!: number
   @ApiProperty() unmatchedCount!: number

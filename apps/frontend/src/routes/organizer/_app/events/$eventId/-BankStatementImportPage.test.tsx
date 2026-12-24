@@ -10,7 +10,7 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { BankStatementImportPage } from "@/features/event-overview/components/BankStatementImportPage"
+import { BankStatementImportPage } from "./-BankStatementImportPage"
 
 const unmatched = {
   transactions: [
@@ -58,10 +58,12 @@ const json = (body: unknown, status = 200): Response =>
     headers: { "Content-Type": "application/json" },
   })
 
-function renderPage(upload: Response = json(importResult)) {
+function renderPage(...responses: Response[]) {
   const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
     const request = new Request(input, init)
-    return Promise.resolve(request.method === "POST" ? upload : json(unmatched))
+    return Promise.resolve(
+      request.method === "POST" ? (responses.shift() ?? json(importResult)) : json(unmatched),
+    )
   })
   const root = createRootRoute()
   const page = createRoute({
@@ -84,6 +86,19 @@ function renderPage(upload: Response = json(importResult)) {
 }
 
 const csv = new File(["ID operace;Datum;Objem;VS"], "vypis.csv", { type: "text/csv" })
+
+const preview = {
+  needsMapping: true,
+  headers: ["Credit", "Booking", "Reference", "Note", "Id", "Name"],
+  rows: [
+    ["200", "2026-03-05", "0007", "Camp", "123", "Alice"],
+    ["100", "2026-03-06", "8", "", "124", "Bob"],
+  ],
+}
+async function choose(name: string | RegExp, column: string) {
+  await userEvent.click(screen.getByRole("combobox", { name }))
+  await userEvent.click(await screen.findByRole("option", { name: new RegExp("^" + column) }))
+}
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -169,6 +184,70 @@ describe("BankStatementImportPage", () => {
     )
     Reflect.deleteProperty(URL, "createObjectURL")
     Reflect.deleteProperty(URL, "revokeObjectURL")
+  })
+
+  it.each([
+    ["saved", "Columns matched using the saved mapping"],
+    ["fio", "Fio bank statement"],
+  ])("skips mapping for %s and shows the file and source", async (source, label) => {
+    renderPage(json({ ...importResult, source }))
+    await userEvent.upload(await screen.findByTestId("upload-input"), csv)
+    expect(await screen.findByText(new RegExp(label))).toBeVisible()
+    expect(screen.getByText(/vypis.csv/)).toBeVisible()
+    expect(screen.queryByRole("combobox")).toBeNull()
+  })
+
+  it("validates the preview and sends the same CSV with zero-based columns only after confirmation", async () => {
+    const fetchMock = renderPage(json(preview))
+    await userEvent.upload(await screen.findByTestId("upload-input"), csv)
+    const process = await screen.findByRole("button", { name: "Process statement" })
+    expect(screen.queryByText("Matched")).toBeNull()
+    await choose("Date", "Booking")
+    expect(screen.getByText(/2026-03-05.*2026-03-06/)).toBeVisible()
+    await choose("Amount", "Credit")
+    await userEvent.click(process)
+    expect(screen.getByRole("alert")).toHaveTextContent("Missing required column: Variable symbol")
+    expect(screen.getByText("Choose the variable symbol column.")).toBeVisible()
+    const posts = () =>
+      fetchMock.mock.calls
+        .map(([input]) => input)
+        .filter((input): input is Request => input instanceof Request && input.method === "POST")
+    expect(posts()).toHaveLength(1)
+    await choose("Variable symbol", "Reference")
+    await choose(/Payer/, "Name")
+    await choose(/Message/, "Note")
+    await choose(/Payment ID/, "Id")
+    expect(screen.queryByRole("alert")).toBeNull()
+    await userEvent.click(process)
+    expect(await screen.findByText("Matched")).toBeVisible()
+    expect(posts()).toHaveLength(2)
+    expect(new URL(posts()[0]!.url).search).toBe("")
+    expect(JSON.parse(new URL(posts()[1]!.url).searchParams.get("columns")!)).toEqual({
+      date: 1,
+      amount: 0,
+      variableSymbol: 2,
+      payer: 5,
+      message: 3,
+      paymentId: 4,
+    })
+  })
+
+  it("preserves the choices after a rejected mapping and allows cancellation", async () => {
+    renderPage(
+      json(preview),
+      json({ statusCode: 400, code: "BANK_STATEMENT_INVALID", message: "Invalid" }, 400),
+    )
+    await userEvent.upload(await screen.findByTestId("upload-input"), csv)
+    await screen.findByText("Map statement columns")
+    await choose("Date", "Booking")
+    await choose("Amount", "Credit")
+    await choose("Variable symbol", "Reference")
+    await userEvent.click(screen.getByRole("button", { name: "Process statement" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent(/not a supported bank statement/)
+    expect(screen.getByRole("combobox", { name: "Date" })).toHaveTextContent("Booking")
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    expect(screen.getByTestId("upload-input")).toBeInTheDocument()
+    expect(screen.queryByRole("alert")).toBeNull()
   })
 
   it("shows the translated error when the file is not a statement", async () => {

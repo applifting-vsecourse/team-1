@@ -5,7 +5,10 @@ import {
   MatchableApplication,
   parseAmountCents,
   parseBankStatement,
+  parseMappedStatement,
   parseStatementDate,
+  readStatement,
+  StatementColumns,
 } from "./bank-statement"
 
 const FIO = [
@@ -19,6 +22,14 @@ const FIO = [
 ].join("\r\n")
 
 describe("parseBankStatement", () => {
+  it("recognizes the short automatic format without a Fio label", () => {
+    expect(readStatement(FIO)).toMatchObject({ kind: "automatic", fio: true })
+    expect(readStatement("ID operace;Datum;Objem;VS\nA;2026-03-20;32;12001")).toMatchObject({
+      kind: "automatic",
+      fio: false,
+    })
+  })
+
   it("reads the Fio export: skips the preamble, keeps incoming, ignores outgoing", () => {
     const { incoming, ignoredCount } = parseBankStatement(FIO)
     expect(ignoredCount).toBe(1)
@@ -67,7 +78,8 @@ describe("parsing values", () => {
     expect(parseAmountCents("abc")).toBeNull()
     expect(parseStatementDate("05.05.2026")).toBe("2026-05-05")
     expect(parseStatementDate("30.02.2026")).toBeNull()
-    expect(parseStatementDate("2026-05-05")).toBeNull()
+    expect(parseStatementDate("2026-05-05")).toBe("2026-05-05")
+    expect(parseStatementDate("2026-02-30")).toBeNull()
   })
 })
 
@@ -215,5 +227,49 @@ describe("decideMatch", () => {
     expect(decideMatch(row("12001", 100050), application)).toMatchObject({
       reason: "AMOUNT_NOT_WHOLE",
     })
+  })
+})
+
+describe("mapped statements", () => {
+  const mapping = { date: 0, amount: 1, variableSymbol: 2, payer: 3, message: 4 }
+  const parse = (rows: string[], columns: StatementColumns = mapping): string[] => {
+    const csv = readStatement(["Date;Amount;Reference;Sender;Memo;Identifier", ...rows].join("\n"))
+    if (csv.kind !== "generic") throw new Error("Expected generic statement")
+    return parseMappedStatement(csv, columns).incoming.map((row) => row.externalId)
+  }
+  it("uses the mapped ID even if the remaining cells change", () => {
+    const first = "2026-03-20;32;12001;A;Deposit;ABC"
+    const changed = "2026-04-20;30;12002;B;Balance;ABC"
+    const columns = { ...mapping, paymentId: 5 }
+    const [original, edit, another] = parse([first, changed, first], columns)
+    expect(original).toBe(edit)
+    expect(another).not.toBe(original)
+    expect(parse([first], columns)).toEqual(parse([changed], columns))
+    expect(parse([first], columns)).not.toEqual(parse([first + "2"], columns))
+    expect(() => parse([first.slice(0, -3)], columns)).toThrow(InvalidStatementError)
+  })
+  it("normalizes amounts, dates and symbols and preserves identical rows across reordered files", () => {
+    const row = "2026-03-20;32;12001;A;Deposit"
+    const equivalent = "20.03.2026;32,00;00012001;A;Deposit"
+    const different = [
+      row + " B",
+      row.replace(";A;", ";B;"),
+      row.replace("12001", "12002"),
+      row.replace("32", "33"),
+      row.replace("20;", "21;"),
+    ]
+    const ids = parse([row, equivalent, ...different])
+    expect(new Set(ids).size).toBe(7)
+    expect(parse([...different, equivalent, row])).toEqual([...ids.slice(2), ids[0], ids[1]])
+  })
+  it("keeps currencies separate and rejects truncated records", () => {
+    const csv = readStatement(
+      "When,Sum,Ref,Currency\n2026-03-20,32,12001,EUR\n2026-03-20,32,12001,CZK",
+    )
+    if (csv.kind !== "generic") throw new Error("Expected generic statement")
+    const [eur, czk] = parseMappedStatement(csv, { date: 0, amount: 1, variableSymbol: 2 }).incoming
+    expect(eur.currency).toBe("EUR")
+    expect(eur.externalId).not.toBe(czk.externalId)
+    expect(() => parse(["2026-03-20;32"])).toThrow(InvalidStatementError)
   })
 })

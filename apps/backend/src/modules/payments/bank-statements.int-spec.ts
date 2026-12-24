@@ -36,12 +36,21 @@ describe("bank statement import (US-42)", () => {
     csv: string,
     auth: string | undefined = cookie,
     id = eventId,
+    columns?: object,
   ): Promise<Response> =>
-    fetch(api(`/organizer/events/${id}/bank-statements`), {
-      method: "POST",
-      headers: { "Content-Type": "text/csv", ...(auth ? { Cookie: auth } : {}) },
-      body: csv,
-    })
+    fetch(
+      api(
+        "/organizer/events/" +
+          id +
+          "/bank-statements" +
+          (columns ? "?columns=" + encodeURIComponent(JSON.stringify(columns)) : ""),
+      ),
+      {
+        method: "POST",
+        headers: { "Content-Type": "text/csv", ...(auth ? { Cookie: auth } : {}) },
+        body: csv,
+      },
+    )
 
   const statement = (id: string, rows: [amount: number, vs: string, currency?: string][]): string =>
     [
@@ -910,6 +919,58 @@ describe("bank statement import (US-42)", () => {
         { headers: { Cookie: foreign } },
       )
       expect(denied.status).toBe(403)
+    })
+  })
+
+  it("previews without writes, validates all records and remembers column positions for repeated uploads", async () => {
+    const vs = numbers.first * 1000 + firstTerm.number
+    const header = "When,Sum,Reference,Sender,Details"
+    const row = "2026-03-15,12,00" + vs + ',"Jane, Doe","Payment A"'
+    const csv = [header, row, row, row, row].join("\n")
+    const columns = { date: 0, amount: 1, variableSymbol: 2, payer: 3, message: 4 }
+    const preview = await upload(csv)
+    expect(await preview.json()).toEqual({
+      needsMapping: true,
+      headers: header.split(","),
+      rows: Array(3).fill(["2026-03-15", "12", "00" + vs, "Jane, Doe", "Payment A"]),
+    })
+    for (const invalid of [
+      { date: 0, amount: 1 },
+      { ...columns, payer: 0 },
+      { ...columns, date: 5 },
+      { ...columns, amount: -1 },
+    ]) {
+      expect((await upload(csv, cookie, eventId, invalid)).status).toBe(400)
+    }
+    expect((await upload(csv + "\nbad,14,42", cookie, eventId, columns)).status).toBe(400)
+    expect(await (await upload(csv)).json()).toMatchObject({ needsMapping: true })
+    const result = await (await upload(csv, cookie, eventId, columns)).json()
+    expect(result).toMatchObject({
+      source: "mapped",
+      matchedCount: 4,
+      matchedCzk: 48,
+      duplicateCount: 0,
+      annotatedCsv: expect.stringContaining("Matching result"),
+    })
+    expect(await (await upload(csv)).json()).toMatchObject({
+      source: "saved",
+      matchedCount: 0,
+      duplicateCount: 4,
+    })
+    expect(await (await upload(csv + "\n" + row)).json()).toMatchObject({
+      source: "saved",
+      matchedCount: 1,
+      duplicateCount: 4,
+    })
+    expect(await (await upload(csv.replace("Sum", "Other"))).json()).toMatchObject({
+      needsMapping: true,
+    })
+    const foreign = await signIn("organizator2@example.com", "password2")
+    const otherEvent = await prisma.event.findUniqueOrThrow({
+      where: { publicToken: "demo-horsky-vikend-2027" },
+    })
+    expect(await (await upload(csv, foreign, otherEvent.id)).json()).toMatchObject({
+      needsMapping: true,
     })
   })
 })
