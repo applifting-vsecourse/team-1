@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { i18n } from "@/i18n"
-import { applicationKeys } from "@/lib/queryKeys"
+import { NO_OPTIONAL_MODULES } from "@/lib/event-modules"
+import { applicationKeys, eventKeys } from "@/lib/queryKeys"
 import { footerButtonNames } from "@/test/dialog-footer"
 
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
@@ -47,8 +48,9 @@ function TermStatusesUnderTest() {
   )
 }
 
-function setup() {
+function setup(hasPayments = true) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  if (!hasPayments) client.setQueryData(eventKeys.detail(""), { modules: NO_OPTIONAL_MODULES })
   const transportKey = applicationKeys.transport("a1", "organizer")
   client.setQueryData(transportKey, [])
   render(
@@ -70,7 +72,7 @@ describe("TermStatuses", () => {
         Promise.resolve([
           term({ waitlistPosition: 2 }),
           term({ termId: "t2", name: "T2", waitlistPosition: 5 }),
-          ...["CONFIRMED", "CANCELLED", "TO_EVALUATE"].map((status, index) =>
+          ...["CONFIRMED", "CANCELLED", "TO_EVALUATE", "ARCHIVED"].map((status, index) =>
             term({
               termId: `other${index}`,
               name: status,
@@ -87,6 +89,24 @@ describe("TermStatuses", () => {
     expect(screen.getByText("#5 on the waitlist")).toBeVisible()
     expect(screen.queryByText("#9 on the waitlist")).not.toBeInTheDocument()
     expect(screen.getAllByText(/on the waitlist$/)).toHaveLength(2)
+    expect(screen.queryByText(/Occupancy:/)).not.toBeInTheDocument()
+    expect(screen.getByText(/^Price: .* · Debt:/)).toBeVisible()
+    expect(screen.getAllByText(/^Debt:/)).toHaveLength(5)
+  })
+
+  it("keeps the waitlist position and confirmed price when payments are off", async () => {
+    get.mockReturnValue({
+      json: () =>
+        Promise.resolve([
+          term({ waitlistPosition: 2 }),
+          term({ termId: "t2", status: "CONFIRMED" }),
+          term({ termId: "t3", status: "TO_EVALUATE" }),
+        ]),
+    })
+    setup(false)
+    expect(await screen.findByText("#2 on the waitlist")).toBeVisible()
+    expect(screen.getByText(/^Price:/)).toBeVisible()
+    expect(screen.queryByText(/Occupancy:|Debt:|Paid:/)).not.toBeInTheDocument()
   })
 
   it("localizes the waitlist position in Czech", async () => {
@@ -95,6 +115,7 @@ describe("TermStatuses", () => {
       get.mockReturnValue({ json: () => Promise.resolve([term({ waitlistPosition: 2 })]) })
       setup()
       expect(await screen.findByText("2. v pořadníku")).toBeVisible()
+      expect(screen.queryByText(/Obsazenost:/)).not.toBeInTheDocument()
     } finally {
       await i18n.changeLanguage("en")
     }
