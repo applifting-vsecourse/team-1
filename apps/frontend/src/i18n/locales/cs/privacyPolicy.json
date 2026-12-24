@@ -1,8 +1,8 @@
 {
-  "effective": "Verze 1.1, platné od 1. 12. 2026.",
+  "effective": "Verze 1.2, platné od 23. 12. 2026.",
   "sections": {
     "access": {
-      "paragraph": "Údaje přihlášek vidí jen organizátoři organizace, které akce patří. Údaje jedné organizace jsou odděleny od ostatních organizací. Údaje nepředáváme dalším stranám k jejich vlastním účelům.",
+      "paragraph": "Údaje přihlášek vidí jen organizátoři organizace, které akce patří. Údaje jedné organizace jsou odděleny od ostatních organizací. Údaje nepředáváme dalším stranám k jejich vlastním účelům. U zdravotních údajů účastníka včetně stravovacích omezení se zaznamenává, kdo a kdy je zadal nebo změnil a který organizátor je zobrazil. Záznam neobsahuje samotné údaje, vidí ho jen organizátoři organizace a uchovává se po dobu existence přihlášky.",
       "title": "3. Komu se údaje zpřístupňují"
     },
     "changes": {

@@ -1068,7 +1068,7 @@
       "changePrice": "Změnit cenu",
       "countHelp": "Nejvýš 100 termínů.",
       "decreaseCount": "Snížit počet termínů",
-      "doesNotDuplicate": "Neduplikuje se: přihlášky, program a doprava",
+      "doesNotDuplicate": "Neduplikuje se: přihlášky, program, doprava, první a poslední jídlo termínu a příspěvky nástěnky",
       "duplicate": "Duplikovat",
       "duplicateCapacity": "{{mode}} · Pokoje: {{rooms}} · Lůžka: {{beds}}",
       "duplicateCapacityWithExtraBeds": "{{mode}} · Pokoje: {{rooms}} · Lůžka: {{beds}} včetně přistýlek",

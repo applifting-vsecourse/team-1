@@ -109,12 +109,14 @@
     "name": "Jméno"
   },
   "takenValue": "Přihlášeno: {{count}}",
+  "termExceeded": "Překročená kapacita",
   "termLabel": "Termín",
   "termParticipants_few": "{{count}} účastníci · {{term}}",
   "termParticipants_many": "{{count}} účastníků · {{term}}",
   "termParticipants_one": "{{count}} účastník · {{term}}",
   "termParticipants_other": "{{count}} účastníků · {{term}}",
   "termRoster": {
+    "alreadySelected": "Už vybráno",
     "assign": "Přiřadit dopravu",
     "assigned": "Doprava přiřazena: {{count}}",
     "confirmed": "Potvrzení účastníci: {{count}}",
@@ -131,6 +133,7 @@
     "selectAll_one": "Vybrat vše ve filtru ({{count}} účastník)",
     "selectAll_other": "Vybrat vše ve filtru ({{count}} účastníků)",
     "selectedCount": "Vybráno: {{count}}",
+    "selectionLost": "Seznam se změnil a výběr se zrušil. Vyberte prosím účastníky znovu.",
     "transportOf": "Doprava účastníka {{name}}"
   },
   "title": "Doprava",

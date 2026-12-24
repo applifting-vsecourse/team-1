@@ -10,15 +10,16 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { PrintChecklist } from "@/components/molecules/PrintChecklist"
 import { SectionActions } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
-import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem } from "@/components/ui/select"
+import { useOnPragueDayChange } from "@/hooks/useOnPragueDayChange"
 import { usePrintChecklist } from "@/hooks/usePrintChecklist"
-import { termDatesLine } from "@/lib/term-label"
+import { todayIsoInAppZone } from "@/lib/date-input"
 
 import {
   eventTransportQueryOptions,
+  termTransportParticipantsQueryOptions,
+  transportKeys,
   transportParticipantsQueryOptions,
   type TransportKind,
   type TransportSummary,
@@ -28,21 +29,51 @@ import { StayChanges } from "@/features/transport/components/StayChanges"
 import { TermTransportRoster } from "@/features/transport/components/TermTransportRoster/TermTransportRoster"
 import { TransportCard } from "@/features/transport/components/TransportCard"
 import { TransportDialog } from "@/features/transport/components/TransportDialog"
+import { TransportTermSelect } from "@/features/transport/components/TransportList/TransportTermSelect"
 import { useTransportSpreadsheetExport } from "@/features/transport/hooks/useTransportSpreadsheetExport"
 import { transportChecklist } from "@/features/transport/lib/transportChecklist"
+import { withoutEndedExcess } from "@/features/transport/lib/withoutEndedExcess"
 
 type Editor = { kind: TransportKind; transport?: TransportSummary }
 
 // Figma (Design system v2): Transport export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27793-125210 (360 px: 28024-24145)
 // Figma: #760 Doprava · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-253676 (360 px: 27789-254223)
 // Figma: #661 Přepínač pohledů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-7299
-export function TransportList({ eventId }: { eventId: string }) {
+export function TransportList({
+  eventId,
+  termId,
+  onTermChange,
+}: {
+  eventId: string
+  /** From the address, so a reload or a copied link shows the same term. */
+  termId?: string
+  onTermChange: (termId: string) => void
+}) {
   const { t } = useTranslation("transport")
   const client = useQueryClient()
   const { checklist, isPreparing, print } = usePrintChecklist()
   const query = useQuery(eventTransportQueryOptions(eventId))
+  // `exceededBy` stops counting after the last day of the term, the server decides by the day.
+  useOnPragueDayChange(async () => {
+    const filters = { queryKey: transportKeys.event(eventId) }
+    // Invalidating joins a first load already on its way, which may carry yesterday's answer.
+    await client.cancelQueries(filters)
+    // Yesterday's warnings and editors go at once: they would stay for good if the refresh failed.
+    const today = todayIsoInAppZone()
+    const data = client.setQueryData(
+      eventTransportQueryOptions(eventId).queryKey,
+      (data) => data && withoutEndedExcess(data, today),
+    )
+    // Closes an open bulk assignment too, its preview may still warn about the ended term.
+    for (const { termId } of data?.terms.filter(({ endsOn }) => endsOn < today) ?? []) {
+      client.setQueryData(
+        termTransportParticipantsQueryOptions(eventId, termId).queryKey,
+        (roster) => roster && { ...roster, isEditable: false },
+      )
+    }
+    await client.invalidateQueries(filters)
+  })
   const [view, setView] = useState("connections")
-  const [termId, setTermId] = useState<string | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<TransportSummary | null>(null)
 
@@ -96,22 +127,11 @@ export function TransportList({ eventId }: { eventId: string }) {
   }
 
   const termSelect = (
-    <Select
+    <TransportTermSelect
+      terms={terms}
       value={term.termId}
-      onValueChange={setTermId}
-    >
-      <ToolbarSelectTrigger label={t("termLabel")} />
-      <SelectContent>
-        {terms.map((item) => (
-          <SelectItem
-            key={item.termId}
-            value={item.termId}
-          >
-            {termDatesLine({ ...item, name: item.termName })}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+      onChange={onTermChange}
+    />
   )
 
   return (
@@ -163,7 +183,6 @@ export function TransportList({ eventId }: { eventId: string }) {
       </div>
       {view === "participants" ? (
         <TermTransportRoster
-          key={term.termId}
           eventId={eventId}
           term={term}
           termSelect={termSelect}

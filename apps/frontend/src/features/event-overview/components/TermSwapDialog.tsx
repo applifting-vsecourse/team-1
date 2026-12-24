@@ -178,7 +178,8 @@ export function TermSwapDialog({
         </>
       ) : null}
       {added && removed ? (
-        <Alert>
+        // Information, not a warning: a screen reader must not announce it as an alert.
+        <Alert role="note">
           <TriangleAlert
             aria-hidden
             className="text-muted-foreground"

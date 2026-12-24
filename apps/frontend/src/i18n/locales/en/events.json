@@ -1068,7 +1068,7 @@
       "changePrice": "Change price",
       "countHelp": "Up to 100 terms.",
       "decreaseCount": "Decrease the term count",
-      "doesNotDuplicate": "Not duplicated: applications, program and transport",
+      "doesNotDuplicate": "Not duplicated: applications, program, transport, the first and last meal of the term and board posts",
       "duplicate": "Duplicate",
       "duplicateCapacity": "{{mode}} · Rooms: {{rooms}} · Beds: {{beds}}",
       "duplicateCapacityWithExtraBeds": "{{mode}} · Rooms: {{rooms}} · Beds: {{beds}} including extra beds",
