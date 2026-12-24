@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { CircleX } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -60,6 +61,8 @@ export function CostCategoriesDialog({
     setRefusal,
   )
 
+  const isDragging = useRef(false)
+
   return (
     <Dialog
       open
@@ -72,6 +75,11 @@ export function CostCategoriesDialog({
         className="gap-4 sm:max-w-120"
         onCloseAutoFocus={onCloseAutoFocus}
         onEscapeKeyDown={(event) => {
+          // The drag cancels itself on this Escape; the dialog stays open.
+          if (isDragging.current) {
+            event.preventDefault()
+            return
+          }
           // Escape leaves the renamed row first.
           if (!editingId) return
           event.preventDefault()
@@ -127,6 +135,9 @@ export function CostCategoriesDialog({
               rename={rename}
               remove={remove}
               move={move}
+              onDragChange={(isNowDragging) => {
+                isDragging.current = isNowDragging
+              }}
             />
             <CategoryNameForm
               label={t("categories.newLabel")}

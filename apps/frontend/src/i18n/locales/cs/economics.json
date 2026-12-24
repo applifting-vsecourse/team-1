@@ -51,7 +51,7 @@
     "move": "Změnit pořadí kategorie: {{name}}",
     "moveDown": "Posunout níž",
     "moveUp": "Posunout výš",
-    "moved": "Kategorie {{name}} přesunuta na pozici {{position}}.",
+    "moved": "Pozice kategorie {{name}}: {{position}}",
     "newLabel": "Nová kategorie",
     "newPlaceholder": "Např. Pojištění",
     "remove": "Odebrat kategorii: {{name}}",

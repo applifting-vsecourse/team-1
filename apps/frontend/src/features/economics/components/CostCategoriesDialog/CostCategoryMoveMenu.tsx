@@ -1,4 +1,4 @@
-import { useState, type PointerEventHandler } from "react"
+import { useRef, useState, type PointerEventHandler } from "react"
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -26,6 +26,7 @@ export function CostCategoryMoveMenu({
 }) {
   const { t } = useTranslation("economics")
   const [isOpen, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
   const label = t("categories.move", { name })
 
   return (
@@ -36,6 +37,7 @@ export function CostCategoryMoveMenu({
     >
       <DropdownMenuTrigger asChild>
         <Button
+          ref={trigger}
           variant="ghost"
           size="icon"
           className="size-9 shrink-0 cursor-grab touch-none text-muted-foreground active:cursor-grabbing data-[state=open]:bg-secondary"
@@ -60,6 +62,10 @@ export function CostCategoryMoveMenu({
       <DropdownMenuContent
         align="start"
         className="w-50"
+        // The handle toggles itself; closing on its press would let the click open the menu again.
+        onInteractOutside={(event) => {
+          if (trigger.current?.contains(event.target as Node)) event.preventDefault()
+        }}
       >
         <DropdownMenuItem
           className="min-h-control px-3"
