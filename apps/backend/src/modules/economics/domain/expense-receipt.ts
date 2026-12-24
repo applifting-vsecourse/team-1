@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { cleanFileName, detectPhotoType } from "@/modules/events/domain/public-page"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus } from "@nestjs/common"
@@ -37,15 +38,49 @@ export type ExpenseReceipt = Omit<ReceiptMetadata, "id"> & { data: Uint8Array<Ar
 
 export type ReceiptUploads = { receipt?: UploadedReceipt[]; receipts?: UploadedReceipt[] }
 export type ReceiptChanges = {
-  additions: ExpenseReceipt[]
+  draftId?: string
+  additions: (ExpenseReceipt & { id?: string })[]
   removeIds: string[]
   legacy: ExpenseReceipt | null | undefined
 }
 
-/** One stale or foreign selection must not cause a partial change to the expense. */
-export function canRemoveReceipts(requestedIds: string[], storedIds: string[]): boolean {
+/** A retried create must still refer to the first expense if the organizer changes the form. */
+export function expenseDraftId(organizationId: string, eventId: string, key: string): string {
+  return createHash("sha256")
+    .update(JSON.stringify([organizationId, eventId, key]))
+    .digest("hex")
+}
+
+/** Bind each selection to its expense and bytes. Equal files picked twice have different keys. */
+export function identifyUploads(
+  changes: ReceiptChanges,
+  keys: string[] | undefined,
+  scope: string,
+): ReceiptChanges {
+  if (!keys) return changes
+  if (keys.length !== changes.additions.length)
+    throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+  const additions = changes.additions.map((file, index) => ({
+    ...file,
+    id: createHash("sha256")
+      .update(JSON.stringify([scope, keys[index], file.fileName, file.contentType]))
+      .update(file.data)
+      .digest("hex"),
+  }))
+  return { ...changes, additions }
+}
+
+/** Only a selection already committed on this expense can be skipped on retry. */
+export function pendingReceiptChanges(
+  changes: ReceiptChanges,
+  storedIds: string[],
+): ReceiptChanges | null {
   const available = new Set(storedIds)
-  return requestedIds.every((id) => available.has(id))
+  if (changes.removeIds.some((id) => !available.has(id))) return null
+  return {
+    ...changes,
+    additions: changes.additions.filter((file) => !file.id || !available.has(file.id)),
+  }
 }
 
 export function receiptChanges(

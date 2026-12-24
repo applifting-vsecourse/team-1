@@ -10,7 +10,7 @@ import { formatCzk } from "@/lib/money"
 import type { Expense, ListedCostItem } from "@/features/economics/api/costs"
 import { expenseName } from "@/features/economics/lib/expense"
 
-import { ExpenseReceiptDialog } from "./ExpenseReceiptDialog"
+import { ExpenseReceiptDialog } from "./ExpenseReceiptDialog/ExpenseReceiptDialog"
 
 export type ExpenseActions = {
   eventId: string

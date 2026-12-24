@@ -1,6 +1,6 @@
 import { CostCategory } from "./cost-category"
 import { CostItem, costOverview, forecastChange, paidAmount } from "./cost-item"
-import { checkExpense, Expense, MAX_EXPENSE_DESCRIPTION_LENGTH } from "./expense"
+import { checkExpense, Expense, matchesDraft, MAX_EXPENSE_DESCRIPTION_LENGTH } from "./expense"
 
 const category: CostCategory = { id: "all", defaultKey: null, name: "All", position: 0 }
 
@@ -20,6 +20,39 @@ const expense = (costItemId: string, amount: number): Expense => ({
   date: day("2026-11-20"),
   description: null,
   receipts: [],
+})
+
+describe("matchesDraft", () => {
+  const existing = {
+    ...expense("item", 120),
+    receipts: [
+      { id: "first", fileName: "a", contentType: "image/jpeg" },
+      { id: "second", fileName: "b", contentType: "image/jpeg" },
+    ],
+  }
+  const changes = {
+    additions: existing.receipts.map((file) => ({ ...file, data: new Uint8Array() })),
+    legacy: undefined,
+    removeIds: [],
+  }
+  it("recognizes an exact replay including the receipt order", () => {
+    expect(
+      matchesDraft(existing, "item", { ...existing, date: new Date(existing.date) }, changes),
+    ).toBe(true)
+    expect(
+      matchesDraft(existing, "item", existing, {
+        ...changes,
+        additions: [...changes.additions].reverse(),
+      }),
+    ).toBe(false)
+    expect(matchesDraft(existing, "item", existing, { ...changes, additions: [] })).toBe(false)
+  })
+  it("rejects a changed item, amount, description or day", () => {
+    expect(matchesDraft(existing, null, existing, changes)).toBe(false)
+    for (const edit of [{ amount: 200 }, { description: "other" }, { date: day("2026-11-21") }]) {
+      expect(matchesDraft(existing, "item", { ...existing, ...edit }, changes)).toBe(false)
+    }
+  })
 })
 
 const countedItem = (planned: number, ...amounts: number[]) =>

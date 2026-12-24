@@ -1,10 +1,12 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { forecastChange, plannedAmount } from "@/modules/economics/domain/cost-item"
-import { checkExpense, ExpenseInput } from "@/modules/economics/domain/expense"
+import { checkExpense, ExpenseInput, matchesDraft } from "@/modules/economics/domain/expense"
 import {
-  canRemoveReceipts,
+  expenseDraftId,
   ExpenseReceipt,
+  identifyUploads,
+  pendingReceiptChanges,
   receiptChanges,
   ReceiptUploads,
 } from "@/modules/economics/domain/expense-receipt"
@@ -15,6 +17,8 @@ import { OrganizationAccessService } from "@/shared/organization-access/organiza
 import { HttpStatus, Injectable } from "@nestjs/common"
 
 type Input = Parameters<typeof checkExpense>[0] & {
+  draftKey?: string
+  receiptKeys?: string[]
   removeReceipt?: boolean
   removeReceiptIds?: string[]
 }
@@ -37,29 +41,39 @@ export class ExpensesService {
   ): Promise<{ id: string; forecastChange: number }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const expense = this.checked(input, todayInPrague(new Date()))
-    const receipts = receiptChanges(files, input.removeReceiptIds, input.removeReceipt)
+    const changes = receiptChanges(files, input.removeReceiptIds, input.removeReceipt)
+    if (!input.draftKey && input.receiptKeys?.length)
+      throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+    if (input.draftKey && (changes.legacy || (changes.additions.length && !input.receiptKeys)))
+      throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+    const draftId = input.draftKey
+      ? expenseDraftId(organizationId, eventId, input.draftKey)
+      : undefined
+    const receipts = draftId
+      ? identifyUploads({ ...changes, draftId }, input.receiptKeys, draftId)
+      : changes
     if (receipts.removeIds.length)
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
-    if (itemId === null) {
-      const { id } = await this.expenses.createUnassigned(
-        eventId,
-        organizationId,
-        expense,
-        receipts,
-      )
-      return { id, forecastChange: expense.amount }
-    }
-    const created = await this.expenses.create(itemId, eventId, organizationId, expense, receipts)
-    if (!created) throw this.forbidden()
-    if (created === "CLOSED") throw this.closed()
-    return {
-      id: created.id,
-      forecastChange: forecastChange(
-        plannedAmount(created.item, created.participantCount),
-        created.paidBefore,
-        expense.amount,
-      ),
-    }
+    return this.unitOfWork.forEvent(eventId, async (tx) => {
+      const existing = draftId
+        ? await this.expenses.findDraft(organizationId, eventId, draftId, tx)
+        : null
+      if (existing && !matchesDraft(existing, itemId, expense, receipts)) throw this.changed()
+      const scope = { eventId, organizationId, costItemId: itemId }
+      let forecast = expense.amount
+      if (itemId !== null) {
+        const plan = await this.expenses.loadItem({ ...scope, costItemId: itemId }, tx)
+        if (!plan) throw this.forbidden()
+        if (plan.item.closedAt && !existing) throw this.closed()
+        forecast = forecastChange(
+          plannedAmount(plan.item, plan.participantCount),
+          plan.paidBefore - (existing?.amount ?? 0),
+          expense.amount,
+        )
+      }
+      const { id } = existing ?? (await this.expenses.insert(scope, expense, receipts, tx))
+      return { id, forecastChange: forecast }
+    })
   }
 
   async update(
@@ -72,14 +86,16 @@ export class ExpensesService {
   ): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const key = { id, costItemId, eventId, organizationId }
-    const receipts = receiptChanges(files, input.removeReceiptIds, input.removeReceipt)
+    const changes = receiptChanges(files, input.removeReceiptIds, input.removeReceipt)
+    const receipts = identifyUploads(changes, input.receiptKeys, id)
     const expense = this.checked(input)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
-      if (receipts.removeIds.length) {
-        const storedIds = await this.expenses.findReceiptIds(key, tx)
-        if (!canRemoveReceipts(receipts.removeIds, storedIds)) throw this.forbidden()
-      }
-      const result = await this.expenses.update(key, expense, receipts, tx)
+      const pending =
+        receipts.removeIds.length || input.receiptKeys?.length
+          ? pendingReceiptChanges(receipts, await this.expenses.findReceiptIds(key, tx))
+          : receipts
+      if (!pending) throw this.forbidden()
+      const result = await this.expenses.update(key, expense, pending, tx)
       if (result === "MISSING") throw this.forbidden()
       if (result === "CLOSED") throw this.closed()
     })
@@ -120,6 +136,10 @@ export class ExpensesService {
     const checked = checkExpense(input, defaultDate)
     if ("error" in checked) throw new AppException(HttpStatus.BAD_REQUEST, checked.error)
     return checked.expense
+  }
+
+  private changed(): AppException {
+    return new AppException(HttpStatus.CONFLICT, "COST_EXPENSE_ALREADY_RECORDED")
   }
 
   /** The item has to be reopened before its expenses change (D-212). */

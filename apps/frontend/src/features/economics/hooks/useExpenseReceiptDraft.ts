@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 
 import { apiErrorCode, apiErrorParams } from "@/lib/api-client"
 
@@ -26,7 +26,6 @@ export function receiptErrorFromApi(error: unknown): ReceiptFileError | undefine
 }
 
 export function useExpenseReceiptDraft(stored: ExpenseReceipt[] = []) {
-  const nextId = useRef(0)
   const [pending, setPending] = useState<PendingReceipt[]>([])
   const [removed, setRemoved] = useState<string[]>([])
   const [errors, setErrors] = useState<ReceiptFileError[]>([])
@@ -45,8 +44,7 @@ export function useExpenseReceiptDraft(stored: ExpenseReceipt[] = []) {
       } else if (next.length >= maxNewReceipts) {
         didExceedLimit = true
       } else {
-        nextId.current += 1
-        next.push({ id: String(nextId.current), file })
+        next.push({ id: crypto.randomUUID(), file })
       }
     }
 
@@ -75,7 +73,10 @@ export function useExpenseReceiptDraft(stored: ExpenseReceipt[] = []) {
     visibleStored: stored.filter(({ id }) => !removed.includes(id)),
     pending,
     input: {
-      ...(pending.length && { receipts: pending.map(({ file }) => file) }),
+      ...(pending.length && {
+        receipts: pending.map(({ file }) => file),
+        receiptKeys: pending.map(({ id }) => id),
+      }),
       ...(removed.length && { removeReceiptIds: removed }),
     },
   }

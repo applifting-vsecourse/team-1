@@ -37,6 +37,23 @@ it.each([
   expect(fetch).toHaveBeenCalledTimes(1)
 })
 
+it("adds transfer time for every file in a batch", async () => {
+  vi.useFakeTimers()
+  const receipts = ["first", "second"].map(
+    (name) => new File([new Uint8Array(1024 * 1024)], name + ".png", { type: "image/png" }),
+  )
+  // This takes longer than the old fixed timeout or the allowance for just one file.
+  const saved = { id: "expense" }
+  vi.stubGlobal(
+    "fetch",
+    () =>
+      new Promise<Response>((resolve) => setTimeout(() => resolve(Response.json(saved)), 200_000)),
+  )
+
+  const save = updateExpense("event", "item", "expense", { ...expenseWithReceipt(), receipts })
+  await Promise.all([expect(save).resolves.toEqual(saved), vi.advanceTimersByTimeAsync(200_000)])
+})
+
 it("allows a slow receipt download after the response headers arrive", async () => {
   vi.useFakeTimers()
   const body = new ReadableStream<Uint8Array>({

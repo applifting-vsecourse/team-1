@@ -1,23 +1,12 @@
 import {
-  canRemoveReceipts,
+  identifyUploads,
   isReceiptContentType,
   MAX_RECEIPT_BYTES,
+  pendingReceiptChanges,
   receiptChange,
   receiptChanges,
   receiptDownloadName,
 } from "./expense-receipt"
-
-describe("canRemoveReceipts", () => {
-  it("accepts an empty selection or a subset of this expense's receipts", () => {
-    expect(canRemoveReceipts([], [])).toBe(true)
-    expect(canRemoveReceipts(["b", "a"], ["a", "b", "c"])).toBe(true)
-  })
-
-  it("rejects the whole selection if any ID does not belong to this expense", () => {
-    expect(canRemoveReceipts(["a", "foreign"], ["a", "b"])).toBe(false)
-    expect(canRemoveReceipts(["removed"], [])).toBe(false)
-  })
-})
 
 describe("receiptChange", () => {
   const png = {
@@ -25,6 +14,37 @@ describe("receiptChange", () => {
     mimetype: "image/png",
     originalname: "receipt.png",
   }
+
+  it("skips only additions already stored under this expense and denies unknown removals", () => {
+    const changes = identifyUploads(
+      receiptChanges({ receipts: [png, png] }, ["old"], undefined),
+      ["first", "second"],
+      "own",
+    )
+    const [first, second] = changes.additions
+    expect(pendingReceiptChanges(changes, ["old", first.id!])?.additions).toEqual([second])
+    expect(pendingReceiptChanges(changes, ["foreign"])).toBeNull()
+  })
+
+  it("binds a retry to the expense, selection and file bytes", () => {
+    const ids = (scope: string, file = png): (string | undefined)[] =>
+      identifyUploads(
+        receiptChanges({ receipts: [file, file] }, [], undefined),
+        ["a", "b"],
+        scope,
+      ).additions.map(({ id }) => id)
+    const [first, second] = ids("own")
+    expect(first).toBeDefined()
+    expect(first).not.toBe(second)
+    expect(ids("own")).toEqual([first, second])
+    expect(ids("other")[0]).not.toBe(first)
+    expect(
+      ids("own", { ...png, buffer: Buffer.concat([png.buffer, Buffer.from("other")]) })[0],
+    ).not.toBe(first)
+    expect(() => identifyUploads(receiptChanges(undefined, [], undefined), ["a"], "own")).toThrow(
+      "VALIDATION_FAILED",
+    )
+  })
 
   it("keeps order and duplicate file names but removes each stored ID only once", () => {
     const changes = receiptChanges(
