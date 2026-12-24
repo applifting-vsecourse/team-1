@@ -27,6 +27,7 @@ export function receiptErrorFromApi(error: unknown): ReceiptFileError | undefine
 
 export function useExpenseReceiptDraft(stored: ExpenseReceipt[] = []) {
   const [pending, setPending] = useState<PendingReceipt[]>([])
+  const [discarded, setDiscarded] = useState<string[]>([])
   const [removed, setRemoved] = useState<string[]>([])
   const [errors, setErrors] = useState<ReceiptFileError[]>([])
   const [hasExceededLimit, setHasExceededLimit] = useState(false)
@@ -59,6 +60,8 @@ export function useExpenseReceiptDraft(stored: ExpenseReceipt[] = []) {
   }
 
   const removePending = (id: string) => {
+    // A previous PUT may have committed even if its response never arrived.
+    setDiscarded((current) => [...current, id])
     setPending((current) => current.filter((entry) => entry.id !== id))
     setHasExceededLimit(false)
   }
@@ -77,6 +80,7 @@ export function useExpenseReceiptDraft(stored: ExpenseReceipt[] = []) {
         receipts: pending.map(({ file }) => file),
         receiptKeys: pending.map(({ id }) => id),
       }),
+      ...(discarded.length && { removeReceiptKeys: discarded }),
       ...(removed.length && { removeReceiptIds: removed }),
     },
   }

@@ -24,7 +24,6 @@ export function ExpenseReceiptViewer({
   if (!receipt) return null
   return (
     <>
-      {" "}
       <ExpenseReceiptPreview
         key={receipt.id}
         eventId={eventId}

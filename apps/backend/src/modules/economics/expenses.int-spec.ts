@@ -335,6 +335,10 @@ describe("expenses of cost items (integration)", () => {
     expect(updated.amount).toBe(160)
     expect(updated.receipts).toHaveLength(3)
     expect(updated.receipts[0]).toEqual(receipts[1])
+    const discard = { amount: 160, date: payload.date, removeReceiptKeys: [change.receiptKeys[0]] }
+    expect((await send("PUT", edit, olga, discard)).status).toBe(200)
+    expect((await send("PUT", edit, olga, discard)).status).toBe(200)
+    expect((await list())[0].receipts).toEqual([receipts[1], updated.receipts[2]])
   })
 
   it("rolls back edits that include an invalid upload or a receipt ID from another expense", async () => {

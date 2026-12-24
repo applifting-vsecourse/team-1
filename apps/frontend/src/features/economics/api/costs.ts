@@ -148,6 +148,7 @@ export type ExpenseInput = Omit<Expense, "id" | "receipts"> & {
   receipts?: File[]
   draftKey?: string
   receiptKeys?: string[]
+  removeReceiptKeys?: string[]
   removeReceiptIds?: string[]
 }
 

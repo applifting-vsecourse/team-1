@@ -124,7 +124,11 @@ export function ExpenseDialog({
       if (!expense) {
         // Keep the key if the user removes all files after a lost response.
         if (input.receipts?.length) draftKey.current ??= crypto.randomUUID()
-        return createExpense(eventId, selectedItemId, { ...input, draftKey: draftKey.current })
+        return createExpense(eventId, selectedItemId, {
+          ...input,
+          removeReceiptKeys: undefined,
+          draftKey: draftKey.current,
+        })
       }
       await updateExpense(eventId, selectedItemId, expense.id, input)
       return null

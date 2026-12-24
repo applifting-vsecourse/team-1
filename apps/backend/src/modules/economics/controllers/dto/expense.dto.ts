@@ -66,6 +66,17 @@ export class ExpenseRequestDto {
   @IsUUID("4", { each: true })
   receiptKeys?: string[]
 
+  @ApiProperty({
+    required: false,
+    type: [String],
+    description: "Discarded selections from an earlier update attempt.",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsUUID("4", { each: true })
+  removeReceiptKeys?: string[]
+
   @ApiProperty({ required: false, description: "Stable key of a new expense across retries." })
   @IsOptional()
   @IsUUID("4")

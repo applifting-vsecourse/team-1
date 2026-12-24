@@ -593,6 +593,32 @@ describe("CostsPage · expenses of an item", () => {
     expect(selections[1]).toEqual(selections[0])
   })
 
+  it("discards the last selection after losing an update response", async () => {
+    const writes = renderPage(overview(deposit), () =>
+      writes.length === 1 ? json({ code: "INTERNAL_ERROR" }, 500) : json({ id: "deposit" }),
+    )
+    const { user, table } = await expand()
+    await user.click(table.getByRole("button", { name: "Edit expense: Deposit" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
+    await user.upload(
+      dialog.getByLabelText("Receipts", { selector: "input" }),
+      new File(["photo"], "lost.png", { type: "image/png" }),
+    )
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    await dialog.findByRole("alert")
+    const key = /"receiptKeys":\["([^"]+)"\]/.exec((writes[0] as [string, string, string])[2])?.[1]
+    expect(key).toBeDefined()
+    await user.click(dialog.getByRole("button", { name: "Remove: lost.png" }))
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    await waitFor(() =>
+      expect(writes[1]).toEqual([
+        "PUT",
+        "cost-items/rent/expenses/deposit",
+        expect.objectContaining({ removeReceiptKeys: [key] }),
+      ]),
+    )
+  })
+
   it("keeps other draft changes when the server rejects an individual file", async () => {
     const append = vi.spyOn(FormData.prototype, "append")
     const expense = {

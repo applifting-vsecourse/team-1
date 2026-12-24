@@ -19,6 +19,7 @@ import { HttpStatus, Injectable } from "@nestjs/common"
 type Input = Parameters<typeof checkExpense>[0] & {
   draftKey?: string
   receiptKeys?: string[]
+  removeReceiptKeys?: string[]
   removeReceipt?: boolean
   removeReceiptIds?: string[]
 }
@@ -91,8 +92,12 @@ export class ExpensesService {
     const expense = this.checked(input)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const pending =
-        receipts.removeIds.length || input.receiptKeys?.length
-          ? pendingReceiptChanges(receipts, await this.expenses.findReceiptIds(key, tx))
+        receipts.removeIds.length || input.receiptKeys?.length || input.removeReceiptKeys?.length
+          ? pendingReceiptChanges(
+              receipts,
+              await this.expenses.findReceiptIds(key, tx),
+              input.removeReceiptKeys,
+            )
           : receipts
       if (!pending) throw this.forbidden()
       const result = await this.expenses.update(key, expense, pending, tx)

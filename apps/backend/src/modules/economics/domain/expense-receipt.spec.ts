@@ -23,6 +23,9 @@ describe("receiptChange", () => {
     )
     const [first, second] = changes.additions
     expect(pendingReceiptChanges(changes, ["old", first.id!])?.additions).toEqual([second])
+    expect(
+      pendingReceiptChanges(changes, ["old", first.id!], ["first", "missing"])?.removeIds,
+    ).toEqual(["old", first.id])
     expect(pendingReceiptChanges(changes, ["foreign"])).toBeNull()
   })
 

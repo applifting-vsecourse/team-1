@@ -60,13 +60,14 @@ export function identifyUploads(
   if (!keys) return changes
   if (keys.length !== changes.additions.length)
     throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
-  const additions = changes.additions.map((file, index) => ({
-    ...file,
-    id: createHash("sha256")
+  const additions = changes.additions.map((file, index) => {
+    const digest = createHash("sha256")
       .update(JSON.stringify([scope, keys[index], file.fileName, file.contentType]))
       .update(file.data)
-      .digest("hex"),
-  }))
+      .digest("hex")
+    // Preserve existing create IDs. Only edits can discard a committed selection by key.
+    return { ...file, id: changes.draftId ? digest : `${keys[index]}.${digest}` }
+  })
   return { ...changes, additions }
 }
 
@@ -74,11 +75,16 @@ export function identifyUploads(
 export function pendingReceiptChanges(
   changes: ReceiptChanges,
   storedIds: string[],
+  discardedKeys: string[] = [],
 ): ReceiptChanges | null {
   const available = new Set(storedIds)
   if (changes.removeIds.some((id) => !available.has(id))) return null
+  // Only resolve discarded selections against IDs read under this expense's lock.
+  const discarded = new Set(discardedKeys)
+  const committed = storedIds.filter((id) => id.includes(".") && discarded.has(id.split(".")[0]))
   return {
     ...changes,
+    removeIds: [...new Set([...changes.removeIds, ...committed])],
     additions: changes.additions.filter((file) => !file.id || !available.has(file.id)),
   }
 }
