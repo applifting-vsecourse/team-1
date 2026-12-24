@@ -13,8 +13,20 @@ import { footerButtonNames } from "@/test/dialog-footer"
 import type { Expense } from "@/features/economics/api/costs"
 import { CostsPage } from "@/features/economics/components/CostsPage"
 
-const deposit = { id: "deposit", amount: 90_000, date: "2026-11-20", description: "Deposit" }
-const unnamed = { id: "unnamed", amount: 6_000, date: "2026-11-28", description: null }
+const deposit = {
+  id: "deposit",
+  amount: 90_000,
+  date: "2026-11-20",
+  description: "Deposit",
+  receipts: [],
+}
+const unnamed = {
+  id: "unnamed",
+  amount: 6_000,
+  date: "2026-11-28",
+  description: null,
+  receipts: [],
+}
 
 /** The list of one item „Venue rental“ planned at 180 000 with these expenses. */
 const overview = (...expenses: Expense[]) => {
@@ -77,9 +89,9 @@ function renderPage(
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
     if (request.method === "GET") {
-      if (request.url.endsWith("/expenses/print/receipt")) {
-        const receipt = list.categories[0]?.items[0]?.expenses[0]?.receiptFileName
-        const contentType = receipt?.endsWith(".pdf") ? "application/pdf" : "image/png"
+      if (request.url.endsWith("/expenses/print/receipts/r1")) {
+        const contentType =
+          list.categories[0]?.items[0]?.expenses[0]?.receipts[0]?.contentType ?? "image/png"
         return new Response("receipt", { headers: { "Content-Type": contentType } })
       }
       return json(request.url.endsWith("/cost-categories") ? [] : state.list)
@@ -308,19 +320,18 @@ describe("CostsPage · expenses of an item", () => {
   it("shows a receipt validation error and accepts a valid photo", async () => {
     renderPage(overview())
     const { user, dialog } = await openRecord()
-    const input = dialog.getByLabelText("Receipt", { selector: "input" })
+    const input = dialog.getByLabelText("Receipts", { selector: "input" })
     expect(dialog.getByLabelText("Take a photo")).toHaveAttribute("capture", "environment")
     expect(dialog.getByLabelText("Take a photo")).toHaveAttribute("accept", "image/jpeg,image/png")
-    const hint = "JPG, PNG or PDF · Maximum size: 5 MB"
+    const hint = "JPG, PNG or PDF · max. 5 MB"
     expect(dialog.getByText(hint)).toBeVisible()
     const oversized = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
       type: "image/png",
     })
     await user.upload(input, oversized)
     expect(dialog.getByRole("alert")).toHaveTextContent(
-      "The file is too large. Maximum size: 5 MB.",
+      "large.png: the file exceeds the 5 MB limit.",
     )
-    expect(dialog.queryByText(hint)).not.toBeInTheDocument()
     const receipt = new File(["photo"], "receipt.png", { type: "image/png" })
     await user.upload(input, receipt)
     expect(dialog.queryByRole("alert")).not.toBeInTheDocument()
@@ -330,7 +341,7 @@ describe("CostsPage · expenses of an item", () => {
   it("validates dropped receipts like picked files and prevents the browser from opening them", async () => {
     renderPage(overview())
     const { dialog } = await openRecord()
-    const field = dialog.getByRole("group", { name: "Receipt" })
+    const field = dialog.getByRole("group", { name: "Upload receipts" })
     const dataTransfer = { types: ["Files"], files: [], dropEffect: "none" }
 
     expect(fireEvent.dragOver(field, { dataTransfer })).toBe(false)
@@ -339,14 +350,14 @@ describe("CostsPage · expenses of an item", () => {
 
     const wrongType = new File(["text"], "notes.txt", { type: "text/plain" })
     expect(fireEvent.drop(field, { dataTransfer: { files: [wrongType] } })).toBe(false)
-    expect(dialog.getByRole("alert")).toHaveTextContent("Choose a JPG, PNG or PDF file.")
+    expect(dialog.getByRole("alert")).toHaveTextContent("notes.txt: choose a JPG, PNG or PDF file.")
 
     const oversized = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
       type: "image/png",
     })
     expect(fireEvent.drop(field, { dataTransfer: { files: [oversized] } })).toBe(false)
     expect(dialog.getByRole("alert")).toHaveTextContent(
-      "The file is too large. Maximum size: 5 MB.",
+      "large.png: the file exceeds the 5 MB limit.",
     )
 
     const photo = new File(["photo"], "receipt.png", { type: "image/png" })
@@ -386,9 +397,9 @@ describe("CostsPage · expenses of an item", () => {
   it("keeps the existing receipt and prevents file navigation on a later drop", async () => {
     renderPage(overview())
     const { user, dialog } = await openRecord()
-    const field = dialog.getByRole("group", { name: "Receipt" })
+    const field = dialog.getByRole("group", { name: "Upload receipts" })
     const original = new File(["photo"], "original.jpg", { type: "image/jpeg" })
-    await user.upload(dialog.getByLabelText("Receipt", { selector: "input" }), original)
+    await user.upload(dialog.getByLabelText("Receipts", { selector: "input" }), original)
 
     const replacement = new File(["photo"], "replacement.png", { type: "image/png" })
     const dataTransfer = { types: ["Files"], files: [replacement], dropEffect: "copy" }
@@ -397,7 +408,9 @@ describe("CostsPage · expenses of an item", () => {
     expect(fireEvent.drop(field, { dataTransfer })).toBe(false)
     expect(dialog.getByText("original.jpg")).toBeVisible()
     expect(dialog.queryByText("replacement.png")).not.toBeInTheDocument()
-    expect(dialog.getByRole("button", { name: "Replace" })).toBeEnabled()
+    const attached = dialog.getByText("original.jpg")
+    expect(fireEvent.drop(attached, { dataTransfer })).toBe(false)
+    expect(dialog.queryByText("replacement.png")).not.toBeInTheDocument()
   })
 
   it("can save a new expense without the rejected optional receipt", async () => {
@@ -408,7 +421,7 @@ describe("CostsPage · expenses of an item", () => {
     const oversized = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
       type: "image/png",
     })
-    await user.upload(dialog.getByLabelText("Receipt", { selector: "input" }), oversized)
+    await user.upload(dialog.getByLabelText("Receipts", { selector: "input" }), oversized)
     expect(dialog.getByRole("alert")).toBeVisible()
     await user.type(dialog.getByLabelText("Amount (CZK) *"), "120")
     await user.click(dialog.getByRole("button", { name: "Record expense" }))
@@ -426,16 +439,81 @@ describe("CostsPage · expenses of an item", () => {
     )
   })
 
-  it("saves removal of an existing receipt with the other expense fields", async () => {
-    const expense = { ...deposit, receiptFileName: "receipt.png" }
+  it("adds multiple picked receipts, rejects an invalid file, and removes only the chosen file", async () => {
+    const append = vi.spyOn(FormData.prototype, "append")
+    const writes = renderPage(overview(), () => json({ id: "new", forecastChange: 0 }))
+    const { user, dialog } = await openRecord()
+    const picker = dialog.getByLabelText("Receipts", { selector: "input" })
+    expect(picker).toHaveAttribute("multiple")
+    await user.upload(picker, [
+      new File(["photo"], "receipt.png", { type: "image/png" }),
+      new File(["photo"], "photo.jpg", { type: "image/jpeg" }),
+      new File(["photo"], "keep.png", { type: "image/png" }),
+      new File([], "broken.jpg", { type: "image/jpeg" }),
+    ])
+
+    expect(dialog.getByRole("alert")).toHaveTextContent(
+      "broken.jpg: choose a JPG, PNG or PDF file.",
+    )
+    expect(dialog.queryByText("broken.jpg", { exact: true })).not.toBeInTheDocument()
+    const remove = dialog.getByRole("button", { name: "Remove: receipt.png" })
+    expect(remove).toHaveAttribute("data-variant", "ghost")
+    await user.click(remove)
+    expect(dialog.queryByText("receipt.png")).not.toBeInTheDocument()
+    expect(dialog.getByText("photo.jpg")).toBeVisible()
+    expect(dialog.getByText("keep.png")).toBeVisible()
+
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "120")
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    const [method, path, body] = writes[0] as [string, string, string]
+    expect([method, path]).toEqual(["POST", "cost-items/rent/expenses"])
+    expect(body.match(/name="receipts"; filename="[^"]+"/g)).toHaveLength(2)
+    expect(append.mock.calls.filter(([name]) => name === "receipts")).toEqual([
+      ["receipts", expect.objectContaining({ name: "photo.jpg" }), "photo.jpg"],
+      ["receipts", expect.objectContaining({ name: "keep.png" }), "keep.png"],
+    ])
+  })
+
+  it("bounds new receipts per save and allows another file after removing one", async () => {
+    renderPage(overview())
+    const { user, dialog } = await openRecord()
+    const picker = dialog.getByLabelText("Receipts", { selector: "input" })
+    const files = Array.from(
+      { length: 11 },
+      (_, i) => new File(["photo"], `receipt-${i}.png`, { type: "image/png" }),
+    )
+    await user.upload(picker, files)
+
+    expect(dialog.getByRole("alert")).toHaveTextContent(
+      "You can add up to 10 new receipts at a time.",
+    )
+    expect(dialog.getAllByRole("button", { name: /^Remove: receipt-/ })).toHaveLength(10)
+    expect(dialog.queryByText("receipt-10.png")).not.toBeInTheDocument()
+
+    await user.click(dialog.getByRole("button", { name: "Remove: receipt-0.png" }))
+    await user.upload(picker, files[10]!)
+    expect(dialog.queryByRole("alert")).not.toBeInTheDocument()
+    expect(dialog.getByText("receipt-10.png")).toBeVisible()
+  })
+
+  it("saves removal of one stored receipt and keeps the others", async () => {
+    const expense = {
+      ...deposit,
+      receipts: [
+        { id: "r1", fileName: "receipt.png", contentType: "image/png" },
+        { id: "r2", fileName: "photo.jpg", contentType: "image/jpeg" },
+      ],
+    }
     const writes = renderPage(overview(expense))
     const { user, table } = await expand()
-    expect(table.getByRole("button", { name: "Receipt · Deposit" })).toBeVisible()
+    expect(table.getByRole("button", { name: "Receipts · Deposit" })).toBeVisible()
     await user.click(table.getByRole("button", { name: "Edit expense: Deposit" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
     expect(dialog.getByText("receipt.png")).toBeVisible()
-    await user.click(dialog.getByRole("button", { name: "Remove" }))
+    await user.click(dialog.getByRole("button", { name: "Remove: receipt.png" }))
     expect(dialog.queryByText("receipt.png")).not.toBeInTheDocument()
+    expect(dialog.getByText("photo.jpg")).toBeVisible()
     await user.click(dialog.getByRole("button", { name: "Save" }))
     await waitFor(() =>
       expect(writes).toEqual([
@@ -446,11 +524,52 @@ describe("CostsPage · expenses of an item", () => {
             amount: 90_000,
             date: "2026-11-20",
             description: "Deposit",
-            removeReceipt: true,
+            removeReceiptIds: ["r1"],
           },
         ],
       ]),
     )
+  })
+
+  it("keeps other draft changes when the server rejects an individual file", async () => {
+    const append = vi.spyOn(FormData.prototype, "append")
+    const expense = {
+      ...deposit,
+      receipts: [{ id: "stored", fileName: "old.png", contentType: "image/png" }],
+    }
+    const writes = renderPage(overview(expense), () =>
+      writes.length === 1
+        ? json({ code: "COST_RECEIPT_INVALID_TYPE", params: { fileName: "invalid.png" } }, 400)
+        : json({ id: "deposit" }),
+    )
+    const { user, table } = await expand()
+    await user.click(table.getByRole("button", { name: "Edit expense: Deposit" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
+    const picker = dialog.getByLabelText("Receipts", { selector: "input" })
+
+    await user.click(dialog.getByRole("button", { name: "Remove: old.png" }))
+    await user.upload(picker, [
+      new File(["invalid bytes"], "invalid.png", { type: "image/png" }),
+      new File(["photo"], "keep.png", { type: "image/png" }),
+    ])
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+
+    expect(await dialog.findByRole("alert")).toHaveTextContent("invalid.png:")
+    expect(dialog.queryByText("old.png")).not.toBeInTheDocument()
+    expect(dialog.getByText("keep.png")).toBeVisible()
+    await user.click(dialog.getByRole("button", { name: "Remove: invalid.png" }))
+    expect(dialog.getByRole("button", { name: /Add a photo/ })).toHaveFocus()
+    append.mockClear()
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+
+    await waitFor(() => expect(writes).toHaveLength(2))
+    const [method, path, body] = writes[1] as [string, string, string]
+    expect([method, path]).toEqual(["PUT", "cost-items/rent/expenses/deposit"])
+    expect(body).toContain('"removeReceiptIds":["stored"]')
+    expect(body.match(/name="receipts"; filename="[^"]+"/g)).toHaveLength(1)
+    expect(append.mock.calls.filter(([name]) => name === "receipts")).toEqual([
+      ["receipts", expect.objectContaining({ name: "keep.png" }), "keep.png"],
+    ])
   })
 
   it("picks the day in a small calendar without the text under it", async () => {
@@ -565,7 +684,7 @@ describe("CostsPage · expenses of an item", () => {
     const oversized = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
       type: "image/png",
     })
-    await user.upload(dialog.getByLabelText("Receipt", { selector: "input" }), oversized)
+    await user.upload(dialog.getByLabelText("Receipts", { selector: "input" }), oversized)
     expect(dialog.getByRole("alert")).toBeVisible()
     await user.type(dialog.getByLabelText("Amount (CZK) *"), "100")
     await user.click(dialog.getByRole("button", { name: "Record expense" }))
@@ -808,7 +927,7 @@ describe("CostsPage · expenses of an item", () => {
     await user.click(table.getByRole("button", { name: "Zapsat výdaj: Venue rental" }))
     const record = within(await screen.findByRole("dialog", { name: "Zapsat výdaj" }))
     expect(record.getByPlaceholderText("Např. Záloha")).toBe(record.getByLabelText("Popis"))
-    expect(record.getByText("JPG, PNG nebo PDF · Maximální velikost: 5 MB")).toBeVisible()
+    expect(record.getByText("JPG, PNG nebo PDF · max. 5 MB")).toBeVisible()
     expect(footerButtonNames()).toEqual(["Zrušit", "Zapsat výdaj"])
     await user.click(record.getByRole("button", { name: "Zrušit" }))
 
@@ -832,7 +951,15 @@ describe("CostsPage · closing an item (D-212)", () => {
       amount: 4_590,
       date: "2026-11-25",
       description: "Print",
-      receiptFileName,
+      receipts: receiptFileName
+        ? [
+            {
+              id: "r1",
+              fileName: receiptFileName,
+              contentType: receiptFileName.endsWith(".pdf") ? "application/pdf" : "image/png",
+            },
+          ]
+        : [],
     })
     const item = list.categories[0]!.items[0]!
     Object.assign(item, {
@@ -892,7 +1019,7 @@ describe("CostsPage · closing an item (D-212)", () => {
     expect(open).toHaveAttribute("target", "_blank")
     expect(open).toHaveAttribute(
       "href",
-      expect.stringMatching(/\/events\/e1\/expenses\/print\/receipt$/),
+      expect.stringMatching(/\/events\/e1\/expenses\/print\/receipts\/r1$/),
     )
     expect(dialog.getByRole("button", { name: "Download" })).toBeEnabled()
     await user.keyboard("{Escape}")
@@ -907,7 +1034,7 @@ describe("CostsPage · closing an item (D-212)", () => {
     const link = await dialog.findByRole("link", { name: "Open PDF in a new tab" })
     expect(link).toHaveAttribute(
       "href",
-      expect.stringMatching(/\/events\/e1\/expenses\/print\/receipt$/),
+      expect.stringMatching(/\/events\/e1\/expenses\/print\/receipts\/r1$/),
     )
     expect(link).toHaveAttribute("target", "_blank")
     expect(dialog.queryByRole("img", { name: "invoice.pdf" })).not.toBeInTheDocument()
@@ -945,7 +1072,13 @@ describe("CostsPage · closing an item (D-212)", () => {
   })
 
   it("closes an open item and says how much the costs changed", async () => {
-    const list = overview({ id: "print", amount: 4_590, date: "2026-11-25", description: "Print" })
+    const list = overview({
+      id: "print",
+      amount: 4_590,
+      date: "2026-11-25",
+      description: "Print",
+      receipts: [],
+    })
     Object.assign(list.categories[0]!.items[0]!, { plan: 5_000, amount: 5_000, forecast: 5_000 })
     const writes = renderPage(list)
     const user = userEvent.setup()
@@ -965,6 +1098,7 @@ describe("CostsPage · closing an item (D-212)", () => {
 describe("CostsPage · unassigned expenses", () => {
   const supplies = {
     id: "supplies",
+    receipts: [],
     amount: 1_250,
     date: "2026-11-22",
     description: "First aid kit",
@@ -1056,7 +1190,12 @@ describe("CostsPage · unassigned expenses", () => {
   it.each(["picker", "drop"])("uploads a PDF with an unassigned expense via %s", async (source) => {
     const receipt = new File(["%PDF-1.4\n"], "receipt.pdf", { type: "application/pdf" })
     const writes = renderPage(unassignedOverview(), (_request, state) => {
-      state.list = unassignedOverview([{ ...supplies, receiptFileName: receipt.name }])
+      state.list = unassignedOverview([
+        {
+          ...supplies,
+          receipts: [{ id: "r1", fileName: receipt.name, contentType: receipt.type }],
+        },
+      ])
       return json({ id: supplies.id, forecastChange: supplies.amount }, 201)
     })
     const user = userEvent.setup()
@@ -1065,9 +1204,9 @@ describe("CostsPage · unassigned expenses", () => {
     await user.type(dialog.getByLabelText("Amount (CZK) *"), "1250")
     await user.type(dialog.getByLabelText("Description"), supplies.description)
     if (source === "picker") {
-      await user.upload(dialog.getByLabelText("Receipt", { selector: "input" }), receipt)
+      await user.upload(dialog.getByLabelText("Receipts", { selector: "input" }), receipt)
     } else {
-      fireEvent.drop(dialog.getByRole("group", { name: "Receipt" }), {
+      fireEvent.drop(dialog.getByRole("group", { name: "Upload receipts" }), {
         dataTransfer: { files: [receipt] },
       })
     }
@@ -1079,7 +1218,7 @@ describe("CostsPage · unassigned expenses", () => {
     expect(writes).toHaveLength(1)
     const [method, path, body] = writes[0] as [string, string, string]
     expect([method, path]).toEqual(["POST", "expenses"])
-    expect(body).toMatch(/name="receipt"; filename="[^"]+"/)
+    expect(body).toMatch(/name="receipts"; filename="[^"]+"/)
     expect(body).toContain("Content-Type: application/pdf")
     expect(body).toContain(
       JSON.stringify({
@@ -1169,25 +1308,6 @@ describe("CostsPage · unassigned expenses", () => {
 
     await waitFor(() => expect(writes).toHaveLength(1))
     expect(writes[0]).toEqual(["POST", "expenses", expect.objectContaining({ amount: 45_000 })])
-  })
-
-  it("offers to replace or remove the chosen receipt with buttons of the kit", async () => {
-    renderPage(overview())
-    const user = userEvent.setup()
-    await user.click(await screen.findByRole("button", { name: "Record expense" }))
-    const dialog = within(await screen.findByRole("dialog"))
-    await user.upload(
-      dialog.getByLabelText("Receipt", { selector: "input" }),
-      new File(["x"], "receipt.png", { type: "image/png" }),
-    )
-
-    for (const name of ["Replace", "Remove"]) {
-      const button = dialog.getByRole("button", { name })
-      expect(button).toHaveAttribute("data-variant", "outline")
-      expect(button.querySelector("svg")).toBeInTheDocument()
-    }
-    await user.click(dialog.getByRole("button", { name: "Remove" }))
-    expect(dialog.queryByText("receipt.png")).not.toBeInTheDocument()
   })
 
   it("edits and deletes an unassigned expense without offering a category", async () => {

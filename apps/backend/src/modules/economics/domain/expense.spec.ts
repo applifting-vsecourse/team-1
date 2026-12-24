@@ -19,6 +19,7 @@ const expense = (costItemId: string, amount: number): Expense => ({
   amount,
   date: day("2026-11-20"),
   description: null,
+  receipts: [],
 })
 
 const countedItem = (planned: number, ...amounts: number[]) =>

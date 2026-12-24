@@ -2,5 +2,5 @@
 
 Stav pro skill `pm-routine`: čas, od kterého se příště kontrolují změny. Přepisuje se po dokončení běhu rutiny.
 
-poslední běh: 2026-12-22T10:38:32+00:00
+poslední běh: 2026-12-23T21:03:18+00:00
 režim: denní

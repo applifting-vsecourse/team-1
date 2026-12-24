@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
@@ -14,6 +14,7 @@ import { i18n } from "@/i18n"
 import { notify } from "@/lib/notify"
 import { spreadsheetDateTime } from "@/lib/spreadsheet-date"
 
+import { transportKeys } from "@/features/transport/api/transport"
 import { TransportList } from "@/features/transport/components/TransportList"
 
 const { writeXlsxFile } = vi.hoisted(() => ({
@@ -120,7 +121,13 @@ const rosterParticipants = [
   { applicationId: "a3", name: "Nela Test", transportId: bus.id, isEditable: true },
 ]
 
-function renderList(data: object = listing, preview = ownParticipants, isRosterEditable = true) {
+function renderList(
+  data: object = listing,
+  preview = ownParticipants,
+  isRosterEditable = true,
+  initialTermId?: string,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   let participants = rosterParticipants.map((participant) => ({
     ...participant,
     isEditable: isRosterEditable,
@@ -165,20 +172,29 @@ function renderList(data: object = listing, preview = ownParticipants, isRosterE
   const page = createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: () => <TransportList eventId="e1" />,
+    validateSearch: (search: { term?: string }) => search,
+    component: function Page() {
+      const { term }: { term?: string } = page.useSearch()
+      const navigate = page.useNavigate()
+      return (
+        <TransportList
+          eventId="e1"
+          termId={term}
+          onTermChange={(next) => void navigate({ search: { term: next }, replace: true })}
+        />
+      )
+    },
   })
-  const router = createRouter({
-    routeTree: root.addChildren([page]),
-    history: createMemoryHistory({ initialEntries: ["/"] }),
+  const history = createMemoryHistory({
+    initialEntries: [initialTermId ? `/?term=${initialTermId}` : "/"],
   })
+  const router = createRouter({ routeTree: root.addChildren([page]), history })
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
-  return fetchTransport
+  return Object.assign(fetchTransport, { history })
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -196,6 +212,30 @@ describe("TransportList", () => {
     expect(fetchTransport).toHaveBeenCalledTimes(1)
     expect(screen.getAllByRole("button", { name: "Add transport" })).toHaveLength(1)
     expect(screen.queryByRole("button", { name: "Add own transport" })).not.toBeInTheDocument()
+  })
+
+  it("opens on the term of the link from the overview", async () => {
+    renderList(listing, ownParticipants, true, "term2")
+
+    // Only the first term has own transport.
+    expect(await screen.findByRole("heading", { name: "Autobus z Prahy" })).toBeVisible()
+    expect(screen.queryByRole("heading", { name: "Own transport" })).not.toBeInTheDocument()
+  })
+
+  it("falls back to the first term when the address names an unknown one", async () => {
+    renderList(listing, ownParticipants, true, "gone")
+
+    expect(await screen.findByRole("heading", { name: "Own transport" })).toBeVisible()
+  })
+
+  it("writes the chosen term to the address, so a reload shows the same one", async () => {
+    const { history } = renderList()
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole("combobox", { name: /Term/ }))
+    await user.click(await screen.findByRole("option", { name: /19–25 Jul 2027/ }))
+
+    await waitFor(() => expect(history.location.search).toBe("?term=term2"))
   })
 
   it("keeps the transport details stable while its summary text is selected", async () => {
@@ -251,6 +291,127 @@ describe("TransportList", () => {
     expect(
       screen.getByRole("button", { name: /^Participants: 47.*Autobus z Prahy/ }),
     ).toHaveAttribute("aria-expanded", "false")
+  })
+
+  it("marks the term with a ride over capacity in the term switcher", async () => {
+    const over = { ...bus, participantsCount: 47, exceededBy: 2 }
+    renderList({
+      ...listing,
+      terms: [{ ...listing.terms[0]!, transports: [over, own] }, listing.terms[1]!],
+    })
+
+    expect(await screen.findByText("Capacity exceeded")).toBeVisible()
+  })
+
+  it("keeps no rides once left, so a return from the overview never shows a stale excess", async () => {
+    const client = new QueryClient()
+    renderList(listing, ownParticipants, true, undefined, client)
+    await screen.findByRole("heading", { name: "Autobus z Prahy" })
+
+    cleanup()
+
+    await waitFor(() => expect(client.getQueryData(transportKeys.event("e1"))).toBeUndefined())
+  })
+
+  it("abandons a load still running when left, so a return asks for fresh rides", async () => {
+    const client = new QueryClient()
+    const fetchTransport = renderList(listing, ownParticipants, true, undefined, client)
+    fetchTransport.mockReturnValue(new Promise(vi.fn()))
+    await waitFor(() => expect(fetchTransport).toHaveBeenCalledTimes(1))
+
+    cleanup()
+    renderList(listing, ownParticipants, true, undefined, client)
+
+    expect(await screen.findByRole("heading", { name: "Autobus z Prahy" })).toBeVisible()
+  })
+
+  it("drops a first load answered after midnight with yesterday's excess", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-07-18T21:59:30Z") })
+    onTestFinished(() => void vi.useRealTimers())
+    const fetchTransport = renderList()
+    const fresh = fetchTransport.getMockImplementation()!
+    const { promise: stale, resolve } = Promise.withResolvers<Response>()
+    fetchTransport.mockReturnValueOnce(stale)
+    await waitFor(() => expect(fetchTransport).toHaveBeenCalledTimes(1))
+
+    vi.setSystemTime(new Date("2027-07-18T22:00:30Z"))
+    fetchTransport.mockImplementation(fresh)
+    fireEvent.focus(window)
+    resolve(
+      Response.json({
+        ...listing,
+        terms: [{ ...listing.terms[0]!, transports: [{ ...bus, name: "Yesterday's ride" }] }],
+      }),
+    )
+
+    expect(await screen.findByRole("heading", { name: "Autobus z Prahy" })).toBeVisible()
+    expect(screen.queryByText("Yesterday's ride")).not.toBeInTheDocument()
+  })
+
+  it("hides the excess of a term that ended at midnight even when the refresh fails", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-07-18T21:59:30Z") })
+    onTestFinished(() => void vi.useRealTimers())
+    const over = { ...bus, participantsCount: 47, exceededBy: 2 }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const fetchTransport = renderList(
+      {
+        ...listing,
+        terms: [
+          { ...listing.terms[0]!, transports: [over, own] },
+          { ...listing.terms[1]!, transports: [over] },
+        ],
+      },
+      ownParticipants,
+      true,
+      undefined,
+      client,
+    )
+    expect(await screen.findByRole("button", { name: "Over capacity: 2" })).toBeVisible()
+
+    vi.setSystemTime(new Date("2027-07-18T22:00:30Z"))
+    fetchTransport.mockImplementation(() => Promise.resolve(Response.json({}, { status: 503 })))
+    fireEvent.focus(window)
+
+    await waitFor(() =>
+      expect(client.getQueryState(transportKeys.event("e1"))?.status).toBe("error"),
+    )
+    expect(screen.getByRole("heading", { name: "Autobus z Prahy" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: /^Over capacity:/ })).not.toBeInTheDocument()
+    // The term that still runs keeps its warning.
+    const user = userEvent.setup()
+    await user.click(screen.getByRole("combobox", { name: /Term/ }))
+    await user.click(await screen.findByRole("option", { name: /19–25 Jul 2027/ }))
+    expect(await screen.findByRole("button", { name: "Over capacity: 2" })).toBeVisible()
+  })
+
+  it("closes a bulk assignment of a term that ended at midnight even when the refresh fails", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-07-18T21:59:30Z") })
+    onTestFinished(() => void vi.useRealTimers())
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const fetchTransport = renderList(listing, ownParticipants, true, undefined, client)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    expect(await dialog.findByRole("alert")).toBeVisible()
+
+    vi.setSystemTime(new Date("2027-07-18T22:00:30Z"))
+    fetchTransport.mockImplementation(() => Promise.resolve(Response.json({}, { status: 503 })))
+    fireEvent.focus(window)
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(screen.queryByText(/^Excess:/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
+  })
+
+  it("leaves the term switcher unmarked while no ride is over capacity", async () => {
+    renderList()
+
+    await screen.findByRole("heading", { name: "Autobus z Prahy" })
+    expect(screen.queryByText("Capacity exceeded")).not.toBeInTheDocument()
   })
 
   it("leaves no empty capacity column on a card without capacity", async () => {
@@ -615,6 +776,31 @@ describe("TransportList term participants", () => {
     expect(current).toHaveAttribute("aria-disabled", "true")
     await user.click(screen.getByRole("option", { name: /Autobus z Prahy/ }))
     expect(await dialog.findByText("Replaced choices: 1")).toBeVisible()
+  })
+
+  it("keeps all bulk destinations enabled for participants on different transports", async () => {
+    renderList()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    const ownRow = await screen.findByRole("row", { name: /Jana Nováková/ })
+    const busRow = screen.getByRole("row", { name: /Nela Test/ })
+    await user.click(within(ownRow).getByRole("checkbox"))
+    await user.click(within(busRow).getByRole("checkbox"))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+
+    const dialog = within(await screen.findByRole("dialog"))
+    expect(dialog.getByText("Selected: 2")).toBeVisible()
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+
+    const options = within(await screen.findByRole("listbox"))
+    expect(options.getByRole("option", { name: /Own transport/ })).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
+    expect(options.getByRole("option", { name: /Autobus z Prahy/ })).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
   })
 
   it("counts replaced choices separately from unchanged and first-time choices", async () => {

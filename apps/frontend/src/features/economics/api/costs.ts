@@ -8,14 +8,18 @@ import { eventKeys } from "@/lib/queryKeys"
 
 export const COST_CALCULATIONS = ["FIXED", "PER_PARTICIPANT", "PER_COUNT"] as const
 
+const receiptSchema = z.object({
+  id: z.string(),
+  fileName: z.string(),
+  contentType: z.string(),
+})
 const expenseSchema = z.object({
   id: z.string(),
   amount: z.number().int(),
   /** `yyyy-MM-dd`. */
   date: z.string(),
   description: z.string().nullable(),
-  receiptFileName: z.string().optional(),
-  receiptContentType: z.string().optional(),
+  receipts: z.array(receiptSchema).default([]),
 })
 const itemSchema = z.object({
   id: z.string(),
@@ -137,11 +141,12 @@ export type ListedCostItem = CostOverview["categories"][number]["items"][number]
   categoryId: string
   categoryName: string
 }
+export type ExpenseReceipt = z.infer<typeof receiptSchema>
 export type Expense = z.infer<typeof expenseSchema>
 /** What the organizer enters, for a new expense and for a change of one. */
-export type ExpenseInput = Omit<Expense, "id" | "receiptFileName" | "receiptContentType"> & {
-  receipt?: File
-  removeReceipt?: boolean
+export type ExpenseInput = Omit<Expense, "id" | "receipts"> & {
+  receipts?: File[]
+  removeReceiptIds?: string[]
 }
 
 export type Income = z.infer<typeof incomeSchema>
@@ -203,35 +208,48 @@ const expensesPath = (eventId: string, itemId: string | null) => {
 
 const RECEIPT_TRANSFER_TIMEOUT_MS = 120_000
 
-const expenseRequest = ({ receipt, ...expense }: ExpenseInput) => {
-  if (!receipt) return { json: expense }
+const expenseRequest = ({ receipts, ...expense }: ExpenseInput) => {
+  if (!receipts?.length) return { json: expense }
   const body = new FormData()
   body.set("payload", JSON.stringify(expense))
-  body.set("receipt", receipt)
+  for (const file of receipts) body.append("receipts", file, file.name)
   return { body, timeout: RECEIPT_TRANSFER_TIMEOUT_MS }
 }
 
-const expenseReceiptPath = (eventId: string, expenseId: string) =>
-  `organizer/events/${encodeURIComponent(eventId)}/expenses/${encodeURIComponent(expenseId)}/receipt`
+const expenseReceiptPath = (eventId: string, expenseId: string, receiptId: string) =>
+  `organizer/events/${encodeURIComponent(eventId)}/expenses/${encodeURIComponent(expenseId)}/receipts/${encodeURIComponent(receiptId)}`
 
-export const expenseReceiptUrl = (eventId: string, expenseId: string) =>
-  new URL(expenseReceiptPath(eventId, expenseId), `${env.VITE_API_URL.replace(/\/$/, "")}/`)
+export const expenseReceiptUrl = (eventId: string, expenseId: string, receiptId: string) =>
+  new URL(
+    expenseReceiptPath(eventId, expenseId, receiptId),
+    `${env.VITE_API_URL.replace(/\/$/, "")}/`,
+  )
 
-const requestExpenseReceipt = (eventId: string, expenseId: string, signal: AbortSignal) =>
-  api.get(expenseReceiptPath(eventId, expenseId), {
+const requestExpenseReceipt = (
+  eventId: string,
+  expenseId: string,
+  receiptId: string,
+  signal: AbortSignal,
+) =>
+  api.get(expenseReceiptPath(eventId, expenseId, receiptId), {
     signal,
     timeout: RECEIPT_TRANSFER_TIMEOUT_MS,
   })
 
-export const readExpenseReceipt = (eventId: string, expenseId: string, signal: AbortSignal) =>
-  requestExpenseReceipt(eventId, expenseId, signal).blob()
+export const readExpenseReceipt = (
+  eventId: string,
+  expenseId: string,
+  receiptId: string,
+  signal: AbortSignal,
+) => requestExpenseReceipt(eventId, expenseId, receiptId, signal).blob()
 
 export async function fetchReceiptDownload(
   eventId: string,
   expenseId: string,
+  receiptId: string,
   signal: AbortSignal,
 ) {
-  const response = await requestExpenseReceipt(eventId, expenseId, signal)
+  const response = await requestExpenseReceipt(eventId, expenseId, receiptId, signal)
   const blob = await response.blob()
   const encodedName = /filename\*=UTF-8''([^;]+)/i.exec(
     response.headers.get("Content-Disposition") ?? "",

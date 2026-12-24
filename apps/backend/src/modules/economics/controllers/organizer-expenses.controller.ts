@@ -4,7 +4,7 @@ import {
   ExpenseRequestDto,
 } from "@/modules/economics/controllers/dto/expense.dto"
 import { ExpenseUploadInterceptor } from "@/modules/economics/controllers/expense-upload.interceptor"
-import { UploadedReceipt } from "@/modules/economics/domain/expense-receipt"
+import { ReceiptUploads } from "@/modules/economics/domain/expense-receipt"
 import { ExpensesService } from "@/modules/economics/services/expenses.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
@@ -18,7 +18,7 @@ import {
   Param,
   Post,
   Put,
-  UploadedFile,
+  UploadedFiles,
   UseInterceptors,
   UsePipes,
   ValidationPipe,
@@ -49,9 +49,9 @@ export class OrganizerExpensesController {
     @Param("eventId") eventId: string,
     @Param("itemId") itemId: string,
     @Body() body: ExpenseRequestDto,
-    @UploadedFile() file?: UploadedReceipt,
+    @UploadedFiles() files?: ReceiptUploads,
   ): Promise<CreatedExpenseResponseDto> {
-    return this.expenses.create(user, eventId, itemId, body, file)
+    return this.expenses.create(user, eventId, itemId, body, files)
   }
 
   @Put("cost-items/:itemId/expenses/:expenseId")
@@ -65,9 +65,9 @@ export class OrganizerExpensesController {
     @Param("itemId") itemId: string,
     @Param("expenseId") expenseId: string,
     @Body() body: ExpenseRequestDto,
-    @UploadedFile() file?: UploadedReceipt,
+    @UploadedFiles() files?: ReceiptUploads,
   ): Promise<ExpenseIdResponseDto> {
-    return this.expenses.update(user, eventId, itemId, expenseId, body, file)
+    return this.expenses.update(user, eventId, itemId, expenseId, body, files)
   }
 
   @Delete("cost-items/:itemId/expenses/:expenseId")
@@ -92,9 +92,9 @@ export class OrganizerExpensesController {
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Body() body: ExpenseRequestDto,
-    @UploadedFile() file?: UploadedReceipt,
+    @UploadedFiles() files?: ReceiptUploads,
   ): Promise<CreatedExpenseResponseDto> {
-    return this.expenses.create(user, eventId, null, body, file)
+    return this.expenses.create(user, eventId, null, body, files)
   }
 
   @Put("expenses/:expenseId")
@@ -107,9 +107,9 @@ export class OrganizerExpensesController {
     @Param("eventId") eventId: string,
     @Param("expenseId") expenseId: string,
     @Body() body: ExpenseRequestDto,
-    @UploadedFile() file?: UploadedReceipt,
+    @UploadedFiles() files?: ReceiptUploads,
   ): Promise<ExpenseIdResponseDto> {
-    return this.expenses.update(user, eventId, null, expenseId, body, file)
+    return this.expenses.update(user, eventId, null, expenseId, body, files)
   }
 
   @Delete("expenses/:expenseId")

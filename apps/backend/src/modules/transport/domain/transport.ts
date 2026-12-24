@@ -38,7 +38,7 @@ export type AbsentParticipant = {
 
 type TransportReport = {
   capacity: number | null
-  /** How many people the ride takes over its capacity; 0 while they fit or there is no capacity. */
+  /** People over capacity; 0 while they fit, without a capacity or once the term is over. */
   exceededBy: number
   /** Participants of the term who will not be on this ride. */
   absent: AbsentParticipant[]
@@ -303,6 +303,34 @@ export const isValidCapacity = (capacity: number | null | undefined): boolean =>
  */
 export function capacityExceededBy(capacity: number | null, taken: number): number {
   return capacity === null ? 0 : Math.max(0, taken - capacity)
+}
+
+/**
+ * `capacityExceededBy` as the organizer is warned about it: a term that is over has nothing left to
+ * solve, so Doprava and the card of the event overview stay quiet about it.
+ */
+export function exceededInTerm(
+  capacity: number | null,
+  taken: number,
+  termEndsOn: Date,
+  /** The calendar day in Prague at UTC midnight, see `todayInPrague`. */
+  today: Date,
+): number {
+  return isEditWindowOpen(termEndsOn, today) ? capacityExceededBy(capacity, taken) : 0
+}
+
+/**
+ * The rides over capacity as Doprava shows them, for the card of the event overview.
+ * `termId` is the first term with such a ride: Doprava shows one term at a time.
+ */
+export function ridesOverCapacity({ terms }: EventTransport): {
+  count: number
+  termId: string | null
+} {
+  const exceeded = terms.flatMap(({ termId, transports }) =>
+    transports.filter(({ exceededBy }) => exceededBy > 0).map(() => termId),
+  )
+  return { count: exceeded.length, termId: exceeded[0] ?? null }
 }
 
 /**

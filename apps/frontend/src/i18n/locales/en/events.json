@@ -372,6 +372,7 @@
     "catalogTitle": "Catalog listing",
     "catalogUnpublished": "You have not published the event in the catalog.",
     "contactEmail": "Contact e-mail",
+    "contactEmailHint": "The suggested organization e-mail address is saved only if you enter it.",
     "contactPhone": "Contact phone",
     "contactTitle": "Public contact",
     "contentTitle": "Page content",

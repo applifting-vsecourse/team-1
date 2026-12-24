@@ -1,12 +1,12 @@
 import { afterEach, expect, it, vi } from "vitest"
 
-import { createExpense, readExpenseReceipt, updateExpense } from "./costs"
+import { createExpense, expenseReceiptUrl, readExpenseReceipt, updateExpense } from "./costs"
 
 const expenseWithReceipt = () => ({
   amount: 100,
   date: "2026-12-03",
   description: null,
-  receipt: new File(["receipt"], "receipt.png", { type: "image/png" }),
+  receipts: [new File(["receipt"], "receipt.png", { type: "image/png" })],
 })
 
 afterEach(() => {
@@ -52,9 +52,38 @@ it("allows a slow receipt download after the response headers arrive", async () 
     vi.fn().mockResolvedValue(new Response(body, { headers: { "Content-Type": "image/png" } })),
   )
 
-  const download = readExpenseReceipt("event", "expense", new AbortController().signal)
+  const download = readExpenseReceipt("event", "expense", "file", new AbortController().signal)
   await Promise.all([
     expect(download.then((blob) => blob.text())).resolves.toBe("receipt"),
     vi.advanceTimersByTimeAsync(20_000),
   ])
+})
+
+it("sends new receipts in order and identifies only the attachments to remove", async () => {
+  const fetch = vi.fn(async (request: Request) => {
+    const body = await request.text()
+    expect(body).toContain('"removeReceiptIds":["old"]')
+    expect(body.match(/name="receipts"/g)).toHaveLength(2)
+    expect(body.match(/Content-Type: (?:image|application)\/[^\r\n]+/g)).toEqual([
+      "Content-Type: image/png",
+      "Content-Type: application/pdf",
+    ])
+    return Response.json({ id: "expense" })
+  })
+  vi.stubGlobal("fetch", fetch)
+  await updateExpense("event", null, "expense", {
+    ...expenseWithReceipt(),
+    receipts: [
+      new File(["one"], "first.png", { type: "image/png" }),
+      new File(["two"], "second.pdf", { type: "application/pdf" }),
+    ],
+    removeReceiptIds: ["old"],
+  })
+  expect(fetch).toHaveBeenCalledOnce()
+})
+
+it("encodes each identifier of the private receipt URL separately", () => {
+  expect(expenseReceiptUrl("e #1", "x/y", "file?1").pathname).toMatch(
+    /\/events\/e%20%231\/expenses\/x%2Fy\/receipts\/file%3F1$/,
+  )
 })
