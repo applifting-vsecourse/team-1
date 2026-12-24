@@ -51,7 +51,7 @@
     "move": "Reorder category: {{name}}",
     "moveDown": "Move down",
     "moveUp": "Move up",
-    "moved": "{{name}} moved to position {{position}}.",
+    "moved": "Position of category {{name}}: {{position}}",
     "newLabel": "New category",
     "newPlaceholder": "E.g. Insurance",
     "remove": "Remove category: {{name}}",

@@ -132,6 +132,10 @@
     },
     "heading": "Needs your attention",
     "loadFailed": "Could not load what needs your attention",
+    "overCapacity": {
+      "body": "Rides chosen by more participants than their capacity",
+      "title": "Transport over capacity: {{count}}"
+    },
     "requests": {
       "body": "Requested changes and withdrawals",
       "title": "Requests awaiting approval: {{count}}"
@@ -1111,13 +1115,11 @@
       "TO_EVALUATE": "Awaiting evaluation",
       "WAITLISTED": "Waitlisted"
     },
-    "summary": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}} · Debt: {{debt}}",
+    "summary": "Price: {{price}} · Debt: {{debt}}",
     "summaryCancelled": "Price: {{price}} · Paid: {{paid}}",
-    "summaryNoPayments": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}}",
-    "summaryOccupancy": "Occupancy: {{occupied}} / {{capacity}}",
     "summaryPriceOnly": "Price: {{price}}",
-    "summaryWithPaid": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}} · Paid: {{paid}} · Balance due: {{debt}}",
-    "summaryWithoutPrice": "Occupancy: {{occupied}} / {{capacity}} · Debt: {{debt}}",
+    "summaryWithPaid": "Price: {{price}} · Paid: {{paid}} · Balance due: {{debt}}",
+    "summaryWithoutPrice": "Debt: {{debt}}",
     "system": "System",
     "title": "Terms",
     "waitlistImpact": "Nothing is payable for this term yet.",

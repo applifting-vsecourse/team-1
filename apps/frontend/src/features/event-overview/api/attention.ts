@@ -15,6 +15,7 @@ const attentionSchema = z.object({
   }),
   changeRequestCount: z.number().int(),
   emailDeliveryIssues: z.object({ failed: z.number().int(), uncertain: z.number().int() }),
+  transportOverCapacity: z.object({ count: z.number().int(), termId: z.string().nullable() }),
 })
 export type Attention = z.infer<typeof attentionSchema>
 
@@ -22,6 +23,9 @@ export type Attention = z.infer<typeof attentionSchema>
 export const attentionQueryOptions = (eventId: string) =>
   queryOptions({
     queryKey: overviewKeys.attention(eventId),
+    // The counts depend on terms, applications, payments and transport changed all over the app:
+    // never show the cached ones while the overview loads, instead of resetting them everywhere.
+    gcTime: 0,
     queryFn: async ({ signal }) =>
       attentionSchema.parse(
         await api
