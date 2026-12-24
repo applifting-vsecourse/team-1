@@ -1,7 +1,8 @@
 import type { ReactNode } from "react"
-import { useQuery, type UseQueryResult } from "@tanstack/react-query"
+import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import {
+  Bus,
   CheckCircle2,
   ChevronRight,
   ClipboardList,
@@ -20,6 +21,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
+import { useOnPragueDayChange } from "@/hooks/useOnPragueDayChange"
 import { useEventModules } from "@/lib/event-modules"
 import { formatCzk } from "@/lib/money"
 import { termLine } from "@/lib/term-label"
@@ -54,6 +56,15 @@ export function EventOverview({
     enabled: !isSetupIncomplete,
   })
   const occupancy = useQuery(occupancyQueryOptions(eventId))
+  const client = useQueryClient()
+  // A ride over capacity stops counting after the last day of its term.
+  useOnPragueDayChange(async () => {
+    const filters = { queryKey: attentionQueryOptions(eventId).queryKey }
+    // A refetch joins a first load already on its way, which may carry yesterday's answer.
+    await client.cancelQueries(filters)
+    // Reset, not invalidate: yesterday's cards must not stay up until the answer arrives.
+    await client.resetQueries(filters)
+  })
 
   return (
     <div className="flex flex-col gap-4">
@@ -80,7 +91,7 @@ export function EventOverview({
 // Figma: Přehled s kartou Nedoručené e-maily · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-18612
 function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryResult<Attention> }) {
   const { t } = useTranslation("eventOverview")
-  const { payments: hasPayments } = useEventModules(eventId)
+  const { payments: hasPayments, documentsLogistics: hasTransport } = useEventModules(eventId)
   const { data, error, refetch } = query
 
   if (error) {
@@ -96,7 +107,8 @@ function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryRe
   const cards = attentionCards(data, t).filter((card) => card.key !== "debt" || hasPayments)
   const { failed, uncertain } = data.emailDeliveryIssues
   const issueCount = failed + uncertain
-  const isClear = issueCount === 0 && cards.every((card) => card.count === 0)
+  const overCapacity = hasTransport ? data.transportOverCapacity.count : 0
+  const isClear = issueCount === 0 && overCapacity === 0 && cards.every((card) => card.count === 0)
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-2xl font-semibold">{t("attention.heading")}</h2>
@@ -125,6 +137,17 @@ function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryRe
             {card.body}
           </AttentionCard>
         ))}
+        {overCapacity > 0 && (
+          <AttentionCard
+            eventId={eventId}
+            icon={Bus}
+            to={ROUTES.organizer.eventTransport}
+            search={{ term: data.transportOverCapacity.termId ?? undefined }}
+            title={t("attention.overCapacity.title", { count: overCapacity })}
+          >
+            {t("attention.overCapacity.body")}
+          </AttentionCard>
+        )}
         <AttentionCard
           eventId={eventId}
           to={ROUTES.organizer.eventEmailDeliveryIssues}
@@ -186,7 +209,7 @@ function attentionCards(data: Attention, t: Translate) {
   }[]
 }
 
-/** The whole card links to the list matching its count. */
+/** The whole card links to the page matching its count. */
 function AttentionCard({
   icon: Icon,
   eventId,
@@ -198,7 +221,10 @@ function AttentionCard({
   eventId: string
   icon?: LucideIcon
   title: string
-  to?: typeof ROUTES.organizer.eventApplications | typeof ROUTES.organizer.eventEmailDeliveryIssues
+  to?:
+    | typeof ROUTES.organizer.eventApplications
+    | typeof ROUTES.organizer.eventEmailDeliveryIssues
+    | typeof ROUTES.organizer.eventTransport
   search?: ApplicationsSearch
   children: ReactNode
 }) {

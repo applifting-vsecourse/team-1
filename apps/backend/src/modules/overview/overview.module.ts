@@ -1,5 +1,6 @@
 import { PrismaModule } from "@/core/prisma/prisma.module"
 import { ApplicationsModule } from "@/modules/applications/applications.module"
+import { TransportModule } from "@/modules/transport/transport.module"
 import { AuthModule } from "@/shared/auth/auth.module"
 import { EventModulesModule } from "@/shared/event-modules/event-modules.module"
 import { OrganizationAccessModule } from "@/shared/organization-access/organization-access.module"
@@ -24,6 +25,7 @@ import { PaymentOverviewService } from "./services/payment-overview.service"
     OrganizationAccessModule,
     AuthModule,
     ApplicationsModule,
+    TransportModule,
   ],
   controllers: [
     OccupancyController,

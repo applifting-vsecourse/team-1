@@ -124,6 +124,27 @@ describe("room form", () => {
     expect(post).not.toHaveBeenCalled()
   })
 
+  it("saves changes without treating the edited room's current name as a duplicate", async () => {
+    put.mockResolvedValueOnce(undefined)
+    const room: TermRooms["rooms"][number] = {
+      id: "r1",
+      name: "Modrá",
+      capacity: 4,
+      extraBeds: 0,
+      beds: 4,
+      gender: "FEMALE",
+      isLocked: false,
+    }
+    const { user, onClose } = renderDialog({ ...event, rooms: [room] }, room)
+    await user.click(screen.getByRole("button", { name: "Increase bed count" }))
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/r1", {
+      json: { name: "Modrá", capacity: 5, gender: "FEMALE", individual: false },
+    })
+  })
+
   it("omits field hints when adding one room and still shows a duplicate-name error", async () => {
     const duplicate = new Error("Duplicate room")
     post.mockRejectedValueOnce(duplicate)
