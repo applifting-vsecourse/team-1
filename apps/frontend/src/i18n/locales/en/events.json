@@ -122,6 +122,7 @@
     "free": "Free",
     "invoice": {
       "download": "Download invoice (PDF)",
+      "downloadFailed": "Could not download the invoice.",
       "due": "Due date",
       "missing": "To issue the invoice, complete these fields in organization settings: {{fields}}.",
       "number": "Invoice",

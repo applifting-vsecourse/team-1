@@ -1,7 +1,6 @@
 import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
-import { env } from "@/config/env"
 import { api } from "@/lib/api-client"
 import type { EventModules } from "@/lib/event-modules"
 import { eventKeys } from "@/lib/queryKeys"
@@ -67,5 +66,6 @@ export const eventFeePreviewQueryOptions = (eventId: string, modules: EventModul
       ),
   })
 
-export const invoiceUrl = (eventId: string) =>
-  `${env.VITE_API_URL.replace(/\/$/, "")}/organizer/events/${encodeURIComponent(eventId)}/fee/invoice`
+export function fetchInvoice(eventId: string): Promise<Blob> {
+  return api.get(`organizer/events/${encodeURIComponent(eventId)}/fee/invoice`).blob()
+}

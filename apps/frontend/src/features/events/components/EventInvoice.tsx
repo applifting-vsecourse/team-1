@@ -1,13 +1,15 @@
+import { useMutation } from "@tanstack/react-query"
 import { Download } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
+import { PendingButton } from "@/components/atoms/PendingButton"
 import { PaymentQrDownload } from "@/components/molecules/PaymentQrDownload"
-import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
+import { notify } from "@/lib/notify"
 
-import { invoiceUrl, type EventBilling } from "@/features/events/api/event-fee"
+import { fetchInvoice, type EventBilling } from "@/features/events/api/event-fee"
 
 export function EventInvoice({ eventId, billing }: { eventId: string; billing: EventBilling }) {
   const { t } = useTranslation(["events", "organizationSettings"])
@@ -19,22 +21,33 @@ export function EventInvoice({ eventId, billing }: { eventId: string; billing: E
     paymentSpayd,
     missingDetails,
   } = billing
+  const invoice = useMutation({
+    mutationFn: () => fetchInvoice(eventId),
+    onSuccess: (pdf) => {
+      const url = URL.createObjectURL(pdf)
+      const link = document.createElement("a")
+      link.href = url
+      link.download = `faktura-${invoiceNumber}.pdf`
+      document.body.append(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    },
+    onError: () => notify.error(t("fee.invoice.downloadFailed")),
+  })
   if (!amounts || !invoiceNumber || !dueOn) return null
 
   const download = isInvoiceAvailable ? (
-    <Button
-      asChild
+    <PendingButton
+      type="button"
       variant="outline"
       size="lg"
+      isPending={invoice.isPending}
+      onClick={() => invoice.mutate()}
     >
-      <a
-        href={invoiceUrl(eventId)}
-        download
-      >
-        <Download aria-hidden />
-        {t("fee.invoice.download")}
-      </a>
-    </Button>
+      <Download aria-hidden />
+      {t("fee.invoice.download")}
+    </PendingButton>
   ) : null
 
   return (

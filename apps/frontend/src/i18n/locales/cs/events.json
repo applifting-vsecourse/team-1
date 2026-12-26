@@ -122,6 +122,7 @@
     "free": "Zdarma",
     "invoice": {
       "download": "Stáhnout fakturu (PDF)",
+      "downloadFailed": "Fakturu se nepodařilo stáhnout.",
       "due": "Splatnost",
       "missing": "Pro vystavení faktury doplňte v nastavení organizace tyto údaje: {{fields}}.",
       "number": "Faktura",

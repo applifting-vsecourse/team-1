@@ -1,7 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
+
+import { i18n } from "@/i18n"
+import { notify } from "@/lib/notify"
 
 import { EventFeeCard } from "@/features/events/components/EventFeeCard"
 
@@ -42,7 +45,10 @@ function renderCard(fee: object, billing: object = unbilled) {
 }
 
 describe("EventFeeCard", () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(async () => {
+    vi.restoreAllMocks()
+    await i18n.changeLanguage("en")
+  })
 
   it("shows participants, price per participant, the fee and the enabled modules", async () => {
     renderCard({
@@ -147,16 +153,45 @@ describe("EventFeeCard", () => {
       expect(screen.getByText(/CZK 3,049/)).toBeVisible()
       expect(screen.getByText(/Street and number, City/)).toBeVisible()
       expect(screen.getByRole("button", { name: "Download QR code" })).toBeEnabled()
-      expect(screen.queryByRole("link", { name: /Download invoice/ })).toBeNull()
+      expect(screen.queryByRole("button", { name: /Download invoice/ })).toBeNull()
     })
 
     it("keeps the PDF and removes payment after settlement", async () => {
       renderCard(fee, { ...billed, status: "PAID", invoiceAvailable: true, paymentSpayd: null })
-      expect(await screen.findByRole("link", { name: /Download invoice/ })).toHaveAttribute(
-        "href",
-        expect.stringContaining("/organizer/events/e1/fee/invoice"),
-      )
+      expect(await screen.findByRole("button", { name: /Download invoice/ })).toBeEnabled()
       expect(screen.queryByRole("button", { name: "Download QR code" })).toBeNull()
+    })
+
+    it("downloads the PDF in the selected UI language even when the browser is English", async () => {
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US")
+      const user = userEvent.setup()
+      renderCard(fee, { ...billed, invoiceAvailable: true })
+      await screen.findByRole("button", { name: /Download invoice/ })
+      await i18n.changeLanguage("cs")
+      const response = new Response("%PDF-1.7", { headers: { "Content-Type": "application/pdf" } })
+      vi.mocked(globalThis.fetch).mockResolvedValueOnce(response)
+      const createUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:invoice")
+      const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined)
+      await user.click(await screen.findByRole("button", { name: /Stáhnout fakturu/ }))
+      await waitFor(() => expect(click).toHaveBeenCalledOnce())
+      const request = vi.mocked(globalThis.fetch).mock.lastCall?.[0]
+      if (!(request instanceof Request)) throw new Error("Missing invoice request")
+      expect(request.url).toContain("/organizer/events/e1/fee/invoice")
+      expect(request.headers.get("Accept-Language")).toBe("cs")
+      expect(request.credentials).toBe("include")
+      expect(createUrl).toHaveBeenCalledWith(expect.objectContaining({ type: "application/pdf" }))
+      expect(click.mock.instances[0]).toHaveProperty("download", "faktura-2027000001.pdf")
+    })
+
+    it("reports a failed download and allows retry", async () => {
+      const user = userEvent.setup()
+      const error = vi.spyOn(notify, "error").mockReturnValue("toast")
+      renderCard(fee, { ...billed, invoiceAvailable: true })
+      const button = await screen.findByRole("button", { name: /Download invoice/ })
+      vi.mocked(globalThis.fetch).mockResolvedValueOnce(new Response(null, { status: 409 }))
+      await user.click(button)
+      await waitFor(() => expect(error).toHaveBeenCalledWith("Could not download the invoice."))
+      expect(button).toBeEnabled()
     })
 
     it("shows the day it was billed and the stored fee", async () => {
