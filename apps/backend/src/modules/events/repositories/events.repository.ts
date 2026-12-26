@@ -21,7 +21,7 @@ import { HttpStatus, Injectable } from "@nestjs/common"
 /** What the domain needs to tell which event of the organization is the free one. */
 const organizationEvents = {
   createdAt: true,
-  events: { select: { id: true, createdAt: true } },
+  events: { select: { id: true, createdAt: true, feeBaseCzk: true } },
 } as const
 
 const include = {

@@ -1,5 +1,5 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
-import { EventFee } from "@/modules/applications/domain/event-fee"
+import { applyFeeSnapshot, EventFee } from "@/modules/applications/domain/event-fee"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { toInvoiceCustomer } from "@/modules/events/domain/billing-details"
 import { BillingSummary, toBillingSummary } from "@/modules/events/domain/billing-summary"
@@ -116,15 +116,11 @@ export class EventBillingService {
     if (!event) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     const { billing } = event
     const summary = toBillingSummary(billing, event.organizationDetails)
-    const fee =
-      billing.amounts && billing.participants !== null && billing.pricePerParticipantCzk !== null
-        ? {
-            ...live,
-            participants: billing.participants,
-            pricePerParticipantCzk: billing.pricePerParticipantCzk,
-            feeCzk: billing.amounts.baseCzk,
-          }
-        : live
+    const fee = applyFeeSnapshot(live, {
+      feeParticipants: billing.participants,
+      feePricePerParticipantCzk: billing.pricePerParticipantCzk,
+      feeBaseCzk: billing.amounts?.baseCzk ?? null,
+    })
     const spayd =
       billing.status === "BILLED" && billing.amounts && billing.invoiceNumber
         ? paymentSpayd({

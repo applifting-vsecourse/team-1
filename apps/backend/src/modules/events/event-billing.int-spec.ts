@@ -250,6 +250,23 @@ describe("event billing (integration)", () => {
       const after = await fee(event.id)
       expect(after).toMatchObject({ participants: 2, feeCzk: 90 })
       expect(after.billing.amounts).toEqual(before.billing.amounts)
+
+      const response = await send("/admin/fees?from=2020-07-11&to=2020-07-11", admin)
+      expect(response.status).toBe(200)
+      const { organizations } = (await response.json()) as {
+        organizations: {
+          organizationId: string
+          events: { eventId: string; participants: number; feeCzk: number }[]
+          participants: number
+          feeCzk: number
+        }[]
+      }
+      const group = organizations.find((item) => item.organizationId === organizationId)
+      expect(group?.events.find((item) => item.eventId === event.id)).toMatchObject({
+        participants: 2,
+        feeCzk: 90,
+      })
+      expect(group).toMatchObject({ participants: 2, feeCzk: 90 })
     })
 
     it("gives the QR payment of the total with the invoice number as variable symbol", async () => {
@@ -423,5 +440,54 @@ describe("event billing (integration)", () => {
         403,
       )
     })
+  })
+
+  it("preserves the invoice and modules when the free predecessor is deleted", async () => {
+    await prisma.organization.update({
+      where: { id: organizationId },
+      data: { createdAt: new Date("2999-01-01") },
+    })
+    await send(detailsPath(organizationId), organizer, "PUT", {
+      name: "Spolek",
+      street: "Horská 1",
+      postalCode: "46001",
+      city: "Liberec",
+    })
+    const first = await prisma.event.create({
+      data: {
+        organizationId,
+        name: "Free predecessor",
+        publicToken: `billing-${randomUUID()}`,
+        createdAt: new Date("1980-01-01"),
+      },
+    })
+    const { event } = await newEvent(organizationId, "2020-11-02", 2)
+    await prisma.event.update({
+      where: { id: event.id },
+      data: { createdAt: new Date("1981-01-01") },
+    })
+    expect((await bill(event.id, admin, 90)).status).toBe(200)
+    const before = await fee(event.id)
+    expect(before.billing.paymentSpayd).toBeTruthy()
+    expect((await send(`/organizer/events/${first.id}`, organizer, "DELETE")).status).toBe(204)
+    const after = await fee(event.id)
+    expect((await send(`/organizer/events/${event.id}/fee/invoice`, organizer)).status).toBe(200)
+    expect(after).toMatchObject({
+      isFree: false,
+      feeCzk: 90,
+      billing: {
+        status: "BILLED",
+        invoiceNumber: before.billing.invoiceNumber,
+        paymentSpayd: before.billing.paymentSpayd,
+      },
+    })
+    const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+    expect(stored).toMatchObject({ documentsLogisticsEnabled: false, economicsEnabled: false })
+    const detail = (await (await send(`/admin/organizations/${organizationId}`, admin)).json()) as {
+      events: { eventId: string; billing: Billing | null }[]
+    }
+    expect(detail.events.find((item) => item.eventId === event.id)?.billing?.status).toBe("BILLED")
+    expect((await pay(event.id)).status).toBe(200)
+    expect((await fee(event.id)).billing.status).toBe("PAID")
   })
 })

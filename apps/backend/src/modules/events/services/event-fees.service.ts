@@ -1,6 +1,7 @@
 import {
   AdminFeeEvent,
   AdminFees,
+  applyFeeSnapshot,
   computeEventFee,
   countFeeParticipants,
   EventFee,
@@ -60,11 +61,14 @@ function feeEvent(
   return {
     eventId: head.id,
     name: head.name,
-    ...computeEventFee({
-      modules: head.modules,
-      participants: countFeeParticipants(applications),
-      isFree: freeIds.has(head.id),
-    }),
+    ...applyFeeSnapshot(
+      computeEventFee({
+        modules: head.modules,
+        participants: countFeeParticipants(applications),
+        isFree: freeIds.has(head.id),
+      }),
+      head,
+    ),
   }
 }
 

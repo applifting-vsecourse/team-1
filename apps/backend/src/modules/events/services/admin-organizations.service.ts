@@ -63,19 +63,10 @@ function withBilling(
   stored: (StoredBilling & { terms: BillingTerm[] }) | undefined,
   now: Date,
 ): AdminOrganizationEvent {
-  if (!stored || event.isFree) return { ...event, billing: null }
-  const base =
-    stored.status !== "UNBILLED" && stored.amounts && stored.participants !== null
-      ? {
-          ...event,
-          participants: stored.participants,
-          pricePerParticipantCzk: stored.pricePerParticipantCzk ?? event.pricePerParticipantCzk,
-          feeCzk: stored.amounts.baseCzk,
-        }
-      : event
+  if (!stored || (event.isFree && stored.status === "UNBILLED")) return { ...event, billing: null }
   const settled = stored.status === "PAID" ? stored.paidAt : stored.billedAt
   return {
-    ...base,
+    ...event,
     billing: {
       status: stored.status,
       date: settled ? todayInPrague(settled).toISOString().slice(0, 10) : null,
