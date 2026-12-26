@@ -80,10 +80,10 @@ const billingPath = (eventId: string, step: "billed" | "paid") =>
   `admin/events/${encodeURIComponent(eventId)}/billing/${step}`
 
 /** Marks the fee as billed: stores the amounts, numbers the invoice, locks the modules. */
-export async function markEventBilled(eventId: string): Promise<void> {
-  await api.post(billingPath(eventId, "billed"))
+export async function markEventBilled({ eventId, feeCzk }: OrganizationEvent): Promise<void> {
+  await api.post(billingPath(eventId, "billed"), { json: { expectedFeeCzk: feeCzk } })
 }
 
-export async function markEventPaid(eventId: string): Promise<void> {
+export async function markEventPaid({ eventId }: OrganizationEvent): Promise<void> {
   await api.post(billingPath(eventId, "paid"))
 }

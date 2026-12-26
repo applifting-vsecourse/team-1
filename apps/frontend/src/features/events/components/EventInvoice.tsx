@@ -1,0 +1,79 @@
+import { Download } from "lucide-react"
+import { useTranslation } from "react-i18next"
+
+import { ROUTES } from "@/app/routes"
+import { PaymentQrDownload } from "@/components/molecules/PaymentQrDownload"
+import { Button } from "@/components/ui/button"
+import { formatDate } from "@/lib/date"
+import { formatCzk } from "@/lib/money"
+
+import { invoiceUrl, type EventBilling } from "@/features/events/api/event-fee"
+
+export function EventInvoice({ eventId, billing }: { eventId: string; billing: EventBilling }) {
+  const { t } = useTranslation(["events", "organizationSettings"])
+  const {
+    amounts,
+    dueOn,
+    invoiceNumber,
+    invoiceAvailable: isInvoiceAvailable,
+    paymentSpayd,
+    missingDetails,
+  } = billing
+  if (!amounts || !invoiceNumber || !dueOn) return null
+
+  const download = isInvoiceAvailable ? (
+    <Button
+      asChild
+      variant="outline"
+      size="lg"
+    >
+      <a
+        href={invoiceUrl(eventId)}
+        download
+      >
+        <Download aria-hidden />
+        {t("fee.invoice.download")}
+      </a>
+    </Button>
+  ) : null
+
+  return (
+    <div className="flex flex-col gap-3 border-b border-border pb-4">
+      <p className="font-semibold">
+        {t("fee.invoice.number")}: {invoiceNumber}
+      </p>
+      <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
+        <dt>{t("fee.invoice.vat")}</dt>
+        <dd className="text-right">{formatCzk(amounts.vatCzk)}</dd>
+        <dt className="font-semibold">{t("fee.invoice.total")}</dt>
+        <dd className="text-right font-semibold">{formatCzk(amounts.totalCzk)}</dd>
+        <dt>{t("fee.invoice.due")}</dt>
+        <dd className="text-right">{formatDate(dueOn)}</dd>
+      </dl>
+      {paymentSpayd && billing.status === "BILLED" ? (
+        <PaymentQrDownload
+          spayd={paymentSpayd}
+          variableSymbol={invoiceNumber}
+          action={download}
+        />
+      ) : (
+        download
+      )}
+      {!isInvoiceAvailable && missingDetails.length > 0 ? (
+        <p className="text-sm">
+          {t("fee.invoice.missing", {
+            fields: missingDetails
+              .map((field) => t(`billing.fields.${field}`, { ns: "organizationSettings" }))
+              .join(", "),
+          })}{" "}
+          <a
+            className="text-link underline"
+            href={ROUTES.organizer.organization}
+          >
+            {t("fee.invoice.settings")}
+          </a>
+        </p>
+      ) : null}
+    </div>
+  )
+}

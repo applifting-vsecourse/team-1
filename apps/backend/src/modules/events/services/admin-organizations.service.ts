@@ -73,7 +73,7 @@ function withBilling(
     ...base,
     billing: {
       status: stored.status,
-      date: settled?.toISOString().slice(0, 10) ?? null,
+      date: settled ? todayInPrague(settled).toISOString().slice(0, 10) : null,
       invoiceNumber: stored.invoiceNumber,
       totalCzk: stored.amounts?.totalCzk ?? null,
       canBill: canBill({

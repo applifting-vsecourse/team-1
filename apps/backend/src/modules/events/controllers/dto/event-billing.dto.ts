@@ -2,6 +2,14 @@ import { EventFeeResponseDto } from "@/modules/events/controllers/dto/event-fee.
 import { BillingSummary } from "@/modules/events/domain/billing-summary"
 import { OrganizerFee } from "@/modules/events/services/event-billing.service"
 import { ApiProperty } from "@nestjs/swagger"
+import { IsInt, Min } from "class-validator"
+
+export class MarkBilledDto {
+  @ApiProperty({ minimum: 0 })
+  @IsInt()
+  @Min(0)
+  expectedFeeCzk!: number
+}
 
 const STATUSES = ["UNBILLED", "BILLED", "PAID"] as const
 const FIELDS = ["name", "ico", "dic", "street", "postalCode", "city"] as const

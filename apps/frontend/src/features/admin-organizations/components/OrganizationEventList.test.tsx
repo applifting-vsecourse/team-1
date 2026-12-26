@@ -27,11 +27,12 @@ const event = (over: Partial<OrganizationEvent>): OrganizationEvent => ({
 })
 
 function renderList(events: OrganizationEvent[]) {
-  const fetchMock = vi
-    .spyOn(globalThis, "fetch")
-    .mockImplementation(() =>
-      Promise.resolve(new Response("{}", { headers: { "Content-Type": "application/json" } })),
-    )
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (request) => {
+    if (request instanceof Request && request.url.endsWith("/billing/billed")) {
+      expect(await request.clone().json()).toEqual({ expectedFeeCzk: 2520 })
+    }
+    return new Response("{}", { headers: { "Content-Type": "application/json" } })
+  })
   render(
     <QueryClientProvider client={new QueryClient()}>
       <OrganizationEventList events={events} />

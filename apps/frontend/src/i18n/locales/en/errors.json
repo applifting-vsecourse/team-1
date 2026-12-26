@@ -9,6 +9,7 @@
   "BED_ALREADY_TAKEN": "The bed has meanwhile been taken by someone else.",
   "BILLED_EVENT_MODULE_LOCKED": "The fee of this event has been billed, so its modules can no longer be changed.",
   "BILLING_DIC_INVALID": "The VAT ID (DIČ) must start with two letters followed by 8 to 10 digits, e.g. CZ12345678.",
+  "BILLING_FEE_CHANGED": "The fee has changed. Check the new amount and confirm billing again.",
   "BILLING_ICO_INVALID": "The company ID (IČO) has 8 digits.",
   "BILLING_POSTAL_CODE_INVALID": "The postal code must have 5 digits, e.g. 110 00.",
   "BILLING_STATUS_INVALID": "The settlement can only move forward: Unbilled → Billed → Paid.",

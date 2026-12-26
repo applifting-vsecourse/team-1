@@ -8,8 +8,10 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { SETTINGS_CARD_CLASS, SettingsCardHeader } from "@/components/molecules/SettingsCard"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
+import { todayIsoInAppZone } from "@/lib/date-input"
 
 import { eventFeeQueryOptions } from "@/features/events/api/event-fee"
+import { EventInvoice } from "@/features/events/components/EventInvoice"
 import { FeeBody } from "@/features/events/components/FeeBody"
 
 /**
@@ -25,6 +27,7 @@ export function EventFeeCard({ eventId }: { eventId: string }) {
   const { t } = useTranslation("events")
   const { data: fee, isPending, error, refetch } = useQuery(eventFeeQueryOptions(eventId))
 
+  const settledAt = fee?.billing.status === "PAID" ? fee.billing.paidAt : fee?.billing.billedAt
   return (
     <Card className={`gap-4 ${SETTINGS_CARD_CLASS}`}>
       <SettingsCardHeader
@@ -37,7 +40,7 @@ export function EventFeeCard({ eventId }: { eventId: string }) {
           ) : fee ? (
             <BillingStatusBadge
               status={fee.billing.status}
-              date={fee.billing.status === "PAID" ? fee.billing.paidAt : fee.billing.billedAt}
+              date={settledAt ? todayIsoInAppZone(new Date(settledAt)) : null}
             />
           ) : null
         }
@@ -48,6 +51,12 @@ export function EventFeeCard({ eventId }: { eventId: string }) {
           title={t("fee.card.loadFailed")}
           error={error}
           onRetry={() => void refetch()}
+        />
+      ) : null}
+      {fee && !fee.isFree && fee.billing.amounts ? (
+        <EventInvoice
+          eventId={eventId}
+          billing={fee.billing}
         />
       ) : null}
       {fee ? <FeeBody fee={fee} /> : null}

@@ -14,6 +14,8 @@ import {
   BillingEventState,
   EventBillingRepository,
 } from "@/modules/events/repositories/event-billing.repository"
+import { EventFeesRepository } from "@/modules/events/repositories/event-fees.repository"
+import { EventsRepository } from "@/modules/events/repositories/events.repository"
 import { EventFeesService } from "@/modules/events/services/event-fees.service"
 import { Config } from "@/shared/config/config.service"
 import { AppException } from "@/shared/errors/app.exception"
@@ -36,6 +38,8 @@ export class EventBillingService {
   constructor(
     private readonly repository: EventBillingRepository,
     private readonly fees: EventFeesService,
+    private readonly feeRepository: EventFeesRepository,
+    private readonly events: EventsRepository,
     private readonly unitOfWork: UnitOfWork,
     private readonly config: Config,
   ) {}
@@ -45,8 +49,13 @@ export class EventBillingService {
    * transaction under the event lock: of two admins only one gets through, and a failure leaves
    * no gap in the numbers.
    */
-  async markBilled(eventId: string, now: Date = new Date()): Promise<BillingSummary> {
-    return this.unitOfWork.forEvent(eventId, async (tx) => {
+  async markBilled(eventId: string, expectedFeeCzk: number): Promise<BillingSummary> {
+    const organizationId = await this.feeRepository.findOrganizationId(eventId)
+    if (!organizationId) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+    // Match the lock order of billing-detail edits so the first complete address cannot be missed.
+    return this.unitOfWork.forOrganization(organizationId, async (tx) => {
+      await this.events.lock(tx, eventId)
+      const now = new Date()
       const event = await this.load(tx, eventId)
       // Read under the event lock: an application that was being submitted has committed by now.
       const fee = await this.fees.feeOfEvent(eventId)
@@ -59,6 +68,9 @@ export class EventBillingService {
       })
       if (error) throw new AppException(HttpStatus.CONFLICT, error)
 
+      if (fee.feeCzk !== expectedFeeCzk) {
+        throw new AppException(HttpStatus.CONFLICT, "BILLING_FEE_CHANGED")
+      }
       const sequence = await this.repository.nextInvoiceSequence(tx, today.getUTCFullYear())
       const update = {
         billedAt: now,

@@ -130,6 +130,35 @@ describe("EventFeeCard", () => {
       expect(await screen.findByText("Not billed")).toBeInTheDocument()
     })
 
+    const billed = {
+      ...unbilled,
+      status: "BILLED",
+      billedAt: "2026-12-31T23:30:00.000Z",
+      dueOn: "2027-01-31",
+      invoiceNumber: "2027000001",
+      amounts: { baseCzk: 2520, vatCzk: 529, totalCzk: 3049 },
+      paymentSpayd: "SPD*1.0*AM:3049.00*CC:CZK",
+    }
+
+    it("offers payment before the invoice address is complete", async () => {
+      renderCard(fee, { ...billed, missingDetails: ["street", "city"] })
+      expect(await screen.findByText("Billed 1 Jan 2027")).toBeVisible()
+      expect(screen.getByText("31 Jan 2027")).toBeVisible()
+      expect(screen.getByText(/CZK 3,049/)).toBeVisible()
+      expect(screen.getByText(/Street and number, City/)).toBeVisible()
+      expect(screen.getByRole("button", { name: "Download QR code" })).toBeEnabled()
+      expect(screen.queryByRole("link", { name: /Download invoice/ })).toBeNull()
+    })
+
+    it("keeps the PDF and removes payment after settlement", async () => {
+      renderCard(fee, { ...billed, status: "PAID", invoiceAvailable: true, paymentSpayd: null })
+      expect(await screen.findByRole("link", { name: /Download invoice/ })).toHaveAttribute(
+        "href",
+        expect.stringContaining("/organizer/events/e1/fee/invoice"),
+      )
+      expect(screen.queryByRole("button", { name: "Download QR code" })).toBeNull()
+    })
+
     it("shows the day it was billed and the stored fee", async () => {
       renderCard(fee, { ...unbilled, status: "BILLED", billedAt: "2026-12-12T10:00:00.000Z" })
       expect(await screen.findByText(/^Billed 12 Dec 2026$/)).toBeInTheDocument()

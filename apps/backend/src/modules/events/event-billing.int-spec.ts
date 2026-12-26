@@ -2,6 +2,7 @@
 // admin moving an ended event Unbilled → Billed → Paid, the invoice number and the PDF.
 import { randomUUID } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import {
   api,
   connectTestPrisma,
@@ -36,8 +37,8 @@ describe("event billing (integration)", () => {
       headers: { Cookie: cookie, "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
-  const bill = (eventId: string, cookie = admin) =>
-    send(`/admin/events/${eventId}/billing/billed`, cookie, "POST")
+  const bill = (eventId: string, cookie = admin, expectedFeeCzk = 225) =>
+    send(`/admin/events/${eventId}/billing/billed`, cookie, "POST", { expectedFeeCzk })
   const pay = (eventId: string, cookie = admin) =>
     send(`/admin/events/${eventId}/billing/paid`, cookie, "POST")
   const code = async (response: Response): Promise<string> =>
@@ -223,13 +224,25 @@ describe("event billing (integration)", () => {
       expect(billing.invoiceNumber).toMatch(/^20\d{2}\d{6}$/)
 
       const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
-      const due = stored.dueOn!.getTime() - Date.parse(stored.billedAt!.toISOString().slice(0, 10))
+      const due = stored.dueOn!.getTime() - todayInPrague(stored.billedAt!).getTime()
       expect(due).toBe(30 * 86_400_000)
+    })
+
+    it("requires a fresh confirmation if the fee changes", async () => {
+      const { event, term } = await newEvent(organizationId, "2020-07-09")
+      const original = await fee(event.id)
+      await addParticipant(organizationId, event.id, term.id)
+      const stale = await bill(event.id, admin, original.feeCzk)
+      expect(stale.status).toBe(409)
+      expect(await code(stale)).toBe("BILLING_FEE_CHANGED")
+      const current = await fee(event.id)
+      expect(current.billing.invoiceNumber).toBeNull()
+      expect((await bill(event.id, admin, current.feeCzk)).status).toBe(200)
     })
 
     it("keeps the stored fee when participants change afterwards", async () => {
       const { event, term } = await newEvent(organizationId, "2020-07-11", 2)
-      await bill(event.id)
+      await bill(event.id, admin, 90)
       const before = await fee(event.id)
       expect(before).toMatchObject({ participants: 2, feeCzk: 90 })
 
@@ -241,7 +254,7 @@ describe("event billing (integration)", () => {
 
     it("gives the QR payment of the total with the invoice number as variable symbol", async () => {
       const { event } = await newEvent(organizationId, "2020-07-12", 2)
-      await bill(event.id)
+      await bill(event.id, admin, 90)
       const { billing } = await fee(event.id)
       expect(billing.paymentSpayd).toContain(`AM:${billing.amounts!.totalCzk}.00`)
       expect(billing.paymentSpayd).toContain(`X-VS:${billing.invoiceNumber}`)
@@ -376,6 +389,31 @@ describe("event billing (integration)", () => {
       await bill(next.event.id)
       const nextStored = await prisma.event.findUniqueOrThrow({ where: { id: next.event.id } })
       expect(nextStored.invoiceCustomer).toMatchObject({ name: "Přejmenovaný spolek" })
+    })
+
+    it("captures the first complete address even when billing and saving overlap", async () => {
+      await send(detailsPath(organizationId), organizer, "PUT", {})
+      const { event } = await newEvent(organizationId, "2020-10-05")
+      const [billed, saved] = await Promise.all([
+        bill(event.id),
+        send(detailsPath(organizationId), organizer, "PUT", {
+          name: "První spolek",
+          street: "Horská 1",
+          postalCode: "46001",
+          city: "Liberec",
+        }),
+      ])
+      expect(billed.status).toBe(200)
+      expect(saved.status).toBe(200)
+      expect((await fee(event.id)).billing.invoiceAvailable).toBe(true)
+      await send(detailsPath(organizationId), organizer, "PUT", {
+        name: "Druhý spolek",
+        street: "Nová 1",
+        postalCode: "11000",
+        city: "Praha",
+      })
+      const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
+      expect(stored.invoiceCustomer).toMatchObject({ name: "První spolek", city: "Liberec" })
     })
 
     it("is refused to another organization's organizer", async () => {

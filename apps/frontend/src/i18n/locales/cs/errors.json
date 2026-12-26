@@ -9,6 +9,7 @@
   "BED_ALREADY_TAKEN": "Lůžko mezitím obsadil jiný organizátor.",
   "BILLED_EVENT_MODULE_LOCKED": "Poplatek za tuto akci je vyúčtovaný, proto už moduly nelze měnit.",
   "BILLING_DIC_INVALID": "DIČ musí začínat dvěma písmeny a pokračovat 8 až 10 číslicemi, například CZ12345678.",
+  "BILLING_FEE_CHANGED": "Poplatek se změnil. Zkontrolujte novou částku a potvrďte vyúčtování znovu.",
   "BILLING_ICO_INVALID": "IČO má 8 číslic.",
   "BILLING_POSTAL_CODE_INVALID": "PSČ musí mít 5 číslic, například 110 00.",
   "BILLING_STATUS_INVALID": "Vyúčtování jde posunout jen dopředu: Nevyúčtováno → Vyúčtováno → Uhrazeno.",

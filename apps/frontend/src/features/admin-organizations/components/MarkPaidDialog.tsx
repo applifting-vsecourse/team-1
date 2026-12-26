@@ -61,7 +61,7 @@ export function MarkPaidDialog({
             size="lg"
             className="h-12"
             isPending={mutation.isPending}
-            onClick={() => mutation.mutate(event.eventId)}
+            onClick={() => mutation.mutate(event)}
           >
             {t("billing.paidDialog.confirm")}
           </PendingButton>

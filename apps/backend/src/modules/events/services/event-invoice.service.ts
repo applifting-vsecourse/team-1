@@ -1,4 +1,5 @@
 import { Locale } from "@/core/email/locale"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { toBillingSummary } from "@/modules/events/domain/billing-summary"
 import { EventBillingRepository } from "@/modules/events/repositories/event-billing.repository"
 import { InvoicePdfService } from "@/modules/events/services/invoice-pdf.service"
@@ -50,7 +51,7 @@ export class EventInvoiceService {
     const content = await this.pdf.render({
       invoiceNumber,
       eventName: event.name,
-      issuedOn: billedAt,
+      issuedOn: todayInPrague(billedAt),
       dueOn,
       participants,
       pricePerParticipantCzk,

@@ -7,6 +7,7 @@ import {
   markEventBilled,
   markEventPaid,
   organizationKeys,
+  type OrganizationEvent,
 } from "@/features/admin-organizations/api/adminOrganizations"
 
 const STEPS = { billed: markEventBilled, paid: markEventPaid } as const
@@ -17,7 +18,7 @@ export function useEventBillingStep(step: keyof typeof STEPS, onDone?: () => voi
   const client = useQueryClient()
   const refresh = () => client.invalidateQueries({ queryKey: organizationKeys.all() })
   return useMutation({
-    mutationFn: (eventId: string) => STEPS[step](eventId),
+    mutationFn: (event: OrganizationEvent) => STEPS[step](event),
     onSuccess: async () => {
       await refresh()
       notify.success(t(step === "billed" ? "billing.toastBilled" : "billing.toastPaid"))

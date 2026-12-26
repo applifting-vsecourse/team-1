@@ -1,7 +1,7 @@
-import { EventBillingDto } from "@/modules/events/controllers/dto/event-billing.dto"
+import { EventBillingDto, MarkBilledDto } from "@/modules/events/controllers/dto/event-billing.dto"
 import { EventBillingService } from "@/modules/events/services/event-billing.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
-import { Controller, HttpCode, Param, Post } from "@nestjs/common"
+import { Body, Controller, HttpCode, Param, Post } from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("admin")
@@ -22,10 +22,14 @@ export class AdminEventBillingController {
   @ApiResponse({ status: 200, type: EventBillingDto })
   @ApiResponse({
     status: 409,
-    description: "BILLING_STATUS_INVALID, EVENT_NOT_ENDED or FREE_EVENT_NOT_BILLABLE.",
+    description:
+      "BILLING_FEE_CHANGED, BILLING_STATUS_INVALID, EVENT_NOT_ENDED or FREE_EVENT_NOT_BILLABLE.",
   })
-  billed(@Param("eventId") eventId: string): Promise<EventBillingDto> {
-    return this.billing.markBilled(eventId)
+  billed(
+    @Param("eventId") eventId: string,
+    @Body() input: MarkBilledDto,
+  ): Promise<EventBillingDto> {
+    return this.billing.markBilled(eventId, input.expectedFeeCzk)
   }
 
   @Post("paid")

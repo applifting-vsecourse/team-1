@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
+import { env } from "@/config/env"
 import { api } from "@/lib/api-client"
 import type { EventModules } from "@/lib/event-modules"
 import { eventKeys } from "@/lib/queryKeys"
@@ -28,7 +29,7 @@ export const eventBillingSchema = z.object({
     .object({ baseCzk: z.number().int(), vatCzk: z.number().int(), totalCzk: z.number().int() })
     .nullable(),
   invoiceAvailable: z.boolean(),
-  missingDetails: z.array(z.string()),
+  missingDetails: z.array(z.enum(["name", "street", "city", "postalCode"])),
   bankAccount: z.string(),
   paymentSpayd: z.string().nullable(),
 })
@@ -65,3 +66,6 @@ export const eventFeePreviewQueryOptions = (eventId: string, modules: EventModul
           .json(),
       ),
   })
+
+export const invoiceUrl = (eventId: string) =>
+  `${env.VITE_API_URL.replace(/\/$/, "")}/organizer/events/${encodeURIComponent(eventId)}/fee/invoice`
