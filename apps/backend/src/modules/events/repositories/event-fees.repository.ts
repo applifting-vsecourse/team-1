@@ -1,10 +1,10 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { FeeApplication, FeeTerm } from "@/modules/applications/domain/event-fee"
+import { FeeApplication, FeeSnapshot, FeeTerm } from "@/modules/applications/domain/event-fee"
 import { EventModules } from "@/modules/events/domain/event-modules"
 import { Injectable } from "@nestjs/common"
 
 /** An event with what the fee needs of it, without its applications. */
-export type FeeEventHead = {
+export type FeeEventHead = FeeSnapshot & {
   id: string
   name: string
   organizationId: string
@@ -39,6 +39,9 @@ export class EventFeesRepository {
         name: true,
         organizationId: true,
         createdAt: true,
+        feeBaseCzk: true,
+        feeParticipants: true,
+        feePricePerParticipantCzk: true,
         paymentsEnabled: true,
         documentsLogisticsEnabled: true,
         economicsEnabled: true,
@@ -51,6 +54,9 @@ export class EventFeesRepository {
       name: row.name,
       organizationId: row.organizationId,
       organizationName: row.organization.name,
+      feeBaseCzk: row.feeBaseCzk,
+      feeParticipants: row.feeParticipants,
+      feePricePerParticipantCzk: row.feePricePerParticipantCzk,
       organizationCreatedAt: row.organization.createdAt,
       createdAt: row.createdAt,
       modules: {
@@ -61,6 +67,14 @@ export class EventFeesRepository {
       firstTermStartsOn: row.terms.find((term) => !term.cancelledAt)?.startsOn ?? null,
       hasCancelledTerm: row.terms.some((term) => term.cancelledAt),
     }))
+  }
+
+  async findOrganizationId(eventId: string): Promise<string | null> {
+    const row = await this.prisma.event.findUnique({
+      where: { id: eventId },
+      select: { organizationId: true },
+    })
+    return row?.organizationId ?? null
   }
 
   async findApplicationTermFacts(eventIds: string[]): Promise<ApplicationTermFacts[]> {

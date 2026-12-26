@@ -18,6 +18,7 @@ const stored: StoredEvent = {
   termCount: 0,
   termsWithoutRooms: 0,
   applicationCount: 0,
+  billingStatus: "UNBILLED",
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   setupCompleted: false,

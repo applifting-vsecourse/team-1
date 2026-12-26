@@ -14,6 +14,7 @@ import {
 } from "@/modules/applications/domain/registration-launch"
 import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
+import { EventBillingStatus } from "@/modules/events/domain/event-billing"
 import { areModulesLocked, EventModules } from "@/modules/events/domain/event-modules"
 import { SectionVisits } from "@/modules/events/domain/module-sections"
 import { RegistrationPause } from "@/modules/events/domain/registration-pause"
@@ -57,6 +58,8 @@ export interface StoredEvent extends RegistrationLaunch, RegistrationPause {
   /** Terms still offered that have no room; the application link stays closed while any does. */
   termsWithoutRooms: number
   applicationCount: number
+  /** Settlement of the platform fee; once billed the modules are locked (D-374). */
+  billingStatus: EventBillingStatus
   evaluationMode: EvaluationMode
   /**
    * The organizer has not chosen or confirmed the mode yet, so `evaluationMode` is only the stored
@@ -141,6 +144,10 @@ export function toOrganizerEvent(stored: StoredEvent, now: Date, rollout: string
     applicationsOpen: event.registrationLaunchedAt !== null && canOpen,
     missing: missingForApplications(setup),
     evaluationModeLocked: isEvaluationModeLocked({ applicationCount: event.applicationCount }),
-    modulesLocked: areModulesLocked({ applicationCount: event.applicationCount, isFree }),
+    modulesLocked: areModulesLocked({
+      applicationCount: event.applicationCount,
+      isFree,
+      isBilled: event.billingStatus !== "UNBILLED",
+    }),
   }
 }

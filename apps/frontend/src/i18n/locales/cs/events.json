@@ -120,6 +120,16 @@
       "title": "Poplatek za akci"
     },
     "free": "Zdarma",
+    "invoice": {
+      "download": "Stáhnout fakturu (PDF)",
+      "downloadFailed": "Fakturu se nepodařilo stáhnout.",
+      "due": "Splatnost",
+      "missing": "Pro vystavení faktury doplňte v nastavení organizace tyto údaje: {{fields}}.",
+      "number": "Faktura",
+      "settings": "Nastavení organizace",
+      "total": "Celkem s DPH",
+      "vat": "DPH 21 %"
+    },
     "rules": {
       "confirmed": "Za účastníka potvrzeného aspoň v jednom termínu. Když jede na více termínů, platíte za něj jen jednou.",
       "excluded": "Za náhradníky, nevyhodnocené a zamítnuté přihlášky a za účastníky zrušené před začátkem jejich prvního termínu. Pozdější zrušení už poplatek nemění.",
@@ -188,6 +198,7 @@
       "name": "Základ",
       "price": "30 Kč za účastníka"
     },
+    "billedNote": "Po vyúčtování už moduly akce nelze měnit.",
     "confirm": {
       "cancel": "Zrušit",
       "enableMultiple": "Zapnout moduly",

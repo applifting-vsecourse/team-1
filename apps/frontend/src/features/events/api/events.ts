@@ -92,6 +92,7 @@ export const organizerEventSchema = z.object({
   unvisitedSections: z.array(newEventSectionSchema).optional(),
   /** A switched-on module can no longer be switched off (an application, or the free event). */
   modulesLocked: z.boolean(),
+  billingStatus: z.enum(["UNBILLED", "BILLED", "PAID"]).optional(),
   missing: z.array(z.enum(["TERM", "ROOM", "EVALUATION_MODE"])),
   /** Terms that are still offered, in chronological order. */
   terms: z.array(eventTermSummarySchema),

@@ -13,6 +13,7 @@ import csHealth from "@/i18n/locales/cs/health.json"
 import csLanding from "@/i18n/locales/cs/landing.json"
 import csMeals from "@/i18n/locales/cs/meals.json"
 import csNotifications from "@/i18n/locales/cs/notifications.json"
+import csOrganizationSettings from "@/i18n/locales/cs/organizationSettings.json"
 import csOrganizers from "@/i18n/locales/cs/organizers.json"
 import csParticipant from "@/i18n/locales/cs/participant.json"
 import csPricing from "@/i18n/locales/cs/pricing.json"
@@ -35,6 +36,7 @@ import enHealth from "@/i18n/locales/en/health.json"
 import enLanding from "@/i18n/locales/en/landing.json"
 import enMeals from "@/i18n/locales/en/meals.json"
 import enNotifications from "@/i18n/locales/en/notifications.json"
+import enOrganizationSettings from "@/i18n/locales/en/organizationSettings.json"
 import enOrganizers from "@/i18n/locales/en/organizers.json"
 import enParticipant from "@/i18n/locales/en/participant.json"
 import enPricing from "@/i18n/locales/en/pricing.json"
@@ -54,6 +56,7 @@ export const resources = {
     auth: enAuth,
     landing: enLanding,
     events: enEvents,
+    organizationSettings: enOrganizationSettings,
     organizers: enOrganizers,
     applicationForm: enApplicationForm,
     participant: enParticipant,
@@ -78,6 +81,7 @@ export const resources = {
     auth: csAuth,
     landing: csLanding,
     events: csEvents,
+    organizationSettings: csOrganizationSettings,
     organizers: csOrganizers,
     applicationForm: csApplicationForm,
     participant: csParticipant,

@@ -178,10 +178,15 @@ export class EventsService {
       const isFree =
         freeEventId(state.organizationEvents, this.config.freeFirstEventFrom) === eventId
       const { applicationCount } = state
-      if (!isModuleChangeAllowed(state.modules, modules, { applicationCount, isFree })) {
+      const isBilled = state.billingStatus !== "UNBILLED"
+      if (!isModuleChangeAllowed(state.modules, modules, { applicationCount, isFree, isBilled })) {
         throw new AppException(
           HttpStatus.CONFLICT,
-          isFree ? "FREE_EVENT_MODULE_LOCKED" : "EVENT_MODULE_LOCKED",
+          isBilled
+            ? "BILLED_EVENT_MODULE_LOCKED"
+            : isFree
+              ? "FREE_EVENT_MODULE_LOCKED"
+              : "EVENT_MODULE_LOCKED",
         )
       }
       await this.switchModules(tx, { organizationId, eventId }, state.modules, modules)

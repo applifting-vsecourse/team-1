@@ -1,5 +1,35 @@
 {
   "back": "Zpět na organizace",
+  "billing": {
+    "actionsOf": "Akce k události {{name}}",
+    "column": "Vyúčtování",
+    "dialog": {
+      "cancel": "Zrušit",
+      "confirm": "Označit jako vyúčtované",
+      "fee": "Poplatek: {{fee}} ({{participants}} × {{price}} · bez DPH)",
+      "note": "Částka poplatku se tím uloží a dál se nezmění.",
+      "title": "Označit akci jako vyúčtovanou?"
+    },
+    "markBilled": "Označit jako vyúčtované",
+    "markPaid": "Označit jako uhrazené",
+    "paidDialog": {
+      "cancel": "Zrušit",
+      "confirm": "Označit jako uhrazené",
+      "note": "Stav akce se změní na Uhrazeno a nepůjde vrátit zpět.",
+      "title": "Označit akci jako uhrazenou?"
+    },
+    "toastBilled": "Akce je označená jako vyúčtovaná.",
+    "toastPaid": "Akce je označená jako uhrazená."
+  },
+  "billingDetails": {
+    "address": "Adresa",
+    "dic": "DIČ",
+    "hint": "Organizátoři je vyplní v nastavení organizace.",
+    "ico": "IČO",
+    "missing": "Chybí fakturační údaje",
+    "name": "Název",
+    "title": "Fakturační údaje"
+  },
   "confirmed": "Potvrzení v termínu",
   "created": "Založeno",
   "createdOn": "Založeno {{date}}",
