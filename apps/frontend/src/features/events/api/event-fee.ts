@@ -16,14 +16,34 @@ export const eventFeeSchema = z.object({
   isFree: z.boolean(),
   modules: z.array(z.object({ module: feeModuleSchema, priceCzk: z.number().int() })),
 })
+
+/** Settlement of the fee (D-368): once billed, the amounts are the stored ones. */
+export const eventBillingSchema = z.object({
+  status: z.enum(["UNBILLED", "BILLED", "PAID"]),
+  billedAt: z.iso.datetime().nullable(),
+  paidAt: z.iso.datetime().nullable(),
+  dueOn: z.iso.date().nullable(),
+  invoiceNumber: z.string().nullable(),
+  amounts: z
+    .object({ baseCzk: z.number().int(), vatCzk: z.number().int(), totalCzk: z.number().int() })
+    .nullable(),
+  invoiceAvailable: z.boolean(),
+  missingDetails: z.array(z.string()),
+  bankAccount: z.string(),
+  paymentSpayd: z.string().nullable(),
+})
+export type EventBilling = z.infer<typeof eventBillingSchema>
+
+export const organizerEventFeeSchema = eventFeeSchema.extend({ billing: eventBillingSchema })
+export type OrganizerEventFee = z.infer<typeof organizerEventFeeSchema>
 export type EventFee = z.infer<typeof eventFeeSchema>
 
 /** `GET /api/organizer/events/:eventId/fee`. Sits under the event, so changing the modules refreshes it. */
 export const eventFeeQueryOptions = (eventId: string) =>
   queryOptions({
     queryKey: eventKeys.fee(eventId),
-    queryFn: async (): Promise<EventFee> =>
-      eventFeeSchema.parse(
+    queryFn: async (): Promise<OrganizerEventFee> =>
+      organizerEventFeeSchema.parse(
         await api.get(`organizer/events/${encodeURIComponent(eventId)}/fee`).json(),
       ),
   })

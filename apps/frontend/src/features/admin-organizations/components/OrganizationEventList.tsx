@@ -1,5 +1,7 @@
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { BillingStatusBadge } from "@/components/molecules/BillingStatusBadge"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import {
@@ -15,12 +17,24 @@ import { modulesLabel } from "@/lib/modules-label"
 import { formatCzk } from "@/lib/money"
 
 import type { OrganizationEvent } from "@/features/admin-organizations/api/adminOrganizations"
+import { EventBillingMenu } from "@/features/admin-organizations/components/EventBillingMenu"
+import { MarkBilledDialog } from "@/features/admin-organizations/components/MarkBilledDialog"
+import { useEventBillingStep } from "@/features/admin-organizations/hooks/useEventBilling"
 
 // Figma (Design system v2): Detail organizace · akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-71981 (360 px: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-72291)
 export function OrganizationEventList({ events }: { events: OrganizationEvent[] }) {
   const { t } = useTranslation("adminFees")
   const { t: organizationText } = useTranslation("adminOrganizations")
   const heading = organizationText("eventCount", { count: events.length })
+  const [billed, setBilled] = useState<OrganizationEvent | null>(null)
+  const pay = useEventBillingStep("paid")
+  const menu = (event: OrganizationEvent) => (
+    <EventBillingMenu
+      event={event}
+      onBill={() => setBilled(event)}
+      onPay={() => pay.mutate(event.eventId)}
+    />
+  )
 
   return (
     <section className="flex flex-col gap-4">
@@ -38,6 +52,7 @@ export function OrganizationEventList({ events }: { events: OrganizationEvent[] 
                 {t("pricePerParticipant")}
               </TableHead>
               <TableHead className="text-right">{t("fee")}</TableHead>
+              <TableHead colSpan={2}>{organizationText("billing.column")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -63,6 +78,21 @@ export function OrganizationEventList({ events }: { events: OrganizationEvent[] 
                     {formatCzk(event.feeCzk)}
                   </span>
                 </TableCell>
+                <TableCell className="whitespace-normal">
+                  {event.billing ? (
+                    <div className="flex flex-col items-start gap-1">
+                      <BillingStatusBadge status={event.billing.status} />
+                      {event.billing.date ? (
+                        <span className="px-1 text-sm text-muted-foreground">
+                          {formatDate(event.billing.date)}
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : (
+                    "—"
+                  )}
+                </TableCell>
+                <TableCell className="w-14 text-right">{menu(event)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -85,12 +115,25 @@ export function OrganizationEventList({ events }: { events: OrganizationEvent[] 
                   {event.participants} × {formatCzk(event.pricePerParticipantCzk)}
                   {event.isFree ? <Badge className="bg-wash">{t("free")}</Badge> : null}
                 </p>
+                {event.billing ? (
+                  <p className="flex flex-wrap items-center gap-2 pt-1 text-sm text-muted-foreground">
+                    <BillingStatusBadge status={event.billing.status} />
+                    {event.billing.date ? formatDate(event.billing.date) : null}
+                  </p>
+                ) : null}
               </div>
               <p className="whitespace-nowrap tabular-nums">{formatCzk(event.feeCzk)}</p>
+              {menu(event)}
             </li>
           ))}
         </ul>
       </Card>
+      {billed ? (
+        <MarkBilledDialog
+          event={billed}
+          onClose={() => setBilled(null)}
+        />
+      ) : null}
     </section>
   )
 }

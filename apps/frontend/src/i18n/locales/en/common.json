@@ -9,6 +9,14 @@
     "organizer": "Organizer",
     "participant": "My application"
   },
+  "billing": {
+    "status": {
+      "BILLED": "Billed",
+      "PAID": "Paid",
+      "UNBILLED": "Not billed"
+    },
+    "statusOn": "{{status}} {{date}}"
+  },
   "calendar": {
     "back": "Back to day selection",
     "boundaries": "The corners mark the start and end of the selection.",
@@ -112,6 +120,7 @@
     "main": "Main navigation",
     "myApplications": "My applications",
     "newSection": "New",
+    "organization": "Organization",
     "organizations": "Organizations",
     "organizers": "Organizers",
     "overview": "Overview"

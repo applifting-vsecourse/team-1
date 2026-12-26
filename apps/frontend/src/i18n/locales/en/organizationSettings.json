@@ -1,0 +1,25 @@
+{
+  "billing": {
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "empty": "Not filled in yet.",
+    "fields": {
+      "address": "Address",
+      "city": "City",
+      "dic": "VAT ID",
+      "dicPlaceholder": "E.g. CZ26543210",
+      "ico": "Company ID",
+      "name": "Name",
+      "postalCode": "Postal code",
+      "street": "Street and number"
+    },
+    "fill": "Fill in",
+    "hint": "Optional. We print them on the invoice for the event fee.",
+    "loadFailed": "Billing details could not be loaded",
+    "notFilled": "Not filled in",
+    "save": "Save",
+    "saved": "Billing details are saved.",
+    "title": "Billing details"
+  },
+  "title": "Organization settings"
+}

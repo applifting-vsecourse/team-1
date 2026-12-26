@@ -11,10 +11,25 @@ const modules = (...keys: string[]) =>
     priceCzk: { base: 30, payments: 15, documentsLogistics: 15, economics: 20 }[module],
   }))
 
-function renderCard(fee: object) {
+const unbilled = {
+  status: "UNBILLED",
+  billedAt: null,
+  paidAt: null,
+  dueOn: null,
+  invoiceNumber: null,
+  amounts: null,
+  invoiceAvailable: false,
+  missingDetails: [],
+  bankAccount: "2701234567/2010",
+  paymentSpayd: null,
+}
+
+function renderCard(fee: object, billing: object = unbilled) {
   vi.spyOn(globalThis, "fetch").mockImplementation(() =>
     Promise.resolve(
-      new Response(JSON.stringify(fee), { headers: { "Content-Type": "application/json" } }),
+      new Response(JSON.stringify({ ...fee, billing }), {
+        headers: { "Content-Type": "application/json" },
+      }),
     ),
   )
   render(
@@ -99,5 +114,42 @@ describe("EventFeeCard", () => {
 
     const trigger = await screen.findByRole("button", { name: "Who is counted" })
     expect(trigger).toHaveAttribute("aria-expanded", "false")
+  })
+
+  describe("settlement of the fee", () => {
+    const fee = {
+      participants: 42,
+      pricePerParticipantCzk: 60,
+      feeCzk: 2520,
+      isFree: false,
+      modules: modules("base", "payments"),
+    }
+
+    it("marks an unbilled fee neutrally", async () => {
+      renderCard(fee)
+      expect(await screen.findByText("Not billed")).toBeInTheDocument()
+    })
+
+    it("shows the day it was billed and the stored fee", async () => {
+      renderCard(fee, { ...unbilled, status: "BILLED", billedAt: "2026-12-12T10:00:00.000Z" })
+      expect(await screen.findByText(/^Billed 12 Dec 2026$/)).toBeInTheDocument()
+      expect(screen.getByText("42")).toBeInTheDocument()
+    })
+
+    it("shows the day it was paid", async () => {
+      renderCard(fee, {
+        ...unbilled,
+        status: "PAID",
+        billedAt: "2026-12-12T10:00:00.000Z",
+        paidAt: "2026-12-16T10:00:00.000Z",
+      })
+      expect(await screen.findByText(/^Paid 16 Dec 2026$/)).toBeInTheDocument()
+    })
+
+    it("has no settlement on the free event", async () => {
+      renderCard({ ...fee, isFree: true, feeCzk: 0 })
+      expect(await screen.findByText("Free")).toBeInTheDocument()
+      expect(screen.queryByText("Not billed")).not.toBeInTheDocument()
+    })
   })
 })

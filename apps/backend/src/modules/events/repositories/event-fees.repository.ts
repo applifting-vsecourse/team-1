@@ -63,6 +63,14 @@ export class EventFeesRepository {
     }))
   }
 
+  async findOrganizationId(eventId: string): Promise<string | null> {
+    const row = await this.prisma.event.findUnique({
+      where: { id: eventId },
+      select: { organizationId: true },
+    })
+    return row?.organizationId ?? null
+  }
+
   async findApplicationTermFacts(eventIds: string[]): Promise<ApplicationTermFacts[]> {
     if (eventIds.length === 0) return []
     const applications = await this.prisma.application.findMany({

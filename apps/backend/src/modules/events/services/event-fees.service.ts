@@ -80,6 +80,13 @@ export class EventFeesService {
     return computeEventFee(await this.eventFeeInput(user, eventId))
   }
 
+  /** The fee as it stands now, for the platform side (no organization check). */
+  async feeOfEvent(eventId: string): Promise<EventFee> {
+    const organizationId = await this.repository.findOrganizationId(eventId)
+    if (!organizationId) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+    return computeEventFee(await this.feeInput(organizationId, eventId))
+  }
+
   async forEventPreview(
     user: Identity,
     eventId: string,
@@ -94,6 +101,10 @@ export class EventFeesService {
 
   private async eventFeeInput(user: Identity, eventId: string) {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    return this.feeInput(organizationId, eventId)
+  }
+
+  private async feeInput(organizationId: string, eventId: string) {
     const heads = await this.repository.findHeads(organizationId)
     const head = heads.find((candidate) => candidate.id === eventId)
     if (!head) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
