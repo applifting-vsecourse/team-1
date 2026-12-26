@@ -8,6 +8,7 @@ import {
   invoiceAmounts,
   invoiceDueOn,
   invoiceNumber,
+  lastTermEnd,
   payError,
 } from "@/modules/events/domain/event-billing"
 import {
@@ -63,7 +64,7 @@ export class EventBillingService {
       const error = billError({
         status: event.billing.status,
         isFree: fee.isFree,
-        lastTermEndsOn: event.lastTermEndsOn,
+        lastTermEndsOn: lastTermEnd(event.terms),
         today,
       })
       if (error) throw new AppException(HttpStatus.CONFLICT, error)

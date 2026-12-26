@@ -39,7 +39,10 @@ function renderCard(fee: object, billing: object = unbilled) {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <EventFeeCard eventId="e1" />
+      <EventFeeCard
+        eventId="e1"
+        organizationId="org-2"
+      />
     </QueryClientProvider>,
   )
 }
@@ -152,6 +155,10 @@ describe("EventFeeCard", () => {
       expect(screen.getByText("31 Jan 2027")).toBeVisible()
       expect(screen.getByText(/CZK 3,049/)).toBeVisible()
       expect(screen.getByText(/Street and number, City/)).toBeVisible()
+      expect(screen.getByRole("link", { name: "Organization settings" })).toHaveAttribute(
+        "href",
+        "/organizer/organization?organizationId=org-2",
+      )
       expect(screen.getByRole("button", { name: "Download QR code" })).toBeEnabled()
       expect(screen.queryByRole("button", { name: /Download invoice/ })).toBeNull()
     })
@@ -171,7 +178,9 @@ describe("EventFeeCard", () => {
       const response = new Response("%PDF-1.7", { headers: { "Content-Type": "application/pdf" } })
       vi.mocked(globalThis.fetch).mockResolvedValueOnce(response)
       const createUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:invoice")
-      const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined)
+      const click = vi
+        .spyOn(HTMLAnchorElement.prototype, "click")
+        .mockImplementation(() => undefined)
       await user.click(await screen.findByRole("button", { name: /Stáhnout fakturu/ }))
       await waitFor(() => expect(click).toHaveBeenCalledOnce())
       const request = vi.mocked(globalThis.fetch).mock.lastCall?.[0]

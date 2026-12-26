@@ -47,7 +47,15 @@ describe("event modules", () => {
     expect(areModulesLocked({ applicationCount: 1, isFree: false })).toBe(true)
   })
 
-  it("turns a module on at any time", () => {
+  it("freezes both directions after billing but accepts unchanged modules", () => {
+    const billed = { applicationCount: 0, isFree: false, isBilled: true }
+    expect(areModulesLocked(billed)).toBe(true)
+    expect(isModuleChangeAllowed(NO_OPTIONAL_MODULES, all, billed)).toBe(false)
+    expect(isModuleChangeAllowed(all, NO_OPTIONAL_MODULES, billed)).toBe(false)
+    expect(isModuleChangeAllowed(all, { ...all }, billed)).toBe(true)
+  })
+
+  it("turns a module on before billing even with applications", () => {
     expect(
       isModuleChangeAllowed(NO_OPTIONAL_MODULES, all, { applicationCount: 12, isFree: false }),
     ).toBe(true)

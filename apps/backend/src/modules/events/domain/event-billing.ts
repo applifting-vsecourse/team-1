@@ -62,3 +62,15 @@ export function invoiceNumber(year: number, sequence: number): string {
 export function invoiceDueOn(billedOn: Date): Date {
   return new Date(billedOn.getTime() + INVOICE_DUE_DAYS * 86_400_000)
 }
+
+export type BillingTerm = { endsOn: Date; cancelledAt: Date | null }
+
+/** Cancelled terms only determine the end when the event has no offered terms left. */
+export function lastTermEnd(terms: BillingTerm[]): Date | null {
+  const offered = terms.filter((term) => term.cancelledAt === null)
+  const pool = offered.length > 0 ? offered : terms
+  return pool.reduce<Date | null>(
+    (latest, term) => (latest === null || term.endsOn > latest ? term.endsOn : latest),
+    null,
+  )
+}

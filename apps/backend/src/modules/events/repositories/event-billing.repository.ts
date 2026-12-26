@@ -6,7 +6,11 @@ import {
   EMPTY_BILLING_DETAILS,
   InvoiceCustomer,
 } from "@/modules/events/domain/billing-details"
-import { EventBillingStatus, InvoiceAmounts } from "@/modules/events/domain/event-billing"
+import {
+  BillingTerm,
+  EventBillingStatus,
+  InvoiceAmounts,
+} from "@/modules/events/domain/event-billing"
 import { Injectable } from "@nestjs/common"
 
 /** What is stored of the settlement of an event's fee. */
@@ -27,8 +31,7 @@ export type BillingEventState = {
   name: string
   organizationId: string
   billing: StoredBilling
-  /** Last day of the last term still offered, else of the last cancelled one. */
-  lastTermEndsOn: Date | null
+  terms: BillingTerm[]
   organizationDetails: BillingDetails
 }
 
@@ -115,7 +118,7 @@ export class EventBillingRepository {
   /** The settlement of every event of one organization (all organizations when none is given). */
   async findForOrganization(
     organizationId?: string,
-  ): Promise<Map<string, StoredBilling & { lastTermEndsOn: Date | null }>> {
+  ): Promise<Map<string, StoredBilling & { terms: BillingTerm[] }>> {
     const rows = await this.prisma.event.findMany({
       where: organizationId === undefined ? undefined : { organizationId },
       select: {
@@ -124,12 +127,7 @@ export class EventBillingRepository {
         terms: { select: { endsOn: true, cancelledAt: true } },
       },
     })
-    return new Map(
-      rows.map(({ id, terms, ...row }) => [
-        id,
-        { ...toStoredBilling(row), lastTermEndsOn: lastTermEnd(terms) },
-      ]),
-    )
+    return new Map(rows.map(({ id, terms, ...row }) => [id, { ...toStoredBilling(row), terms }]))
   }
 
   async findState(tx: Transaction, eventId: string): Promise<BillingEventState | null> {
@@ -162,7 +160,7 @@ export class EventBillingRepository {
       name: row.name,
       organizationId: row.organizationId,
       billing: toStoredBilling(row),
-      lastTermEndsOn: lastTermEnd(row.terms),
+      terms: row.terms,
       organizationDetails: toDetails(row.organization),
     }
   }
@@ -252,13 +250,4 @@ export class EventBillingRepository {
       data: { invoiceCustomer: customer },
     })
   }
-}
-
-function lastTermEnd(terms: { endsOn: Date; cancelledAt: Date | null }[]): Date | null {
-  const offered = terms.filter((term) => term.cancelledAt === null)
-  const pool = offered.length > 0 ? offered : terms
-  return pool.reduce<Date | null>(
-    (latest, term) => (latest === null || term.endsOn > latest ? term.endsOn : latest),
-    null,
-  )
 }

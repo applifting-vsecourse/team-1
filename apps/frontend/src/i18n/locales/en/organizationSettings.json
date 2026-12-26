@@ -21,5 +21,6 @@
     "saved": "Billing details are saved.",
     "title": "Billing details"
   },
+  "organization": "Organization",
   "title": "Organization settings"
 }

@@ -16,6 +16,8 @@ import type { OrganizationEvent } from "@/features/admin-organizations/api/admin
 import { useEventBillingStep } from "@/features/admin-organizations/hooks/useEventBilling"
 
 /** Confirms the last step of the settlement: there is no way back from Paid. */
+// Figma (Design system v2): Správce · Detail organizace · označit jako uhrazené · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28405-54613 (360 px: 28405-54972)
+// The frame shows the menu action. Its confirmation uses the existing billing dialog layout.
 export function MarkPaidDialog({
   event,
   onClose,

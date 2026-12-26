@@ -23,7 +23,13 @@ import { FeeBody } from "@/features/events/components/FeeBody"
 // Figma (Design system v2): Nastavení akce · Poplatek za akci · vyúčtováno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28406-52935 (360 px: 28406-53125)
 // Figma (Design system v2): Nastavení akce · Poplatek za akci · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-97342 (360 px: 28384-97747)
 // Figma (Design system v2): První akce organizace zdarma · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-27758 (360 px: node-id=28319-27988)
-export function EventFeeCard({ eventId }: { eventId: string }) {
+export function EventFeeCard({
+  eventId,
+  organizationId,
+}: {
+  eventId: string
+  organizationId: string
+}) {
   const { t } = useTranslation("events")
   const { data: fee, isPending, error, refetch } = useQuery(eventFeeQueryOptions(eventId))
 
@@ -56,6 +62,7 @@ export function EventFeeCard({ eventId }: { eventId: string }) {
       {fee && !fee.isFree && fee.billing.amounts ? (
         <EventInvoice
           eventId={eventId}
+          organizationId={organizationId}
           billing={fee.billing}
         />
       ) : null}

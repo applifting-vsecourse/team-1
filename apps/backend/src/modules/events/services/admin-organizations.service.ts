@@ -1,7 +1,12 @@
 import { sumEventFees } from "@/modules/applications/domain/event-fee"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { BillingField, missingBillingFields } from "@/modules/events/domain/billing-details"
-import { canBill, EventBillingStatus } from "@/modules/events/domain/event-billing"
+import {
+  BillingTerm,
+  canBill,
+  EventBillingStatus,
+  lastTermEnd,
+} from "@/modules/events/domain/event-billing"
 import {
   AdminOrganizationsRepository,
   OrganizationHead,
@@ -55,7 +60,7 @@ function summarize(
 /** A billed fee stays as it was stored, whatever the participants do afterwards (D-368). */
 function withBilling(
   event: OrganizationFeeEvent,
-  stored: (StoredBilling & { lastTermEndsOn: Date | null }) | undefined,
+  stored: (StoredBilling & { terms: BillingTerm[] }) | undefined,
   now: Date,
 ): AdminOrganizationEvent {
   if (!stored || event.isFree) return { ...event, billing: null }
@@ -79,7 +84,7 @@ function withBilling(
       canBill: canBill({
         status: stored.status,
         isFree: event.isFree,
-        lastTermEndsOn: stored.lastTermEndsOn,
+        lastTermEndsOn: lastTermEnd(stored.terms),
         today: todayInPrague(now),
       }),
     },

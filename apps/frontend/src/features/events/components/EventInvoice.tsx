@@ -11,7 +11,17 @@ import { notify } from "@/lib/notify"
 
 import { fetchInvoice, type EventBilling } from "@/features/events/api/event-fee"
 
-export function EventInvoice({ eventId, billing }: { eventId: string; billing: EventBilling }) {
+// Figma (Design system v2): Nastavení akce · Poplatek za akci · vyúčtováno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28406-52935 (360 px: 28406-53125)
+// The frame covers the billed card. The payment and PDF actions have no separate frame yet.
+export function EventInvoice({
+  eventId,
+  organizationId,
+  billing,
+}: {
+  eventId: string
+  organizationId: string
+  billing: EventBilling
+}) {
   const { t } = useTranslation(["events", "organizationSettings"])
   const {
     amounts,
@@ -81,7 +91,7 @@ export function EventInvoice({ eventId, billing }: { eventId: string; billing: E
           })}{" "}
           <a
             className="text-link underline"
-            href={ROUTES.organizer.organization}
+            href={`${ROUTES.organizer.organization}?${new URLSearchParams({ organizationId })}`}
           >
             {t("fee.invoice.settings")}
           </a>

@@ -4,12 +4,26 @@ import {
   invoiceAmounts,
   invoiceDueOn,
   invoiceNumber,
+  lastTermEnd,
   nextBillingStatus,
   payError,
 } from "@/modules/events/domain/event-billing"
 
 const day = (iso: string): Date => new Date(`${iso}T00:00:00.000Z`)
 const ended = { lastTermEndsOn: day("2026-12-01"), today: day("2026-12-26") }
+
+describe("lastTermEnd", () => {
+  const early = { endsOn: day("2026-03-01"), cancelledAt: null }
+  const late = { endsOn: day("2026-04-01"), cancelledAt: day("2026-02-01") }
+  it("uses only the offered terms while any remain", () => {
+    expect(lastTermEnd([late, early])).toEqual(early.endsOn)
+    expect(lastTermEnd([{ ...late, cancelledAt: null }, early])).toEqual(late.endsOn)
+  })
+  it("uses the last cancelled term when all are cancelled", () => {
+    expect(lastTermEnd([late, { ...early, cancelledAt: late.cancelledAt }])).toEqual(late.endsOn)
+  })
+  it("has no end without terms", () => expect(lastTermEnd([])).toBeNull())
+})
 
 describe("billing status", () => {
   it("only ever moves one step forward", () => {
