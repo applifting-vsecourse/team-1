@@ -46,7 +46,7 @@ const menuOf = (name: string) =>
 describe("OrganizationEventList billing", () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it("shows each settlement as a label with its day, and none for a free event", () => {
+  it("shows each settlement as a label with its day, and the free chip for a free event", () => {
     renderList([
       event({
         eventId: "free",
@@ -83,7 +83,7 @@ describe("OrganizationEventList billing", () => {
     expect(screen.getAllByText("Billed").length).toBeGreaterThan(0)
     expect(screen.getAllByText("16 Dec 2026").length).toBeGreaterThan(0)
     expect(screen.getAllByText("18 Dec 2026").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("—").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("Free").length).toBeGreaterThan(0)
   })
 
   it("offers only the next step, and nothing once paid or when it cannot be billed yet", async () => {
@@ -157,7 +157,7 @@ describe("OrganizationEventList billing", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   })
 
-  it("marks as paid without a confirmation", async () => {
+  it("marks as paid after the confirmation", async () => {
     const fetchMock = renderList([
       event({
         billing: {
@@ -172,6 +172,9 @@ describe("OrganizationEventList billing", () => {
 
     await userEvent.click(menuOf("Letní kemp Lipno 2027"))
     await userEvent.click(await screen.findByRole("menuitem", { name: "Mark as paid" }))
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    await userEvent.click(await screen.findByRole("button", { name: "Mark as paid" }))
 
     await waitFor(() => expect(notify.success).toHaveBeenCalledWith("The event is marked as paid."))
     expect(screen.queryByRole("dialog")).toBeNull()

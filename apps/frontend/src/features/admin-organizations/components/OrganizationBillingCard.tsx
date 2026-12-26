@@ -36,11 +36,11 @@ export function OrganizationBillingCard({
       {isEmpty ? (
         <p className="text-sm text-muted-foreground">{t("billingDetails.hint")}</p>
       ) : (
-        <dl className="grid gap-4 md:grid-cols-4">
+        <dl className="grid gap-0 divide-y divide-border max-md:-mx-6 max-md:border-t max-md:border-border md:grid-cols-4 md:gap-4 md:divide-y-0">
           {items.map(({ label, value }) => (
             <div
               key={label}
-              className="flex min-w-0 flex-col gap-1"
+              className="flex min-w-0 flex-col gap-1 max-md:px-6 max-md:py-3 max-md:first:pt-0 max-md:last:pb-0"
             >
               <dt className="text-sm text-muted-foreground">{label}</dt>
               <dd className="wrap-anywhere">{value ?? "—"}</dd>

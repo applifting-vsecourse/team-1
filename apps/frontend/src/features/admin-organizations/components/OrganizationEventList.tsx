@@ -19,7 +19,7 @@ import { formatCzk } from "@/lib/money"
 import type { OrganizationEvent } from "@/features/admin-organizations/api/adminOrganizations"
 import { EventBillingMenu } from "@/features/admin-organizations/components/EventBillingMenu"
 import { MarkBilledDialog } from "@/features/admin-organizations/components/MarkBilledDialog"
-import { useEventBillingStep } from "@/features/admin-organizations/hooks/useEventBilling"
+import { MarkPaidDialog } from "@/features/admin-organizations/components/MarkPaidDialog"
 
 // Figma (Design system v2): Detail organizace · akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-71981 (360 px: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-72291)
 export function OrganizationEventList({ events }: { events: OrganizationEvent[] }) {
@@ -27,12 +27,12 @@ export function OrganizationEventList({ events }: { events: OrganizationEvent[] 
   const { t: organizationText } = useTranslation("adminOrganizations")
   const heading = organizationText("eventCount", { count: events.length })
   const [billed, setBilled] = useState<OrganizationEvent | null>(null)
-  const pay = useEventBillingStep("paid")
+  const [paid, setPaid] = useState<OrganizationEvent | null>(null)
   const menu = (event: OrganizationEvent) => (
     <EventBillingMenu
       event={event}
       onBill={() => setBilled(event)}
-      onPay={() => pay.mutate(event.eventId)}
+      onPay={() => setPaid(event)}
     />
   )
 
@@ -72,12 +72,7 @@ export function OrganizationEventList({ events }: { events: OrganizationEvent[] 
                 <TableCell className="text-right tabular-nums">
                   {formatCzk(event.pricePerParticipantCzk)}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  <span className="inline-flex items-center gap-2">
-                    {event.isFree ? <Badge className="bg-wash">{t("free")}</Badge> : null}
-                    {formatCzk(event.feeCzk)}
-                  </span>
-                </TableCell>
+                <TableCell className="text-right tabular-nums">{formatCzk(event.feeCzk)}</TableCell>
                 <TableCell className="whitespace-normal">
                   {event.billing ? (
                     <div className="flex flex-col items-start gap-1">
@@ -88,6 +83,8 @@ export function OrganizationEventList({ events }: { events: OrganizationEvent[] 
                         </span>
                       ) : null}
                     </div>
+                  ) : event.isFree ? (
+                    <Badge className="bg-wash">{t("free")}</Badge>
                   ) : (
                     "—"
                   )}
@@ -103,27 +100,36 @@ export function OrganizationEventList({ events }: { events: OrganizationEvent[] 
           {events.map((event) => (
             <li
               key={event.eventId}
-              className="flex items-start gap-3 px-4 py-3"
+              className="flex flex-col gap-2 px-4 py-4"
             >
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="wrap-anywhere">{event.name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {event.firstTermStartsOn ? `${formatDate(event.firstTermStartsOn)} · ` : ""}
-                  {modulesLabel(t, event.modules)}
+              <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 font-medium wrap-anywhere">{event.name}</p>
+                <p className="font-semibold whitespace-nowrap tabular-nums">
+                  {formatCzk(event.feeCzk)}
                 </p>
-                <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                  {event.participants} × {formatCzk(event.pricePerParticipantCzk)}
-                  {event.isFree ? <Badge className="bg-wash">{t("free")}</Badge> : null}
-                </p>
-                {event.billing ? (
-                  <p className="flex flex-wrap items-center gap-2 pt-1 text-sm text-muted-foreground">
-                    <BillingStatusBadge status={event.billing.status} />
-                    {event.billing.date ? formatDate(event.billing.date) : null}
-                  </p>
-                ) : null}
               </div>
-              <p className="whitespace-nowrap tabular-nums">{formatCzk(event.feeCzk)}</p>
-              {menu(event)}
+              <p className="text-sm text-muted-foreground">
+                {event.firstTermStartsOn ? `${formatDate(event.firstTermStartsOn)} · ` : ""}
+                {modulesLabel(t, event.modules)}
+              </p>
+              <p className="text-sm text-muted-foreground tabular-nums">
+                {event.participants} × {formatCzk(event.pricePerParticipantCzk)}
+              </p>
+              <div className="flex min-h-9 items-center justify-between gap-2 border-t border-border pt-2">
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  {event.billing ? (
+                    <>
+                      <BillingStatusBadge status={event.billing.status} />
+                      {event.billing.date ? formatDate(event.billing.date) : null}
+                    </>
+                  ) : event.isFree ? (
+                    <Badge className="bg-wash">{t("free")}</Badge>
+                  ) : (
+                    "—"
+                  )}
+                </div>
+                {menu(event)}
+              </div>
             </li>
           ))}
         </ul>
@@ -132,6 +138,12 @@ export function OrganizationEventList({ events }: { events: OrganizationEvent[] 
         <MarkBilledDialog
           event={billed}
           onClose={() => setBilled(null)}
+        />
+      ) : null}
+      {paid ? (
+        <MarkPaidDialog
+          event={paid}
+          onClose={() => setPaid(null)}
         />
       ) : null}
     </section>

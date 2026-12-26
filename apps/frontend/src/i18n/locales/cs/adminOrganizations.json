@@ -12,6 +12,12 @@
     },
     "markBilled": "Označit jako vyúčtované",
     "markPaid": "Označit jako uhrazené",
+    "paidDialog": {
+      "cancel": "Zrušit",
+      "confirm": "Označit jako uhrazené",
+      "note": "Stav akce se změní na Uhrazeno a nepůjde vrátit zpět.",
+      "title": "Označit akci jako uhrazenou?"
+    },
     "toastBilled": "Akce je označená jako vyúčtovaná.",
     "toastPaid": "Akce je označená jako uhrazená."
   },
