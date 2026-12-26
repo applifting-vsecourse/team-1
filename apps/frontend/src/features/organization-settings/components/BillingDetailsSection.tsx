@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
+import { Pencil } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
@@ -43,7 +44,7 @@ export function BillingDetailsSection({ organizationId }: { organizationId: stri
       aria-labelledby="billing-details-title"
       className="flex flex-col gap-3"
     >
-      <div className="flex max-w-196 items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h2
             id="billing-details-title"
@@ -55,11 +56,12 @@ export function BillingDetailsSection({ organizationId }: { organizationId: stri
         </div>
         {data && !isEmpty && !isEditing ? (
           <Button
-            variant="ghost"
+            variant="outline"
             size="lg"
-            className="h-12"
+            className="h-12 shrink-0"
             onClick={() => setIsEditing(true)}
           >
+            <Pencil aria-hidden />
             {t("billing.edit")}
           </Button>
         ) : null}
@@ -93,7 +95,7 @@ export function BillingDetailsSection({ organizationId }: { organizationId: stri
         </Card>
       ) : null}
       {data && !isEditing && !isEmpty ? (
-        <Card className="max-w-196 gap-0 divide-y divide-border p-0">
+        <Card className="gap-0 divide-y divide-border p-0">
           {rows.map(({ label, value }) => (
             <dl
               key={label}

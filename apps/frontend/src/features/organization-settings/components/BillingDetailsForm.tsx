@@ -97,7 +97,7 @@ export function BillingDetailsForm({
   )
 
   return (
-    <Card className="max-w-196 p-6">
+    <Card className="p-6">
       <form
         noValidate
         className="flex flex-col gap-5"
