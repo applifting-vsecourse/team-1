@@ -154,6 +154,25 @@ export type EventFee = {
   modules: FeeModuleLine[]
 }
 
+export type FeeSnapshot = {
+  feeParticipants: number | null
+  feePricePerParticipantCzk: number | null
+  feeBaseCzk: number | null
+}
+
+/** Even a zero-value invoice freezes the fee and the participant count. */
+export function applyFeeSnapshot(fee: EventFee, snapshot: FeeSnapshot): EventFee {
+  const { feeParticipants, feePricePerParticipantCzk, feeBaseCzk } = snapshot
+  if (feeBaseCzk == null || feeParticipants == null || feePricePerParticipantCzk == null) return fee
+  return {
+    ...fee,
+    isFree: false,
+    participants: feeParticipants,
+    pricePerParticipantCzk: feePricePerParticipantCzk,
+    feeCzk: feeBaseCzk,
+  }
+}
+
 export function computeEventFee(input: {
   modules: EventModules
   participants: number
@@ -175,7 +194,7 @@ export function qualifiesForFreeEvent(organizationCreatedAt: Date, rollout: stri
 
 export type OrganizationEvents = {
   createdAt: Date
-  events: { id: string; createdAt: Date }[]
+  events: { id: string; createdAt: Date; feeBaseCzk?: number | null }[]
 }
 
 export function isNextEventFree(organization: OrganizationEvents, rollout: string): boolean {
@@ -191,7 +210,8 @@ export function freeEventId(
   const [first] = [...events].sort(
     (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id),
   )
-  return first?.id ?? null
+  // Transferring the offer must not change an issued invoice or unlock its modules.
+  return first?.feeBaseCzk != null ? null : (first?.id ?? null)
 }
 
 export type AdminFeeEvent = EventFee & {

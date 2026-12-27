@@ -18,6 +18,7 @@ type Fee = {
   isFree: boolean
   modules: { module: string; priceCzk: number }[]
 }
+type OrganizerFee = Fee & { billing: { status: string } }
 type AdminFees = {
   organizationCount: number
   eventCount: number
@@ -42,8 +43,8 @@ describe("event fee (integration)", () => {
 
   const get = (path: string, cookie?: string): Promise<Response> =>
     fetch(api(path), { headers: cookie ? { Cookie: cookie } : {} })
-  const organizerFee = async (eventId: string): Promise<Fee> =>
-    (await (await get(`/organizer/events/${eventId}/fee`, organizer)).json()) as Fee
+  const organizerFee = async (eventId: string): Promise<OrganizerFee> =>
+    (await (await get(`/organizer/events/${eventId}/fee`, organizer)).json()) as OrganizerFee
   const previewFee = (eventId: string, cookie: string = organizer) =>
     fetch(api(`/organizer/events/${eventId}/fee/preview`), {
       method: "POST",
@@ -197,7 +198,8 @@ describe("event fee (integration)", () => {
       },
     ])
 
-    const fee = await organizerFee(event.id)
+    const { billing, ...fee } = await organizerFee(event.id)
+    expect(billing.status).toBe("UNBILLED")
     expect(fee).toMatchObject({
       participants: 3,
       pricePerParticipantCzk: 45,
@@ -222,7 +224,7 @@ describe("event fee (integration)", () => {
         ],
       },
     })
-    expect(await organizerFee(event.id)).toEqual(fee)
+    expect(await organizerFee(event.id)).toEqual({ ...fee, billing })
     expect((await previewFee(event.id, otherOrganizer)).status).toBe(403)
   })
 
@@ -446,6 +448,15 @@ describe("event fee (integration)", () => {
       eventCount: 0,
       participants: 0,
       feeCzk: 0,
+      billingDetails: {
+        name: null,
+        ico: null,
+        dic: null,
+        street: null,
+        postalCode: null,
+        city: null,
+      },
+      missingBilling: ["name", "street", "postalCode", "city"],
     })
     expect(organizationRow).toMatchObject({
       organizationId: organization.id,
@@ -464,10 +475,15 @@ describe("event fee (integration)", () => {
     const fees = await adminFees("2084-01-01", "2084-12-31")
     const group = fees.organizations.find(({ name }) => name === organization.name)
     expect(group?.events).toHaveLength(2)
+    // Nothing is billed, and a free event has no settlement at all.
+    const unbilled = { status: "UNBILLED", date: null, invoiceNumber: null, totalCzk: null }
     expect(await detailResponse.json()).toEqual({
       ...organizationRow,
       events: [
-        ...group!.events,
+        ...group!.events.map((event) => ({
+          ...event,
+          billing: event.isFree ? null : { ...unbilled, canBill: false },
+        })),
         {
           eventId: draft.id,
           name: draft.name,
@@ -477,6 +493,7 @@ describe("event fee (integration)", () => {
           pricePerParticipantCzk: 80,
           isFree: false,
           modules: group!.events[0].modules,
+          billing: { ...unbilled, canBill: false },
         },
       ],
     })

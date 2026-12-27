@@ -16,6 +16,7 @@ import { formatDate } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
 import type { Organization } from "@/features/admin-organizations/api/adminOrganizations"
+import { MissingBillingBadge } from "@/features/admin-organizations/components/MissingBillingBadge"
 
 // Figma (Design system v2): Organizace · seznam · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-70081 (360 px: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-70391)
 export function OrganizationList({ organizations }: { organizations: Organization[] }) {
@@ -55,6 +56,7 @@ export function OrganizationList({ organizations }: { organizations: Organizatio
                   >
                     {organization.name}
                   </Link>
+                  <MissingBillingBadge organization={organization} />
                 </TableCell>
                 <TableCell>{formatDate(organization.createdAt)}</TableCell>
                 <TableCell className="text-right">{organization.organizerCount}</TableCell>
@@ -88,6 +90,7 @@ export function OrganizationList({ organizations }: { organizations: Organizatio
                     {t("eventCount", { count: organization.eventCount })} ·{" "}
                     {t("participantsOf", { ns: "adminFees", count: organization.participants })}
                   </p>
+                  <MissingBillingBadge organization={organization} />
                 </div>
                 <span className="text-right whitespace-nowrap tabular-nums">
                   {formatCzk(organization.feeCzk)}

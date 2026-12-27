@@ -1,5 +1,35 @@
 {
   "back": "Back to organizations",
+  "billing": {
+    "actionsOf": "Actions for the event {{name}}",
+    "column": "Billing",
+    "dialog": {
+      "cancel": "Cancel",
+      "confirm": "Mark as billed",
+      "fee": "Fee: {{fee}} ({{participants}} × {{price}} · excl. VAT)",
+      "note": "This stores the fee and it will not change afterwards.",
+      "title": "Mark the event as billed?"
+    },
+    "markBilled": "Mark as billed",
+    "markPaid": "Mark as paid",
+    "paidDialog": {
+      "cancel": "Cancel",
+      "confirm": "Mark as paid",
+      "note": "The event status changes to Paid and cannot be undone.",
+      "title": "Mark the event as paid?"
+    },
+    "toastBilled": "The event is marked as billed.",
+    "toastPaid": "The event is marked as paid."
+  },
+  "billingDetails": {
+    "address": "Address",
+    "dic": "VAT ID",
+    "hint": "The organizers fill them in under the organization settings.",
+    "ico": "Company ID",
+    "missing": "Billing details missing",
+    "name": "Name",
+    "title": "Billing details"
+  },
   "confirmed": "Confirmed in a term",
   "created": "Founded",
   "createdOn": "Founded {{date}}",

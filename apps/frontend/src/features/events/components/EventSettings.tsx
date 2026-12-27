@@ -83,7 +83,10 @@ export function EventSettings({
           />
         </div>
         <div className={CARD_GRID_WIDE}>
-          <EventFeeCard eventId={event.id} />
+          <EventFeeCard
+            eventId={event.id}
+            organizationId={event.organizationId}
+          />
         </div>
         {event.evaluationModeLocked ? (
           <LockedMode mode={event.evaluationMode} />

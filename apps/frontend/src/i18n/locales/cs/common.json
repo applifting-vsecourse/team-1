@@ -9,6 +9,14 @@
     "organizer": "Organizátor",
     "participant": "Moje přihláška"
   },
+  "billing": {
+    "status": {
+      "BILLED": "Vyúčtováno",
+      "PAID": "Uhrazeno",
+      "UNBILLED": "Nevyúčtováno"
+    },
+    "statusOn": "{{status}} {{date}}"
+  },
   "calendar": {
     "back": "Zpět na výběr dne",
     "boundaries": "Začátek a konec výběru označují krajní rohy.",
@@ -112,6 +120,7 @@
     "main": "Hlavní navigace",
     "myApplications": "Moje přihlášky",
     "newSection": "Nové",
+    "organization": "Organizace",
     "organizations": "Organizace",
     "organizers": "Organizátoři",
     "overview": "Přehled"

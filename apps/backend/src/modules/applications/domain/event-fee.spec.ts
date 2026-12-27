@@ -1,4 +1,5 @@
 import {
+  applyFeeSnapshot,
   computeEventFee,
   countFeeParticipants,
   enabledFeeModules,
@@ -311,6 +312,28 @@ describe("freeEventId", () => {
       ),
     ).toBe("a")
     expect(freeEventId({ createdAt, events: [] }, rollout)).toBeNull()
+  })
+})
+
+describe("issued fees", () => {
+  it("keeps a zero invoice even after participants are added", () => {
+    const current = computeEventFee({ modules: ALL, participants: 5, isFree: false })
+    const snapshot = { feeParticipants: 0, feePricePerParticipantCzk: 30, feeBaseCzk: 0 }
+    expect(applyFeeSnapshot(current, snapshot)).toEqual({
+      ...current,
+      participants: 0,
+      pricePerParticipantCzk: 30,
+      feeCzk: 0,
+    })
+  })
+
+  it("does not transfer the free offer past an invoiced oldest event", () => {
+    const createdAt = new Date("2027-01-01")
+    const events = [
+      { id: "oldest", createdAt, feeBaseCzk: 0 },
+      { id: "next", createdAt: new Date("2027-02-01"), feeBaseCzk: null },
+    ]
+    expect(freeEventId({ createdAt, events }, "2026-01-01")).toBeNull()
   })
 })
 

@@ -120,6 +120,16 @@
       "title": "Event fee"
     },
     "free": "Free",
+    "invoice": {
+      "download": "Download invoice (PDF)",
+      "downloadFailed": "Could not download the invoice.",
+      "due": "Due date",
+      "missing": "To issue the invoice, complete these fields in organization settings: {{fields}}.",
+      "number": "Invoice",
+      "settings": "Organization settings",
+      "total": "Total incl. VAT",
+      "vat": "VAT 21%"
+    },
     "rules": {
       "confirmed": "You pay for each participant confirmed for at least one term. If they attend several terms, you only pay once.",
       "excluded": "You don’t pay for waitlisted participants, pending or rejected applications, or participants who cancel before their first term starts. Later cancellations do not change the fee.",
@@ -188,6 +198,7 @@
       "name": "Base",
       "price": "CZK 30 per participant"
     },
+    "billedNote": "Modules cannot be changed after billing.",
     "confirm": {
       "cancel": "Cancel",
       "enableMultiple": "Enable modules",

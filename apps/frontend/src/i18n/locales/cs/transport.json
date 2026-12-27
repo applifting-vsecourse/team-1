@@ -116,6 +116,7 @@
   "termParticipants_one": "{{count}} účastník · {{term}}",
   "termParticipants_other": "{{count}} účastníků · {{term}}",
   "termRoster": {
+    "alreadySelected": "Už vybráno",
     "assign": "Přiřadit dopravu",
     "assigned": "Doprava přiřazena: {{count}}",
     "confirmed": "Potvrzení účastníci: {{count}}",
