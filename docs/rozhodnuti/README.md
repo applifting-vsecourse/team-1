@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**367 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**369 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -108,6 +108,8 @@
 | [D-381](#d-381) | Auditní log: stravování až při skutečném zobrazení | 2026-12-21 | mění [D-371](#d-371) |
 | [D-382](#d-382) | Pevné datum splatnosti nejpozději den před začátkem termínu | 2026-12-22 | mění [D-243](#d-243) |
 | [D-383](#d-383) | Posun začátku termínu: nové datum splatnosti v dalším kroku kalendáře | 2026-12-23 | mění [D-382](#d-382) |
+| [D-386](#d-386) | Veřejný odkaz je dostupný už po naplánování spuštění přihlášek | 2026-12-28 | mění [D-067](#d-067) |
+| [D-387](#d-387) | Naplánované spuštění přihlášek: povolené dny | 2026-12-28 | mění [D-274](#d-274) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -250,6 +252,8 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-387](#d-387) | Naplánované spuštění přihlášek: povolené dny | 2026-12-28 | `pm` | produkt |
+| [D-386](#d-386) | Veřejný odkaz je dostupný už po naplánování spuštění přihlášek | 2026-12-28 | `pm` | produkt |
 | [D-377](#d-377) | Značka „Nové“ u automaticky zapnutých modulů | 2026-12-20 | `pm` | produkt |
 | [D-360](#d-360) | Nedokončená akce: jednotné znění „Akce zatím není připravená“ | 2026-12-16 | `pm` | produkt |
 | [D-354](#d-354) | Rozsah kopie akce | 2026-12-14 | `pm` | produkt |
@@ -1247,7 +1251,7 @@
 - **Text:** Aktuálně moment, kdy akce splní všechny požadavky (termín, ubytování atd.); pak se vygeneruje link a přihlašování se spustí. V budoucnu ruční nebo plánované spuštění a ruční pozastavení přihlášek (např. při výpadku ubytování).
 - **Dotčené US:** [US-101 (#194)](https://github.com/applifting-vsecourse/team-1/issues/194)
 - **Zdroj:** [PR, komentář PM](https://github.com/applifting-vsecourse/team-1/pull/238)
-- **Změněno v:** [D-274](#d-274)
+- **Změněno v:** [D-274](#d-274), [D-386](#d-386)
 - **Z otázek:** `Q-NAS-11`
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (d4964be), sekce 5: definice „otevření přihlášek“ a výhled (plánované spuštění, pozastavení)
 
@@ -3617,7 +3621,7 @@
 - **Dotčené US:** [#248](https://github.com/applifting-vsecourse/team-1/issues/248)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #248](https://github.com/applifting-vsecourse/team-1/issues/248#issuecomment-7313297080)
 - **Mění:** [D-067](#d-067), [D-152](#d-152)
-- **Změněno v:** [D-279](#d-279)
+- **Změněno v:** [D-279](#d-279), [D-387](#d-387)
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (cd96d665)
 - **Dokumentace:** `docs/procesy/zpracovani-prihlasky/README.md`: hotovo (cd96d665)
 - **Dokumentace:** `docs/SLOVNIK.md`: hotovo (cd96d665)
@@ -4752,3 +4756,28 @@
 - **Text:** Výpis bez sloupce s měnou se bere jako CZK; je-li měna uvedena, kontroluje se jako u Fio. Při nečitelném datu nebo částce se odmítne celý soubor ještě před uložením přiřazení a plateb; chybějící nebo neznámý variabilní symbol pokračuje mezi nespárované platby. Uložené přiřazení sloupců nemá správu (zobrazení, úprava, smazání); změněná hlavička vyvolá nový výběr.
 - **Dotčené US:** [#527](https://github.com/applifting-vsecourse/team-1/issues/527)
 - **Zdroj:** [rozhodnutí PM 24. 12. 2026, PR #1403](https://github.com/applifting-vsecourse/team-1/pull/1403)
+
+<a id="d-386"></a>
+
+### D-386 – Veřejný odkaz je dostupný už po naplánování spuštění přihlášek
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** nastavení akce
+- **Datum:** 2026-12-28 · **Rozhodl:** `pm`
+- **Text:** Veřejný odkaz vzniká po naplánování spuštění přihlášek, ne až při spuštění, aby ho organizátor mohl rozeslat spolu s informací, kdy se přihlašování spouští. Do spuštění stránka ukazuje datum a čas spuštění a přihlášku nejde podat; po spuštění platí stejný odkaz. Požadavky na funkční odkaz se nemění: aspoň jeden termín s cenou a ubytování u každého nezrušeného termínu (D-067, D-152).
+- **Dotčené US:** [#1420](https://github.com/applifting-vsecourse/team-1/issues/1420)
+- **Zdroj:** [rozhodnutí PM 28. 12. 2026, business review #248, #1420](https://github.com/applifting-vsecourse/team-1/issues/1420)
+- **Mění:** [D-067](#d-067)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (ac271368f), sekce 5: odkaz dostupný od naplánování
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (ac271368f), Akce: odkaz dostupný od naplánování
+
+<a id="d-387"></a>
+
+### D-387 – Naplánované spuštění přihlášek: povolené dny
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** nastavení akce
+- **Datum:** 2026-12-28 · **Rozhodl:** `pm`
+- **Text:** Spuštění přihlášek jde naplánovat na den od dneška do dne před prvním dnem prvního termínu. Akce bez termínu nemá horní hranici. Při vytvoření termínu se pravidlo zkontroluje; když ho naplánované spuštění porušuje, systém v tom kroku vynutí jeho změnu podle vytvořeného termínu.
+- **Dotčené US:** [#1419](https://github.com/applifting-vsecourse/team-1/issues/1419)
+- **Zdroj:** [rozhodnutí PM 28. 12. 2026, business review #248, #1419](https://github.com/applifting-vsecourse/team-1/issues/1419)
+- **Mění:** [D-274](#d-274)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (ac271368f), sekce 5: povolené dny naplánovaného spuštění
