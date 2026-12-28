@@ -88,6 +88,8 @@ const application: PaymentApplication = {
       dueCzk: 6900,
       paidCzk: 0,
       refundableCzk: 0,
+      retainedCzk: 0,
+      retainedOn: null,
       paymentStatus: "UNPAID",
       paymentDueAt: null,
       paymentReminderSentAt: null,
@@ -115,6 +117,8 @@ const secondTerm: PaymentApplication["terms"][number] = {
   dueCzk: 5600,
   paidCzk: 4900,
   refundableCzk: 0,
+  retainedCzk: 0,
+  retainedOn: null,
   paymentStatus: "PARTIALLY_PAID",
   paymentDueAt: null,
   paymentReminderSentAt: null,
@@ -154,6 +158,8 @@ function setup(paidCzk = 0, initialType?: "refund", hasPreselectedTerm = false) 
               dueCzk: 6900,
               paidCzk,
               refundableCzk: Math.max(0, paidCzk - 6900),
+              retainedCzk: 0,
+              retainedOn: null,
             },
           ],
           refundableTermId: paidCzk > 6900 ? "t1" : null,
@@ -168,6 +174,8 @@ function setup(paidCzk = 0, initialType?: "refund", hasPreselectedTerm = false) 
                 owedCzk: 6900 - paidCzk,
                 paidCzk,
                 refundableCzk: Math.max(0, paidCzk - 6900),
+                retainedCzk: 0,
+                retainedOn: null,
               }
             : undefined
         }

@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/select"
 import { useBlockStrayFileDrop } from "@/hooks/useBlockStrayFileDrop"
 import { currentLanguage } from "@/i18n"
+import { groupAmount, groupAmountInput, MAX_AMOUNT_CZK, parseAmount } from "@/lib/amount"
 import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
@@ -53,12 +54,6 @@ import {
   receiptErrorFromApi,
   useExpenseReceiptDraft,
 } from "@/features/economics/hooks/useExpenseReceiptDraft"
-import {
-  groupAmount,
-  groupAmountInput,
-  MAX_AMOUNT_CZK,
-  parseAmount,
-} from "@/features/economics/lib/amount"
 
 import { ExpenseReceiptField } from "./ExpenseReceiptField"
 

@@ -44,6 +44,8 @@ export type PaymentTerm = {
   priceCzk: number
   /** The amount the organizer kept of this cancelled term (D-266); 0 without one. */
   retainedCzk?: number
+  /** The day of that income; null without one. */
+  retainedOn?: Date | null
   startsOn: Date
   endsOn: Date
   paymentPeriodStartedAt: Date | null

@@ -57,7 +57,7 @@ const include = {
           ...FIXED_PAYMENT_DATE_SELECT,
         },
       },
-      cancellationFee: { select: { amount: true } },
+      cancellationFee: { select: { amount: true, date: true } },
       payments: {
         include: { recordedBy: { select: { name: true } } },
       },
@@ -93,6 +93,7 @@ const toDomain = (row: Row): PaymentApplication => ({
     status: applicationTerm.status,
     priceCzk: applicationTerm.priceCzk,
     retainedCzk: applicationTerm.cancellationFee?.amount ?? 0,
+    retainedOn: applicationTerm.cancellationFee?.date ?? null,
     startsOn: applicationTerm.term.startsOn,
     endsOn: applicationTerm.term.endsOn,
     paymentPeriodStartedAt: applicationTerm.paymentPeriodStartedAt,

@@ -67,6 +67,19 @@ const historyEntrySchema = z.discriminatedUnion("kind", [
     isCorrection: z.boolean(),
     isCancelled: z.boolean(),
   }),
+  z.object({
+    ...base,
+    kind: z.literal("CANCELLATION_FEE"),
+    /** What happened to the amount a cancelled term keeps (D-266). */
+    change: z.enum(["WRITTEN", "EDITED", "DELETED", "REFUNDED"]),
+    /** The amount written, or the one given back by a refund. */
+    amountCzk: z.number().int(),
+    /** The kept amount after this step. */
+    balanceCzk: z.number().int(),
+    termName: z.string().nullable(),
+    startsOn: z.string(),
+    endsOn: z.string(),
+  }),
 ])
 export type HistoryEntry = z.infer<typeof historyEntrySchema>
 

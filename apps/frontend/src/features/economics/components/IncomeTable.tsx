@@ -9,11 +9,13 @@ import { IncomeRow } from "@/features/economics/components/IncomeRow"
 
 // Figma: Další příjmy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-110125 (360 px: 28384-110730)
 export function IncomeTable({
+  eventId,
   incomes,
   total,
   onEdit,
   onDelete,
 }: {
+  eventId: string
   incomes: Income[]
   total: number
   onEdit: (income: Income) => void
@@ -40,6 +42,7 @@ export function IncomeTable({
             {incomes.map((income) => (
               <IncomeRow
                 key={income.id}
+                eventId={eventId}
                 income={income}
                 onEdit={onEdit}
                 onDelete={onDelete}

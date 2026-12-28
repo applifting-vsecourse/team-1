@@ -1,11 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import {
-  groupAmount,
-  groupBeforeInput,
-  groupTypedAmount,
-  parseAmount,
-} from "@/features/economics/lib/amount"
+import { groupAmount, groupBeforeInput, groupTypedAmount, parseAmount } from "@/lib/amount"
 
 describe("parseAmount", () => {
   it.each([

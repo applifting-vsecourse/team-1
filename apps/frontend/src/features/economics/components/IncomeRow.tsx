@@ -1,6 +1,8 @@
+import { Link } from "@tanstack/react-router"
 import { Pencil, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { ROUTES } from "@/app/routes"
 import { DateTile } from "@/components/atoms/DateTile"
 import { Button } from "@/components/ui/button"
 import { TableCell, TableRow } from "@/components/ui/table"
@@ -15,10 +17,12 @@ const iconButton = "size-control text-muted-foreground hover:bg-card active:bg-c
 
 // Figma: Další příjmy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-110125 (360 px: 28384-110730)
 export function IncomeRow({
+  eventId,
   income,
   onEdit,
   onDelete,
 }: {
+  eventId: string
   income: Income
   onEdit: (income: Income) => void
   onDelete: (income: Income) => void
@@ -34,7 +38,16 @@ export function IncomeRow({
           <span className="hidden shrink-0 md:block">
             <DateTile date={income.date} />
           </span>
-          {income.name}
+          {income.kind === "CANCELLATION_FEE" ? (
+            <span className="flex min-w-0 flex-col">
+              <span>{t("income.cancellationFee")}</span>
+              {income.application ? (
+                <span className="text-sm text-muted-foreground">{income.application.name}</span>
+              ) : null}
+            </span>
+          ) : (
+            income.name
+          )}
         </span>
       </TableCell>
       <TableCell className="col-start-2 row-start-3 text-muted-foreground max-md:p-0">
@@ -44,7 +57,24 @@ export function IncomeRow({
         {formatCzk(income.amount)}
       </TableCell>
       <TableCell className="col-start-3 row-span-3 row-start-1 max-md:p-0 md:pr-4">
-        {income.kind === "CANCELLATION_FEE" ? null : (
+        {income.kind === "CANCELLATION_FEE" ? (
+          income.application ? (
+            <span className="flex justify-end">
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+              >
+                <Link
+                  to={ROUTES.organizer.application}
+                  params={{ eventId, applicationId: income.application.id }}
+                >
+                  {t("income.applicationDetail")}
+                </Link>
+              </Button>
+            </span>
+          ) : null
+        ) : (
           <span className="flex justify-end">
             <Button
               data-income-edit={income.id}

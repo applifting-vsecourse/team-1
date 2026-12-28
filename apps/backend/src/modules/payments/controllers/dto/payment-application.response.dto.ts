@@ -1,5 +1,6 @@
 import { toApplicationCode } from "@/modules/participants/domain/my-application"
 import { paymentSummary } from "@/modules/payments/domain/payment"
+import { isoDate } from "@/shared/utils/iso-date"
 import { ApiProperty } from "@nestjs/swagger"
 
 class ReceiptRowResponseDto {
@@ -49,6 +50,8 @@ class PaymentTermResponseDto {
     description: "The amount the organizer kept of this cancelled term, 0 without one.",
   })
   retainedCzk!: number
+  @ApiProperty({ nullable: true, type: String, format: "date" })
+  retainedOn!: string | null
   @ApiProperty({
     nullable: true,
     type: String,
@@ -169,6 +172,7 @@ export class PaymentApplicationResponseDto {
         paymentStatus: term.paymentStatus,
         refundableCzk: term.refundableCzk,
         retainedCzk: term.retainedCzk ?? 0,
+        retainedOn: term.retainedOn ? isoDate(term.retainedOn) : null,
         paymentDueAt: term.paymentDueAt?.toISOString() ?? null,
         paymentReminderSentAt: term.paymentReminderSentAt?.toISOString() ?? null,
         paymentReminderDeliveredAt: term.paymentReminderDeliveredAt?.toISOString() ?? null,

@@ -211,4 +211,40 @@ describe("ApplicationHistory", () => {
     expect(stay).toHaveTextContent("departure 18 Jul 2027 16:00")
     expect(stay).toHaveTextContent("arrival —")
   })
+  it("lists what happened to the amount a cancelled term keeps, with the refund's effect", async () => {
+    const term = { termName: "Šestý týden", startsOn: "2027-08-16", endsOn: "2027-08-22" }
+    get.mockReturnValue({
+      json: () =>
+        Promise.resolve([
+          {
+            id: "fee-2",
+            kind: "CANCELLATION_FEE",
+            at: "2027-03-08T16:05:00Z",
+            author: "Eva Malá",
+            change: "REFUNDED",
+            amountCzk: 500,
+            balanceCzk: 1500,
+            ...term,
+          },
+          {
+            id: "fee-1",
+            kind: "CANCELLATION_FEE",
+            at: "2027-03-05T10:20:00Z",
+            author: "Eva Malá",
+            change: "WRITTEN",
+            amountCzk: 2000,
+            balanceCzk: 2000,
+            ...term,
+          },
+          entries[3],
+        ]),
+    })
+    setup()
+
+    const [refunded, written] = within(await openedList()).getAllByRole("listitem")
+    expect(refunded).toHaveTextContent(
+      /Refund −CZK 500 · Šestý týden · Kept: CZK 2,000 → CZK 1,500/,
+    )
+    expect(written).toHaveTextContent(/Kept amount CZK 2,000 · Šestý týden/)
+  })
 })

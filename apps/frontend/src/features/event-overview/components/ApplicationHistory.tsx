@@ -97,6 +97,19 @@ export function ApplicationHistory({
         to: t(`termStatus.state.${entry.toStatus}`),
       })
     }
+    if (entry.kind === "CANCELLATION_FEE") {
+      const term = termTitle({
+        name: entry.termName,
+        startsOn: entry.startsOn,
+        endsOn: entry.endsOn,
+      })
+      return t(`history.cancellationFee.${entry.change}`, {
+        term,
+        amount: formatCzk(entry.amountCzk),
+        from: formatCzk(entry.balanceCzk + entry.amountCzk),
+        to: formatCzk(entry.balanceCzk),
+      })
+    }
     const isRefund = entry.amountCzk < 0
     const amount = `${isRefund ? "" : "+"}${formatCzk(entry.amountCzk)}`
     const notes = [
