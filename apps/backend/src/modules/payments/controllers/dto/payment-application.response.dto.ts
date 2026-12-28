@@ -46,6 +46,10 @@ class PaymentTermResponseDto {
   @ApiProperty({ description: "Limit of a refund for this term: its overpayment, 0 without one." })
   refundableCzk!: number
   @ApiProperty({
+    description: "The amount the organizer kept of this cancelled term, 0 without one.",
+  })
+  retainedCzk!: number
+  @ApiProperty({
     nullable: true,
     type: String,
     description: "Restarted payment deadline; null without a renewed period or debt.",
@@ -164,6 +168,7 @@ export class PaymentApplicationResponseDto {
         owedCzk: term.owedCzk,
         paymentStatus: term.paymentStatus,
         refundableCzk: term.refundableCzk,
+        retainedCzk: term.retainedCzk ?? 0,
         paymentDueAt: term.paymentDueAt?.toISOString() ?? null,
         paymentReminderSentAt: term.paymentReminderSentAt?.toISOString() ?? null,
         paymentReminderDeliveredAt: term.paymentReminderDeliveredAt?.toISOString() ?? null,

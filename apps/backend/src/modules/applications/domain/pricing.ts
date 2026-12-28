@@ -46,9 +46,17 @@ export function computeAmountPaid(payments: { amountCzk: number }[]): number {
   return payments.reduce((sum, payment) => sum + payment.amountCzk, 0)
 }
 
-/** Maximum money that can be returned without creating a new debt. */
-export function computeRefundableAmount(amountDue: number, amountPaid: number): number {
-  return Math.max(0, -computeAmountOwed(amountDue, amountPaid))
+/**
+ * The overpayment of a term: paid (refunds already taken off) − due − the amount the organizer
+ * kept of a cancelled term (D-266). The one place this is defined; the maximum money that can be
+ * returned without creating a new debt.
+ */
+export function computeRefundableAmount(
+  amountDue: number,
+  amountPaid: number,
+  retainedCzk = 0,
+): number {
+  return Math.max(0, -computeAmountOwed(amountDue, amountPaid) - retainedCzk)
 }
 
 /**
@@ -96,11 +104,13 @@ export function computeTermPaid(payments: { amountCzk: number }[]): number {
   return computeAmountPaid(payments)
 }
 
+/** `retainedCzk`: the amount kept of a cancelled term is not money the participant is owed back. */
 export function computeTermOwed(
   term: { status: ApplicationTermStatus; priceCzk: number },
   payments: { amountCzk: number }[],
+  retainedCzk = 0,
 ): number {
-  return computeAmountOwed(computeTermDue(term), computeTermPaid(payments))
+  return computeAmountOwed(computeTermDue(term), computeTermPaid(payments) - retainedCzk)
 }
 
 /** What one more payment does to a term: paid before → after, and what is then left or over. */
@@ -129,8 +139,9 @@ export function computeTermAfterPayment(
 export function computeTermPaymentStatus(
   term: { status: ApplicationTermStatus; priceCzk: number },
   payments: { amountCzk: number }[],
+  retainedCzk = 0,
 ): PaymentStatus {
-  return computePaymentStatus(computeTermDue(term), computeTermPaid(payments))
+  return computePaymentStatus(computeTermDue(term), computeTermPaid(payments) - retainedCzk)
 }
 
 /** A term is in debt when it is confirmed and its payments do not cover its price (US-51, US-45). */

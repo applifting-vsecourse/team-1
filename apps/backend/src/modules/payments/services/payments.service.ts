@@ -226,6 +226,7 @@ export class PaymentsService {
     requestId: string,
     amountCzk: number,
     termId?: string,
+    fromRetained = false,
   ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
     await this.repository.record({
@@ -236,6 +237,7 @@ export class PaymentsService {
       amountCzk,
       termId,
       isRefund: true,
+      fromRetained,
     })
   }
 

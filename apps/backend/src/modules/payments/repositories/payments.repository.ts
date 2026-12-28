@@ -25,6 +25,8 @@ import {
   PAYMENT_PERIOD_SELECT,
   toPaymentPeriod,
 } from "@/modules/applications/repositories/payment-period.select"
+import { checkRetainedRefund } from "@/modules/economics/domain/cancellation-fee"
+import { recordRetainedRefund } from "@/modules/economics/repositories/cancellation-fees.repository"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
 import { resolveChangeEmailLocale } from "@/modules/participants/domain/change-email-locale"
 import { queuedEmailJob } from "@/modules/participants/domain/queued-email"
@@ -55,6 +57,7 @@ const include = {
           ...FIXED_PAYMENT_DATE_SELECT,
         },
       },
+      cancellationFee: { select: { amount: true } },
       payments: {
         include: { recordedBy: { select: { name: true } } },
       },
@@ -89,6 +92,7 @@ const toDomain = (row: Row): PaymentApplication => ({
     termName: applicationTerm.term.name,
     status: applicationTerm.status,
     priceCzk: applicationTerm.priceCzk,
+    retainedCzk: applicationTerm.cancellationFee?.amount ?? 0,
     startsOn: applicationTerm.term.startsOn,
     endsOn: applicationTerm.term.endsOn,
     paymentPeriodStartedAt: applicationTerm.paymentPeriodStartedAt,
@@ -131,6 +135,8 @@ export type RecordPaymentInput = {
   /** Omitted = settle the remaining debt of the term (or of the summary). */
   amountCzk?: number
   isRefund?: boolean
+  /** A refund of the amount the organizer kept of a cancelled term, not of its overpayment. */
+  fromRetained?: boolean
   correctsReceiptId?: string
   /** Defaults to a manually recorded payment. */
   source?: "MANUAL" | "SIMULATION" | "BANK_IMPORT"
@@ -569,6 +575,7 @@ export class PaymentsRepository {
           include: {
             term: { select: { number: true, startsOn: true } },
             payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
+            cancellationFee: { select: { amount: true } },
           },
         },
       },
@@ -581,17 +588,39 @@ export class PaymentsRepository {
       termNumber: applicationTerm.term.number,
       due: computeTermDue(applicationTerm),
       paid: computeTermPaid(applicationTerm.payments),
+      retained: applicationTerm.cancellationFee?.amount ?? 0,
       owedCzk: computeTermOwed(applicationTerm, applicationTerm.payments),
     }))
 
     let rows: { applicationTermId: string; amountCzk: number }[]
+    let retainedRefund: { applicationTermId: string; amountCzk: number } | undefined
     if (termId !== undefined) {
       const term = terms.find((candidate) => candidate.termId === termId)
       if (!term) throw new AppException(HttpStatus.BAD_REQUEST, "PAYMENT_TERM_NOT_IN_APPLICATION")
       const amount = resolvePaymentAmount(input.amountCzk, term.due, term.paid)
       assertAmount(amount)
-      if (isRefund) {
-        const maximum = computeRefundableAmount(term.due, term.paid)
+      if (isRefund && input.fromRetained) {
+        const check = checkRetainedRefund(
+          {
+            status: term.status,
+            priceCzk: term.due,
+            paidCzk: term.paid,
+            retainedCzk: term.retained,
+          },
+          amount,
+        )
+        if (!check.ok)
+          throw new AppException(
+            HttpStatus.CONFLICT,
+            check.error,
+            undefined,
+            check.maximum === undefined
+              ? undefined
+              : { maximum: String(check.maximum), context: "limit" },
+          )
+        retainedRefund = { applicationTermId: term.applicationTermId, amountCzk: amount }
+      } else if (isRefund) {
+        const maximum = computeRefundableAmount(term.due, term.paid, term.retained)
         if (amount > maximum)
           throw new AppException(HttpStatus.CONFLICT, "REFUND_EXCEEDS_OVERPAYMENT", undefined, {
             maximum: String(maximum),
@@ -618,6 +647,9 @@ export class PaymentsRepository {
         recordedById,
       })),
     })
+    // The money returned out of the kept amount lowers the income in the same transaction (D-266).
+    if (retainedRefund)
+      await recordRetainedRefund(tx, { ...retainedRefund, organizationId, userId: recordedById })
     // US-118: the participant is told in the same transaction (a correction counts as a new receipt).
     await this.notifications.notifyPayment(tx, {
       applicationId,

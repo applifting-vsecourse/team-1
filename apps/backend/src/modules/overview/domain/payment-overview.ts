@@ -52,13 +52,14 @@ export type OutstandingOverpaymentTerm = Omit<
   | "applicationTermId"
   | "email"
   | "phone"
-> & { status: ApplicationTermStatus }
+> & { status: ApplicationTermStatus; retainedCzk?: number }
 
 export function outstandingOverpayments(terms: OutstandingOverpaymentTerm[]) {
-  return terms.flatMap(({ termNumber, priceCzk, payments, ...term }) => {
+  return terms.flatMap(({ termNumber, priceCzk, payments, retainedCzk, ...term }) => {
     const amountCzk = computeRefundableAmount(
       computeTermDue({ status: term.status, priceCzk }),
       computeTermPaid(payments),
+      retainedCzk ?? 0,
     )
     if (amountCzk === 0) return []
     return [

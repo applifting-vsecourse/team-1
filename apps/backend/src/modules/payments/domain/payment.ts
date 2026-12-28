@@ -42,6 +42,8 @@ export type PaymentTerm = {
   termName: string | null
   status: ApplicationTermStatus
   priceCzk: number
+  /** The amount the organizer kept of this cancelled term (D-266); 0 without one. */
+  retainedCzk?: number
   startsOn: Date
   endsOn: Date
   paymentPeriodStartedAt: Date | null
@@ -182,11 +184,11 @@ export function paymentSummary(
         variableSymbol: variableSymbol(application.number, term.termNumber),
         dueCzk,
         paidCzk,
-        owedCzk: computeTermOwed(term, payments),
-        paymentStatus: computeTermPaymentStatus(term, payments),
-        refundableCzk: computeRefundableAmount(dueCzk, paidCzk),
+        owedCzk: computeTermOwed(term, payments, term.retainedCzk ?? 0),
+        paymentStatus: computeTermPaymentStatus(term, payments, term.retainedCzk ?? 0),
+        refundableCzk: computeRefundableAmount(dueCzk, paidCzk, term.retainedCzk ?? 0),
         paymentDueAt:
-          computeTermOwed(term, payments) > 0 && term.status === "CONFIRMED"
+          computeTermOwed(term, payments, term.retainedCzk ?? 0) > 0 && term.status === "CONFIRMED"
             ? computePaymentDeadline({ ...term, paymentPeriod: application.paymentPeriod })
             : null,
       }
