@@ -35,7 +35,8 @@ describe("kept amount of a cancelled term (integration)", () => {
     })
 
   const fee = () => `/organizer/applications/${applicationId}/terms/${termId}/cancellation-fee`
-  const write = (amountCzk: number, cookie = olga) => send("PUT", fee(), cookie, { amountCzk })
+  const write = (amountCzk: number, cookie = olga, date = "2026-12-20") =>
+    send("PUT", fee(), cookie, { amountCzk, date })
   const code = async (response: Response) => ((await response.json()) as { code: string }).code
   const refund = (amountCzk: number, fromRetained: boolean) =>
     send("POST", `/organizer/applications/${applicationId}/payments/refunds`, olga, {

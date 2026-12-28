@@ -1,6 +1,6 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
-import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { checkCancellationFee, FeeCheck } from "@/modules/economics/domain/cancellation-fee"
+import { parseDay } from "@/modules/economics/domain/expense"
 import { CancellationFeesRepository } from "@/modules/economics/repositories/cancellation-fees.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
@@ -24,13 +24,16 @@ export class CancellationFeeService {
     applicationId: string,
     termId: string,
     amountCzk: number,
+    date: string,
   ): Promise<void> {
+    const day = parseDay(date)
+    if (!day) throw new AppException(HttpStatus.BAD_REQUEST, "INCOME_ITEM_DATE_INVALID")
     await this.changing(user, applicationId, termId, async (tx, term) => {
       this.assertOk(checkCancellationFee(term, amountCzk))
       await this.fees.write(tx, term, {
         amountCzk,
         name: INCOME_NAME,
-        date: todayInPrague(new Date()),
+        date: day,
         userId: user.id,
       })
     })

@@ -98,7 +98,7 @@ export class CancellationFeesRepository {
     if (term.incomeId)
       await tx.incomeItem.update({
         where: { id: term.incomeId },
-        data: { amount: input.amountCzk },
+        data: { amount: input.amountCzk, date: input.date },
       })
     else
       await tx.incomeItem.create({

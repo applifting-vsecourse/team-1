@@ -43,7 +43,7 @@ export class OrganizerCancellationFeeController {
     @Param("termId") termId: string,
     @Body() body: CancellationFeeRequestDto,
   ): Promise<void> {
-    await this.fees.write(user, applicationId, termId, body.amountCzk)
+    await this.fees.write(user, applicationId, termId, body.amountCzk, body.date)
   }
 
   @Delete()
