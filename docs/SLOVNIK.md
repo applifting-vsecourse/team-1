@@ -341,7 +341,7 @@ stateDiagram-v2
 
 ### Akce
 
-Odkaz na přihlášku funguje, až má akce aspoň jeden termín a každý nezrušený termín má cenu a ubytování ([D-067](rozhodnuti/README.md#d-067), [D-052](rozhodnuti/README.md#d-052), [D-152](rozhodnuti/README.md#d-152)). Po nasazení [#248](https://github.com/applifting-vsecourse/team-1/issues/248) se přihlášky spouští ručně nebo v naplánovaný čas ([D-274](rozhodnuti/README.md#d-274), [D-279](rozhodnuti/README.md#d-279)); dosud se spouští samy ([D-067](rozhodnuti/README.md#d-067)). Naplánované otevření a uzavření přihlášek ([US-18](https://github.com/applifting-vsecourse/team-1/issues/18)) sem později přidá další stavy.
+Odkaz na přihlášku funguje, až má akce aspoň jeden termín a každý nezrušený termín má cenu a ubytování ([D-067](rozhodnuti/README.md#d-067), [D-052](rozhodnuti/README.md#d-052), [D-152](rozhodnuti/README.md#d-152)). Po nasazení [#248](https://github.com/applifting-vsecourse/team-1/issues/248) se přihlášky spouští ručně nebo v naplánovaný čas ([D-274](rozhodnuti/README.md#d-274), [D-279](rozhodnuti/README.md#d-279)); dosud se spouští samy ([D-067](rozhodnuti/README.md#d-067)). Při naplánovaném spuštění je odkaz dostupný už od naplánování, do spuštění přes něj přihlášku nejde podat ([D-386](rozhodnuti/README.md#d-386), zatím není v aplikaci). Naplánované otevření a uzavření přihlášek ([US-18](https://github.com/applifting-vsecourse/team-1/issues/18)) sem později přidá další stavy.
 
 ```mermaid
 stateDiagram-v2
