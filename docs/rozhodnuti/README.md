@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**367 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**368 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -108,6 +108,7 @@
 | [D-381](#d-381) | Auditní log: stravování až při skutečném zobrazení | 2026-12-21 | mění [D-371](#d-371) |
 | [D-382](#d-382) | Pevné datum splatnosti nejpozději den před začátkem termínu | 2026-12-22 | mění [D-243](#d-243) |
 | [D-383](#d-383) | Posun začátku termínu: nové datum splatnosti v dalším kroku kalendáře | 2026-12-23 | mění [D-382](#d-382) |
+| [D-388](#d-388) | Rozpočtová rezerva s čerpáním | 2026-12-28 | mění [D-267](#d-267) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -148,6 +149,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-388](#d-388) | Rozpočtová rezerva s čerpáním | 2026-12-28 | `pm` | produkt |
 | [D-357](#d-357) | Karta Bod zvratu: hlavní je stav | 2026-12-14 | `pm` | design |
 | [D-340](#d-340) | Nákladové kategorie po akcích: převod existujících akcí | 2026-12-11 | `pm` | produkt |
 | [D-335](#d-335) | Další příjmy: datum, limit, bod zvratu a Co kdyby | 2026-12-10 | `pm` | produkt |
@@ -3538,6 +3540,7 @@
 - **Text:** Rozpočtová rezerva se zatím vede jako nákladová položka s pevnou částkou a výdaje z ní se zapisují k ní. Samostatná funkce rezervy je navazující rozšíření (#953).
 - **Dotčené US:** [#808](https://github.com/applifting-vsecourse/team-1/issues/808), [#953](https://github.com/applifting-vsecourse/team-1/issues/953)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, otázka z #808](https://github.com/applifting-vsecourse/team-1/issues/808)
+- **Změněno v:** [D-388](#d-388)
 - **Z otázek:** `Q-EKO-03`
 
 <a id="d-268"></a>
@@ -4752,3 +4755,14 @@
 - **Text:** Výpis bez sloupce s měnou se bere jako CZK; je-li měna uvedena, kontroluje se jako u Fio. Při nečitelném datu nebo částce se odmítne celý soubor ještě před uložením přiřazení a plateb; chybějící nebo neznámý variabilní symbol pokračuje mezi nespárované platby. Uložené přiřazení sloupců nemá správu (zobrazení, úprava, smazání); změněná hlavička vyvolá nový výběr.
 - **Dotčené US:** [#527](https://github.com/applifting-vsecourse/team-1/issues/527)
 - **Zdroj:** [rozhodnutí PM 24. 12. 2026, PR #1403](https://github.com/applifting-vsecourse/team-1/pull/1403)
+
+<a id="d-388"></a>
+
+### D-388 – Rozpočtová rezerva s čerpáním
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
+- **Datum:** 2026-12-28 · **Rozhodl:** `pm`
+- **Text:** Organizátor si může k akci přidat rozpočtovou rezervu, samostatný řádek nákladů mimo kategorie. Výdaj k položce i bez položky lze hradit z rezervy a pak se počítá jen do ní. Otevřená rezerva jde do výsledku vyšší částkou z výše rezervy a součtu čerpání, uzavřená jen součtem čerpání; přečerpání nic neblokuje. V nákladech podle kategorií se čerpání k položce přičte do její kategorie a řádek rezervy ukazuje jen zbytek a čerpání bez položky. Rezervy vedené jako nákladová položka se nepřevádějí. Karta bodu zvratu ukazuje „Nad bodem zvratu: N“ místo „Rezerva: N“.
+- **Dotčené US:** [#953](https://github.com/applifting-vsecourse/team-1/issues/953)
+- **Zdroj:** [rozhodnutí PM 28. 12. 2026, akceptační kritéria v #953](https://github.com/applifting-vsecourse/team-1/issues/953)
+- **Mění:** [D-267](#d-267)
