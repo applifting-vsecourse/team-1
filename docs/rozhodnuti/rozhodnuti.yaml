@@ -5541,6 +5541,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-388
   z_otazek:
   - Q-EKO-03
   dokumentace: []
@@ -7824,3 +7826,22 @@ rozhodnuti:
     popis: 'sekce 5: povolené dny naplánovaného spuštění'
     stav: hotovo
     commit: 'ac271368f'
+- id: D-388
+  nazev: Rozpočtová rezerva s čerpáním
+  text: 'Organizátor si může k akci přidat rozpočtovou rezervu, samostatný řádek nákladů mimo kategorie. Výdaj k položce i bez položky lze hradit z rezervy a pak se počítá jen do ní. Otevřená rezerva jde do výsledku vyšší částkou z výše rezervy a součtu čerpání, uzavřená jen součtem čerpání; přečerpání nic neblokuje. V nákladech podle kategorií se čerpání k položce přičte do její kategorie a řádek rezervy ukazuje jen zbytek a čerpání bez položky. Rezervy vedené jako nákladová položka se nepřevádějí. Karta bodu zvratu ukazuje „Nad bodem zvratu: N“ místo „Rezerva: N“.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-12-28'
+  zdroj:
+  - popis: 'rozhodnutí PM 28. 12. 2026, akceptační kritéria v #953'
+    url: https://github.com/applifting-vsecourse/team-1/issues/953
+  us:
+  - label: '#953'
+    url: https://github.com/applifting-vsecourse/team-1/issues/953
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-267
+  z_otazek: []
+  dokumentace: []
