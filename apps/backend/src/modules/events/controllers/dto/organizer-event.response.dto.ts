@@ -161,6 +161,12 @@ export class OrganizerEventResponseDto {
   modulesLocked!: boolean
 
   @ApiProperty({
+    enum: ["UNBILLED", "BILLED", "PAID"],
+    description: "Settlement of the platform fee. Once billed, the modules cannot change (D-374).",
+  })
+  billingStatus!: "UNBILLED" | "BILLED" | "PAID"
+
+  @ApiProperty({
     description:
       "At least one application exists, so the event cannot be deleted (the server still checks on delete).",
   })
@@ -261,6 +267,7 @@ export class OrganizerEventResponseDto {
       evaluationModeLocked: event.evaluationModeLocked,
       modules: { ...event.modules },
       modulesLocked: event.modulesLocked,
+      billingStatus: event.billingStatus,
       newSections: event.newSections,
       unvisitedSections: event.unvisitedSections,
       hasApplications: event.applicationCount > 0,

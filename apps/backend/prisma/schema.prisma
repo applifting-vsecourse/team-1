@@ -17,6 +17,20 @@ datasource db {
 
 // One account type per user (docs/PROJEKT.md, section 9): an e-mail is either
 // an organizer, a participant or the platform admin — never two at once.
+enum EventBillingStatus {
+  UNBILLED
+  BILLED
+  PAID
+}
+
+/// Last issued invoice sequence of a year; the row lock serializes numbering so it has no gaps.
+model InvoiceCounter {
+  year       Int @id
+  lastNumber Int
+
+  @@map("invoice_counter")
+}
+
 enum AccountType {
   ORGANIZER
   PARTICIPANT
@@ -173,6 +187,13 @@ model Organization {
   contactPhone String?
   // Czech account number, e.g. "2900123456/2010" — shown with payment details.
   bankAccount String
+  // Billing details for the invoice of the platform fee (all optional, format-checked only).
+  billingName       String?
+  billingIco        String?
+  billingDic        String?
+  billingStreet     String?
+  billingPostalCode String?
+  billingCity       String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @default(now()) @updatedAt
 
@@ -437,6 +458,21 @@ model Event {
   publishedInCatalog   Boolean        @default(false)
   // Unguessable token in the public application link /prihlaska/<publicToken>.
   publicToken          String         @unique
+  // Settlement of the platform fee, set by the platform admin; only ever moves forward.
+  billingStatus        EventBillingStatus @default(UNBILLED)
+  // Stored when marked as billed and never changed afterwards (whole CZK).
+  feeParticipants      Int?
+  feePricePerParticipantCzk Int?
+  feeBaseCzk           Int?
+  feeVatCzk            Int?
+  feeTotalCzk          Int?
+  // Year + sequence, one series for the platform; also the variable symbol of the payment.
+  invoiceNumber        String?        @unique
+  billedAt             DateTime?      @db.Timestamptz(3)
+  dueOn                DateTime?      @db.Date
+  paidAt               DateTime?      @db.Timestamptz(3)
+  // The billing details of the organization as of the first time they were complete.
+  invoiceCustomer      Json?
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @default(now()) @updatedAt
 

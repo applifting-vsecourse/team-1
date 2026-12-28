@@ -21,7 +21,7 @@ import { HttpStatus, Injectable } from "@nestjs/common"
 /** What the domain needs to tell which event of the organization is the free one. */
 const organizationEvents = {
   createdAt: true,
-  events: { select: { id: true, createdAt: true } },
+  events: { select: { id: true, createdAt: true, feeBaseCzk: true } },
 } as const
 
 const include = {
@@ -85,6 +85,7 @@ function toStored(row: EventRow, backfill: MigrationWindow | undefined = undefin
     termCount: row.terms.length,
     termsWithoutRooms: row.terms.filter((term) => term.rooms.length === 0).length,
     applicationCount: row._count.applications,
+    billingStatus: row.billingStatus,
     evaluationMode: row.evaluationMode,
     evaluationModePending: row.evaluationModePending,
     setupCompleted: row.setupCompleted,
@@ -213,6 +214,7 @@ export class EventsRepository {
   ): Promise<{
     modules: EventModules
     applicationCount: number
+    billingStatus: StoredEvent["billingStatus"]
     organizationEvents: StoredEvent["organizationEvents"]
   } | null> {
     const row = await prismaTransaction(tx).event.findUnique({
@@ -221,6 +223,7 @@ export class EventsRepository {
         paymentsEnabled: true,
         documentsLogisticsEnabled: true,
         economicsEnabled: true,
+        billingStatus: true,
         organization: { select: organizationEvents },
         _count: { select: { applications: true } },
       },
@@ -233,6 +236,7 @@ export class EventsRepository {
         economics: row.economicsEnabled,
       },
       applicationCount: row._count.applications,
+      billingStatus: row.billingStatus,
       organizationEvents: {
         createdAt: row.organization.createdAt,
         events: row.organization.events,

@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect, useMatchRoute } from "@tanstack/react-router"
-import { Calendar, Users } from "lucide-react"
+import { Building2, Calendar, Users } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -55,6 +55,7 @@ function OrganizerLayout() {
   const nav: AccountMenuItem[] = [
     { to: ROUTES.organizer.events, icon: Calendar, label: t("nav.events") },
     { to: ROUTES.organizer.organizers, icon: Users, label: t("nav.organizers") },
+    { to: ROUTES.organizer.organization, icon: Building2, label: t("nav.organization") },
   ]
   // Navigation A (D-038): inside an event the sidebar switches to the event's sections.
   const isNewEvent = Boolean(matchRoute({ to: ROUTES.organizer.newEvent }))
