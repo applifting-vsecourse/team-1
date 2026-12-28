@@ -1259,6 +1259,7 @@ rozhodnuti:
   stav: platne
   zmeneno_v:
   - D-274
+  - D-386
   z_otazek:
   - Q-NAS-11
   dokumentace:
@@ -5699,6 +5700,7 @@ rozhodnuti:
     commit: 'cd96d665'
   zmeneno_v:
   - D-279
+  - D-387
 - id: D-275
   nazev: 'Seznamy organizátora: řádek vede do detailu'
   text: 'Pravidla z popisu #800 platí i na mobilu. V Přihláškách je jedno tlačítko „Potvrdit“ a dialog nabídne všechny termíny, které jde potvrdit. „Zapsat platbu“ z řádku v Platbách předvolí celou přihlášku. Stravování se upravuje v detailu přihlášky. Mění se kritérium US-52 podle tabulky v #800.'
@@ -7772,6 +7774,58 @@ rozhodnuti:
   meni: []
   z_otazek: []
   dokumentace: []
+
+- id: D-386
+  nazev: 'Veřejný odkaz je dostupný už po naplánování spuštění přihlášek'
+  text: 'Veřejný odkaz vzniká po naplánování spuštění přihlášek, ne až při spuštění, aby ho organizátor mohl rozeslat spolu s informací, kdy se přihlašování spouští. Do spuštění stránka ukazuje datum a čas spuštění a přihlášku nejde podat; po spuštění platí stejný odkaz. Požadavky na funkční odkaz se nemění: aspoň jeden termín s cenou a ubytování u každého nezrušeného termínu (D-067, D-152).'
+  typ: produkt
+  oblast: nastavení akce
+  datum: '2026-12-28'
+  zdroj:
+  - popis: 'rozhodnutí PM 28. 12. 2026, business review #248, #1420'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1420
+  us:
+  - label: '#1420'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1420
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-067
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: 'sekce 5: odkaz dostupný od naplánování'
+    stav: hotovo
+    commit: 'ac271368f'
+  - soubor: docs/SLOVNIK.md
+    popis: 'Akce: odkaz dostupný od naplánování'
+    stav: hotovo
+    commit: 'ac271368f'
+
+- id: D-387
+  nazev: 'Naplánované spuštění přihlášek: povolené dny'
+  text: 'Spuštění přihlášek jde naplánovat na den od dneška do dne před prvním dnem prvního termínu. Akce bez termínu nemá horní hranici. Při vytvoření termínu se pravidlo zkontroluje; když ho naplánované spuštění porušuje, systém v tom kroku vynutí jeho změnu podle vytvořeného termínu.'
+  typ: produkt
+  oblast: nastavení akce
+  datum: '2026-12-28'
+  zdroj:
+  - popis: 'rozhodnutí PM 28. 12. 2026, business review #248, #1419'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1419
+  us:
+  - label: '#1419'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1419
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-274
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: 'sekce 5: povolené dny naplánovaného spuštění'
+    stav: hotovo
+    commit: 'ac271368f'
 - id: D-388
   nazev: Rozpočtová rezerva s čerpáním
   text: 'Organizátor si může k akci přidat rozpočtovou rezervu, samostatný řádek nákladů mimo kategorie. Výdaj k položce i bez položky lze hradit z rezervy a pak se počítá jen do ní. Otevřená rezerva jde do výsledku vyšší částkou z výše rezervy a součtu čerpání, uzavřená jen součtem čerpání; přečerpání nic neblokuje. V nákladech podle kategorií se čerpání k položce přičte do její kategorie a řádek rezervy ukazuje jen zbytek a čerpání bez položky. Rezervy vedené jako nákladová položka se nepřevádějí. Karta bodu zvratu ukazuje „Nad bodem zvratu: N“ místo „Rezerva: N“.'
