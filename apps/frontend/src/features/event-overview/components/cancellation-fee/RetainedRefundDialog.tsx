@@ -39,7 +39,7 @@ import { useRefreshAfterCancellationFee } from "@/features/event-overview/compon
 type Values = { amount: string }
 
 /** A refund of the kept amount lowers the income; it is offered once the overpayment is used up. */
-// Figma (Design system v2): Dialog · Zapsat vratku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28125-29042
+// Figma (Design system v2): Dialog · Zapsat vratku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28125-29042 (chyba: 28132-31991)
 export function RetainedRefundDialog({
   application,
   term,
@@ -100,7 +100,7 @@ export function RetainedRefundDialog({
     >
       <DialogContent className="gap-4 sm:max-w-160">
         <DialogTitle className="text-2xl/8">{t("cancellationFee.refundTitle")}</DialogTitle>
-        <DialogDescription className="text-sm text-muted-foreground">
+        <DialogDescription className="text-base text-foreground">
           {t("cancellationFee.contextKept", {
             term: termLine(term),
             amount: formatCzk(term.retainedCzk),
@@ -154,7 +154,7 @@ export function RetainedRefundDialog({
                 </AlertTitle>
               </Alert>
             ) : null}
-            <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-none [&>button]:min-h-12">
+            <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-1 [&>button]:min-h-12">
               <DialogClose asChild>
                 <Button
                   type="button"

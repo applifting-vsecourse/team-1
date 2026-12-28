@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { Pencil, Trash2 } from "lucide-react"
+import { ChevronRight, Pencil, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -15,6 +15,7 @@ import type { Income } from "@/features/economics/api/costs"
 // 44 px touch target on a phone, 36 px on desktop.
 const iconButton = "size-control text-muted-foreground hover:bg-card active:bg-card md:size-9"
 
+// Figma (Design system v2): Další příjmy · Storno poplatky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-158452 (360 px: 28384-158594)
 // Figma: Další příjmy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-110125 (360 px: 28384-110730)
 export function IncomeRow({
   eventId,
@@ -64,12 +65,18 @@ export function IncomeRow({
                 asChild
                 variant="ghost"
                 size="sm"
+                className="max-md:size-control max-md:p-0"
               >
                 <Link
                   to={ROUTES.organizer.application}
                   params={{ eventId, applicationId: income.application.id }}
+                  aria-label={t("income.applicationDetail")}
                 >
-                  {t("income.applicationDetail")}
+                  <span className="max-md:hidden">{t("income.applicationDetail")}</span>
+                  <ChevronRight
+                    aria-hidden
+                    className="md:hidden"
+                  />
                 </Link>
               </Button>
             </span>

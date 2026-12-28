@@ -14,6 +14,7 @@ import type { RecordType } from "@/features/event-overview/components/PaymentEdi
 import { PaymentReminderRow } from "@/features/event-overview/components/PaymentReminderRow"
 import { SummaryItem } from "@/features/event-overview/components/PaymentSummaryItem"
 
+// Figma (Design system v2): Karta platby · Šestý týden (zrušený termín) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28383-94756 (částečně ponecháno: 28132-34626)
 // Figma (Design system v2): Karta platby · Letní týden · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28358-40869
 export function OrganizerTermPaymentCard({
   term,
@@ -41,7 +42,12 @@ export function OrganizerTermPaymentCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-lg font-semibold wrap-anywhere">{name ?? termDates(term)}</h3>
-          {name ? <p className="text-sm text-muted-foreground">{termDates(term)}</p> : null}
+          {name || isCancelledWithMoney ? (
+            <p className="text-sm text-muted-foreground">
+              {termDates(term)}
+              {isCancelledWithMoney ? ` · ${t("eventOverview:termStatus.state.CANCELLED")}` : ""}
+            </p>
+          ) : null}
         </div>
         <Badge variant={paymentStatusBadge[status]}>
           {t(`common:termPayment.status.${status}`)}
@@ -93,12 +99,12 @@ export function OrganizerTermPaymentCard({
         application={application}
       />
       {isCancelledWithMoney ? (
-        <div className="mt-auto flex flex-col gap-2">
+        <div className="mt-auto flex flex-col gap-2 @lg:flex-row @lg:gap-3">
           {term.refundableCzk > 0 || term.retainedCzk > 0 ? (
             <Button
               variant="outline"
               size="lg"
-              className="h-auto min-h-control w-full whitespace-normal"
+              className="h-auto min-h-control w-full flex-1 whitespace-normal"
               onClick={() => onCancellationFee(term.retainedCzk > 0 ? "edit" : "write")}
             >
               {t(
@@ -112,7 +118,7 @@ export function OrganizerTermPaymentCard({
             <Button
               variant="outline"
               size="lg"
-              className="h-auto min-h-control w-full whitespace-normal"
+              className="h-auto min-h-control w-full flex-1 whitespace-normal"
               onClick={() => (canRefund ? onRecord("refund") : onCancellationFee("refund"))}
             >
               {t("payment.returnOverpayment")}

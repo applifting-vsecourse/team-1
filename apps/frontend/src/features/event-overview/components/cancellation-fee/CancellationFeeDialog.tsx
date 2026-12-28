@@ -43,7 +43,7 @@ type Values = { date: string; amount: string }
  * Writes the amount a cancelled term keeps, or changes it. The most that can be kept is the
  * term's overpayment plus what it already keeps.
  */
-// Figma (Design system v2): Dialog · Zapsat ponechanou částku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28064-21511 (360 px: 28064-21906)
+// Figma (Design system v2): Dialog · Zapsat ponechanou částku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28064-21511 (360 px: 28064-21906; chyba: 28132-31061)
 // Figma (Design system v2): Dialog · Upravit ponechanou částku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28125-27520
 export function CancellationFeeDialog({
   application,
@@ -109,7 +109,7 @@ export function CancellationFeeDialog({
         <DialogTitle className="text-2xl/8">
           {t(isEdit ? "cancellationFee.editTitle" : "cancellationFee.writeTitle")}
         </DialogTitle>
-        <DialogDescription className="text-sm text-muted-foreground">
+        <DialogDescription className="text-base text-foreground">
           {t(isEdit ? "cancellationFee.contextMaximum" : "cancellationFee.contextOverpayment", {
             term: termLine(term),
             amount: formatCzk(isEdit ? maximum : term.refundableCzk),
@@ -168,6 +168,18 @@ export function CancellationFeeDialog({
                   </FormItem>
                 )}
               />
+              {onDelete ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xl"
+                  className="self-start px-5 text-field-error"
+                  disabled={isPending}
+                  onClick={onDelete}
+                >
+                  {t("cancellationFee.deleteLink")}
+                </Button>
+              ) : null}
             </fieldset>
             {mutation.isError ? (
               <Alert variant="destructive">
@@ -176,19 +188,7 @@ export function CancellationFeeDialog({
                 </AlertTitle>
               </Alert>
             ) : null}
-            <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-none [&>button]:min-h-12">
-              {onDelete ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xl"
-                  className="px-5 text-field-error sm:mr-auto"
-                  disabled={isPending}
-                  onClick={onDelete}
-                >
-                  {t("cancellationFee.deleteLink")}
-                </Button>
-              ) : null}
+            <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-1 [&>button]:min-h-12">
               <DialogClose asChild>
                 <Button
                   type="button"
