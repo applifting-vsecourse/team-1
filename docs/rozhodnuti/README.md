@@ -4763,7 +4763,7 @@
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** nastavení akce
 - **Datum:** 2026-12-28 · **Rozhodl:** `pm`
-- **Text:** Veřejný odkaz vzniká po naplánování spuštění přihlášek, ne až při spuštění, aby ho organizátor mohl rozeslat spolu s informací, kdy se přihlašování spouští. Do spuštění stránka ukazuje datum a čas spuštění a přihlášku nejde podat; po spuštění platí stejný odkaz. Požadavky na funkční odkaz se nemění: aspoň jeden termín s cenou a ubytování u každého nezrušeného termínu (D-067, D-152).
+- **Text:** Veřejný odkaz vzniká po naplánování spuštění přihlášek, ne až při spuštění, aby ho organizátor mohl rozeslat spolu s informací, kdy se přihlašování spouští. Do spuštění stránka ukazuje datum a čas spuštění a přihlášku nejde podat; po spuštění platí stejný odkaz. Když se naplánované spuštění změní nebo zruší, odkaz zůstává stejný a funkční: stránka oznámí, že se plán spuštění změnil a že má návštěvník počkat na pokyny organizátora, nebo zkusit odkaz otevřít později; je-li nastavený nový čas, ukazuje ho. Požadavky na funkční odkaz se nemění: aspoň jeden termín s cenou a ubytování u každého nezrušeného termínu (D-067, D-152).
 - **Dotčené US:** [#1420](https://github.com/applifting-vsecourse/team-1/issues/1420)
 - **Zdroj:** [rozhodnutí PM 28. 12. 2026, business review #248, #1420](https://github.com/applifting-vsecourse/team-1/issues/1420)
 - **Mění:** [D-067](#d-067)
@@ -4776,7 +4776,7 @@
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** nastavení akce
 - **Datum:** 2026-12-28 · **Rozhodl:** `pm`
-- **Text:** Spuštění přihlášek jde naplánovat na den od dneška do dne před prvním dnem prvního termínu. Akce bez termínu nemá horní hranici. Při vytvoření termínu se pravidlo zkontroluje; když ho naplánované spuštění porušuje, systém v tom kroku vynutí jeho změnu podle vytvořeného termínu.
+- **Text:** Spuštění přihlášek jde naplánovat na den od dneška do dne před prvním dnem nejbližšího termínu, který ještě nezačal. Akce bez termínu nemá horní hranici. Při vytvoření termínu se pravidlo zkontroluje; když ho naplánované spuštění porušuje, systém v tom kroku vynutí jeho změnu podle vytvořeného termínu.
 - **Dotčené US:** [#1419](https://github.com/applifting-vsecourse/team-1/issues/1419)
 - **Zdroj:** [rozhodnutí PM 28. 12. 2026, business review #248, #1419](https://github.com/applifting-vsecourse/team-1/issues/1419)
 - **Mění:** [D-274](#d-274)

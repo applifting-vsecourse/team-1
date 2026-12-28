@@ -7775,7 +7775,7 @@ rozhodnuti:
 
 - id: D-386
   nazev: 'Veřejný odkaz je dostupný už po naplánování spuštění přihlášek'
-  text: 'Veřejný odkaz vzniká po naplánování spuštění přihlášek, ne až při spuštění, aby ho organizátor mohl rozeslat spolu s informací, kdy se přihlašování spouští. Do spuštění stránka ukazuje datum a čas spuštění a přihlášku nejde podat; po spuštění platí stejný odkaz. Požadavky na funkční odkaz se nemění: aspoň jeden termín s cenou a ubytování u každého nezrušeného termínu (D-067, D-152).'
+  text: 'Veřejný odkaz vzniká po naplánování spuštění přihlášek, ne až při spuštění, aby ho organizátor mohl rozeslat spolu s informací, kdy se přihlašování spouští. Do spuštění stránka ukazuje datum a čas spuštění a přihlášku nejde podat; po spuštění platí stejný odkaz. Když se naplánované spuštění změní nebo zruší, odkaz zůstává stejný a funkční: stránka oznámí, že se plán spuštění změnil a že má návštěvník počkat na pokyny organizátora, nebo zkusit odkaz otevřít později; je-li nastavený nový čas, ukazuje ho. Požadavky na funkční odkaz se nemění: aspoň jeden termín s cenou a ubytování u každého nezrušeného termínu (D-067, D-152).'
   typ: produkt
   oblast: nastavení akce
   datum: '2026-12-28'
@@ -7803,7 +7803,7 @@ rozhodnuti:
 
 - id: D-387
   nazev: 'Naplánované spuštění přihlášek: povolené dny'
-  text: 'Spuštění přihlášek jde naplánovat na den od dneška do dne před prvním dnem prvního termínu. Akce bez termínu nemá horní hranici. Při vytvoření termínu se pravidlo zkontroluje; když ho naplánované spuštění porušuje, systém v tom kroku vynutí jeho změnu podle vytvořeného termínu.'
+  text: 'Spuštění přihlášek jde naplánovat na den od dneška do dne před prvním dnem nejbližšího termínu, který ještě nezačal. Akce bez termínu nemá horní hranici. Při vytvoření termínu se pravidlo zkontroluje; když ho naplánované spuštění porušuje, systém v tom kroku vynutí jeho změnu podle vytvořeného termínu.'
   typ: produkt
   oblast: nastavení akce
   datum: '2026-12-28'
