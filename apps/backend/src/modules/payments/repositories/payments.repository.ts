@@ -25,8 +25,6 @@ import {
   PAYMENT_PERIOD_SELECT,
   toPaymentPeriod,
 } from "@/modules/applications/repositories/payment-period.select"
-import { checkRetainedRefund } from "@/modules/economics/domain/cancellation-fee"
-import { recordRetainedRefund } from "@/modules/economics/repositories/cancellation-fees.repository"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
 import { resolveChangeEmailLocale } from "@/modules/participants/domain/change-email-locale"
 import { queuedEmailJob } from "@/modules/participants/domain/queued-email"
@@ -232,10 +230,7 @@ export class PaymentsRepository {
     return this.prisma.$transaction(async (tx) => (await this.recordWithin(tx, input)).paid)
   }
 
-  async recordForReconciliation(
-    transaction: Transaction,
-    input: RecordPaymentInput,
-  ): Promise<boolean> {
+  async recordInTransaction(transaction: Transaction, input: RecordPaymentInput): Promise<boolean> {
     const { created } = await this.recordWithin(prismaTransaction(transaction), input)
     return created
   }
@@ -594,33 +589,13 @@ export class PaymentsRepository {
     }))
 
     let rows: { applicationTermId: string; amountCzk: number }[]
-    let retainedRefund: { applicationTermId: string; amountCzk: number } | undefined
     if (termId !== undefined) {
       const term = terms.find((candidate) => candidate.termId === termId)
       if (!term) throw new AppException(HttpStatus.BAD_REQUEST, "PAYMENT_TERM_NOT_IN_APPLICATION")
       const amount = resolvePaymentAmount(input.amountCzk, term.due, term.paid)
       assertAmount(amount)
-      if (isRefund && input.fromRetained) {
-        const check = checkRetainedRefund(
-          {
-            status: term.status,
-            priceCzk: term.due,
-            paidCzk: term.paid,
-            retainedCzk: term.retained,
-          },
-          amount,
-        )
-        if (!check.ok)
-          throw new AppException(
-            HttpStatus.CONFLICT,
-            check.error,
-            undefined,
-            check.maximum === undefined
-              ? undefined
-              : { maximum: String(check.maximum), context: "limit" },
-          )
-        retainedRefund = { applicationTermId: term.applicationTermId, amountCzk: amount }
-      } else if (isRefund) {
+      // A refund of the kept amount is checked by the service under the same lock.
+      if (isRefund && !input.fromRetained) {
         const maximum = computeRefundableAmount(term.due, term.paid, term.retained)
         if (amount > maximum)
           throw new AppException(HttpStatus.CONFLICT, "REFUND_EXCEEDS_OVERPAYMENT", undefined, {
@@ -648,9 +623,6 @@ export class PaymentsRepository {
         recordedById,
       })),
     })
-    // The money returned out of the kept amount lowers the income in the same transaction (D-266).
-    if (retainedRefund)
-      await recordRetainedRefund(tx, { ...retainedRefund, organizationId, userId: recordedById })
     // US-118: the participant is told in the same transaction (a correction counts as a new receipt).
     await this.notifications.notifyPayment(tx, {
       applicationId,

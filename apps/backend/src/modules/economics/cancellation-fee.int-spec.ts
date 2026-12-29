@@ -22,6 +22,7 @@ describe("kept amount of a cancelled term (integration)", () => {
   let termId: string
   let eventId: string
   let organizerId: string
+  let receiptId: string
 
   const send = (method: string, path: string, cookie: string, body?: unknown) =>
     fetch(api(path), {
@@ -74,6 +75,7 @@ describe("kept amount of a cancelled term (integration)", () => {
   })
 
   beforeEach(async () => {
+    receiptId = randomUUID()
     const event = await prisma.event.findUniqueOrThrow({
       where: { publicToken: "demo-letni-kemp-2027" },
       include: { terms: { orderBy: { startsOn: "asc" } } },
@@ -99,7 +101,7 @@ describe("kept amount of a cancelled term (integration)", () => {
             payments: {
               create: {
                 organizationId: event.organizationId,
-                receiptId: randomUUID(),
+                receiptId,
                 amountCzk: 2000,
                 recordedById: organizerId,
               },
@@ -207,6 +209,33 @@ describe("kept amount of a cancelled term (integration)", () => {
     const income = await kept()
     expect(income).toHaveLength(1)
     expect(income[0].amount).toBeLessThanOrEqual(2000)
+  })
+
+  it("refuses to cancel a payment that the kept amount is taken from", async () => {
+    await write(2000)
+    const response = await send(
+      "DELETE",
+      `/organizer/applications/${applicationId}/payments/${receiptId}`,
+      olga,
+    )
+    expect(response.status).toBe(409)
+    expect(await code(response)).toBe("CANCELLATION_FEE_PAYMENT_UNCOVERED")
+    expect((await kept())[0].amount).toBe(2000)
+  })
+
+  it("refuses to lower a payment below the kept amount, but allows it down to it", async () => {
+    await write(1500)
+    const correct = (amountCzk: number) =>
+      send("PATCH", `/organizer/applications/${applicationId}/payments/${receiptId}`, olga, {
+        requestId: randomUUID(),
+        amountCzk,
+        termId,
+      })
+    const refused = await correct(1000)
+    expect(refused.status).toBe(409)
+    expect(await code(refused)).toBe("CANCELLATION_FEE_PAYMENT_UNCOVERED")
+    expect((await correct(1500)).status).toBe(204)
+    expect((await kept())[0].amount).toBe(1500)
   })
 
   it("answers 403 for an organizer of another organization", async () => {

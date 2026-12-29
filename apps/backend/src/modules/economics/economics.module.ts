@@ -44,5 +44,6 @@ import { IncomeItemsService } from "./services/income-items.service"
     IncomeItemsRepository,
     IncomeItemsService,
   ],
+  exports: [CancellationFeeService],
 })
 export class EconomicsModule {}

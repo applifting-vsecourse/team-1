@@ -50,3 +50,41 @@ export function checkRetainedRefund(term: CancellationFeeTerm, amountCzk: number
     }
   return { ok: true }
 }
+
+export type FeeEntryKind = "WRITTEN" | "EDITED" | "DELETED" | "REFUNDED"
+
+/** What to store after a change of the kept amount: the income row and the history entry. */
+export type FeeChange = {
+  income: "create" | "update" | "delete"
+  kind: FeeEntryKind
+  amountCzk: number
+  /** The kept amount after the change; the history shows it. */
+  balanceCzk: number
+}
+
+export const planFeeWrite = (term: CancellationFeeTerm, amountCzk: number): FeeChange =>
+  term.retainedCzk > 0
+    ? { income: "update", kind: "EDITED", amountCzk, balanceCzk: amountCzk }
+    : { income: "create", kind: "WRITTEN", amountCzk, balanceCzk: amountCzk }
+
+export const planFeeDelete = (term: CancellationFeeTerm): FeeChange => ({
+  income: "delete",
+  kind: "DELETED",
+  amountCzk: term.retainedCzk,
+  balanceCzk: 0,
+})
+
+/** The income disappears when the refund takes the whole kept amount; the history entry stays. */
+export function planRetainedRefund(term: CancellationFeeTerm, amountCzk: number): FeeChange {
+  const balanceCzk = Math.max(0, term.retainedCzk - amountCzk)
+  return { income: balanceCzk > 0 ? "update" : "delete", kind: "REFUNDED", amountCzk, balanceCzk }
+}
+
+/**
+ * The kept amount is taken from money paid for the term, so cancelling or lowering a payment must
+ * leave the paid amount at least as high as the amount kept.
+ */
+export function checkRetainedCovered(terms: CancellationFeeTerm[]): FeeCheck {
+  const short = terms.find((term) => term.retainedCzk > term.paidCzk)
+  return short ? { ok: false, error: "CANCELLATION_FEE_PAYMENT_UNCOVERED" } : { ok: true }
+}

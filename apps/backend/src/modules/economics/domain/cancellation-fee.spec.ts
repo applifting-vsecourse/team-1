@@ -1,6 +1,14 @@
 import { computeRefundableAmount } from "@/modules/applications/domain/pricing"
 import { outstandingOverpayments } from "@/modules/overview/domain/payment-overview"
-import { checkCancellationFee, checkRetainedRefund, termOverpayment } from "./cancellation-fee"
+import {
+  checkCancellationFee,
+  checkRetainedCovered,
+  checkRetainedRefund,
+  planFeeDelete,
+  planFeeWrite,
+  planRetainedRefund,
+  termOverpayment,
+} from "./cancellation-fee"
 import { eventResult } from "./event-result"
 
 const cancelled = (paidCzk: number, retainedCzk = 0) => ({
@@ -113,5 +121,55 @@ describe("the kept amount in the event result and the overpayments list", () => 
       outstandingOverpayments([{ ...base, retainedCzk: 500 }]).map((e) => e.amountCzk),
     ).toEqual([1500])
     expect(outstandingOverpayments([{ ...base, retainedCzk: 2000 }])).toEqual([])
+  })
+})
+
+describe("planning a change of the kept amount", () => {
+  it("creates the first write and updates a later one", () => {
+    expect(planFeeWrite(cancelled(2000), 500)).toEqual({
+      income: "create",
+      kind: "WRITTEN",
+      amountCzk: 500,
+      balanceCzk: 500,
+    })
+    expect(planFeeWrite(cancelled(2000, 500), 800)).toMatchObject({
+      income: "update",
+      kind: "EDITED",
+      balanceCzk: 800,
+    })
+  })
+
+  it("deletes the income and records the amount that was kept", () => {
+    expect(planFeeDelete(cancelled(2000, 500))).toEqual({
+      income: "delete",
+      kind: "DELETED",
+      amountCzk: 500,
+      balanceCzk: 0,
+    })
+  })
+
+  it("keeps the income after a partial refund and removes it at zero", () => {
+    expect(planRetainedRefund(cancelled(1000, 1000), 100)).toMatchObject({
+      income: "update",
+      balanceCzk: 900,
+    })
+    expect(planRetainedRefund(cancelled(1000, 1000), 1000)).toMatchObject({
+      income: "delete",
+      balanceCzk: 0,
+    })
+  })
+})
+
+describe("checkRetainedCovered", () => {
+  it("accepts terms whose paid amount covers the kept one, or without any", () => {
+    expect(checkRetainedCovered([cancelled(2000, 2000), cancelled(0)])).toEqual({ ok: true })
+  })
+
+  it("refuses a term whose paid amount fell below the kept one", () => {
+    expect(checkRetainedCovered([cancelled(0, 2000)])).toEqual({
+      ok: false,
+      error: "CANCELLATION_FEE_PAYMENT_UNCOVERED",
+    })
+    expect(checkRetainedCovered([cancelled(1999, 2000)]).ok).toBe(false)
   })
 })

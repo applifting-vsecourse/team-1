@@ -1,42 +1,14 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
-import { Prisma } from "@/generated/prisma/client"
 import { computeTermPaid } from "@/modules/applications/domain/pricing"
-import { CancellationFeeTerm } from "@/modules/economics/domain/cancellation-fee"
+import { CancellationFeeTerm, FeeChange } from "@/modules/economics/domain/cancellation-fee"
 import { Injectable } from "@nestjs/common"
-
-type EntryKind = "WRITTEN" | "EDITED" | "DELETED" | "REFUNDED"
 
 export type CancellationFeeContext = CancellationFeeTerm & {
   applicationTermId: string
   eventId: string
   organizationId: string
   incomeId: string | null
-}
-
-/** What a payment or a refund of the kept amount needs inside its own transaction. */
-export async function recordRetainedRefund(
-  tx: Prisma.TransactionClient,
-  input: { applicationTermId: string; organizationId: string; userId: string; amountCzk: number },
-): Promise<void> {
-  const income = await tx.incomeItem.findUniqueOrThrow({
-    where: { applicationTermId: input.applicationTermId },
-    select: { id: true, amount: true },
-  })
-  const balance = income.amount - input.amountCzk
-  if (balance > 0)
-    await tx.incomeItem.update({ where: { id: income.id }, data: { amount: balance } })
-  else await tx.incomeItem.delete({ where: { id: income.id } })
-  await tx.cancellationFeeEntry.create({
-    data: {
-      organizationId: input.organizationId,
-      applicationTermId: input.applicationTermId,
-      kind: "REFUNDED",
-      amountCzk: input.amountCzk,
-      balanceCzk: Math.max(0, balance),
-      createdById: input.userId,
-    },
-  })
 }
 
 @Injectable()
@@ -89,65 +61,62 @@ export class CancellationFeesRepository {
     }
   }
 
-  async write(
+  /** The kept amount of the terms of one application that have one, with what is paid for them. */
+  async findKept(transaction: Transaction, applicationId: string): Promise<CancellationFeeTerm[]> {
+    const tx = prismaTransaction(transaction)
+    const rows = await tx.applicationTerm.findMany({
+      where: { applicationId, cancellationFee: { isNot: null } },
+      select: {
+        status: true,
+        priceCzk: true,
+        payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
+        cancellationFee: { select: { amount: true } },
+      },
+    })
+    return rows.map((row) => ({
+      status: row.status,
+      priceCzk: row.priceCzk,
+      paidCzk: computeTermPaid(row.payments),
+      retainedCzk: row.cancellationFee?.amount ?? 0,
+    }))
+  }
+
+  /** Stores a change the domain planned: the income row and the history entry. */
+  async apply(
     transaction: Transaction,
-    term: CancellationFeeContext,
-    input: { amountCzk: number; name: string; date: Date; userId: string },
+    term: Pick<CancellationFeeContext, "applicationTermId" | "eventId" | "organizationId">,
+    change: FeeChange,
+    /** `date` stays as it is when null (a refund does not move the income). */
+    input: { name: string; date: Date | null; userId: string },
   ): Promise<void> {
     const tx = prismaTransaction(transaction)
-    if (term.incomeId)
-      await tx.incomeItem.update({
-        where: { id: term.incomeId },
-        data: { amount: input.amountCzk, date: input.date },
-      })
-    else
+    const where = { applicationTermId: term.applicationTermId }
+    if (change.income === "create")
       await tx.incomeItem.create({
         data: {
           eventId: term.eventId,
           organizationId: term.organizationId,
-          applicationTermId: term.applicationTermId,
+          ...where,
           kind: "CANCELLATION_FEE",
           name: input.name,
-          amount: input.amountCzk,
-          date: input.date,
+          amount: change.balanceCzk,
+          date: input.date ?? new Date(),
         },
       })
-    await this.log(
-      tx,
-      term,
-      term.incomeId ? "EDITED" : "WRITTEN",
-      input.amountCzk,
-      input.amountCzk,
-      input.userId,
-    )
-  }
-
-  async remove(
-    transaction: Transaction,
-    term: CancellationFeeContext,
-    userId: string,
-  ): Promise<void> {
-    const tx = prismaTransaction(transaction)
-    await tx.incomeItem.deleteMany({ where: { applicationTermId: term.applicationTermId } })
-    await this.log(tx, term, "DELETED", term.retainedCzk, 0, userId)
-  }
-
-  private log(
-    tx: Prisma.TransactionClient,
-    term: CancellationFeeContext,
-    kind: EntryKind,
-    amountCzk: number,
-    balanceCzk: number,
-    userId: string,
-  ) {
-    return tx.cancellationFeeEntry.create({
+    else if (change.income === "update")
+      await tx.incomeItem.update({
+        where,
+        data: { amount: change.balanceCzk, ...(input.date && { date: input.date }) },
+      })
+    else await tx.incomeItem.delete({ where })
+    await tx.cancellationFeeEntry.create({
       data: {
         organizationId: term.organizationId,
         applicationTermId: term.applicationTermId,
-        kind,
-        amountCzk,
-        balanceCzk,
-        createdById: userId,
+        kind: change.kind,
+        amountCzk: change.amountCzk,
+        balanceCzk: change.balanceCzk,
+        createdById: input.userId,
       },
     })
   }

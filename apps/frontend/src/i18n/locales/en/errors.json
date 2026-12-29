@@ -19,6 +19,7 @@
   "CANCELLATION_FEE_EXCEEDS_OVERPAYMENT_limit": "You can keep at most CZK {{maximum}}.",
   "CANCELLATION_FEE_NOT_FOUND": "No kept amount is written for this term.",
   "CANCELLATION_FEE_OVERPAYMENT_FIRST": "Return the overpayment of the term first; the kept amount can be returned after that.",
+  "CANCELLATION_FEE_PAYMENT_UNCOVERED": "The payment can't be cancelled or lowered because an amount is kept from it. Change or delete the kept amount first.",
   "CANCELLATION_FEE_REFUND_EXCEEDS_RETAINED": "The amount exceeds the kept amount.",
   "CANCELLATION_FEE_REFUND_EXCEEDS_RETAINED_limit": "You can return at most CZK {{maximum}}.",
   "CANCELLATION_FEE_TERM_NOT_CANCELLED": "A kept amount can be written only for a cancelled term.",

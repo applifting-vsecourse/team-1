@@ -1,7 +1,18 @@
-import { UnitOfWork } from "@/core/prisma/unit-of-work"
-import { checkCancellationFee, FeeCheck } from "@/modules/economics/domain/cancellation-fee"
+import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
+import {
+  checkCancellationFee,
+  checkRetainedCovered,
+  checkRetainedRefund,
+  FeeCheck,
+  planFeeDelete,
+  planFeeWrite,
+  planRetainedRefund,
+} from "@/modules/economics/domain/cancellation-fee"
 import { parseDay } from "@/modules/economics/domain/expense"
-import { CancellationFeesRepository } from "@/modules/economics/repositories/cancellation-fees.repository"
+import {
+  CancellationFeeContext,
+  CancellationFeesRepository,
+} from "@/modules/economics/repositories/cancellation-fees.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
@@ -30,8 +41,7 @@ export class CancellationFeeService {
     if (!day) throw new AppException(HttpStatus.BAD_REQUEST, "INCOME_ITEM_DATE_INVALID")
     await this.changing(user, applicationId, termId, async (tx, term) => {
       this.assertOk(checkCancellationFee(term, amountCzk))
-      await this.fees.write(tx, term, {
-        amountCzk,
+      await this.fees.apply(tx, term, planFeeWrite(term, amountCzk), {
         name: INCOME_NAME,
         date: day,
         userId: user.id,
@@ -42,7 +52,42 @@ export class CancellationFeeService {
   async delete(user: Identity, applicationId: string, termId: string): Promise<void> {
     await this.changing(user, applicationId, termId, async (tx, term) => {
       if (!term.incomeId) throw new AppException(HttpStatus.NOT_FOUND, "CANCELLATION_FEE_NOT_FOUND")
-      await this.fees.remove(tx, term, user.id)
+      await this.fees.apply(tx, term, planFeeDelete(term), {
+        name: INCOME_NAME,
+        date: null,
+        userId: user.id,
+      })
+    })
+  }
+
+  /** Cancelling or lowering a payment must leave every kept amount covered by what is paid. */
+  async assertPaymentsCoverFees(tx: Transaction, applicationId: string): Promise<void> {
+    this.assertOk(checkRetainedCovered(await this.fees.findKept(tx, applicationId)))
+  }
+
+  /** A refund of the kept amount, in the transaction of the refund payment itself. */
+  async lockTerm(
+    tx: Transaction,
+    applicationId: string,
+    termId: string,
+    organizationId: string,
+  ): Promise<CancellationFeeContext> {
+    const term = await this.fees.lockAndFind(tx, applicationId, termId, organizationId)
+    if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Forbidden")
+    return term
+  }
+
+  async refundRetained(
+    tx: Transaction,
+    term: CancellationFeeContext,
+    amountCzk: number,
+    userId: string,
+  ): Promise<void> {
+    this.assertOk(checkRetainedRefund(term, amountCzk))
+    await this.fees.apply(tx, term, planRetainedRefund(term, amountCzk), {
+      name: INCOME_NAME,
+      date: null,
+      userId,
     })
   }
 
@@ -51,7 +96,7 @@ export class CancellationFeeService {
     applicationId: string,
     termId: string,
     work: (
-      tx: Parameters<CancellationFeesRepository["write"]>[0],
+      tx: Transaction,
       term: NonNullable<Awaited<ReturnType<CancellationFeesRepository["lockAndFind"]>>>,
     ) => Promise<void>,
   ): Promise<void> {
@@ -68,7 +113,11 @@ export class CancellationFeeService {
   private assertOk(check: FeeCheck): void {
     if (check.ok) return
     throw new AppException(
-      check.error === "CANCELLATION_FEE_EXCEEDS_OVERPAYMENT"
+      check.error === "CANCELLATION_FEE_EXCEEDS_OVERPAYMENT" ||
+        check.error === "CANCELLATION_FEE_PAYMENT_UNCOVERED" ||
+        check.error === "CANCELLATION_FEE_OVERPAYMENT_FIRST" ||
+        check.error === "CANCELLATION_FEE_REFUND_EXCEEDS_RETAINED" ||
+        check.error === "CANCELLATION_FEE_NOT_FOUND"
         ? HttpStatus.CONFLICT
         : HttpStatus.BAD_REQUEST,
       check.error,
