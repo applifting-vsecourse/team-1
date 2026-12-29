@@ -2397,15 +2397,16 @@ otazky:
   us:
   - label: US-92
     url: https://github.com/applifting-vsecourse/team-1/issues/92
-  stav: otevreno
+  stav: rozhodnuto
   priorita: P2
   priorita_duvod: 'PO 11. 11. chce viditelnost v uzavřené skupině; rozsah údajů a souhlas chybí.'
-  ceka_na: po
+  ceka_na: pm
   zdroje:
   - popis: 'status s PO 11. 11., §4.1'
     url: https://github.com/applifting-vsecourse/team-1/blob/7e88428b276a2b1cabd4f95a48456856b04c60d4/docs/zapisy/2026-11-11-status-s-po.md
     citace: '„PO preferuje spíše optimistický přístup uvnitř uzavřené skupiny potvrzených účastníků.“'
   poznamka: 'Doporučení: jen jméno, iniciála příjmení a termín; dobrovolně se souhlasem (výchozí vypnuto); organizátor viditelnost u akce vypne.'
+  rozhodnuti_ref: D-390
 - id: Q-UBY-07
   otazka: 'Ukazovat spolubydlícům v Moje přihláška celá jména, nebo jen křestní (GDPR)?'
   epic: ubytování
