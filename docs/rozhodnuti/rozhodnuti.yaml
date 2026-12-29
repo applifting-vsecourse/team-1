@@ -5879,7 +5879,7 @@ rozhodnuti:
   stav: platne
   z_otazek: []
   dokumentace: []
-  poznamka: Doplňuje D-194. Samotný mix režimů v termínu čeká na odpověď PO (#601).
+  poznamka: Doplňuje D-194. Mix režimů v termínu se nedělá (D-389).
 - id: D-283
   nazev: Plánované spuštění, když už začaly všechny termíny
   text: 'Když v naplánovaný čas už začaly všechny termíny, bere se to jako nesplněné požadavky: přihlášky se spustí samy po přidání termínu, který nezačal, a do té doby jde čas změnit nebo zrušit.'
@@ -6410,6 +6410,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-390
   z_otazek: []
   dokumentace:
   - soubor: docs/PROJEKT.md
@@ -7845,3 +7847,46 @@ rozhodnuti:
   - D-267
   z_otazek: []
   dokumentace: []
+- id: D-389
+  nazev: Mix režimů pokojů v jednom termínu se nedělá
+  text: 'Mix režimů pokojů v jednom termínu se nedělá. Potřebu pokrývají individuální pokoje, které jdou vytvořit i v termínu s pokoji podle pohlaví. Režim dál platí pro celý termín a může se lišit mezi termíny (D-062).'
+  typ: produkt
+  oblast: ubytování
+  datum: '2026-12-28'
+  zdroj:
+  - popis: 'rozhodnutí PM 28. 12. 2026, #601'
+    url: https://github.com/applifting-vsecourse/team-1/issues/601
+  us:
+  - label: '#601'
+    url: https://github.com/applifting-vsecourse/team-1/issues/601
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-390
+  nazev: 'Seznam účastníků a chat akce: oprávněný zájem, jen dospělí, modul Dokumenty a logistika'
+  text: 'Seznam účastníků a chat akce stojí na oprávněném zájmu, ne na souhlasu. Organizátor funkci u akce zapíná, ve výchozím stavu je vypnutá. Potvrzený přihlašovatel vidí dospělé potvrzené účastníky svého termínu, kteří se neskryli: jméno nebo přezdívku a termín, nic dalšího. Nezletilý účastník (věk k začátku termínu) se v seznamu neukazuje nikdy a účet bez dospělého účastníka na akci nevidí seznam ani chat. Chat je jeden pro celou akci a píší do něj dospělí potvrzení účastníci všech termínů; kdo si zapnul „Skrýt mě“, chat jen čte. Organizátor může zprávu smazat. Seznam i chat patří do modulu Dokumenty a logistika. Soukromé zprávy mezi účastníky se nedělají.'
+  typ: byznys
+  oblast: komunikace
+  datum: '2026-12-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 28. a 29. 12. 2026, akceptační kritéria v #92'
+    url: https://github.com/applifting-vsecourse/team-1/issues/92
+  us:
+  - label: '#92'
+    url: https://github.com/applifting-vsecourse/team-1/issues/92
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-320
+  z_otazek:
+  - Q-UCT-11
+  dokumentace:
+  - soubor: docs/LEGAL.md
+    popis: zásady zpracování popíšou seznam účastníků, chat a právní základ oprávněný zájem; zvýšená verze
+    stav: ceka
+  - soubor: docs/PROJEKT.md
+    popis: seznam účastníků a chat akce, patří do modulu Dokumenty a logistika
+    stav: ceka
