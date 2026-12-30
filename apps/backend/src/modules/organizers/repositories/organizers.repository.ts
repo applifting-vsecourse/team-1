@@ -3,7 +3,11 @@ import { Locale } from "@/core/email/locale"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
-import { InvitationAccount, InvitationTimes } from "@/modules/organizers/domain/invitation"
+import {
+  InvitationAccount,
+  InvitationTimes,
+  RestoredMembership,
+} from "@/modules/organizers/domain/invitation"
 import { Injectable } from "@nestjs/common"
 
 export type Member = { userId: string; name: string; email: string }
@@ -80,14 +84,13 @@ export class OrganizersRepository {
     await prismaTransaction(tx).$queryRaw`SELECT id FROM "user" WHERE id = ${id} FOR UPDATE`
   }
 
-  async restoreMembership(tx: Transaction, id: string, organizationId: string): Promise<void> {
-    const client = prismaTransaction(tx)
-    await client.user.update({
-      where: { id },
+  async restoreMembership(tx: Transaction, membership: RestoredMembership): Promise<void> {
+    await prismaTransaction(tx).user.update({
+      where: { id: membership.userId },
       data: {
-        accessRemovedAt: null,
-        emailVerified: true,
-        memberships: { create: { organizationId } },
+        accessRemovedAt: membership.accessRemovedAt,
+        emailVerified: membership.isEmailVerified,
+        memberships: { create: { organizationId: membership.organizationId } },
       },
     })
   }

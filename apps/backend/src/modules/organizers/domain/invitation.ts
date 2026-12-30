@@ -20,6 +20,23 @@ export function canInviteAccount(account: InvitationAccount | null): boolean {
   return !account || (account.accountType === "ORGANIZER" && !account.hasMembership)
 }
 
+export type RestoredMembership = {
+  userId: string
+  organizationId: string
+  accessRemovedAt: null
+  isEmailVerified: true
+}
+
+/** The invitation proves ownership of its address, but only its signed-in owner can join. */
+export function returningMembership(
+  account: InvitationAccount | null,
+  userId: string,
+  organizationId: string,
+): RestoredMembership | null {
+  if (account?.id !== userId || !canInviteAccount(account)) return null
+  return { userId, organizationId, accessRemovedAt: null, isEmailVerified: true }
+}
+
 /** Why an e-mail can't be invited, or null when it can. */
 export function invitationRefusal(facts: {
   account: InvitationAccount | null

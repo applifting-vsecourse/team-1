@@ -1,6 +1,10 @@
 import { Locale } from "@/core/email/locale"
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
-import { canInviteAccount, isInvitationPending } from "@/modules/organizers/domain/invitation"
+import {
+  canInviteAccount,
+  isInvitationPending,
+  returningMembership,
+} from "@/modules/organizers/domain/invitation"
 import {
   InvitationByToken,
   OrganizersRepository,
@@ -36,8 +40,9 @@ export class InvitationsService {
       if (!(await this.repository.claimInvitation(tx, invitation.id))) throw invalid()
       await this.repository.lockAccount(tx, userId)
       const account = await this.repository.invitationAccount(invitation.email, tx)
-      if (account?.id !== userId || !canInviteAccount(account)) throw invalid()
-      await this.repository.restoreMembership(tx, userId, invitation.organizationId)
+      const membership = returningMembership(account, userId, invitation.organizationId)
+      if (!membership) throw invalid()
+      await this.repository.restoreMembership(tx, membership)
     })
   }
 
