@@ -130,7 +130,6 @@ export function EventSettings({
             shouldStartInEditor={shouldOpenRegistrationEditor}
           />
           <CardGrid>
-            {" "}
             {event.evaluationModeLocked ? (
               <LockedMode mode={event.evaluationMode} />
             ) : (
@@ -173,7 +172,6 @@ export function EventSettings({
           className="data-[state=inactive]:hidden"
         >
           <CardGrid>
-            {" "}
             <div className={CARD_GRID_WIDE}>
               <PublicPageForm event={event} />
             </div>
