@@ -486,7 +486,7 @@
     "dialogBody": "New applications cannot be submitted, even if someone is already filling one out.",
     "dialogTitle": "Pause registration?",
     "noteHint": "Only event organizers can see this note. Applicants cannot see the reason.",
-    "noteLabel": "Internal note (optional)",
+    "noteLabel": "Internal note",
     "overviewNote": "Internal note: {{note}}",
     "overviewTitle": "Registration is paused",
     "pause": "Pause registration",
@@ -1074,6 +1074,11 @@
     "title": "Room distribution"
   },
   "settings": {
+    "applications": "Applications",
+    "general": "General",
+    "payments": "Payments",
+    "public": "Public details",
+
     "title": "Event settings"
   },
   "terms": {

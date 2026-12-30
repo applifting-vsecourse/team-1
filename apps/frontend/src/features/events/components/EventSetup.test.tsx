@@ -137,7 +137,7 @@ describe("EventSetup", () => {
     expect(addTerm.className).toContain("bg-primary")
     expect(screen.getByRole("link", { name: "Open settings" })).toHaveAttribute(
       "href",
-      "/organizer/events/e1/settings",
+      "/organizer/events/e1/settings#applications",
     )
     expect(screen.queryByRole("link", { name: "Set capacity" })).not.toBeInTheDocument()
   })
@@ -251,7 +251,7 @@ describe("EventSetup", () => {
       "/organizer/events/e1/rooms",
     )
     const settingsLink = screen.getByRole("link", { name: "Open settings" })
-    expect(settingsLink).toHaveAttribute("href", "/organizer/events/e1/settings")
+    expect(settingsLink).toHaveAttribute("href", "/organizer/events/e1/settings#applications")
     expect(settingsLink.closest("li")).toHaveTextContent(
       "Choose and save the evaluation mode for the event.",
     )
@@ -275,7 +275,7 @@ describe("EventSetup", () => {
     expect(screen.getByText(/^Manual/)).toBeVisible()
     expect(screen.getByRole("link", { name: "Change" })).toHaveAttribute(
       "href",
-      "/organizer/events/e1/settings",
+      "/organizer/events/e1/settings#applications",
     )
     expect(screen.getByRole("link", { name: /^Schedule$/ })).toBeVisible()
   })
