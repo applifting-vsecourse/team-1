@@ -7866,7 +7866,7 @@ rozhodnuti:
   dokumentace: []
 - id: D-390
   nazev: 'Seznam účastníků a chat akce: oprávněný zájem, jen dospělí, modul Dokumenty a logistika'
-  text: 'Seznam účastníků a chat akce stojí na oprávněném zájmu, ne na souhlasu. Organizátor funkci u akce zapíná, ve výchozím stavu je vypnutá. Potvrzený přihlašovatel vidí dospělé potvrzené účastníky svého termínu, kteří se neskryli: jméno nebo přezdívku a termín, nic dalšího. Nezletilý účastník (věk k začátku termínu) se v seznamu neukazuje nikdy a účet bez dospělého účastníka na akci nevidí seznam ani chat. Chat je jeden pro celou akci a píší do něj dospělí potvrzení účastníci všech termínů; kdo si zapnul „Skrýt mě“, chat jen čte. Organizátor může zprávu smazat. Seznam i chat patří do modulu Dokumenty a logistika. Soukromé zprávy mezi účastníky se nedělají.'
+  text: 'Seznam účastníků a chat akce stojí na oprávněném zájmu, ne na souhlasu. Organizátor funkci u akce zapíná, ve výchozím stavu je vypnutá. Potvrzený přihlašovatel vidí dospělé potvrzené účastníky svého termínu, kteří se neskryli: jméno nebo přezdívku a termín, nic dalšího. Nezletilý účastník (věk k začátku termínu) se v seznamu neukazuje nikdy a účet bez dospělého účastníka na akci nevidí seznam ani chat. Chat je jeden pro celou akci a píší do něj dospělí potvrzení účastníci všech termínů; kdo si zapnul „Skrýt mě“, chat jen čte a jeho starší zprávy v chatu zůstávají se jménem. Organizátor vidí celý chat na vlastní stránce, sám do něj nepíše a zprávy může mazat. Seznam i chat patří do modulu Dokumenty a logistika. Soukromé zprávy mezi účastníky se nedělají.'
   typ: byznys
   oblast: komunikace
   datum: '2026-12-29'
