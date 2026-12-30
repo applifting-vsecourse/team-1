@@ -7,6 +7,7 @@ import { accountKeys } from "@/features/auth/api/queryKeys"
 
 const invitationSchema = z.object({
   email: z.string(),
+  existingAccount: z.boolean(),
   organizationName: z.string(),
   inviterName: z.string().nullable(),
 })
@@ -27,4 +28,8 @@ export async function acceptInvitation(input: {
   password: string
 }): Promise<void> {
   await api.post("public/invitations/accept", { json: input })
+}
+
+export async function joinOrganization(token: string): Promise<void> {
+  await api.post("public/invitations/join", { json: { token } })
 }
