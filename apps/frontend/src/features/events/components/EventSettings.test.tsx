@@ -546,6 +546,9 @@ describe("Registration pause", () => {
     const pause = { name: "Pause registration" }
     await user.click(await screen.findByRole("button", pause))
     let dialog = screen.getByRole("dialog", { name: "Pause registration?" })
+    expect(dialog).toHaveAccessibleDescription(
+      "New applications cannot be submitted, even if someone is already filling one out.",
+    )
     await user.type(
       within(dialog).getByRole("textbox", { name: "Internal note (optional)" }),
       "Draft",

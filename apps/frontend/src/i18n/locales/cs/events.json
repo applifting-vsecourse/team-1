@@ -477,7 +477,7 @@
   "registrationPause": {
     "badge": "Přihlašování pozastaveno",
     "body": "Nové přihlášky nejde odeslat. Přijaté přihlášky se nemění.",
-    "dialogBody": "Novou přihlášku nepůjde odeslat, ani když ji už někdo vyplňuje. Přijaté přihlášky se nemění. Přihlášky můžete kdykoli obnovit.",
+    "dialogBody": "Novou přihlášku nepůjde odeslat, ani když ji už někdo vyplňuje.",
     "dialogTitle": "Pozastavit přihlášky?",
     "noteHint": "Uvidí ji jen organizátoři akce. Přihlašovatelé důvod neuvidí.",
     "noteLabel": "Interní poznámka (nepovinné)",
