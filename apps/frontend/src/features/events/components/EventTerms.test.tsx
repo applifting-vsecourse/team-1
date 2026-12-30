@@ -384,24 +384,60 @@ describe("EventTerms", () => {
     ])
   })
 
-  it("requires a new due date and sends both dates in one edit", async () => {
+  const editFixedDateTerm = async () => {
+    vi.setSystemTime(new Date("2027-07-01T12:00:00Z"))
     renderTerms([{ ...firstTerm, paymentDueOn: "2027-07-11" }], firstTerm, true)
     await userEvent.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))
     await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }))
-    const dialog = within(screen.getByRole("dialog"))
+    return within(screen.getByRole("dialog"))
+  }
+
+  it("renames a term with a fixed payment date without asking for a new due date", async () => {
+    const dialog = await editFixedDateTerm()
+    const name = dialog.getByRole("textbox", { name: "Term name" })
+    expect(name).toHaveValue(firstTerm.name)
+    await userEvent.clear(name)
+    await userEvent.type(name, "Summer camp")
+    await userEvent.click(dialog.getByRole("button", { name: "Save changes" }))
+    await waitFor(() =>
+      expect(sentBodies).toEqual([
+        {
+          name: "Summer camp",
+          startsOn: firstTerm.startsOn,
+          endsOn: firstTerm.endsOn,
+          priceCzk: firstTerm.priceCzk,
+        },
+      ]),
+    )
+  })
+
+  const moveStartBeforeDueDate = async () => {
+    const dialog = await editFixedDateTerm()
     await userEvent.click(dialog.getByRole("button", { name: /Term dates/ }))
     const grid = within(await screen.findByRole("grid"))
     await userEvent.click(grid.getByText("10"))
     await userEvent.click(grid.getByText("16"))
-    if (screen.queryByRole("button", { name: "Done" })) {
-      await userEvent.click(screen.getByRole("button", { name: "Done" }))
-    }
+    return dialog
+  }
+
+  it("discards changes when cancelling the first step of a fixed date edit", async () => {
+    const dialog = await moveStartBeforeDueDate()
+    expect(dialog.getByText("Step 1 of 2 · Term")).toBeVisible()
+    await userEvent.click(dialog.getByRole("button", { name: "Cancel" }))
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(sentBodies).toEqual([])
+  })
+
+  it("requires a new due date and sends both dates in one edit", async () => {
+    const dialog = await moveStartBeforeDueDate()
     await userEvent.click(dialog.getByRole("button", { name: "Continue" }))
     const save = await dialog.findByRole("button", { name: "Save changes" })
+    expect(dialog.getByText("Step 2 of 2 · Payment due date")).toHaveFocus()
     expect(save).toBeDisabled()
     expect(sentBodies).toEqual([])
     expect(dialog.getByText("10")).toBeDisabled()
-    await userEvent.click(dialog.getByRole("button", { name: "Back" }))
+    await userEvent.dblClick(dialog.getByRole("button", { name: "Back" }))
+    expect(dialog.getByText("Step 1 of 2 · Term")).toHaveFocus()
     expect(dialog.getByRole("button", { name: /Term dates/ })).toHaveTextContent("10–16 Jul 2027")
     expect(sentBodies).toEqual([])
     await userEvent.click(dialog.getByRole("button", { name: "Continue" }))

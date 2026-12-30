@@ -42,24 +42,22 @@ export function FixedDateTermFields({
         isPending={isPending}
         error={errors.startsOn?.message ?? errors.endsOn?.message}
       />
-      {!isEditing ? (
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("terms.form.name")}</FormLabel>
-              <FormControl>
-                <Input
-                  placeholder={t("paymentPeriod.termNamePlaceholder")}
-                  disabled={isPending}
-                  {...field}
-                />
-              </FormControl>
-            </FormItem>
-          )}
-        />
-      ) : null}
+      <FormField
+        control={form.control}
+        name="name"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t("terms.form.name")}</FormLabel>
+            <FormControl>
+              <Input
+                placeholder={t("paymentPeriod.termNamePlaceholder")}
+                disabled={isPending}
+                {...field}
+              />
+            </FormControl>
+          </FormItem>
+        )}
+      />
       <FormField
         control={form.control}
         name="priceCzk"

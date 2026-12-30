@@ -2,6 +2,7 @@ import { isNetworkError } from "ky"
 import { CircleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { DialogStep } from "@/components/molecules/DialogStep"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
   Dialog,
@@ -51,14 +52,7 @@ export function TermFormDialog({
   const { form, step, startsOn, endsOn, due, shouldWarnAboutStays, isPending, error, submit } =
     state
   const fields = { form, startsOn, endsOn, isPending }
-  const description =
-    step === "due"
-      ? t("terms.form.dueStep")
-      : step === "period"
-        ? t("terms.form.periodStep")
-        : isPaymentDateFixed
-          ? null
-          : t("terms.form.description")
+  const description = isPaymentDateFixed ? null : t("terms.form.description")
   return (
     <Dialog
       open
@@ -92,6 +86,13 @@ export function TermFormDialog({
             onSubmit={submit}
             className="flex flex-col gap-4"
           >
+            {step !== "single" ? (
+              <DialogStep
+                step={step === "due" ? 2 : 1}
+                total={2}
+                title={t(step === "due" ? "terms.form.dueStep" : "terms.form.periodStep")}
+              />
+            ) : null}
             {step === "due" && term ? (
               <TermDueStep
                 key={startsOn}

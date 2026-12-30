@@ -41,17 +41,20 @@ export function TermFormFooter({
           {t("terms.cancel")}
         </Button>
       ) : null}
-      {step !== "period" ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          disabled={isPending}
-          onClick={step === "due" ? backToPeriod : onClose}
-        >
-          {t(step === "due" ? "terms.form.returnToTerm" : "terms.form.close")}
-        </Button>
-      ) : null}
+      <Button
+        type="button"
+        variant="outline"
+        size="lg"
+        disabled={isPending}
+        onClick={(event) => {
+          // A second click on Back must not discard the edit after returning to step one.
+          if (step === "period" && event.detail > 1) return
+          if (step === "due") backToPeriod()
+          else onClose()
+        }}
+      >
+        {t(step === "due" ? "terms.form.returnToTerm" : "terms.form.close")}
+      </Button>
       <PendingButton
         type="submit"
         className={step !== "single" ? "flex-1" : undefined}
