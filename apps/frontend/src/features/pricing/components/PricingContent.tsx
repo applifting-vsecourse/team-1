@@ -38,7 +38,7 @@ export function PricingContent() {
                 </strong>
                 <span className="lg:text-lg">{t("trial.unit")}</span>
               </p>
-              <p className="text-sm text-muted-foreground">{t("trial.rule")}</p>
+              <p className="text-sm">{t("trial.rule")}</p>
             </div>
             <ul className="divide-y divide-border border-t border-border pt-3 lg:w-5/11 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-12">
               {(["modules", "participants", "terms", "duration"] as const).map((key) => (
