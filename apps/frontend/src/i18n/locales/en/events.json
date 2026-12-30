@@ -485,7 +485,6 @@
     "body": "New applications cannot be submitted. Received applications are unchanged.",
     "dialogBody": "New applications cannot be submitted, even if someone is already filling one out.",
     "dialogTitle": "Pause registration?",
-    "noteHint": "Only event organizers can see this note. Applicants cannot see the reason.",
     "noteLabel": "Internal note",
     "overviewNote": "Internal note: {{note}}",
     "overviewTitle": "Registration is paused",
