@@ -1,0 +1,60 @@
+import { useTranslation } from "react-i18next"
+
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+
+// Figma: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28424-59379 (mobile 28424-59754, rooms 28424-60033 / 28424-60411)
+export function RoomStatusIcon({
+  kind,
+  name,
+  note,
+}: {
+  kind: "room" | "participant" | "individual"
+  name: string
+  note?: string | null
+}) {
+  const { t } = useTranslation("events")
+  const label =
+    kind === "individual"
+      ? t("roomProposal.individualRequestTrigger", { name })
+      : t(
+          kind === "room"
+            ? "roomAssignmentLock.lockedRoomLabel"
+            : "roomAssignmentLock.lockedPersonLabel",
+          { name },
+        )
+  const description = note?.trim() ? note.trim() : label
+  return (
+    <TooltipProvider>
+      <Popover>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label={label}
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring print:hidden pointer-coarse:size-10"
+              >
+                <img
+                  alt=""
+                  className="size-4"
+                  src={kind === "individual" ? "/room-note.svg" : "/room-lock.svg"}
+                />
+              </button>
+            </PopoverTrigger>
+          </TooltipTrigger>
+          <TooltipContent className="max-w-[min(20rem,80vw)] wrap-anywhere whitespace-pre-wrap">
+            {description}
+          </TooltipContent>
+        </Tooltip>
+        <PopoverContent
+          aria-label={label}
+          className="max-h-[60dvh] w-72 max-w-[90vw] overflow-auto text-sm wrap-anywhere whitespace-pre-wrap"
+        >
+          <p className="font-semibold">{label}</p>
+          {note?.trim() && <p>{note.trim()}</p>}
+        </PopoverContent>
+      </Popover>
+    </TooltipProvider>
+  )
+}

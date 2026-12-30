@@ -495,6 +495,8 @@
     "resumedToast": "Přihlášky jsou obnovené."
   },
   "roomAssignmentLock": {
+    "lockedRoomLabel": "Pokoj {{name}} je zamčený",
+    "lockedPersonLabel": "Zamčeno v pokoji · {{name}}",
     "back": "Zpět",
     "lock": "Zamknout v pokoji",
     "locked": "Zamčeno",

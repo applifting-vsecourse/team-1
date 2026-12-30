@@ -495,6 +495,8 @@
     "resumedToast": "Registration has resumed."
   },
   "roomAssignmentLock": {
+    "lockedRoomLabel": "Room {{name}} is locked",
+    "lockedPersonLabel": "Locked in room · {{name}}",
     "back": "Back",
     "lock": "Lock in room",
     "locked": "Locked",

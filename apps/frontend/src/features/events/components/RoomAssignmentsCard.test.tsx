@@ -965,18 +965,15 @@ describe("room assignment", () => {
       const user = renderCard()
       expect(await screen.findByText("Barbora Šimková")).toBeInTheDocument()
       expect(screen.getByText("Woman · Awaiting evaluation")).toBeInTheDocument()
-      const unassignedBadge = screen.getByText("Individual accommodation")
-      expect(unassignedBadge).toHaveAttribute("data-size", "sm")
-      expect(unassignedBadge).toHaveAttribute("data-variant", "accent")
+      expect(screen.getByRole("button", { name: "Individual · Barbora Šimková" })).toBeVisible()
       const table = screen.getByRole("table")
       const roomA = within(table).getByRole("row", { name: /Room A/ })
       const roomB = within(table).getByRole("row", { name: /Room B/ })
       await user.click(within(roomA).getByRole("button", { name: /^Participants · / }))
       await user.click(within(roomB).getByRole("button", { name: /^Participants · / }))
-      const badge = within(roomA).getByText("Individual")
-      expect(badge).toBeVisible()
-      expect(badge).toHaveAttribute("data-size", "sm")
-      expect(badge).toHaveAttribute("data-variant", "accent")
+      expect(
+        within(roomA).getByRole("button", { name: "Individual · Jana Nováková" }),
+      ).toBeVisible()
       expect(within(roomB).getByRole("button", { name: "Actions for Eva Horká" })).toBeVisible()
       expect(screen.getByRole("button", { name: "Assign Barbora Šimková to a room" })).toBeEnabled()
     })
@@ -993,7 +990,13 @@ describe("room assignment", () => {
         ],
       }
       const user = renderCard()
-      await user.hover(await screen.findByText("Individual accommodation"))
+      const trigger = await screen.findByRole("button", { name: "Individual · Barbora Šimková" })
+      await user.click(trigger)
+      expect(
+        await screen.findByRole("dialog", { name: "Individual · Barbora Šimková" }),
+      ).toHaveTextContent("Needs a quiet room near the nurse")
+      await user.keyboard("{Escape}")
+      await user.hover(trigger)
       expect(
         (await screen.findAllByText("Needs a quiet room near the nurse")).length,
       ).toBeGreaterThan(0)
