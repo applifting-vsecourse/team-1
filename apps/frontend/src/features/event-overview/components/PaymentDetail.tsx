@@ -21,6 +21,9 @@ import type {
   PaymentApplication,
   PaymentTerm,
 } from "@/features/event-overview/api/payments"
+import { CancellationFeeDialog } from "@/features/event-overview/components/cancellation-fee/CancellationFeeDialog"
+import { DeleteCancellationFeeDialog } from "@/features/event-overview/components/cancellation-fee/DeleteCancellationFeeDialog"
+import { RetainedRefundDialog } from "@/features/event-overview/components/cancellation-fee/RetainedRefundDialog"
 import { OrganizerTermPaymentCard } from "@/features/event-overview/components/OrganizerTermPaymentCard"
 import { PaymentCancellation } from "@/features/event-overview/components/PaymentCancellation"
 import { PaymentCorrection } from "@/features/event-overview/components/PaymentCorrection"
@@ -47,6 +50,11 @@ export function PaymentDetail({
   const { t } = useTranslation(["eventOverview", "common"])
   // The record dialog: for one term or the whole application, opened on a payment or a refund.
   const [editor, setEditor] = useState<{ term?: PaymentTerm; type: RecordType } | null>(null)
+  // The kept amount of a cancelled term: written or edited, deleted, or partly given back.
+  const [fee, setFee] = useState<{
+    term: PaymentTerm
+    action: "write" | "edit" | "refund" | "delete"
+  } | null>(null)
   const [paymentToCancel, setPaymentToCancel] = useState<Payment | null>(null)
   const [paymentToCorrect, setPaymentToCorrect] = useState<Payment | null>(null)
   if (isPending) return <LoadingState />
@@ -129,6 +137,7 @@ export function PaymentDetail({
             term={term}
             application={data}
             onRecord={(type) => setEditor({ term, type })}
+            onCancellationFee={(action) => setFee({ term, action })}
           />
         ))}
       </TermPaymentCards>
@@ -180,6 +189,30 @@ export function PaymentDetail({
           application={data}
           payment={paymentToCorrect}
           onClose={() => setPaymentToCorrect(null)}
+        />
+      ) : null}
+      {fee && (fee.action === "write" || fee.action === "edit") ? (
+        <CancellationFeeDialog
+          application={data}
+          term={fee.term}
+          onDelete={
+            fee.action === "edit" ? () => setFee({ term: fee.term, action: "delete" }) : undefined
+          }
+          onClose={() => setFee(null)}
+        />
+      ) : null}
+      {fee?.action === "delete" ? (
+        <DeleteCancellationFeeDialog
+          application={data}
+          term={fee.term}
+          onClose={() => setFee(null)}
+        />
+      ) : null}
+      {fee?.action === "refund" ? (
+        <RetainedRefundDialog
+          application={data}
+          term={fee.term}
+          onClose={() => setFee(null)}
         />
       ) : null}
       {editor ? (

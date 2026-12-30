@@ -89,6 +89,8 @@ const term = (input: TermInput): PaymentApplication["terms"][number] => {
     paidCzk: input.paidCzk,
     owedCzk,
     refundableCzk: Math.max(0, -owedCzk),
+    retainedCzk: 0,
+    retainedOn: null,
     paymentStatus,
     paymentDueAt: null,
     paymentReminderSentAt: null,
@@ -788,6 +790,44 @@ describe("PaymentDetail", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent(
       /After cancellation, overpayment remaining:.*500/,
     )
+  })
+
+  it("offers to keep part of a cancelled term's overpayment and to refund it", async () => {
+    const cancelled: TermInput = { ...first, status: "CANCELLED", paidCzk: 2000 }
+    respondWith(() => application([cancelled]))
+    setup()
+
+    await screen.findByRole("heading", { name: /12–18 Jul 2027/ })
+    const view = within(card("12–18 Jul 2027"))
+    expect(view.getByText("Kept")).toBeVisible()
+    await userEvent.setup().click(view.getByRole("button", { name: "Record kept amount" }))
+
+    expect(await screen.findByRole("heading", { name: "Record kept amount" })).toBeVisible()
+  })
+
+  it("shows the kept amount of a cancelled term and edits it instead of recording a new one", async () => {
+    const cancelled: TermInput = { ...first, status: "CANCELLED", paidCzk: 2000 }
+    respondWith(() => {
+      const base = application([cancelled])
+      const kept = {
+        ...base.terms[0]!,
+        retainedCzk: 2000,
+        retainedOn: "2027-03-05",
+        refundableCzk: 0,
+        owedCzk: 0,
+        paymentStatus: "NOTHING_DUE" as const,
+      }
+      return { ...base, terms: [kept], refundableTermId: null }
+    })
+    setup()
+
+    await screen.findByRole("heading", { name: /12–18 Jul 2027/ })
+    const view = within(card("12–18 Jul 2027"))
+    expect(view.getByRole("button", { name: "Edit kept amount" })).toBeVisible()
+    expect(view.queryByRole("button", { name: "Record kept amount" })).not.toBeInTheDocument()
+    // The overpayment is used up, so the refund comes from the kept amount.
+    await userEvent.setup().click(view.getByRole("button", { name: "Record refund" }))
+    expect(await screen.findByLabelText("Refund *")).toBeVisible()
   })
 
   it("shows the overpayment and the variable symbol for an overpaid term", async () => {

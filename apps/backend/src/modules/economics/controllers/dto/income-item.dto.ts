@@ -4,6 +4,12 @@ import { isoDate } from "@/shared/utils/iso-date"
 import { ApiProperty } from "@nestjs/swagger"
 import { Allow, IsOptional, IsString } from "class-validator"
 
+export class IncomeApplicationDto {
+  @ApiProperty() id!: string
+  @ApiProperty() number!: number
+  @ApiProperty() name!: string
+}
+
 export class IncomeItemDto {
   @ApiProperty() id!: string
   @ApiProperty() name!: string
@@ -11,8 +17,15 @@ export class IncomeItemDto {
   @ApiProperty({ format: "date" }) date!: string
   @ApiProperty({ enum: ["OTHER", "CANCELLATION_FEE"] }) kind!: IncomeItem["kind"]
 
-  static fromDomain({ id, name, amount, date, kind }: IncomeItem): IncomeItemDto {
-    return { id, name, amount, date: isoDate(date), kind }
+  @ApiProperty({
+    nullable: true,
+    type: IncomeApplicationDto,
+    description: "CANCELLATION_FEE: the application the amount was kept of",
+  })
+  application!: IncomeApplicationDto | null
+
+  static fromDomain({ id, name, amount, date, kind, application }: IncomeItem): IncomeItemDto {
+    return { id, name, amount, date: isoDate(date), kind, application }
   }
 }
 

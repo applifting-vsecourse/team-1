@@ -83,6 +83,8 @@ export type ListedApplication = {
     termNumber: number
     /** Non-cancelled payment rows of this application in this term. */
     payments: { amountCzk: number }[]
+    /** The amount the organizer kept of the term; absent or 0 without one. */
+    retainedCzk?: number
   }[]
 }
 
@@ -90,7 +92,10 @@ export type ApplicationListEntry = Omit<
   ListedApplication,
   "number" | "terms" | "evaluationMode"
 > & {
-  terms: (Omit<ListedApplication["terms"][number], "payments" | "termNumber" | "rooms"> & {
+  terms: (Omit<
+    ListedApplication["terms"][number],
+    "payments" | "termNumber" | "rooms" | "retainedCzk"
+  > & {
     /** 1-based place in the waitlist of the term and bed group; null unless waitlisted (US-30). */
     waitlistPosition: number | null
     confirmationExceedsCapacity: boolean

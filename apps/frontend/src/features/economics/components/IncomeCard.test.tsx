@@ -18,6 +18,7 @@ const grant = {
   amount: 20_000,
   date: "2026-11-15",
   kind: "OTHER" as const,
+  application: null,
 }
 
 function renderCard(incomes: Income[] = [grant]) {
@@ -157,14 +158,14 @@ describe("IncomeCard", () => {
     expect(rows[0]).toHaveTextContent(
       `Municipal grant${formatDate(grant.date)}${formatCzk(20_000).replaceAll("\u00a0", " ")}`,
     )
-    expect(rows[1]).toHaveTextContent("Fees")
+    expect(rows[1]).toHaveTextContent("Cancellation fees")
     expect(screen.getByText("Total other income").parentElement).toHaveTextContent(
       formatCzk(40_000).replaceAll("\u00a0", " "),
     )
     expect(
       screen.getByRole("button", { name: "Edit income item: Municipal grant" }),
     ).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /income: Fees/ })).not.toBeInTheDocument()
+    expect(screen.getAllByRole("button", { name: /^Edit income item/ })).toHaveLength(1)
   })
 
   it("offers the first income also on an event without costs, without a total", () => {

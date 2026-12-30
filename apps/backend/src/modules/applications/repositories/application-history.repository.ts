@@ -34,6 +34,7 @@ export class ApplicationHistoryRepository {
             term: { select: { id: true, name: true, startsOn: true, endsOn: true } },
             statusChanges: { include: { changedBy: { select: { name: true } } } },
             payments: { include: { recordedBy: { select: { name: true } } } },
+            cancellationFeeEntries: { include: { createdBy: { select: { name: true } } } },
           },
         },
       },
@@ -62,6 +63,19 @@ export class ApplicationHistoryRepository {
         })),
       ),
       terms: application.terms.map(({ term }) => term),
+      cancellationFees: application.terms.flatMap(({ term, cancellationFeeEntries }) =>
+        cancellationFeeEntries.map((entry) => ({
+          id: entry.id,
+          change: entry.kind,
+          amountCzk: entry.amountCzk,
+          balanceCzk: entry.balanceCzk,
+          termName: term.name,
+          startsOn: term.startsOn,
+          endsOn: term.endsOn,
+          createdByName: entry.createdBy?.name ?? null,
+          createdAt: entry.createdAt,
+        })),
+      ),
       edits: application.edits.map((edit) => ({
         id: edit.id,
         authorName: edit.authorName,

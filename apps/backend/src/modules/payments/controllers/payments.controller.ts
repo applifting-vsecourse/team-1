@@ -126,7 +126,14 @@ export class PaymentsController {
     @Param("applicationId") id: string,
     @Body() body: RecordRefundRequestDto,
   ): Promise<void> {
-    await this.payments.refund(user, id, body.requestId, body.amountCzk, body.termId ?? undefined)
+    await this.payments.refund(
+      user,
+      id,
+      body.requestId,
+      body.amountCzk,
+      body.termId ?? undefined,
+      body.fromRetained,
+    )
   }
 
   @RequiresModule("payments")

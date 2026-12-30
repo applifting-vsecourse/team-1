@@ -56,8 +56,8 @@ export class CostItemsRepository {
     })
   }
 
-  findTermPayments(eventId: string, organizationId: string): Promise<EventResultTerm[]> {
-    return this.prisma.applicationTerm.findMany({
+  async findTermPayments(eventId: string, organizationId: string): Promise<EventResultTerm[]> {
+    const rows = await this.prisma.applicationTerm.findMany({
       where: { organizationId, application: { eventId, organizationId } },
       select: {
         status: true,
@@ -66,8 +66,13 @@ export class CostItemsRepository {
           where: { organizationId, cancelledAt: null },
           select: { amountCzk: true },
         },
+        cancellationFee: { select: { amount: true } },
       },
     })
+    return rows.map(({ cancellationFee, ...term }) => ({
+      ...term,
+      retainedCzk: cancellationFee?.amount ?? 0,
+    }))
   }
 
   /** Prices and rooms of the terms that are not cancelled, for the estimate (D-216). */

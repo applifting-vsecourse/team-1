@@ -51,6 +51,8 @@ const incomeSchema = z.object({
   date: z.string(),
   /** A cancellation fee is changed only in the application (D-266). */
   kind: z.enum(["OTHER", "CANCELLATION_FEE"]),
+  /** Only a cancellation fee: the application the amount was kept of. */
+  application: z.object({ id: z.string(), number: z.number().int(), name: z.string() }).nullable(),
 })
 const overviewSchema = z.object({
   itemCount: z.number().int(),

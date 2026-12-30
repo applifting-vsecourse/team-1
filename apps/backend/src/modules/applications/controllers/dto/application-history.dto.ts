@@ -30,7 +30,16 @@ const STATUSES = ["TO_EVALUATE", "CONFIRMED", "WAITLISTED", "CANCELLED", "ARCHIV
 /** One change of an application: when, by whom and what. The fields after `author` depend on `kind`. */
 export class HistoryEntryDto {
   @ApiProperty() id!: string
-  @ApiProperty({ enum: ["APPLICATION_CREATED", "STATUS_CHANGE", "PAYMENT", "EDIT", "LOGISTICS"] })
+  @ApiProperty({
+    enum: [
+      "APPLICATION_CREATED",
+      "STATUS_CHANGE",
+      "PAYMENT",
+      "EDIT",
+      "LOGISTICS",
+      "CANCELLATION_FEE",
+    ],
+  })
   kind!: HistoryEntry["kind"]
   @ApiProperty() at!: string
   @ApiProperty({ nullable: true, type: String, description: "Null: the system made the change" })
@@ -57,6 +66,14 @@ export class HistoryEntryDto {
     description: "PAYMENT: total of the receipt in whole CZK; negative for a refund",
   })
   amountCzk?: number
+  @ApiProperty({
+    required: false,
+    enum: ["WRITTEN", "EDITED", "DELETED", "REFUNDED"],
+    description: "CANCELLATION_FEE: what happened to the amount kept of the cancelled term",
+  })
+  change?: string
+  @ApiProperty({ required: false, description: "CANCELLATION_FEE: the kept amount after the step" })
+  balanceCzk?: number
   @ApiProperty({ required: false, description: "PAYMENT: replaces an earlier receipt" })
   isCorrection?: boolean
   @ApiProperty({ required: false, description: "PAYMENT: the receipt was cancelled since" })
@@ -118,6 +135,17 @@ export class HistoryEntryDto {
         amountCzk: entry.amountCzk,
         isCorrection: entry.isCorrection,
         isCancelled: entry.isCancelled,
+      }
+    }
+    if (entry.kind === "CANCELLATION_FEE") {
+      return {
+        ...base,
+        change: entry.change,
+        amountCzk: entry.amountCzk,
+        balanceCzk: entry.balanceCzk,
+        termName: entry.termName,
+        startsOn: entry.startsOn.toISOString().slice(0, 10),
+        endsOn: entry.endsOn.toISOString().slice(0, 10),
       }
     }
     return base

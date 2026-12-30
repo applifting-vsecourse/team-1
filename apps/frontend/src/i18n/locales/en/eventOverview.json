@@ -515,6 +515,12 @@
     "title": "Access to health data"
   },
   "history": {
+    "cancellationFee": {
+      "DELETED": "Kept amount deleted · {{term}}",
+      "EDITED": "Kept amount changed to {{amount}} · {{term}}",
+      "REFUNDED": "Refund −{{amount}} · {{term}} · Kept: {{from}} → {{to}}",
+      "WRITTEN": "Kept amount {{amount}} · {{term}}"
+    },
     "change": "{{field}}: {{from}} → {{to}}",
     "count": "Entries: {{count}}",
     "created": "Application created",
