@@ -9,7 +9,12 @@ import {
   startOfMonth,
 } from "date-fns"
 import { cs, enGB } from "date-fns/locale"
-import { DayButton, type DayPickerProps, type PropsRangeRequired, type PropsSingleRequired } from "react-day-picker"
+import {
+  DayButton,
+  type DayPickerProps,
+  type PropsRangeRequired,
+  type PropsSingleRequired,
+} from "react-day-picker"
 import { useTranslation } from "react-i18next"
 
 import chevron from "@/assets/calendar/chevron.svg"
@@ -23,21 +28,22 @@ import { formatDateRange } from "@/lib/date"
 import { localDateToIso } from "@/lib/date-input"
 import { cn } from "@/lib/utils"
 
-type Props = (PropsRangeRequired | PropsSingleRequired) & Pick<DayPickerProps, "modifiers" | "modifiersClassNames"> & {
-  month: Date
-  onMonthChange: (month: Date) => void
-  startMonth: Date
-  endMonth: Date
-  isDisabled?: boolean
-  /**
-   * A smaller calendar for places with little room, such as a dialog: tighter spacing and no
-   * texts under the grid. What is selected is only announced to screen readers.
-   */
-  isCompact?: boolean
-  className?: string
-  min?: Date
-  max?: Date
-}
+type Props = (PropsRangeRequired | PropsSingleRequired) &
+  Pick<DayPickerProps, "modifiers" | "modifiersClassNames"> & {
+    month: Date
+    onMonthChange: (month: Date) => void
+    startMonth: Date
+    endMonth: Date
+    isDisabled?: boolean
+    /**
+     * A smaller calendar for places with little room, such as a dialog: tighter spacing and no
+     * texts under the grid. What is selected is only announced to screen readers.
+     */
+    isCompact?: boolean
+    className?: string
+    min?: Date
+    max?: Date
+  }
 type View = "days" | "months" | "years"
 
 const periods = Array.from({ length: 12 }, (_, i) => i)

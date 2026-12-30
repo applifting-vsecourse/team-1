@@ -55,27 +55,49 @@ describe("TermsService", () => {
     service = new TermsService(repository, access, termStatus, unitOfWork, meals, stays, eventSetup)
   })
 
-  it("validates the replacement before changing stays and preserves the previous deadline",async()=>{
-    repository.findForUpdate.mockResolvedValue({...term({paymentDueOn:"2099-07-14"}),isPaymentDateFixed:true})
-    const moved={...input,startsOn:"2099-07-12",endsOn:"2099-07-18"}
-    for(const paymentDueOn of [undefined,"2000-01-01","2099-07-12"]){
-      await expect(service.update(organizer,"e1","t1",{...moved,paymentDueOn})).rejects.toMatchObject({response:{statusCode:400}})
+  it("validates the replacement before changing stays and preserves the previous deadline", async () => {
+    repository.findForUpdate.mockResolvedValue({
+      ...term({ paymentDueOn: "2099-07-14" }),
+      isPaymentDateFixed: true,
+    })
+    const moved = { ...input, startsOn: "2099-07-12", endsOn: "2099-07-18" }
+    for (const paymentDueOn of [undefined, "2000-01-01", "2099-07-12"]) {
+      await expect(
+        service.update(organizer, "e1", "t1", { ...moved, paymentDueOn }),
+      ).rejects.toMatchObject({ response: { statusCode: 400 } })
     }
     expect(stays.clearOutsideTerm).not.toHaveBeenCalled()
     expect(repository.update).not.toHaveBeenCalled()
-    await service.update(organizer,"e1","t1",{...moved,paymentDueOn:"2099-07-11"})
-    expect(repository.update).toHaveBeenCalledWith(expect.anything(),expect.anything(),"e1","t1",expect.objectContaining({startsOn:moved.startsOn}),{previousDueOn:"2099-07-14",paymentDueOn:"2099-07-11"})
+    await service.update(organizer, "e1", "t1", { ...moved, paymentDueOn: "2099-07-11" })
+    expect(repository.update).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      "e1",
+      "t1",
+      expect.objectContaining({ startsOn: moved.startsOn }),
+      { previousDueOn: "2099-07-14", paymentDueOn: "2099-07-11" },
+    )
   })
 
   it.each([
-    [false,"2099-07-14","2099-07-12"],
-    [true,"2099-07-11","2099-07-12"],
-    [true,"2099-07-14","2000-01-01"],
-  ] as const)("keeps the existing deadline in fixed mode %s with due date %s and start %s",async(isPaymentDateFixed,paymentDueOn,startsOn)=>{
-    repository.findForUpdate.mockResolvedValue({...term({paymentDueOn}),isPaymentDateFixed})
-    await service.update(organizer,"e1","t1",{...input,startsOn,endsOn:startsOn})
-    expect(repository.update).toHaveBeenCalledWith(expect.anything(),expect.anything(),"e1","t1",expect.objectContaining({startsOn}),undefined)
-  })
+    [false, "2099-07-14", "2099-07-12"],
+    [true, "2099-07-11", "2099-07-12"],
+    [true, "2099-07-14", "2000-01-01"],
+  ] as const)(
+    "keeps the existing deadline in fixed mode %s with due date %s and start %s",
+    async (isPaymentDateFixed, paymentDueOn, startsOn) => {
+      repository.findForUpdate.mockResolvedValue({ ...term({ paymentDueOn }), isPaymentDateFixed })
+      await service.update(organizer, "e1", "t1", { ...input, startsOn, endsOn: startsOn })
+      expect(repository.update).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        "e1",
+        "t1",
+        expect.objectContaining({ startsOn }),
+        undefined,
+      )
+    },
+  )
 
   it("lists active terms by date, then cancelled ones", async () => {
     repository.findByEvent.mockResolvedValue([
@@ -142,7 +164,7 @@ describe("TermsService", () => {
       response: { statusCode: 400, code: "TERM_TOO_LONG" },
     })
     expect(repository.create).not.toHaveBeenCalled()
-    repository.findForUpdate.mockResolvedValue({...term({}),isPaymentDateFixed:false})
+    repository.findForUpdate.mockResolvedValue({ ...term({}), isPaymentDateFixed: false })
     await expect(service.update(organizer, "e1", "t1", tooLong)).rejects.toMatchObject({
       response: { code: "TERM_TOO_LONG" },
     })
@@ -158,7 +180,10 @@ describe("TermsService", () => {
 
   it("does not change a cancelled term", async () => {
     repository.findById.mockResolvedValue(term({ cancelledAt: new Date() }))
-    repository.findForUpdate.mockResolvedValue({...term({ cancelledAt: new Date() }),isPaymentDateFixed:false})
+    repository.findForUpdate.mockResolvedValue({
+      ...term({ cancelledAt: new Date() }),
+      isPaymentDateFixed: false,
+    })
     await expect(service.update(organizer, "e1", "t1", input)).rejects.toMatchObject({
       response: { code: "TERM_CANCELLED" },
     })
@@ -168,7 +193,7 @@ describe("TermsService", () => {
   })
 
   it("only clears stays when a date changes and writes through the same transaction", async () => {
-    repository.findForUpdate.mockResolvedValue({...term({}),isPaymentDateFixed:false})
+    repository.findForUpdate.mockResolvedValue({ ...term({}), isPaymentDateFixed: false })
     await service.update(organizer, "e1", "t1", { ...input, priceCzk: 9000 })
     expect(stays.clearOutsideTerm).not.toHaveBeenCalled()
 
@@ -179,11 +204,11 @@ describe("TermsService", () => {
       id: organizer.id,
       name: organizer.name,
     })
-    expect(repository.update).toHaveBeenLastCalledWith(tx, "org-a", "e1", "t1", saved,undefined)
+    expect(repository.update).toHaveBeenLastCalledWith(tx, "org-a", "e1", "t1", saved, undefined)
   })
 
   it("checks meal bounds and clears stays in the same transaction when shortened to one day", async () => {
-    repository.findForUpdate.mockResolvedValue({...term({}),isPaymentDateFixed:false})
+    repository.findForUpdate.mockResolvedValue({ ...term({}), isPaymentDateFixed: false })
     const dates = { ...input, endsOn: input.startsOn }
     await service.update(organizer, "e1", "t1", dates)
     const saved = { ...dates, name: "Turnus" }

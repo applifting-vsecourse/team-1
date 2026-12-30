@@ -167,12 +167,31 @@ export class TermsRepository {
     organizationId: string,
     eventId: string,
     termId: string,
-  ): Promise<Pick<EventTerm, "startsOn" | "endsOn" | "cancelledAt" | "paymentDueOn"> & {isPaymentDateFixed:boolean} | null> {
+  ): Promise<
+    | (Pick<EventTerm, "startsOn" | "endsOn" | "cancelledAt" | "paymentDueOn"> & {
+        isPaymentDateFixed: boolean
+      })
+    | null
+  > {
     const term = await prismaTransaction(tx).term.findUnique({
       where: { id: termId, organizationId, eventId },
-      select: { startsOn: true, endsOn: true, cancelledAt: true,paymentDueOn:true,event:{select:{isPaymentDateFixed:true}} },
+      select: {
+        startsOn: true,
+        endsOn: true,
+        cancelledAt: true,
+        paymentDueOn: true,
+        event: { select: { isPaymentDateFixed: true } },
+      },
     })
-    return term && { cancelledAt:term.cancelledAt, isPaymentDateFixed:term.event.isPaymentDateFixed, paymentDueOn:term.paymentDueOn && isoDate(term.paymentDueOn), startsOn: isoDate(term.startsOn), endsOn: isoDate(term.endsOn) }
+    return (
+      term && {
+        cancelledAt: term.cancelledAt,
+        isPaymentDateFixed: term.event.isPaymentDateFixed,
+        paymentDueOn: term.paymentDueOn && isoDate(term.paymentDueOn),
+        startsOn: isoDate(term.startsOn),
+        endsOn: isoDate(term.endsOn),
+      }
+    )
   }
 
   async update(
@@ -181,15 +200,20 @@ export class TermsRepository {
     eventId: string,
     termId: string,
     input: TermInput,
-    change?:{previousDueOn:string|null;paymentDueOn:string},
+    change?: { previousDueOn: string | null; paymentDueOn: string },
   ): Promise<EventTerm> {
     const row = await prismaTransaction(tx).term.update({
       where: { id: termId, organizationId, eventId },
       data: {
         ...this.toData(input),
         ...(change && {
-          paymentDueOn:new Date(change.paymentDueOn),
-          paymentDateChanges:{create:{previousDueOn:change.previousDueOn && new Date(change.previousDueOn),changedAt:new Date()}},
+          paymentDueOn: new Date(change.paymentDueOn),
+          paymentDateChanges: {
+            create: {
+              previousDueOn: change.previousDueOn && new Date(change.previousDueOn),
+              changedAt: new Date(),
+            },
+          },
         }),
       },
       include,

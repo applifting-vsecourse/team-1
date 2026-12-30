@@ -384,28 +384,33 @@ describe("EventTerms", () => {
     ])
   })
 
-  it("requires a new due date and sends both dates in one edit",async()=>{
-    renderTerms([{...firstTerm,paymentDueOn:"2027-07-11"}],firstTerm,true)
+  it("requires a new due date and sends both dates in one edit", async () => {
+    renderTerms([{ ...firstTerm, paymentDueOn: "2027-07-11" }], firstTerm, true)
     await userEvent.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))
     await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }))
-    const dialog=within(screen.getByRole("dialog"))
-    await userEvent.click(dialog.getByRole("button",{name:/Term dates/}))
-    const grid=within(await screen.findByRole("grid"))
+    const dialog = within(screen.getByRole("dialog"))
+    await userEvent.click(dialog.getByRole("button", { name: /Term dates/ }))
+    const grid = within(await screen.findByRole("grid"))
     await userEvent.click(grid.getByText("10"))
     await userEvent.click(grid.getByText("16"))
-    if(screen.queryByRole("button",{name:"Done"}))await userEvent.click(screen.getByRole("button",{name:"Done"}))
-    await userEvent.click(dialog.getByRole("button",{name:"Continue"}))
-    const save=await dialog.findByRole("button",{name:"Save changes"})
+    if (screen.queryByRole("button", { name: "Done" }))
+      {await userEvent.click(screen.getByRole("button", { name: "Done" }))}
+    await userEvent.click(dialog.getByRole("button", { name: "Continue" }))
+    const save = await dialog.findByRole("button", { name: "Save changes" })
     expect(save).toBeDisabled()
     expect(sentBodies).toEqual([])
     expect(dialog.getByText("10")).toBeDisabled()
-    await userEvent.click(dialog.getByRole("button",{name:"Back"}))
-    expect(dialog.getByRole("button",{name:/Term dates/})).toHaveTextContent("10–16 Jul 2027")
+    await userEvent.click(dialog.getByRole("button", { name: "Back" }))
+    expect(dialog.getByRole("button", { name: /Term dates/ })).toHaveTextContent("10–16 Jul 2027")
     expect(sentBodies).toEqual([])
-    await userEvent.click(dialog.getByRole("button",{name:"Continue"}))
+    await userEvent.click(dialog.getByRole("button", { name: "Continue" }))
     await userEvent.click(dialog.getByText("9"))
     await userEvent.click(save)
-    await waitFor(()=>expect(sentBodies).toEqual([expect.objectContaining({startsOn:"2027-07-10",paymentDueOn:"2027-07-09"})]))
+    await waitFor(() =>
+      expect(sentBodies).toEqual([
+        expect.objectContaining({ startsOn: "2027-07-10", paymentDueOn: "2027-07-09" }),
+      ]),
+    )
   })
 
   it("shows a price alert without highlighting the term after an individual edit", async () => {

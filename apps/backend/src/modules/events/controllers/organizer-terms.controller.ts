@@ -112,7 +112,9 @@ export class OrganizerTermsController {
   }
 
   @Patch(":termId")
-  @ApiOperation({ summary: "Edit a term and supply paymentDueOn if the new start invalidates the fixed due date" })
+  @ApiOperation({
+    summary: "Edit a term and supply paymentDueOn if the new start invalidates the fixed due date",
+  })
   @ApiResponse({ status: 200, type: TermResponseDto })
   @ApiResponse({
     status: 400,
