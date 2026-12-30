@@ -18,40 +18,35 @@ export function TermStatusDetails({
   const { t } = useTranslation("eventOverview")
   const isCancelled = term.status === "CANCELLED"
   const isConfirmed = term.status === "CONFIRMED"
-  const amounts = {
-    occupied: term.occupied,
-    capacity: term.capacity,
-    price: formatCzk(term.priceCzk),
-    paid: formatCzk(payment?.paidCzk ?? 0),
-    debt: formatCzk(term.debtCzk),
-  }
+  const position = term.status === "WAITLISTED" ? term.waitlistPosition : null
+  const summary =
+    !isConfirmed && !isCancelled
+      ? hasPayments
+        ? "termStatus.summaryWithoutPrice"
+        : null
+      : !hasPayments || (isCancelled && !payment)
+        ? "termStatus.summaryPriceOnly"
+        : isCancelled
+          ? "termStatus.summaryCancelled"
+          : payment
+            ? "termStatus.summaryWithPaid"
+            : "termStatus.summary"
+
+  if (!summary && position === null) return null
   return (
     <div className="flex flex-col gap-1">
-      {term.status === "WAITLISTED" && term.waitlistPosition !== null ? (
-        <p className="text-sm font-bold">
-          {t("termStatus.waitlistPosition", { position: term.waitlistPosition })}
+      {position !== null ? (
+        <p className="text-sm font-bold">{t("termStatus.waitlistPosition", { position })}</p>
+      ) : null}
+      {summary ? (
+        <p className="text-sm text-muted-foreground">
+          {t(summary, {
+            price: formatCzk(term.priceCzk),
+            paid: formatCzk(payment?.paidCzk ?? 0),
+            debt: formatCzk(term.debtCzk),
+          })}
         </p>
       ) : null}
-      <p className="text-sm text-muted-foreground">
-        {t(
-          !hasPayments
-            ? isCancelled
-              ? "termStatus.summaryPriceOnly"
-              : isConfirmed
-                ? "termStatus.summaryNoPayments"
-                : "termStatus.summaryOccupancy"
-            : isCancelled
-              ? payment
-                ? "termStatus.summaryCancelled"
-                : "termStatus.summaryPriceOnly"
-              : isConfirmed
-                ? payment
-                  ? "termStatus.summaryWithPaid"
-                  : "termStatus.summary"
-                : "termStatus.summaryWithoutPrice",
-          amounts,
-        )}
-      </p>
     </div>
   )
 }

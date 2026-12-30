@@ -15,11 +15,12 @@ export function useEventModulesForm(event: OrganizerEvent) {
   const [draft, setDraft] = useState(event.modules)
   const [isConfirming, setIsConfirming] = useState(false)
   const newModules = EVENT_MODULE_LIST.filter((module) => draft[module] && !event.modules[module])
-  const isFrozen = event.modulesLocked && modulesEqual(event.modules, ALL_MODULES_ON)
+  const isBilled = event.billingStatus === "BILLED" || event.billingStatus === "PAID"
+  const isFrozen = isBilled || (event.modulesLocked && modulesEqual(event.modules, ALL_MODULES_ON))
   const isChanged = !modulesEqual(draft, event.modules)
   const preview = useQuery({
     ...eventFeePreviewQueryOptions(event.id, draft),
-    enabled: isConfirming && newModules.length > 0,
+    enabled: !isFrozen && isConfirming && newModules.length > 0,
   })
   const save = useMutation({
     mutationFn: () => setEventModules(event.id, draft),
@@ -35,7 +36,7 @@ export function useEventModulesForm(event: OrganizerEvent) {
   })
 
   function submit() {
-    if (!isChanged || isConfirming || save.isPending) return
+    if (isFrozen || !isChanged || isConfirming || save.isPending) return
     if (event.modulesLocked && newModules.length > 0) {
       save.reset()
       setIsConfirming(true)
@@ -45,12 +46,13 @@ export function useEventModulesForm(event: OrganizerEvent) {
   }
 
   return {
-    draft,
+    draft: isFrozen ? event.modules : draft,
+    isBilled,
     setDraft,
     isChanged,
     isFrozen,
     isFreeLocked: isFrozen && event.isFree,
-    isConfirming,
+    isConfirming: !isFrozen && isConfirming,
     newModules,
     preview,
     save,

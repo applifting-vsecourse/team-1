@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, type ComponentProps } from "react"
 
 import { Input } from "@/components/ui/input"
 import type { Language } from "@/i18n"
-
-import { groupBeforeInput } from "@/features/economics/lib/amount"
+import { groupBeforeInput } from "@/lib/amount"
 
 /**
  * The field of an amount in crowns. It separates the thousands in the very edit that is typed, so

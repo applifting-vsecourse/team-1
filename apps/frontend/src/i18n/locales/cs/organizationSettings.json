@@ -1,0 +1,26 @@
+{
+  "billing": {
+    "cancel": "Zrušit",
+    "edit": "Upravit",
+    "empty": "Zatím nevyplněno.",
+    "fields": {
+      "address": "Adresa",
+      "city": "Obec",
+      "dic": "DIČ",
+      "dicPlaceholder": "Např. CZ26543210",
+      "ico": "IČO",
+      "name": "Název",
+      "postalCode": "PSČ",
+      "street": "Ulice a číslo"
+    },
+    "fill": "Vyplnit",
+    "hint": "Nepovinné. Uvedeme je na faktuře za poplatek za akce.",
+    "loadFailed": "Fakturační údaje se nepodařilo načíst",
+    "notFilled": "Nevyplněno",
+    "save": "Uložit",
+    "saved": "Fakturační údaje jsou uložené.",
+    "title": "Fakturační údaje"
+  },
+  "organization": "Organizace",
+  "title": "Nastavení organizace"
+}

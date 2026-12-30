@@ -47,6 +47,7 @@ export function NightlyOccupancyPanel({
   return (
     <section
       data-print-area
+      className="print:[page:nightly-occupancy]"
       aria-label={t("nightlyOccupancy.title")}
     >
       <header className="hidden print:block">

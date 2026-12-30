@@ -17,6 +17,20 @@ datasource db {
 
 // One account type per user (docs/PROJEKT.md, section 9): an e-mail is either
 // an organizer, a participant or the platform admin — never two at once.
+enum EventBillingStatus {
+  UNBILLED
+  BILLED
+  PAID
+}
+
+/// Last issued invoice sequence of a year; the row lock serializes numbering so it has no gaps.
+model InvoiceCounter {
+  year       Int @id
+  lastNumber Int
+
+  @@map("invoice_counter")
+}
+
 enum AccountType {
   ORGANIZER
   PARTICIPANT
@@ -159,6 +173,7 @@ model User {
   bankTransactions BankTransaction[]
   @@unique([email])
   @@map("user")
+  cancellationFeeEntries CancellationFeeEntry[]
 }
 
 // --- Togena domain -------------------------------------------------------
@@ -173,6 +188,13 @@ model Organization {
   contactPhone String?
   // Czech account number, e.g. "2900123456/2010" — shown with payment details.
   bankAccount String
+  // Billing details for the invoice of the platform fee (all optional, format-checked only).
+  billingName       String?
+  billingIco        String?
+  billingDic        String?
+  billingStreet     String?
+  billingPostalCode String?
+  billingCity       String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @default(now()) @updatedAt
 
@@ -202,6 +224,7 @@ model Organization {
   costItems        CostItem[]
   expenses         Expense[]
   incomeItems     IncomeItem[]
+  cancellationFeeEntries CancellationFeeEntry[]
 
   bankTransactions BankTransaction[]
   emailJobs EmailJob[]
@@ -316,11 +339,45 @@ model IncomeItem {
   amount         Int
   date           DateTime       @db.Date
   kind           IncomeItemKind @default(OTHER)
+  // The cancelled term whose kept amount this income is (CANCELLATION_FEE only, D-266): one per term.
+  applicationTerm   ApplicationTerm? @relation(fields: [applicationTermId], references: [id], onDelete: Cascade)
+  applicationTermId String?          @unique
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @default(now()) @updatedAt
 
   @@index([eventId])
   @@map("income_item")
+}
+
+/// What happened to the kept amount of a cancelled term; the history of the application reads it.
+enum CancellationFeeEntryKind {
+  WRITTEN
+  EDITED
+  DELETED
+  REFUNDED
+
+  @@map("cancellation_fee_entry_kind")
+}
+
+/// One step of the kept amount of a cancelled term (D-266). The income itself disappears at zero,
+/// this row is the trace that stays in the history of the application.
+model CancellationFeeEntry {
+  id                String                   @id @default(cuid())
+  organization      Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId    String
+  applicationTerm   ApplicationTerm          @relation(fields: [applicationTermId], references: [id], onDelete: Cascade)
+  applicationTermId String
+  kind              CancellationFeeEntryKind
+  // Whole CZK: the amount written, or the amount returned for REFUNDED / removed for DELETED.
+  amountCzk         Int
+  // The kept amount after this step.
+  balanceCzk        Int
+  createdBy         User?                    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdById       String?
+  createdAt         DateTime                 @default(now())
+
+  @@index([applicationTermId])
+  @@map("cancellation_fee_entry")
 }
 
 /// A cancellation fee is changed only through its application (D-266).
@@ -436,6 +493,21 @@ model Event {
   publishedInCatalog   Boolean        @default(false)
   // Unguessable token in the public application link /prihlaska/<publicToken>.
   publicToken          String         @unique
+  // Settlement of the platform fee, set by the platform admin; only ever moves forward.
+  billingStatus        EventBillingStatus @default(UNBILLED)
+  // Stored when marked as billed and never changed afterwards (whole CZK).
+  feeParticipants      Int?
+  feePricePerParticipantCzk Int?
+  feeBaseCzk           Int?
+  feeVatCzk            Int?
+  feeTotalCzk          Int?
+  // Year + sequence, one series for the platform; also the variable symbol of the payment.
+  invoiceNumber        String?        @unique
+  billedAt             DateTime?      @db.Timestamptz(3)
+  dueOn                DateTime?      @db.Date
+  paidAt               DateTime?      @db.Timestamptz(3)
+  // The billing details of the organization as of the first time they were complete.
+  invoiceCustomer      Json?
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @default(now()) @updatedAt
 
@@ -954,6 +1026,9 @@ model ApplicationTerm {
 
   statusChanges ApplicationTermStatusChange[]
   payments      Payment[]
+  // The amount the organizer kept of this cancelled term (D-266); null = nothing kept.
+  cancellationFee IncomeItem?
+  cancellationFeeEntries CancellationFeeEntry[]
   skippedIn     ApplicationTermSkip[]
   roomAssignment RoomAssignment?
   roomWarningAcknowledgements RoomWarningAcknowledgement[]

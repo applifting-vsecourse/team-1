@@ -11,6 +11,7 @@ import { HTTPError } from "@/lib/api-client"
 import { formatDate } from "@/lib/date"
 
 import { organizationQueryOptions } from "@/features/admin-organizations/api/adminOrganizations"
+import { OrganizationBillingCard } from "@/features/admin-organizations/components/OrganizationBillingCard"
 import { OrganizationEventList } from "@/features/admin-organizations/components/OrganizationEventList"
 import { OrganizationsError } from "@/features/admin-organizations/components/OrganizationsError"
 import { OrganizationsHeader } from "@/features/admin-organizations/components/OrganizationsHeader"
@@ -60,6 +61,10 @@ function OrganizationDetail() {
       ) : (
         <>
           <OrganizationSummary organization={data} />
+          <OrganizationBillingCard
+            details={data.billingDetails}
+            isMissing={data.missingBilling.length > 0}
+          />
           <OrganizationEventList events={data.events} />
         </>
       )}

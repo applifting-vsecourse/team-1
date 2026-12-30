@@ -1,5 +1,3 @@
-import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -8,12 +6,9 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 
-import {
-  transportAssignmentPreviewQueryOptions,
-  type TermTransportParticipant,
-  type TransportSummary,
-} from "@/features/transport/api/transport"
+import type { TermTransportParticipant, TransportSummary } from "@/features/transport/api/transport"
 import { ExceededWarning } from "@/features/transport/components/ExceededWarning"
+import { useAssignTransportChoice } from "@/features/transport/hooks/useAssignTransportChoice"
 
 import { TransportChoice } from "./TransportChoice"
 
@@ -26,6 +21,7 @@ export function AssignTransportDialog({
   isPending,
   error,
   onAssign,
+  onReload,
   onClose,
 }: {
   eventId: string
@@ -35,26 +31,12 @@ export function AssignTransportDialog({
   isPending: boolean
   error: Error | null
   onAssign: (transportId: string) => void
+  onReload: () => void
   onClose: () => void
 }) {
   const { t } = useTranslation("transport")
-  const [transportId, setTransportId] = useState("")
-  const option = options.find((item) => item.id === transportId)
-  const firstTransportId = participants[0]?.transportId
-  const unchangedTransportId =
-    firstTransportId &&
-    participants.every((participant) => participant.transportId === firstTransportId)
-      ? firstTransportId
-      : undefined
-  const added = participants.filter((participant) => participant.transportId !== transportId).length
-  const preview = useQuery(
-    transportAssignmentPreviewQueryOptions(
-      eventId,
-      termId,
-      participants.map(({ applicationId }) => applicationId),
-      transportId,
-    ),
-  )
+  const { option, preview, saveError, canAssign, unchangedTransportId, choose, assign } =
+    useAssignTransportChoice({ eventId, termId, participants, options, error, onAssign })
   return (
     <Dialog
       open
@@ -81,12 +63,13 @@ export function AssignTransportDialog({
           <Label htmlFor="bulk-transport">{t("choiceLabel")}</Label>
           <TransportChoice
             id="bulk-transport"
-            value={transportId}
+            // A ride deleted meanwhile leaves the placeholder.
+            value={option?.id ?? ""}
             options={options}
             isDisabled={isPending}
             disabledOptionId={unchangedTransportId}
             placeholder={t("choicePlaceholder")}
-            onChange={setTransportId}
+            onChange={choose}
           />
         </div>
         {option && preview.data ? (
@@ -101,13 +84,14 @@ export function AssignTransportDialog({
           <ErrorState
             title={t("loadFailed")}
             error={preview.error}
-            onRetry={() => void preview.refetch()}
+            onRetry={onReload}
           />
         ) : null}
-        {error ? (
+        {/* No retry: a failed write refetches by itself and the submit button sends it again. */}
+        {saveError ? (
           <ErrorState
             title={t("saveFailed")}
-            error={error}
+            error={saveError}
           />
         ) : null}
         <DialogFooter>
@@ -122,15 +106,8 @@ export function AssignTransportDialog({
           <PendingButton
             size="lg"
             isPending={isPending}
-            disabled={
-              !option ||
-              !preview.data ||
-              preview.isError ||
-              preview.isFetching ||
-              added === 0 ||
-              isPending
-            }
-            onClick={() => onAssign(transportId)}
+            disabled={!canAssign || isPending}
+            onClick={assign}
           >
             {t("termRoster.assign")}
           </PendingButton>

@@ -1,8 +1,8 @@
 import type { NightlyOccupancy } from "@/features/events/api/rooms"
 import { NightlyOccupancyTable } from "@/features/events/components/NightlyOccupancyTable"
 
-// Fit the room column and up to six night columns on an A4 portrait page with print margins.
-const NIGHTS_PER_TABLE = 6
+// Keep a full week together on each landscape sheet, with the room column repeated.
+const NIGHTS_PER_TABLE = 7
 
 export function NightlyOccupancyPrint({ beds, nights, rooms }: NightlyOccupancy) {
   return (

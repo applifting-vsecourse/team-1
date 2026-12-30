@@ -29,6 +29,7 @@ const stored: StoredEvent = {
   termCount: 0,
   termsWithoutRooms: 0,
   applicationCount: 0,
+  billingStatus: "UNBILLED",
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   setupCompleted: false,
@@ -344,6 +345,7 @@ describe("EventsService", () => {
       repository.findModulesState.mockResolvedValue({
         modules: NO_OPTIONAL_MODULES,
         applicationCount: 0,
+        billingStatus: "UNBILLED",
         organizationEvents: { createdAt: new Date("2027-01-01"), events: [] },
       })
 
@@ -372,6 +374,7 @@ describe("EventsService", () => {
       repository.findModulesState.mockResolvedValue({
         modules: allOn,
         applicationCount: 0,
+        billingStatus: "UNBILLED",
         organizationEvents: { createdAt: new Date("2027-01-01"), events: [] },
       })
       repository.findById.mockResolvedValue(stored)
@@ -385,6 +388,7 @@ describe("EventsService", () => {
       repository.findModulesState.mockResolvedValue({
         modules: allOn,
         applicationCount: 1,
+        billingStatus: "UNBILLED",
         organizationEvents: { createdAt: new Date("2027-01-01"), events: [] },
       })
 
@@ -398,6 +402,7 @@ describe("EventsService", () => {
       repository.findModulesState.mockResolvedValue({
         modules: allOn,
         applicationCount: 0,
+        billingStatus: "UNBILLED",
         organizationEvents: { ...stored.organizationEvents, events: [stored] },
       })
 
@@ -411,6 +416,7 @@ describe("EventsService", () => {
       repository.findModulesState.mockResolvedValue({
         modules: NO_OPTIONAL_MODULES,
         applicationCount: 4,
+        billingStatus: "UNBILLED",
         organizationEvents: { createdAt: new Date("2027-01-01"), events: [] },
       })
       repository.findById.mockResolvedValue(stored)

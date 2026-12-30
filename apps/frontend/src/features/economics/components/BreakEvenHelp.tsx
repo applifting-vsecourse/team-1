@@ -3,10 +3,10 @@ import { useTranslation } from "react-i18next"
 
 import { TouchHelpTooltip } from "@/components/molecules/TouchHelpTooltip"
 import { currentLanguage } from "@/i18n"
+import { groupAmount } from "@/lib/amount"
 import { formatCzk } from "@/lib/money"
 
 import type { CostOverview } from "@/features/economics/api/costs"
-import { groupAmount } from "@/features/economics/lib/amount"
 import { costsAt } from "@/features/economics/lib/break-even"
 
 // Figma (Design system v2): #1208 / Nápověda otevřená · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-120781

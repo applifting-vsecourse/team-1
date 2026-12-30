@@ -5,6 +5,7 @@ import { MoneyAmount } from "@/components/atoms/MoneyAmount"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { paymentStatusBadge } from "@/lib/payment-status-badge"
 import { termDates, termName } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
@@ -13,31 +14,27 @@ import type { RecordType } from "@/features/event-overview/components/PaymentEdi
 import { PaymentReminderRow } from "@/features/event-overview/components/PaymentReminderRow"
 import { SummaryItem } from "@/features/event-overview/components/PaymentSummaryItem"
 
-const paymentBadge = {
-  NOTHING_DUE: "secondary",
-  UNPAID: "critical",
-  PARTIALLY_PAID: "attention",
-  PAID: "success",
-  OVERPAID: "warning",
-  WAITLISTED: "waitlist",
-} as const
-
+// Figma (Design system v2): Karta platby · Šestý týden (zrušený termín) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28383-94756 (částečně ponecháno: 28132-34626)
 // Figma (Design system v2): Karta platby · Letní týden · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28358-40869
 export function OrganizerTermPaymentCard({
   term,
   application,
   onRecord,
+  onCancellationFee,
 }: {
   term: PaymentTerm
   application: PaymentApplication
   onRecord: (type: RecordType) => void
+  onCancellationFee: (action: "write" | "edit" | "refund") => void
 }) {
-  const { t } = useTranslation(["eventOverview", "common"])
+  const { t } = useTranslation(["eventOverview", "common", "economics"])
   const name = termName(term)
   const isUnpaidWaitlist = term.status === "WAITLISTED" && term.paidCzk === 0
   // A waitlisted term that holds money keeps its payment status (D-088).
   const status = isUnpaidWaitlist ? "WAITLISTED" : term.paymentStatus
   const canRefund = term.refundableCzk > 0
+  // A cancelled term holding money keeps part of it as income, or gives it back (D-266).
+  const isCancelledWithMoney = term.status === "CANCELLED" && term.paidCzk !== 0
   // Reserve enough room for three unbroken currency amounts, including large overpayments.
   const hasLargeAmount = Math.max(term.dueCzk, term.paidCzk, Math.abs(term.owedCzk)) >= 100_000
   return (
@@ -45,9 +42,16 @@ export function OrganizerTermPaymentCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-lg font-semibold wrap-anywhere">{name ?? termDates(term)}</h3>
-          {name ? <p className="text-sm text-muted-foreground">{termDates(term)}</p> : null}
+          {name || isCancelledWithMoney ? (
+            <p className="text-sm text-muted-foreground">
+              {termDates(term)}
+              {isCancelledWithMoney ? ` · ${t("eventOverview:termStatus.state.CANCELLED")}` : ""}
+            </p>
+          ) : null}
         </div>
-        <Badge variant={paymentBadge[status]}>{t(`common:termPayment.status.${status}`)}</Badge>
+        <Badge variant={paymentStatusBadge[status]}>
+          {t(`common:termPayment.status.${status}`)}
+        </Badge>
       </div>
       <dl
         className={cn(
@@ -57,14 +61,27 @@ export function OrganizerTermPaymentCard({
             : "@max-2xs:*:flex-row @max-2xs:*:items-baseline @max-2xs:*:justify-between @2xs:grid-cols-3",
         )}
       >
-        <SummaryItem label={t("payment.editorDue")}>
-          <MoneyAmount amountCzk={term.dueCzk} />
-        </SummaryItem>
+        {isCancelledWithMoney ? null : (
+          <SummaryItem label={t("payment.editorDue")}>
+            <MoneyAmount amountCzk={term.dueCzk} />
+          </SummaryItem>
+        )}
         <SummaryItem label={t("common:termPayment.paid")}>
           <MoneyAmount amountCzk={term.paidCzk} />
         </SummaryItem>
-        <SummaryItem label={t(term.owedCzk < 0 ? "payment.overpaid" : "payment.remaining")}>
-          <MoneyAmount amountCzk={Math.abs(term.owedCzk)} />
+        {isCancelledWithMoney ? (
+          <SummaryItem label={t("economics:cancellationFee.kept")}>
+            <MoneyAmount amountCzk={term.retainedCzk} />
+          </SummaryItem>
+        ) : null}
+        <SummaryItem
+          label={t(
+            isCancelledWithMoney || term.owedCzk < 0 ? "payment.overpaid" : "payment.remaining",
+          )}
+        >
+          <MoneyAmount
+            amountCzk={isCancelledWithMoney ? term.refundableCzk : Math.abs(term.owedCzk)}
+          />
         </SummaryItem>
       </dl>
       <dl className="flex items-center justify-between gap-2 border-t pt-2 text-sm">
@@ -81,7 +98,34 @@ export function OrganizerTermPaymentCard({
         term={term}
         application={application}
       />
-      {isUnpaidWaitlist ? (
+      {isCancelledWithMoney ? (
+        <div className="mt-auto flex flex-col gap-2 @lg:flex-row @lg:gap-3">
+          {term.refundableCzk > 0 || term.retainedCzk > 0 ? (
+            <Button
+              variant="outline"
+              size="lg"
+              className="h-auto min-h-control w-full flex-1 whitespace-normal"
+              onClick={() => onCancellationFee(term.retainedCzk > 0 ? "edit" : "write")}
+            >
+              {t(
+                term.retainedCzk > 0
+                  ? "economics:cancellationFee.editButton"
+                  : "economics:cancellationFee.writeButton",
+              )}
+            </Button>
+          ) : null}
+          {canRefund || term.retainedCzk > 0 ? (
+            <Button
+              variant="outline"
+              size="lg"
+              className="h-auto min-h-control w-full flex-1 whitespace-normal"
+              onClick={() => (canRefund ? onRecord("refund") : onCancellationFee("refund"))}
+            >
+              {t("payment.returnOverpayment")}
+            </Button>
+          ) : null}
+        </div>
+      ) : isUnpaidWaitlist ? (
         <p className="mt-auto flex min-h-control items-center text-sm text-muted-foreground">
           {t("payment.waitlistedRecordHint")}
         </p>

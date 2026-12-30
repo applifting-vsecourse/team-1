@@ -70,15 +70,17 @@ export function EventModulesCard({ event }: { event: OrganizerEvent }) {
           idPrefix={`settings-modules-${event.id}`}
           value={form.draft}
           onChange={form.setDraft}
-          lockedOn={event.modulesLocked ? event.modules : undefined}
-          isDisabled={form.save.isPending}
+          lockedOn={event.modulesLocked && !form.isBilled ? event.modules : undefined}
+          isDisabled={form.isFrozen || form.save.isPending}
           isFree={form.isFreeLocked}
         />
         <p className="mt-auto text-sm text-muted-foreground">
           {t("modules.vatNote")}
-          {event.isFree
-            ? null
-            : ` ${event.modulesLocked ? t("modules.lockedNote") : t("modules.creationNote")}`}
+          {form.isBilled
+            ? ` ${t("modules.billedNote")}`
+            : event.isFree
+              ? null
+              : ` ${event.modulesLocked ? t("modules.lockedNote") : t("modules.creationNote")}`}
         </p>
         {form.save.isError && !form.isConfirming ? (
           <ErrorState

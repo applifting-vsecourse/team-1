@@ -48,6 +48,8 @@ const paymentOf = (count: number) => {
     paidCzk: 0,
     owedCzk: item.status === "CONFIRMED" ? 1000 : 0,
     refundableCzk: 0,
+    retainedCzk: 0,
+    retainedOn: null,
     paymentStatus: item.status === "CONFIRMED" ? "UNPAID" : "NOTHING_DUE",
     paymentDueAt: null,
     paymentReminderSentAt: null,

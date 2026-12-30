@@ -3,19 +3,12 @@ import { useTranslation } from "react-i18next"
 import { ExpandableRow } from "@/components/molecules/ExpandableRow"
 import { Badge } from "@/components/ui/badge"
 import { formatCzk } from "@/lib/money"
+import { paymentStatusBadge } from "@/lib/payment-status-badge"
 import { termTitle } from "@/lib/term-label"
 
 import type { MyApplication, TermPayment } from "@/features/participant/api/applications"
 import { PaymentCredentials } from "@/features/participant/components/PaymentCredentials"
 import { SimulatePaymentButton } from "@/features/participant/components/SimulatePaymentButton"
-
-const badgeVariant = {
-  NOTHING_DUE: "secondary",
-  UNPAID: "critical",
-  PARTIALLY_PAID: "attention",
-  PAID: "success",
-  OVERPAID: "warning",
-} as const
 
 /** One confirmed term in „Platby“: what is due and left, opened to its own variable symbol, account and QR. */
 export function TermPaymentRow({
@@ -36,7 +29,7 @@ export function TermPaymentRow({
       status={
         <>
           {payment.paymentStatus === "NOTHING_DUE" ? null : (
-            <Badge variant={badgeVariant[payment.paymentStatus]}>
+            <Badge variant={paymentStatusBadge[payment.paymentStatus]}>
               {t(`paymentStatus.${payment.paymentStatus}`)}
             </Badge>
           )}

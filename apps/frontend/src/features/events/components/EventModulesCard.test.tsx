@@ -88,6 +88,21 @@ describe("EventModulesCard", () => {
     expect(screen.getByRole("link", { name: "Pricing" })).toHaveAttribute("href", "/pricing")
   })
 
+  it.each(["BILLED", "PAID"] as const)(
+    "freezes even disabled modules after %s",
+    (billingStatus) => {
+      renderCard({
+        ...base,
+        billingStatus,
+        modulesLocked: true,
+        modules: { ...base.modules, payments: true },
+      })
+      expect(screen.getByRole("checkbox", { name: "Payments" })).toBeChecked()
+      for (const checkbox of screen.getAllByRole("checkbox")) expect(checkbox).toBeDisabled()
+      expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull()
+    },
+  )
+
   it("saves only what was ticked, with a toast", async () => {
     put.mockReturnValue({
       json: () =>

@@ -153,6 +153,8 @@ const paymentApplication = (applicationId: string, owedCzk: number) => ({
       paidCzk: 4900 - owedCzk,
       owedCzk,
       refundableCzk: Math.max(0, -owedCzk),
+      retainedCzk: 0,
+      retainedOn: null,
       paymentStatus: owedCzk < 0 ? "OVERPAID" : "PARTIALLY_PAID",
       paymentDueAt: null,
       paymentReminderSentAt: null,

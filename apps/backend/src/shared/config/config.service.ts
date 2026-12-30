@@ -33,6 +33,11 @@ export class Config {
   @Matches(/T.*Z$/)
   readonly freeFirstEventFrom!: string
 
+  // Fictitious account of the platform operator, printed on the fee invoice and in its QR payment.
+  @Env("TOGENA_BANK_ACCOUNT", { defaultValue: "2701234567/2010" })
+  @Matches(/^(?:\d{1,6}-)?\d{1,10}\/\d{4}$/)
+  readonly togenaBankAccount!: string
+
   @Env<string>("BETTER_AUTH_SECRET")
   @IsNotEmpty()
   readonly betterAuthSecret!: string

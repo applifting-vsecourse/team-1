@@ -136,3 +136,26 @@ describe("paymentSummary refund", () => {
     expect(summary.terms.map((item) => item.refundableCzk)).toEqual([200, 1000])
   })
 })
+
+describe("paymentSummary with a kept amount (D-266)", () => {
+  const cancelledTerm = (paidCzk: number, retainedCzk: number): PaymentTerm => ({
+    ...term("t1", 1, 4900, paidCzk),
+    status: "CANCELLED",
+    retainedCzk,
+  })
+  const summary = (paidCzk: number, retainedCzk: number) =>
+    paymentSummary(application([cancelledTerm(paidCzk, retainedCzk)]), new Date("2027-07-01"))
+
+  it("counts the overpayment of the whole application after the kept amount, like the term card", () => {
+    const result = summary(2000, 1500)
+    expect(result.terms[0].refundableCzk).toBe(500)
+    expect(-result.amountOwedCzk).toBe(500)
+    expect(result.amountPaidCzk).toBe(2000)
+  })
+
+  it("has no overpayment left when everything is kept", () => {
+    const result = summary(2000, 2000)
+    expect(result.terms[0].refundableCzk).toBe(0)
+    expect(result.amountOwedCzk).toBe(0)
+  })
+})

@@ -3,10 +3,10 @@ import { useWatch, type Control } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import { currentLanguage } from "@/i18n"
+import { MAX_AMOUNT_CZK, MAX_QUANTITY, parseAmount } from "@/lib/amount"
 import { formatCzk } from "@/lib/money"
 
 import { costOverviewQueryOptions, type CostCalculation } from "@/features/economics/api/costs"
-import { MAX_AMOUNT_CZK, MAX_QUANTITY, parseAmount } from "@/features/economics/lib/amount"
 
 const box = "block rounded-control bg-wash px-4 py-3 text-sm font-medium"
 

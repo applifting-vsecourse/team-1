@@ -17,5 +17,6 @@ import { TransportService } from "./services/transport.service"
     ParticipantTransportController,
   ],
   providers: [TransportService, TransportRepository],
+  exports: [TransportService],
 })
 export class TransportModule {}

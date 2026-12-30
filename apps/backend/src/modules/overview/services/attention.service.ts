@@ -8,6 +8,8 @@ import {
   EmailDeliveryIssuesRepository,
 } from "@/modules/overview/repositories/email-delivery-issues.repository"
 import { PaymentOverviewRepository } from "@/modules/overview/repositories/payment-overview.repository"
+import { ridesOverCapacity } from "@/modules/transport/domain/transport"
+import { TransportService } from "@/modules/transport/services/transport.service"
 import { Identity } from "@/shared/auth/domain/identity"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { Injectable } from "@nestjs/common"
@@ -19,19 +21,26 @@ export class AttentionService {
     private readonly payments: PaymentOverviewRepository,
     private readonly changeRequests: ChangeRequestService,
     private readonly emailDeliveryIssues: EmailDeliveryIssuesRepository,
+    private readonly transport: TransportService,
     private readonly access: OrganizationAccessService,
   ) {}
 
   async get(
     user: Identity,
     eventId: string,
-  ): Promise<Attention & { emailDeliveryIssues: EmailDeliveryIssueCounts }> {
+  ): Promise<
+    Attention & {
+      emailDeliveryIssues: EmailDeliveryIssueCounts
+      transportOverCapacity: ReturnType<typeof ridesOverCapacity>
+    }
+  > {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const [applications, payments, pending, emailDeliveryIssues] = await Promise.all([
+    const [applications, payments, pending, emailDeliveryIssues, transport] = await Promise.all([
       this.applications.find(eventId, organizationId),
       this.payments.find(eventId, organizationId),
       this.changeRequests.pendingForEvent(user, eventId),
       this.emailDeliveryIssues.count(organizationId, eventId),
+      this.transport.list(user, eventId),
     ])
     return {
       ...computeAttention(
@@ -40,6 +49,7 @@ export class AttentionService {
         pending.length,
       ),
       emailDeliveryIssues,
+      transportOverCapacity: ridesOverCapacity(transport),
     }
   }
 

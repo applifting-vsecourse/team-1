@@ -34,6 +34,7 @@ import { Route as AdminAppFeesRouteImport } from './routes/admin/_app/fees'
 import { Route as ApplyConfirmationAccessTokenRouteImport } from './routes/apply/confirmation/$accessToken'
 import { Route as OrganizerAppIndexRouteImport } from './routes/organizer/_app/index'
 import { Route as OrganizerAppAccountRouteImport } from './routes/organizer/_app/account'
+import { Route as OrganizerAppOrganizationRouteImport } from './routes/organizer/_app/organization'
 import { Route as OrganizerAppOrganizersRouteImport } from './routes/organizer/_app/organizers'
 import { Route as ParticipantAppIndexRouteImport } from './routes/participant/_app/index'
 import { Route as ParticipantAppAccountRouteImport } from './routes/participant/_app/account'
@@ -204,6 +205,12 @@ const OrganizerAppAccountRoute = OrganizerAppAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => OrganizerAppRoute,
 } as any)
+const OrganizerAppOrganizationRoute =
+  OrganizerAppOrganizationRouteImport.update({
+    id: '/organization',
+    path: '/organization',
+    getParentRoute: () => OrganizerAppRoute,
+  } as any)
 const OrganizerAppOrganizersRoute = OrganizerAppOrganizersRouteImport.update({
   id: '/organizers',
   path: '/organizers',
@@ -486,6 +493,7 @@ export interface FileRoutesByFullPath {
   '/admin/fees': typeof AdminAppFeesRoute
   '/apply/confirmation/$accessToken': typeof ApplyConfirmationAccessTokenRoute
   '/organizer/account': typeof OrganizerAppAccountRoute
+  '/organizer/organization': typeof OrganizerAppOrganizationRoute
   '/organizer/organizers': typeof OrganizerAppOrganizersRoute
   '/participant/account': typeof ParticipantAppAccountRoute
   '/participant/board': typeof ParticipantAppBoardRoute
@@ -554,6 +562,7 @@ export interface FileRoutesByTo {
   '/admin/fees': typeof AdminAppFeesRoute
   '/apply/confirmation/$accessToken': typeof ApplyConfirmationAccessTokenRoute
   '/organizer/account': typeof OrganizerAppAccountRoute
+  '/organizer/organization': typeof OrganizerAppOrganizationRoute
   '/organizer/organizers': typeof OrganizerAppOrganizersRoute
   '/participant/account': typeof ParticipantAppAccountRoute
   '/participant/board': typeof ParticipantAppBoardRoute
@@ -624,6 +633,7 @@ export interface FileRoutesById {
   '/admin/_app/fees': typeof AdminAppFeesRoute
   '/apply/confirmation/$accessToken': typeof ApplyConfirmationAccessTokenRoute
   '/organizer/_app/account': typeof OrganizerAppAccountRoute
+  '/organizer/_app/organization': typeof OrganizerAppOrganizationRoute
   '/organizer/_app/organizers': typeof OrganizerAppOrganizersRoute
   '/participant/_app/account': typeof ParticipantAppAccountRoute
   '/participant/_app/board': typeof ParticipantAppBoardRoute
@@ -696,6 +706,7 @@ export interface FileRouteTypes {
     | '/admin/fees'
     | '/apply/confirmation/$accessToken'
     | '/organizer/account'
+    | '/organizer/organization'
     | '/organizer/organizers'
     | '/participant/account'
     | '/participant/board'
@@ -764,6 +775,7 @@ export interface FileRouteTypes {
     | '/admin/fees'
     | '/apply/confirmation/$accessToken'
     | '/organizer/account'
+    | '/organizer/organization'
     | '/organizer/organizers'
     | '/participant/account'
     | '/participant/board'
@@ -833,6 +845,7 @@ export interface FileRouteTypes {
     | '/admin/_app/fees'
     | '/apply/confirmation/$accessToken'
     | '/organizer/_app/account'
+    | '/organizer/_app/organization'
     | '/organizer/_app/organizers'
     | '/participant/_app/account'
     | '/participant/_app/board'
@@ -1079,6 +1092,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/organizer/account'
       preLoaderRoute: typeof OrganizerAppAccountRouteImport
+      parentRoute: typeof OrganizerAppRoute
+    }
+    '/organizer/_app/organization': {
+      id: '/organizer/_app/organization'
+      path: '/organization'
+      fullPath: '/organizer/organization'
+      preLoaderRoute: typeof OrganizerAppOrganizationRouteImport
       parentRoute: typeof OrganizerAppRoute
     }
     '/organizer/_app/organizers': {
@@ -1491,6 +1511,7 @@ const OrganizerAppEventsEventIdRouteRouteWithChildren =
 
 interface OrganizerAppRouteChildren {
   OrganizerAppAccountRoute: typeof OrganizerAppAccountRoute
+  OrganizerAppOrganizationRoute: typeof OrganizerAppOrganizationRoute
   OrganizerAppOrganizersRoute: typeof OrganizerAppOrganizersRoute
   OrganizerAppIndexRoute: typeof OrganizerAppIndexRoute
   OrganizerAppEventsEventIdRouteRoute: typeof OrganizerAppEventsEventIdRouteRouteWithChildren
@@ -1500,6 +1521,7 @@ interface OrganizerAppRouteChildren {
 
 const OrganizerAppRouteChildren: OrganizerAppRouteChildren = {
   OrganizerAppAccountRoute: OrganizerAppAccountRoute,
+  OrganizerAppOrganizationRoute: OrganizerAppOrganizationRoute,
   OrganizerAppOrganizersRoute: OrganizerAppOrganizersRoute,
   OrganizerAppIndexRoute: OrganizerAppIndexRoute,
   OrganizerAppEventsEventIdRouteRoute:

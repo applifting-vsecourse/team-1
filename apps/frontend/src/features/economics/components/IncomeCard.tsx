@@ -68,6 +68,7 @@ export function IncomeCard({
         />
       ) : (
         <IncomeTable
+          eventId={eventId}
           incomes={incomes}
           total={total}
           onEdit={(income) => setDialog({ type: "edit", income })}

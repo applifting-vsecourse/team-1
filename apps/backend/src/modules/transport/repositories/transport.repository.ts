@@ -10,8 +10,8 @@ import {
 import {
   absentFromRide,
   ApplicationTransport,
-  capacityExceededBy,
   EventTransport,
+  exceededInTerm,
   fullName,
   StayChange,
   stayChangesForTerm,
@@ -122,6 +122,8 @@ export class TransportRepository {
       eventName: event.name,
       terms: terms.map((term) => {
         const inTerm = stays.filter((stay) => stay.termId === term.id)
+        const exceededBy = (capacity: number | null, taken: number) =>
+          exceededInTerm(capacity, taken, term.endsOn, today)
         return {
           ...termInfo(term),
           transports: term.transports.map((transport) => {
@@ -129,8 +131,8 @@ export class TransportRepository {
             return {
               ...option(transport),
               capacity: transport.capacity,
-              exceededBy: capacityExceededBy(transport.capacity, participantsCount),
-              exceededByNextChoice: capacityExceededBy(transport.capacity, participantsCount + 1),
+              exceededBy: exceededBy(transport.capacity, participantsCount),
+              exceededByNextChoice: exceededBy(transport.capacity, participantsCount + 1),
               absent: absentFromRide(transport, inTerm, term, today),
               participantsCount,
             }
@@ -448,7 +450,7 @@ export class TransportRepository {
       kind: transport.kind,
       capacity: transport.capacity,
       taken,
-      exceededBy: capacityExceededBy(transport.capacity, taken),
+      exceededBy: exceededInTerm(transport.capacity, taken, transport.term.endsOn, today),
       absent: absentFromRide(transport, stays, transport.term, today),
       participants: rows.map(({ application }) => ({
         applicationId: application.id,

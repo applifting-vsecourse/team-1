@@ -38,6 +38,7 @@ const grant = {
   amount: 20_000,
   date: "2026-11-15",
   kind: "OTHER" as const,
+  application: null,
 }
 
 function renderPage(data?: CostOverview, onShowIncome = vi.fn()) {
