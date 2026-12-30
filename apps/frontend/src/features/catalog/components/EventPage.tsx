@@ -7,7 +7,7 @@ import { ROUTES } from "@/app/routes"
 import { CopyButton } from "@/components/atoms/CopyButton"
 import { DateTile } from "@/components/atoms/DateTile"
 import { BackLink } from "@/components/molecules/BackLink"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -29,7 +29,7 @@ const STICKY_TERMS = 3
 // Figma (Design system v2): Stránka akce · kontakt rozbalený · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-27854 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-28005
 // Figma (Design system v2): Stránka akce · pozastaveno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-233281 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-233366
 export function EventPage({ event }: { event: CatalogEventDetail }) {
-  const { t } = useTranslation("catalog")
+  const { t } = useTranslation(["catalog", "errors"])
   const [isContactOpen, setIsContactOpen] = useState(false)
   const paragraphs = event.description?.split(/\n{2,}/).filter(Boolean) ?? []
   const hasContact = Boolean(event.contactEmail) || Boolean(event.contactPhone)
@@ -192,10 +192,7 @@ export function EventPage({ event }: { event: CatalogEventDetail }) {
               className="border-status-warning/30"
             >
               <TriangleAlert aria-hidden />
-              <AlertTitle>{t("event.registrationPaused.title")}</AlertTitle>
-              <AlertDescription className="text-foreground">
-                {t("event.registrationPaused.description")}
-              </AlertDescription>
+              <AlertTitle>{t("errors:REGISTRATION_PAUSED")}</AlertTitle>
             </Alert>
           ) : (
             <>

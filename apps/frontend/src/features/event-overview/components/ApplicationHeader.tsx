@@ -31,12 +31,10 @@ export function ApplicationHeader({
   query,
   from,
   listSearch,
-  transportId,
 }: {
   query: UseQueryResult<PaymentApplication>
   from?: ApplicationOrigin
   listSearch?: string
-  transportId?: string
 }) {
   const { t } = useTranslation("eventOverview")
   const [isRecording, setIsRecording] = useState(false)
@@ -45,18 +43,12 @@ export function ApplicationHeader({
   if (!application) return null
   const hasConfirmedTerm =
     hasPayments && application.terms.some((term) => term.status === "CONFIRMED")
-  const back =
-    from === "transport" && transportId
-      ? {
-          to: ROUTES.organizer.eventTransportParticipants,
-          label: "payment.backToTransportParticipants" as const,
-        }
-      : BACK[from ?? "applications"]
+  const back = BACK[from ?? "applications"]
   return (
     <div className="flex flex-col gap-3">
       <BackLink
         to={back.to}
-        params={{ eventId: application.eventId, transportId }}
+        params={{ eventId: application.eventId }}
         search={listSearch ? defaultParseSearch(listSearch) : undefined}
       >
         {t(back.label)}
