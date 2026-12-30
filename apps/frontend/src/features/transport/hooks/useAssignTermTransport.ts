@@ -32,7 +32,7 @@ export function useAssignTermTransport(
         : t("saved")
       notify.success(
         title,
-        assignment.exceededBy ? t("exceededBy", { count: assignment.exceededBy }) : undefined,
+        assignment.exceededBy ? t("overCapacity", { count: assignment.exceededBy }) : undefined,
       )
     },
     onError: (error, { termId, isBulk }) => {

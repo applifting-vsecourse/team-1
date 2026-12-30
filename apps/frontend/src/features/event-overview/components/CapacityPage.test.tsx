@@ -6,7 +6,8 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { act, cleanup, render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { i18n } from "@/i18n"
@@ -187,11 +188,31 @@ describe("CapacityPage", () => {
 
   it("warns when more are confirmed than there are beds", async () => {
     const over = structuredClone(gendered)
+    over.terms[0]!.byGender.FEMALE = figures({ capacity: 5, confirmed: 5 })
     over.terms[0]!.byGender.MALE = figures({ capacity: 5, confirmed: 6, free: -1, waitlisted: 0 })
     renderPage(over, 200, { termId: "t1" })
 
-    expect(await screen.findByText("Term capacity exceeded")).toBeVisible()
-    expect(screen.getByText("Men · Confirmed: 6 / 5 · Over capacity: 1")).toBeVisible()
+    expect(await screen.findByText("6 / 5")).not.toHaveClass("text-destructive")
+    // Full (the women) is not over; only the men get the triangle, and there is no alert.
+    expect(screen.getAllByRole("button", { name: /^Over capacity/ })).toHaveLength(1)
+    await userEvent.setup().hover(screen.getByRole("button", { name: "Over capacity: 1" }))
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Over capacity: 1")
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    expect(screen.queryByText(/missing/)).not.toBeInTheDocument()
+  })
+
+  it("keeps the triangle of a listed term outside the link that covers its row", async () => {
+    const over = structuredClone(shared)
+    Object.assign(over.terms[0]!, { confirmed: 102, free: -2 })
+    renderPage(over)
+
+    const triangle = await screen.findByRole("button", { name: "Over capacity: 2" })
+    expect(triangle.closest("a")).toBeNull()
+    expect(screen.getByText("102 / 100")).not.toHaveClass("text-destructive")
+    expect(screen.getByRole("link", { name: /Letní turnus 1/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining("termId=t1"),
+    )
   })
 
   describe("bed counts agree with the number", () => {
@@ -227,27 +248,6 @@ describe("CapacityPage", () => {
         screen.getByRole("link", { name: `Women · capacity ${beds} ${en} · View applications` }),
       ).toBeVisible()
     })
-
-    it.each([1, 3, 8])(
-      "uses a labelled ratio in the over-capacity warning for %i beds",
-      async (beds) => {
-        const over = structuredClone(gendered)
-        over.terms[0]!.byGender.MALE = figures({ capacity: beds, confirmed: beds + 1, free: -1 })
-
-        await act(() => i18n.changeLanguage("cs"))
-        renderPage(over, 200, { termId: "t1" })
-        expect(
-          await screen.findByText(`Muži · Potvrzeno: ${beds + 1} / ${beds} · Nad kapacitu: 1`),
-        ).toBeVisible()
-        cleanup()
-
-        await act(() => i18n.changeLanguage("en"))
-        renderPage(over, 200, { termId: "t1" })
-        expect(
-          await screen.findByText(`Men · Confirmed: ${beds + 1} / ${beds} · Over capacity: 1`),
-        ).toBeVisible()
-      },
-    )
   })
 
   it("explains an unfinished event without terms and offers to add one", async () => {

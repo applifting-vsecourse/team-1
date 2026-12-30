@@ -503,15 +503,16 @@ describe("EventTerms", () => {
     )
   })
 
-  it("highlights a term with more confirmed than beds in red, and leaves a normal one alone", async () => {
+  it("marks a term with more confirmed than beds with a triangle and a red bar, and leaves a normal one alone", async () => {
     renderTerms([term({ id: "t1", confirmedCount: 63 }), terms[1]])
 
     const over = await screen.findByText("Beds: 63 / 60")
-    expect(over).toHaveClass("text-destructive")
+    expect(over).not.toHaveClass("text-destructive")
+    expect(screen.getAllByRole("button", { name: /^Over capacity/ })).toHaveLength(1)
+    expect(screen.getByRole("button", { name: "Over capacity: 3" })).toBeVisible()
     expect(screen.getByRole("progressbar", { name: "Beds: 63 / 60" })).toHaveClass(
       "[&_[data-slot=progress-indicator]]:bg-destructive",
     )
-    expect(screen.getByText("Beds: 18 / 60")).not.toHaveClass("text-destructive")
     expect(screen.getByRole("progressbar", { name: "Beds: 18 / 60" })).not.toHaveClass(
       "[&_[data-slot=progress-indicator]]:bg-destructive",
     )

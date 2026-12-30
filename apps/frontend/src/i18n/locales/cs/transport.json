@@ -60,7 +60,6 @@
   "editOwnTitle": "Upravit vlastní dopravu",
   "editTitle": "Upravit dopravu",
   "empty": "Zatím tu nejsou žádné spoje.",
-  "exceededBy": "Překročení: {{count}}",
   "exceededWarning": "Kapacita tohoto spoje je plná. Po výběru bude překročena, překročení: {{count}}.",
   "hideContact": "Kontakt skrýt",
   "instructionsLabel": "Pokyny pro účastníky s touto dopravou",

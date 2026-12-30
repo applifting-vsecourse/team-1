@@ -4,6 +4,7 @@ import { AlertTriangle, GripVertical } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { HelpTooltipContent } from "@/components/atoms/HelpTooltipContent"
+import { OverCapacityTooltip } from "@/components/molecules/OverCapacityTooltip"
 import {
   Accordion,
   AccordionContent,
@@ -426,10 +427,15 @@ function Occupancy({
   const kinds = openKinds(warnings)
   return (
     <div className="flex flex-col items-start gap-1 text-sm">
-      <span className="relative px-2 py-1 font-medium tabular-nums">
-        <PlacementMark sequence={placementSequence} />
-        {occupiedBeds(room)} / {room.beds}
-      </span>
+      <div className="flex items-center">
+        <span className="relative px-2 py-1 font-medium tabular-nums">
+          <PlacementMark sequence={placementSequence} />
+          {occupiedBeds(room)} / {room.beds}
+        </span>
+        {kinds.includes("OVERCROWDED") ? (
+          <OverCapacityTooltip excess={occupiedBeds(room) - room.beds} />
+        ) : null}
+      </div>
       {kinds.includes("OVERCROWDED") ? null : (
         <span className={cn("font-medium", isDropping ? "text-link" : "text-muted-foreground")}>
           {isDropping ? t("roomAssignments.dropHere") : freeBedsLabel(room)}
@@ -442,15 +448,10 @@ function Occupancy({
 export function WarningLabels({ warnings }: { warnings: RoomWarning[] }) {
   const { t } = useTranslation("events")
   const kinds = openKinds(warnings)
-  const chips = [
-    kinds.includes("OVERCROWDED") ? t("roomWarnings.overcrowdedLabel") : null,
-    kinds.includes("MIXED_GENDER") ? t("roomWarnings.mixedGenderLabel") : null,
-  ].filter((label): label is string => label !== null)
   return (
     <>
-      {chips.map((label) => (
+      {kinds.includes("MIXED_GENDER") ? (
         <Badge
-          key={label}
           variant="warning"
           className="gap-1"
         >
@@ -458,9 +459,9 @@ export function WarningLabels({ warnings }: { warnings: RoomWarning[] }) {
             className="size-3"
             aria-hidden
           />
-          {label}
+          {t("roomWarnings.mixedGenderLabel")}
         </Badge>
-      ))}
+      ) : null}
       {warnings
         .filter((warning) => warning.acknowledged)
         .map((warning) => (
@@ -528,6 +529,7 @@ export function UnassignedDropZone({
   )
 }
 
+// Figma (Design system v2): Ubytování · přeplněný pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-41882 (360 px: 28384-42283)
 // Figma: Rozřazování · zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-25565 (mobile 28222-25675)
 /** Desktop row of a room: name with its gender, people as chips, occupancy and the room actions. */
 export function RoomTableRow({
@@ -676,6 +678,7 @@ export function RoomCard({
   const occupied = occupiedBeds(room)
   const isFull = occupied >= room.beds
   const kinds = openKinds(warnings)
+  const isOvercrowded = kinds.includes("OVERCROWDED")
   const share = Math.min(100, Math.round((occupied / Math.max(1, room.beds)) * 100))
   return (
     <li
@@ -704,23 +707,26 @@ export function RoomCard({
         </div>
         <span className="text-sm">{roomCapacityLabel(room)}</span>
         <div className="flex items-center gap-3">
-          <span className="relative text-sm font-semibold whitespace-nowrap tabular-nums">
-            <PlacementMark sequence={placementSequence} />
-            <span className="font-normal">{t("roomAssignments.occupancyColumn")}: </span>
-            <span>
-              {occupied} / {room.beds}
+          <div className="flex items-center gap-1">
+            <span className="relative text-sm font-semibold whitespace-nowrap tabular-nums">
+              <PlacementMark sequence={placementSequence} />
+              <span className="font-normal">{t("roomAssignments.occupancyColumn")}: </span>
+              <span>
+                {occupied} / {room.beds}
+              </span>
             </span>
-          </span>
+            {isOvercrowded ? <OverCapacityTooltip excess={occupied - room.beds} /> : null}
+          </div>
           <div
             role="presentation"
             className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary"
           >
             <div
-              className={cn("h-full rounded-full", isFull ? "bg-muted-foreground" : "bg-primary")}
+              className={cn("h-full rounded-full", isOvercrowded ? "bg-destructive" : "bg-primary")}
               style={{ width: `${share}%` }}
             />
           </div>
-          {kinds.includes("OVERCROWDED") ? null : (
+          {isOvercrowded ? null : (
             <Badge variant={isFull ? "secondary" : "success"}>{freeBedsLabel(room)}</Badge>
           )}
         </div>

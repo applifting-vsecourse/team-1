@@ -174,6 +174,7 @@ describe("application list filters", () => {
     expect(applicationList([overpaidOnly], { payment: "PAID" })).toEqual([])
     expect(applicationList([overpaidOnly], {})[0]).toMatchObject({
       amountOwedCzk: 0,
+      amountOverpaidCzk: 500,
       paymentStatus: "OVERPAID",
     })
     // A waitlisted term with a payment is not a debt either (D-088).

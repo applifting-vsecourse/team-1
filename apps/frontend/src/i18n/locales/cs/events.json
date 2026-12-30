@@ -819,7 +819,6 @@
     "note": "Poznámka: {{note}}",
     "overcrowded": "Přeplněný pokoj · Obsazenost: {{people}} / {{beds}}.",
     "overcrowdedAcknowledged": "Přeplnění potvrzeno",
-    "overcrowdedLabel": "Přeplněný",
     "sharedNote": "Ve společných pokojích se smíšené pohlaví nehlídá.",
     "summaryTitle": "Souhrn pravidel pokojů",
     "violations_few": "porušení pravidel",

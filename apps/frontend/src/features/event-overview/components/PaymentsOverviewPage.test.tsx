@@ -657,7 +657,9 @@ describe("PaymentsOverviewPage", () => {
       },
     ])
     expect(await screen.findByText("Eva Malá")).toBeVisible()
-    expect(screen.getByText(/^Overpayment: CZK\s500$/)).toBeVisible()
+    // The amount is behind the triangle next to "Paid", not a text of its own.
+    expect(screen.getByRole("button", { name: /^Overpayment: CZK\s500$/ })).toBeVisible()
+    expect(screen.queryByText(/^Overpayment:/)).not.toBeInTheDocument()
   })
 
   it("uses the overdue and reminder tiles as shortcuts to the filters", async () => {

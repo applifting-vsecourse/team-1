@@ -60,7 +60,6 @@
   "editOwnTitle": "Edit own transport",
   "editTitle": "Edit transport",
   "empty": "There are no transport options yet.",
-  "exceededBy": "Excess: {{count}}",
   "exceededWarning": "This ride is at capacity. After this choice the capacity will be exceeded, excess: {{count}}.",
   "hideContact": "Hide contact",
   "instructionsLabel": "Instructions for participants on this transport",

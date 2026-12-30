@@ -331,8 +331,6 @@
     "missingBeds_other": "{{count}} beds missing",
     "occupiedColumn": "Occupied / capacity",
     "openApplications": "View applications",
-    "overCapacity": "{{gender}} · Confirmed: {{confirmed}} / {{capacity}} · Over capacity: {{excess}}",
-    "overCapacityTitle": "Term capacity exceeded",
     "remainingMen_few": "{{count}} places left in total, all for men.",
     "remainingMen_many": "{{count}} places left in total, all for men.",
     "remainingMen_one": "{{count}} place left in total, for men.",
