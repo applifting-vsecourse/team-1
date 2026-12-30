@@ -486,7 +486,7 @@
     "dialogBody": "Novou přihlášku nepůjde odeslat, ani když ji už někdo vyplňuje.",
     "dialogTitle": "Pozastavit přihlášky?",
     "noteHint": "Uvidí ji jen organizátoři akce. Přihlašovatelé důvod neuvidí.",
-    "noteLabel": "Interní poznámka (nepovinné)",
+    "noteLabel": "Interní poznámka",
     "overviewNote": "Interní poznámka: {{note}}",
     "overviewTitle": "Přihlašování je pozastavené",
     "pause": "Pozastavit přihlášky",

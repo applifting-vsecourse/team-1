@@ -556,16 +556,13 @@ describe("Registration pause", () => {
     const pause = { name: "Pause registration" }
     await user.click(await screen.findByRole("button", pause))
     let dialog = screen.getByRole("dialog", { name: "Pause registration?" })
-    await user.type(
-      within(dialog).getByRole("textbox", { name: "Internal note (optional)" }),
-      "Draft",
-    )
+    await user.type(within(dialog).getByRole("textbox", { name: "Internal note" }), "Draft")
     await user.click(within(dialog).getByRole("button", { name: "Back" }))
     expect(writes).toEqual([])
 
     await user.click(screen.getByRole("button", pause))
     dialog = screen.getByRole("dialog", { name: "Pause registration?" })
-    const note = within(dialog).getByRole("textbox", { name: "Internal note (optional)" })
+    const note = within(dialog).getByRole("textbox", { name: "Internal note" })
     expect(note).toHaveValue("")
     await user.type(note, "  Cabin unavailable  ")
     await user.click(within(dialog).getByRole("button", pause))
