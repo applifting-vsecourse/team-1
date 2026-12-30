@@ -30,6 +30,8 @@ export type ExpenseKey = {
   organizationId: string
 }
 
+type ExpenseKeyScope = Omit<ExpenseKey, "id">
+
 @Injectable()
 export class ExpensesRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -52,72 +54,48 @@ export class ExpensesRepository {
     })
   }
 
-  /**
-   * Records the expense together with everything its answer needs, so that nothing can fail
-   * after it is stored and make the organizer send it twice.
-   *
-   * @returns the item as it was before the new expense, with the sum already paid and the
-   * participations its plan is counted from; null when the event has no such item; "CLOSED"
-   * when the item is closed.
-   */
-  create(
-    costItemId: string,
-    eventId: string,
+  async loadItem(
+    scope: ExpenseKeyScope & { costItemId: string },
+    transaction: Transaction,
+  ): Promise<{ item: CostItem; paidBefore: number; participantCount: number } | null> {
+    const tx = prismaTransaction(transaction)
+    const { costItemId, eventId, organizationId } = scope
+    const row = await tx.costItem.findFirst({
+      where: { id: costItemId, eventId, organizationId },
+      include: { expenses: { select: { amount: true } } },
+    })
+    if (!row) return null
+    const { expenses, ...item } = row
+    const participantCount =
+      item.calculation === "PER_PARTICIPANT"
+        ? await countParticipations(tx, eventId, organizationId)
+        : 0
+    return { item, paidBefore: paidAmount(expenses), participantCount }
+  }
+
+  findDraft(
     organizationId: string,
-    expense: ExpenseInput,
-    receipts: ReceiptChanges,
-  ): Promise<
-    | {
-        id: string
-        item: CostItem
-        paidBefore: number
-        participantCount: number
-      }
-    | "CLOSED"
-    | null
-  > {
-    return lockedByEvent(this.prisma, eventId, async (tx) => {
-      const row = await tx.costItem.findFirst({
-        where: { id: costItemId, eventId, organizationId },
-        include: { expenses: { select: { amount: true } } },
-      })
-      if (!row) return null
-      if (row.closedAt) return "CLOSED"
-      const { expenses, ...item } = row
-      // Only a PER_PARTICIPANT item has a plan that depends on them.
-      const participantCount =
-        item.calculation === "PER_PARTICIPANT"
-          ? await countParticipations(tx, eventId, organizationId)
-          : 0
-      const { id } = await this.insert(
-        tx,
-        { costItemId, eventId, organizationId },
-        expense,
-        receipts,
-      )
-      return { id, item, paidBefore: paidAmount(expenses), participantCount }
+    eventId: string,
+    id: string,
+    transaction: Transaction,
+  ): Promise<Expense | null> {
+    return prismaTransaction(transaction).expense.findFirst({
+      where: { organizationId, eventId, id },
+      select,
     })
   }
 
-  createUnassigned(
-    eventId: string,
-    organizationId: string,
+  async insert(
+    scope: ExpenseKeyScope,
     expense: ExpenseInput,
     receipts: ReceiptChanges,
+    transaction: Transaction,
   ): Promise<{ id: string }> {
-    return this.prisma.$transaction((tx) =>
-      this.insert(tx, { costItemId: null, eventId, organizationId }, expense, receipts),
-    )
-  }
-
-  private async insert(
-    tx: Prisma.TransactionClient,
-    scope: Omit<ExpenseKey, "id">,
-    expense: ExpenseInput,
-    receipts: ReceiptChanges,
-  ): Promise<{ id: string }> {
+    const tx = prismaTransaction(transaction)
+    const id = receipts.draftId
     const created = await tx.expense.create({
       data: {
+        id,
         ...expense,
         ...scope,
         receipts: { create: receipts.additions.map((file, position) => ({ ...file, position })) },

@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useId, useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
@@ -55,7 +55,7 @@ import {
   useExpenseReceiptDraft,
 } from "@/features/economics/hooks/useExpenseReceiptDraft"
 
-import { ExpenseReceiptField } from "./ExpenseReceiptField"
+import { ExpenseReceiptField } from "./ExpenseReceiptField/ExpenseReceiptField"
 
 const NO_ITEM = "no-item"
 
@@ -89,6 +89,7 @@ export function ExpenseDialog({
   useBlockStrayFileDrop()
   const language = currentLanguage()
   const client = useQueryClient()
+  const draftKey = useRef<string | undefined>(undefined)
   const receiptDraft = useExpenseReceiptDraft(expense?.receipts)
   const itemFieldId = useId()
   const [itemId, setItemId] = useState(item?.id ?? NO_ITEM)
@@ -115,7 +116,15 @@ export function ExpenseDialog({
   })
   const mutation = useMutation({
     mutationFn: async (input: ExpenseInput) => {
-      if (!expense) return createExpense(eventId, selectedItemId, input)
+      if (!expense) {
+        // Keep the key if the user removes all files after a lost response.
+        if (input.receipts?.length) draftKey.current ??= crypto.randomUUID()
+        return createExpense(eventId, selectedItemId, {
+          ...input,
+          removeReceiptKeys: undefined,
+          draftKey: draftKey.current,
+        })
+      }
       await updateExpense(eventId, selectedItemId, expense.id, input)
       return null
     },
