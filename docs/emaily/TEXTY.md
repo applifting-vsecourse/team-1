@@ -199,6 +199,17 @@ Identifikační blok s řádky „Termíny nyní / Current terms“ a „Požado
 
 Blok a CTA jako u přijetí žádosti.
 
+## DOCUMENT_RETURNED
+
+| Pole      | CS                                                                                                          | EN                                                                                                                         |
+| --------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Předmět   | Dokument vrácen: {eventName}                                                                                | Document returned: {eventName}                                                                                             |
+| Preheader | Organizátor vrátil nahraný dokument.                                                                        | The organiser has returned the uploaded document.                                                                          |
+| Nadpis    | Dokument je potřeba nahrát znovu                                                                            | The document needs to be uploaded again                                                                                    |
+| Tělo      | Organizátor vrátil dokument, který jste nahráli k přihlášce. Nahrajte ho prosím znovu na stránce přihlášky. | The organiser has returned the document you uploaded with the application. Please upload it again on the application page. |
+
+Blok s řádky „Akce / Event“, „Účastník / Participant“ a „Dokument / Document“ (`{documentName}`), CTA přihlášky. Důvod vrácení se v e-mailu neuvádí, je jen v aplikaci ([D-394](../rozhodnuti/README.md#d-394)). Bez platebních údajů.
+
 ## AUTH_ORGANIZER_VERIFY
 
 | Pole            | CS                                                                                                                                                 | EN                                                                                                                                                             |
@@ -296,4 +307,5 @@ Příjemce je dosavadní adresa. Jde pouze o upozornění, ne o druhou možnost 
 - Schválené fiktivní kontakty pro drafty a náhledy jsou `organizator@togena.com` a `support@togena.com`; jde o školní projekt, skutečné kontakty se nedoplňují.
 - Šest business rozhodnutí z dotazníku je zapracováno v [KATALOG.md](KATALOG.md). Splatnost se zatím neřeší. U obnovy hesla se neslibuje neověřený postup po vypršení odkazu. U zrušení celého termínu Adam potvrdil ponechání příslibu, že další postup vrácení plateb sdělí organizace.
 - Adam 3. 12. 2026 schválil texty k [#649](https://github.com/applifting-vsecourse/team-1/issues/649): variabilní symboly, E14 a E16 pro více termínů, žádost o změnu (nahrazuje znění z D-140), ověření organizátora a větu o placení u více přihlášek. U platebních formulací platí „Zbývá zaplatit“ a „Zaplaťte“.
+- Adam 30. 12. 2026 schválil české znění DOCUMENT_RETURNED (vrácení nahraného dokumentu, [#63](https://github.com/applifting-vsecourse/team-1/issues/63)), bez důvodu vrácení.
 - Design: následně použít schválené texty v reprezentativních náhledech a porovnat s existujícími Figma návrhy.
