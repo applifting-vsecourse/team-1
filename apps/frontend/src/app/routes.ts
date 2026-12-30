@@ -53,7 +53,6 @@ export const ROUTES = {
     eventProgram: "/organizer/events/$eventId/program",
     eventBoard: "/organizer/events/$eventId/board",
     eventTransport: "/organizer/events/$eventId/transport",
-    eventTransportParticipants: "/organizer/events/$eventId/transport/$transportId/participants",
     application: "/organizer/events/$eventId/applications/$applicationId",
     applicationHealth: "/organizer/events/$eventId/applications/$applicationId/health",
     applicationTransport: "/organizer/events/$eventId/applications/$applicationId/transport",

@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**376 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**381 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -37,6 +37,8 @@
 | [D-392](#d-392) | Ponechaná částka: pořadí vratky a obnovení termínu | `docs/PROJEKT.md` | pořadí vratky a obnovení termínu s ponechanou částkou |
 | [D-394](#d-394) | Požadované dokumenty akce: tištěné i nahrané online | `docs/PROJEKT.md` | požadované dokumenty akce; US-63 už není mezi vypuštěnými |
 | [D-394](#d-394) | Požadované dokumenty akce: tištěné i nahrané online | `docs/LEGAL.md` | záznam otevření nahraných dokumentů |
+| [D-395](#d-395) | Opakování údajů z předchozí obrazovky v dialozích a podstránkách | `DESIGN.md` | pravidlo pro opakování údajů v oddílu Copy |
+| [D-397](#d-397) | Požadované dokumenty: po kom se chtějí a co jde smazat | `docs/PROJEKT.md` | po kom se požadovaný dokument chce a co jde smazat |
 
 ## Změny dřívějších rozhodnutí
 
@@ -121,6 +123,8 @@
 | [D-391](#d-391) | Fakturační údaje organizace: uložit jde jen s názvem a úplnou adresou | 2026-12-29 | mění [D-368](#d-368), mění [D-374](#d-374) |
 | [D-392](#d-392) | Ponechaná částka: pořadí vratky a obnovení termínu | 2026-12-30 | mění [D-266](#d-266) |
 | [D-394](#d-394) | Požadované dokumenty akce: tištěné i nahrané online | 2026-12-30 | mění [D-319](#d-319), mění [D-326](#d-326), mění [D-330](#d-330) |
+| [D-397](#d-397) | Požadované dokumenty: po kom se chtějí a co jde smazat | 2026-12-30 | mění [D-394](#d-394) |
+| [D-399](#d-399) | Dialogy neříkají, že přihlašovatel dostane e-mail | 2026-12-30 | mění [D-295](#d-295) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -134,6 +138,8 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-399](#d-399) | Dialogy neříkají, že přihlašovatel dostane e-mail | 2026-12-30 | `pm` | design |
+| [D-395](#d-395) | Opakování údajů z předchozí obrazovky v dialozích a podstránkách | 2026-12-30 | `pm` | design |
 | [D-248](#d-248) | Navigace A: sekce akce ve skupinách v sidebaru, na menších šířkách spodní panel | 2026-11-28 | `pm` | design |
 | [D-247](#d-247) | Účastník na úvodní stránce, přihlašovatel u účtu | 2026-11-28 | `pm` | design |
 | [D-246](#d-246) | Obnova hesla organizátora: texty z návrhu schváleny | 2026-11-28 | `pm` | design |
@@ -161,6 +167,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-396](#d-396) | Rozpočtová rezerva: smazání, uzavření a odškrtnutí | 2026-12-30 | `pm` | produkt |
 | [D-392](#d-392) | Ponechaná částka: pořadí vratky a obnovení termínu | 2026-12-30 | `pm` | produkt |
 | [D-388](#d-388) | Rozpočtová rezerva s čerpáním | 2026-12-28 | `pm` | produkt |
 | [D-357](#d-357) | Karta Bod zvratu: hlavní je stav | 2026-12-14 | `pm` | design |
@@ -232,6 +239,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-397](#d-397) | Požadované dokumenty: po kom se chtějí a co jde smazat | 2026-12-30 | `pm` | produkt |
 | [D-394](#d-394) | Požadované dokumenty akce: tištěné i nahrané online | 2026-12-30 | `pm` | produkt |
 | [D-330](#d-330) | Dokumenty od třetí strany se nahrávají ze stránky přihlášky | 2026-12-10 | `pm` | produkt |
 | [D-327](#d-327) | Kapacita dopravy a seznam „Nepojedou tímto spojem“ | 2026-12-10 | `pm` | produkt |
@@ -471,6 +479,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-398](#d-398) | Zálohy databáze: úložiště a uchování | 2026-12-30 | `pm` | technicke |
 | [D-329](#d-329) | Zálohy: přijatelná ztráta dat | 2026-12-10 | `pm` | byznys |
 | [D-218](#d-218) | Limity veřejné přihlášky: IP a e-mail přihlašovatele | 2026-11-28 | `pm` | technicke |
 | [D-135](#d-135) | Funkce jen pro staging a demo jsou v produkci vypnuté | 2026-11-09 | `pm` | technicke |
@@ -3883,6 +3892,7 @@
 - **Text:** Platí texty dialogu zamítnutí z Figmy k #800. Akce u přeplatku se jmenuje „Zapsat vratku“.
 - **Dotčené US:** [#800](https://github.com/applifting-vsecourse/team-1/issues/800)
 - **Zdroj:** [rozhodnutí PM 3. 12. 2026, #800](https://github.com/applifting-vsecourse/team-1/issues/800#issuecomment-7377522682)
+- **Změněno v:** [D-399](#d-399)
 
 <a id="d-296"></a>
 
@@ -4887,7 +4897,63 @@
 - **Dotčené US:** [#62](https://github.com/applifting-vsecourse/team-1/issues/62), [#63](https://github.com/applifting-vsecourse/team-1/issues/63)
 - **Zdroj:** [dotaz vývojáře v #63, rozhodnutí PM 30. 12. 2026](https://github.com/applifting-vsecourse/team-1/issues/63#issuecomment-8159959313); [dotaz vývojáře v #62, rozhodnutí PM 30. 12. 2026](https://github.com/applifting-vsecourse/team-1/issues/62#issuecomment-8159959914)
 - **Mění:** [D-319](#d-319), [D-326](#d-326), [D-330](#d-330)
+- **Změněno v:** [D-397](#d-397)
 - **Dokumentace:** `docs/emaily/KATALOG.md`: hotovo (b98c6171d), nový e-mail DOCUMENT_RETURNED
 - **Dokumentace:** `docs/emaily/TEXTY.md`: hotovo (b98c6171d), znění DOCUMENT_RETURNED
 - **Dokumentace:** `docs/PROJEKT.md`: ceka, požadované dokumenty akce; US-63 už není mezi vypuštěnými
 - **Dokumentace:** `docs/LEGAL.md`: ceka, záznam otevření nahraných dokumentů
+
+<a id="d-395"></a>
+
+### D-395 – Opakování údajů z předchozí obrazovky v dialozích a podstránkách
+
+- **Stav:** platné · **Typ:** design · **Oblast:** design
+- **Datum:** 2026-12-30 · **Rozhodl:** `pm`
+- **Text:** Údaj z předchozí obrazovky se opakuje jednou a jen tehdy, když pomáhá určit, čeho se akce týká (mazání, rušení, změna stavu, odeslání e-mailu, výběr zdroje a cíle). U běžné úpravy z jasně vybraného místa se neopakuje. Ze stávajících míst se údaj vynechá v dialozích „Upravit pokoj“ (datum termínu), „Upravit vlastní dopravu“ (termín) a „Přidat termín“ v detailu přihlášky (jméno účastníka); na ostatních místech z auditu zůstává.
+- **Dotčené US:** [#1349](https://github.com/applifting-vsecourse/team-1/issues/1349), [#1459](https://github.com/applifting-vsecourse/team-1/issues/1459)
+- **Zdroj:** [rozhodnutí PM 30. 12. 2026 v #1349](https://github.com/applifting-vsecourse/team-1/issues/1349); [audit opakovaných údajů](../../docs/AUDIT-OPAKOVANI-KONTEXTU.md)
+- **Dokumentace:** `DESIGN.md`: ceka, pravidlo pro opakování údajů v oddílu Copy
+- **Poznámka:** U „Přidat termín“ se rozhodnutí liší od návrhu v auditu: dialog se otevírá jen z detailu jedné přihlášky.
+
+<a id="d-396"></a>
+
+### D-396 – Rozpočtová rezerva: smazání, uzavření a odškrtnutí
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
+- **Datum:** 2026-12-30 · **Rozhodl:** `pm`
+- **Text:** Doplňuje D-388. Smazat jde jen rezerva bez čerpání, jinak aplikace vysvětlí, proč to nejde. K uzavřené nákladové položce nejde výdaj z rezervy přidat, upravit ani smazat, dokud se položka znovu neotevře; stejně tak v uzavřené rezervě, dokud se znovu neotevře rezerva. Při úpravě výdaje jde „Hradit z rozpočtové rezervy“ odškrtnout a výdaj se vrátí k položce nebo mezi výdaje bez položky.
+- **Dotčené US:** [#953](https://github.com/applifting-vsecourse/team-1/issues/953)
+- **Zdroj:** [dotaz vývojáře v #953, rozhodnutí PM 30. 12. 2026](https://github.com/applifting-vsecourse/team-1/issues/953#issuecomment-8221806642)
+
+<a id="d-397"></a>
+
+### D-397 – Požadované dokumenty: po kom se chtějí a co jde smazat
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** logistika
+- **Datum:** 2026-12-30 · **Rozhodl:** `pm`
+- **Text:** Požadovaný dokument se chce jen po potvrzených, ne po přihláškách k vyhodnocení a náhradnících; platí i pro kartu a filtr „Chybí dokument“. Organizátor může soubor nahraný přihlašovatelem smazat v jakémkoli stavu a dokument je pak znovu nevyřízený. Celý požadavek na dokument jde v Nastavení akce smazat, jen dokud ho nikdo nenahrál ani neodevzdal na papíře; jinak aplikace vysvětlí, proč to nejde.
+- **Dotčené US:** [#62](https://github.com/applifting-vsecourse/team-1/issues/62), [#63](https://github.com/applifting-vsecourse/team-1/issues/63)
+- **Zdroj:** [nejasnosti v popisu PR #1437, rozhodnutí PM 30. 12. 2026](https://github.com/applifting-vsecourse/team-1/pull/1437)
+- **Mění:** [D-394](#d-394)
+- **Dokumentace:** `docs/PROJEKT.md`: ceka, po kom se požadovaný dokument chce a co jde smazat
+
+<a id="d-398"></a>
+
+### D-398 – Zálohy databáze: úložiště a uchování
+
+- **Stav:** platné · **Typ:** technicke · **Oblast:** technický základ
+- **Datum:** 2026-12-30 · **Rozhodl:** `pm`
+- **Text:** Zálohy se ukládají do Backblaze B2 v bezplatném limitu. Půlhodinové zálohy se drží 3 dny, potom zůstává jedna denně do 30. dne. Účet založí vývojář, který zálohy staví, na týmový e-mail, ne na osobní. Produkce zatím nemá termín; přístup k databázi se vyřeší při jejím zakládání a #76 zůstává do té doby otevřený.
+- **Dotčené US:** [#76](https://github.com/applifting-vsecourse/team-1/issues/76)
+- **Zdroj:** [dotaz vývojáře v PR #1237, rozhodnutí PM 30. 12. 2026](https://github.com/applifting-vsecourse/team-1/pull/1237#issuecomment-8234661251)
+
+<a id="d-399"></a>
+
+### D-399 – Dialogy neříkají, že přihlašovatel dostane e-mail
+
+- **Stav:** platné · **Typ:** design · **Oblast:** design
+- **Datum:** 2026-12-30 · **Rozhodl:** `pm`
+- **Text:** Věta o tom, že přihlašovatel dostane e-mail, se maže ze všech dialogů organizátora včetně potvrzení, zamítnutí a zařazení mezi náhradníky v seznamu přihlášek. Odesílání e-mailů se nemění.
+- **Dotčené US:** [#629](https://github.com/applifting-vsecourse/team-1/issues/629), [#1023](https://github.com/applifting-vsecourse/team-1/issues/1023)
+- **Zdroj:** [otázka z auditu textů v #629, rozhodnutí PM 30. 12. 2026](https://github.com/applifting-vsecourse/team-1/issues/629#issuecomment-7050957412)
+- **Mění:** [D-295](#d-295)

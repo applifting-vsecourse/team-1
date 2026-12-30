@@ -10,12 +10,18 @@ import type { GroupTerm } from "@/features/events/lib/room-group-selection"
 
 // Figma: Další termíny účastníků · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-68319
 export function RoomGroupTerm({
+  isTermSelected,
+  onToggleTerm,
+  isTermStep,
   term,
   roomName,
   checked,
   extraBeds,
   onToggle,
 }: {
+  isTermSelected: boolean
+  onToggleTerm: (isSelected: boolean) => void
+  isTermStep: boolean
   term: GroupTerm
   roomName: string
   checked: ReadonlySet<string>
@@ -36,10 +42,20 @@ export function RoomGroupTerm({
         {termLine(term)} {term.name}
       </legend>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-medium">
-          {termLine(term)}
-          {term.name ? ` · ${term.name}` : ""}
-        </p>
+        <div className="flex items-start gap-2">
+          {isTermStep && (
+            <Checkbox
+              disabled={!room}
+              checked={isTermSelected}
+              aria-label={termLine(term) + " " + (term.name ?? "")}
+              onCheckedChange={(value) => onToggleTerm(value === true)}
+            />
+          )}
+          <p className="text-sm font-medium">
+            {termLine(term)}
+            {term.name ? ` · ${term.name}` : ""}
+          </p>
+        </div>
         {room && (
           <Badge variant={isFull ? "default" : "positive"}>
             {isFull
@@ -48,6 +64,11 @@ export function RoomGroupTerm({
           </Badge>
         )}
       </div>
+      {isTermStep && (
+        <p className="text-sm text-muted-foreground">
+          {t("roomGroup.attending", { names: people.map(({ name }) => name).join(", ") })}
+        </p>
+      )}
       {!room && <p className="text-sm">{t("roomGroup.missing")}</p>}
       {isFull && (
         <p className="text-sm text-muted-foreground">
@@ -64,36 +85,37 @@ export function RoomGroupTerm({
           {t("roomGroup.lockedDestination", { room: room.name })}
         </p>
       )}
-      {people.map(({ id, name, roomAssignment }) => (
-        <label
-          key={id}
-          className={cn("flex items-start gap-3 text-base", room && "cursor-pointer")}
-        >
-          <Checkbox
-            checked={checked.has(id)}
-            disabled={!room}
-            onCheckedChange={(value) => onToggle(id, value === true)}
-            aria-label={name}
-            aria-describedby={room ? `group-room-${id}` : undefined}
-          />
-          <span>
-            {name}
-            {room && (
-              <span
-                id={`group-room-${id}`}
-                className="block text-sm text-muted-foreground"
-              >
-                {roomAssignment
-                  ? t("roomGroup.currentRoom", { room: roomAssignment.room.name })
-                  : t("roomGroup.noRoom")}
-                {roomAssignment && (roomAssignment.isLocked || roomAssignment.room.isLocked)
-                  ? ` · ${t("roomGroup.lockedMove")}`
-                  : ""}
-              </span>
-            )}
-          </span>
-        </label>
-      ))}
+      {!isTermStep &&
+        people.map(({ id, name, roomAssignment }) => (
+          <label
+            key={id}
+            className={cn("flex items-start gap-3 text-base", room && "cursor-pointer")}
+          >
+            <Checkbox
+              checked={checked.has(id)}
+              disabled={!room}
+              onCheckedChange={(value) => onToggle(id, value === true)}
+              aria-label={name}
+              aria-describedby={room ? `group-room-${id}` : undefined}
+            />
+            <span>
+              {name}
+              {room && (
+                <span
+                  id={`group-room-${id}`}
+                  className="block text-sm text-muted-foreground"
+                >
+                  {roomAssignment
+                    ? t("roomGroup.currentRoom", { room: roomAssignment.room.name })
+                    : t("roomGroup.noRoom")}
+                  {roomAssignment && (roomAssignment.isLocked || roomAssignment.room.isLocked)
+                    ? ` · ${t("roomGroup.lockedMove")}`
+                    : ""}
+                </span>
+              )}
+            </span>
+          </label>
+        ))}
     </fieldset>
   )
 }

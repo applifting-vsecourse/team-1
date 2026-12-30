@@ -58,7 +58,7 @@ export class OrganizersService {
     const invitation = await this.unitOfWork.run(async (tx) => {
       await this.lockAsMember(tx, user, organizationId)
       const refusal = invitationRefusal({
-        isRegistered: await this.repository.isEmailRegistered(email, tx),
+        account: await this.repository.invitationAccount(email, tx),
         invitations: await this.repository.findInvitationsOfEmail(tx, organizationId, email),
         now: new Date(),
       })

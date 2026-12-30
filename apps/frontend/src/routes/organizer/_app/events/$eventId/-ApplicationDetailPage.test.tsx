@@ -248,11 +248,10 @@ describe("organizer application detail (one page in sections)", () => {
     )
   })
 
-  it("passes the transport participants list context to every organizer subpage", async () => {
+  it("passes the transport list context to every organizer subpage", async () => {
     respond(3)
     const returnSearch = {
       from: "transport",
-      transportId: "ride-1",
       listSearch: "?q=Adam+Test&page=3",
     } as const
     setup(returnSearch)
