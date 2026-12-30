@@ -228,7 +228,7 @@ for (const viewport of [
       ).toBeOK()
     })
 
-    test("opens transport details and participant contact on demand", async ({ page, browser }) => {
+    test("shows the participant phone on the expanded ride", async ({ page, browser }) => {
       const { eventId, eventPath } = await openEvent(page)
       const endpoint = `${backend}/organizer/events/${eventId}/transport`
       const transportList = await page.request.get(endpoint)
@@ -332,47 +332,16 @@ for (const viewport of [
       const participantLink = row.getByRole("link", { name: participant, exact: true })
       await expect(participantLink).toBeHidden()
       await disclose(participantCount, touch)
-      const showParticipants = row.getByRole("link", { name: "Show participants", exact: true })
-      await expectFitsViewport(page, participantLink, showParticipants)
-      await expect(participantLink).toHaveAttribute("href", /\/applications\/[^/]+$/)
-      await expect(showParticipants).toHaveAttribute(
-        "href",
-        `${eventPath}/transport/${transportId}/participants`,
-      )
-      await showParticipants.click()
-      const heading = page.getByRole("heading", { name: `${name} · participants` })
-      const search = page.getByRole("searchbox", { name: "Search participants" })
-      const participantRow = page.getByRole("listitem").filter({
-        has: page.getByRole("link", { name: participant, exact: true }),
-      })
-      const application = participantRow.getByRole("link", { name: participant, exact: true })
-      const showContact = participantRow.getByRole("button", {
-        name: `${participant} · Show contact`,
-        exact: true,
-      })
-      const hideContact = participantRow.getByRole("button", {
-        name: `${participant} · Hide contact`,
-        exact: true,
-      })
-      const contactTrigger = participantRow.getByRole("button", {
-        name: new RegExp(`^${participant} · (Show|Hide) contact$`),
-      })
-      const email = participantRow.getByText(PARTICIPANT.email)
-      await expectFitsViewport(page, heading, search, application, showContact)
-      await expect(email).toBeHidden()
-      await disclose(contactTrigger, touch)
-      await expectFitsViewport(page, email, hideContact)
-      if (touch) await hideContact.tap()
-      else await hideContact.press("Enter")
-      await expect(showContact).toHaveAttribute("aria-expanded", "false")
-      await expect(email).toBeHidden()
-      await disclose(contactTrigger, touch)
-      await expectFitsViewport(page, email)
-      await search.fill(participant)
-      await application.click()
+      const contacts = await page.request.get(endpoint + "/" + transportId + "/participants")
+      const { participants } = (await contacts.json()) as {
+        participants: { phone: string | null }[]
+      }
+      const phone = row.getByText(participants[0]!.phone ?? "—", { exact: true }).first()
+      await expectFitsViewport(page, participantLink, phone)
+      await participantLink.click()
       await expect(page.getByRole("heading", { name: participant, exact: true })).toBeVisible()
-      await page.getByRole("link", { name: "Back to transport participants" }).click()
-      await expect(search).toHaveValue(participant)
+      await page.getByRole("link", { name: "Back to transport" }).click()
+      await expect(participantCount).toBeVisible()
     })
   })
 }
