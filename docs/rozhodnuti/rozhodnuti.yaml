@@ -7112,24 +7112,25 @@ rozhodnuti:
     stav: ceka
 - id: D-359
   nazev: Ikony a text na tlačítkách
-  text: Akce v řádcích jsou ikony s tooltipem, lišty a dialogy text, „Přidat“ vždy s +. Akce u termínů v detailu přihlášky jsou v menu ⋯, „Zaznamenat platbu“ zůstává textem. Účastnická část zůstává textová.
+  text: Akce v řádcích jsou ikony s tooltipem, lišty a dialogy text, „Přidat“ vždy s +. Akce u termínů v detailu přihlášky jsou v menu ⋯, „Zaznamenat platbu“ zůstává textem. Potvrzovací tlačítko v patičce dialogu je bez +. Účastnická část zůstává textová.
   typ: design
   oblast: technický základ
   datum: '2026-12-14'
   zdroj:
-  - popis: 'rozhodnutí PM 14. 12. 2026, #1207'
+  - popis: 'rozhodnutí PM 14. 12. 2026, #1207; schváleno s návrhem 30. 12. 2026, #1479'
     url: https://github.com/applifting-vsecourse/team-1/issues/1207
   us:
   - label: '#1207'
     url: https://github.com/applifting-vsecourse/team-1/issues/1207
   rozhodl:
   - pm
-  stav: navrh
+  stav: platne
   z_otazek: []
   dokumentace:
   - soubor: DESIGN.md
     popis: pravidlo pro ikony a text na tlačítkách
-    stav: ceka
+    stav: hotovo
+    commit: 33475ea82
   navrhl: pm
 - id: D-360
   nazev: 'Nedokončená akce: jednotné znění „Akce zatím není připravená“'
