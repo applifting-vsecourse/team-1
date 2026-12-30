@@ -342,9 +342,11 @@
     "saved": "Payment deadline saved",
     "selectDate": "Select a date",
     "shortenedDate": "{{range}}: due {{date}}",
-
+    "shortenedPair": "Payment will be due the day before each of the two terms starts",
+    "shortened_few": "Payment due the day before the start · Number of terms: {{count}}",
+    "shortened_many": "Payment due the day before the start · Number of terms: {{count}}",
     "shortened_one": "Payment will be due the day before one term starts",
-    "shortened_other": "Payment will be due the day before {{count}} terms start",
+    "shortened_other": "Payment due the day before the start · Number of terms: {{count}}",
     "termDates": "Payment due date by term",
     "termNamePlaceholder": "E.g. Summer camp",
     "title": "Payment due",

@@ -83,7 +83,9 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
                   >
                     <TriangleAlert aria-hidden />
                     <AlertTitle>
-                      {t("paymentPeriod.shortened", { count: shortened.length })}
+                      {shortened.length === 2
+                        ? t("paymentPeriod.shortenedPair")
+                        : t("paymentPeriod.shortened", { count: shortened.length })}
                     </AlertTitle>
                     <AlertDescription className="text-foreground">
                       {shortened.map(({ term, deadline }) => (

@@ -342,9 +342,11 @@
     "saved": "Splatnost byla uložena",
     "selectDate": "Vyberte datum",
     "shortenedDate": "{{range}}: splatnost {{date}}",
-
+    "shortenedPair": "U dvou termínů bude splatnost den před začátkem",
+    "shortened_few": "Splatnost den před začátkem · Počet termínů: {{count}}",
+    "shortened_many": "Splatnost den před začátkem · Počet termínů: {{count}}",
     "shortened_one": "U jednoho termínu bude splatnost den před začátkem",
-    "shortened_other": "U {{count}} termínů bude splatnost den před začátkem",
+    "shortened_other": "Splatnost den před začátkem · Počet termínů: {{count}}",
     "termDates": "Datum splatnosti u termínu",
     "termNamePlaceholder": "Např. Letní kemp",
     "title": "Splatnost",
