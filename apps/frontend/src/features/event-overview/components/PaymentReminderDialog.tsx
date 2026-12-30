@@ -85,7 +85,9 @@ export function PaymentReminderDialog({
                   })}
                 </span>
               </span>
-              <span className="tabular-nums">{formatCzk(entry.amountOwedCzk)}</span>
+              <span className="whitespace-nowrap tabular-nums">
+                {formatCzk(entry.amountOwedCzk)}
+              </span>
             </li>
           ))}
         </ul>
