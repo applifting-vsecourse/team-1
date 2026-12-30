@@ -635,10 +635,7 @@ describe("room assignment", () => {
     expect(within(dialog).getByRole("radio", { name: /Room A.*Current room/ })).toBeDisabled()
     await user.click(within(dialog).getByRole("radio", { name: /Room C/ }))
     expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
-    // Without a sentence the mobile box is empty, so it must not show.
-    expect(within(dialog).getByText("Room C · 3 free beds").parentElement).toHaveClass(
-      "max-sm:hidden",
-    )
+    expect(within(dialog).getByText("Room C · 3 free beds")).toBeVisible()
     await user.click(within(dialog).getByRole("button", { name: "Move" }))
     await waitFor(() => expect(put).toHaveBeenCalled())
     expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p1", {
@@ -759,6 +756,12 @@ describe("room assignment", () => {
       await screen.findByRole("dialog", { name: "Move the participant to another room" }),
     )
     await user.click(dialog.getByRole("radio", { name: /Room C/ }))
+    expect(dialog.queryByRole("checkbox")).toBeNull()
+    await user.click(await dialog.findByRole("button", { name: "Continue" }))
+    expect(dialog.queryByRole("radio")).toBeNull()
+    await user.click(dialog.getByRole("button", { name: "Back" }))
+    expect(dialog.getByRole("radio", { name: /Room C/ })).toBeChecked()
+    await user.click(dialog.getByRole("button", { name: "Continue" }))
     const [free, full, locked, assigned, sameSource, missing] =
       await dialog.findAllByRole("checkbox")
     expect(free).toBeChecked()
@@ -768,8 +771,10 @@ describe("room assignment", () => {
     expect(assigned).not.toBeChecked()
     expect(assigned).toHaveAccessibleDescription(/Current room: Room 14/)
     expect(sameSource).toBeChecked()
+    expect(dialog.getByText("Room C · Terms: 3")).toBeVisible()
     expect(missing).toBeDisabled()
     await user.click(locked!)
+    expect(dialog.getByText("Room C · Terms: 4")).toBeVisible()
     await user.click(dialog.getByRole("button", { name: "Continue" }))
     let confirmation = within(await screen.findByRole("dialog", { name: "Room C is locked" }))
     expect(put).not.toHaveBeenCalled()
