@@ -81,7 +81,7 @@ export function ReturningOrganizer({
             />
           </div>
         )}
-        {(signInError || error) && (
+        {(signInError ?? error) && (
           <Alert variant="destructive">
             <TriangleAlert aria-hidden />
             <AlertTitle>
