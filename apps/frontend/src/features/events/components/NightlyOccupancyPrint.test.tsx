@@ -46,7 +46,9 @@ it("prints every room, night, stay marker and total across printable column grou
   )
   expect(dates).toEqual(nights.map((night) => night.startsOn))
   for (const group of groups) {
-    expect(within(group).getByRole("rowheader", { name: /Blue room/ })).toHaveTextContent("Women's")
+    expect(within(group).getByRole("rowheader", { name: /Blue room/ })).toContainElement(
+      within(group).getByRole("img", { name: "Women's" }),
+    )
     expect(within(group).getByRole("rowheader", { name: "Occupied beds" })).toBeInTheDocument()
     expect(within(group).getAllByText("Late arrival: Eva Horáková").length).toBeGreaterThan(0)
   }

@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next"
 
-import { Badge } from "@/components/ui/badge"
 import {
   Table,
   TableBody,
@@ -15,8 +14,8 @@ import { cn } from "@/lib/utils"
 
 import type { NightlyOccupancy } from "@/features/events/api/rooms"
 import { NightlyBedDots } from "@/features/events/components/NightlyBedDots"
+import { NightlyRoomIcon } from "@/features/events/components/NightlyRoomIcon"
 import { NightlyStayMarker } from "@/features/events/components/NightlyStayMarker"
-import { useAssignmentLabels } from "@/features/events/components/room-assignment-labels"
 
 // Figma (Design system v2): pokoje × noci · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28405-51561
 export function NightlyOccupancyTable({
@@ -26,7 +25,6 @@ export function NightlyOccupancyTable({
   isPrintOnly = false,
 }: NightlyOccupancy & { isPrintOnly?: boolean }) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel } = useAssignmentLabels()
   return (
     <div
       className={cn(
@@ -67,17 +65,17 @@ export function NightlyOccupancyTable({
             >
               <TableHead
                 scope="row"
-                className="sticky left-0 z-10 border-r-2 bg-card px-4 py-4 font-medium print:static print:px-2 print:py-2 print:text-xs print:whitespace-normal"
+                className="sticky left-0 z-10 border-r-2 bg-card px-4 py-2 font-medium print:static print:px-2 print:py-2 print:text-xs print:whitespace-normal"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="max-w-52 wrap-anywhere whitespace-normal">{room.name}</span>
-                  {room.gender && <Badge>{roomGenderLabel(room.gender)}</Badge>}
+                  {room.gender && <NightlyRoomIcon gender={room.gender} />}
                 </div>
               </TableHead>
               {room.nights.map((night) => (
                 <TableCell
                   key={night.startsOn}
-                  className="h-17 border-r px-3 py-2 align-top last:border-r-0 print:h-auto print:px-2"
+                  className="h-13 border-r px-3 py-2 align-top last:border-r-0 print:h-auto print:px-2"
                 >
                   <div className="flex min-w-0 flex-col items-start gap-1">
                     <span className="font-medium tabular-nums">

@@ -17,6 +17,7 @@ export class OrganizersResponseDto {
 }
 
 export class InvitationDetailDto {
+  @ApiProperty() existingAccount!: boolean
   @ApiProperty() email!: string
   @ApiProperty() organizationName!: string
   @ApiProperty({ type: String, nullable: true }) inviterName!: string | null
