@@ -1,4 +1,12 @@
 {
+  "deleteDialog": {
+    "cancel": "Zrušit",
+    "confirm": "Odstranit dokument",
+    "description": "Dokument „{{name}}“ zmizí z akce i z přihlášek.",
+    "title": "Odstranit dokument",
+    "warning": "Smažou se i nahrané soubory ({{count}}) a záznamy o odevzdání na papíře. Tuto akci nelze vrátit.",
+    "warningNoFiles": "Smažou se i záznamy o odevzdání na papíře. Tuto akci nelze vrátit."
+  },
   "dialog": {
     "addDescription": "Přihlašovatel uvidí název, termín odevzdání i formulář ke stažení.",
     "addTitle": "Přidat dokument",
@@ -57,11 +65,14 @@
     "download": "Stáhnout formulář",
     "downloadLabel": "Stáhnout formulář: {{name}}",
     "dueForm": "Do {{date}} · formulář k vytištění a odevzdání na místě",
+    "dueOnly": "Odevzdat do {{date}}",
     "dueUpload": "Do {{date}} · PDF nebo fotka do 10 MB",
     "form": "Formulář k vytištění a odevzdání na místě",
     "handedIn": "Odevzdáno",
+    "notYet": "Zatím nic neodevzdáno",
     "paper": "Odevzdáno na papíře {{date}}",
     "pending": "Čeká na kontrolu",
+    "remaining": "Zbývá",
     "remove": "Smazat",
     "removeLabel": "Smazat: {{name}}",
     "removedToast": "Dokument smazán",
@@ -91,6 +102,9 @@
   },
   "settings": {
     "add": "Přidat dokument",
+    "delete": "Odstranit",
+    "deleteLabel": "Odstranit: {{name}}",
+    "deletedToast": "Dokument odstraněn",
     "description": "Dokumenty, které si přihlašovatel stáhne k vytištění nebo nahraje na stránce své přihlášky.",
     "dueLine": "Odevzdat do {{date}}",
     "dueLineForm": "Odevzdat do {{date}} · formulář k vytištění",

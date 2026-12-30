@@ -89,8 +89,8 @@ export function ApplicationDocumentRow({
     )
 
   return (
-    <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-      <span className="min-w-0 flex-1 basis-56">
+    <div className="flex flex-col gap-3 px-4 py-3 sm:min-h-14 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2">
+      <span className="min-w-0 flex-1 sm:basis-56">
         <RowText
           title={document.name}
           description={handed ?? due}
@@ -106,9 +106,11 @@ export function ApplicationDocumentRow({
       </span>
       <div className="flex flex-wrap items-center gap-2">
         {badge}
-        {document.isOverdue ? <Badge variant="critical">{t("organizer.overdue")}</Badge> : null}
+        {document.isOverdue && document.progress !== "RETURNED" ? (
+          <Badge variant="critical">{t("organizer.overdue")}</Badge>
+        ) : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center [&>button]:w-full sm:[&>button]:w-auto">
         {upload ? (
           <PendingButton
             type="button"
@@ -131,6 +133,7 @@ export function ApplicationDocumentRow({
               type="button"
               size="sm"
               variant="outline"
+              className="text-field-error"
               isPending={false}
               aria-label={t("organizer.returnLabel", { name: document.name })}
               onClick={() => setReturning(true)}

@@ -98,6 +98,12 @@ export class DocumentsService {
     })
   }
 
+  /** Removes the document with everything recorded against it: paper marks and uploaded files go with it. */
+  async delete(user: Identity, eventId: string, documentId: string): Promise<void> {
+    await this.access.assertCanAccessEvent(user, eventId)
+    if (!(await this.repository.deleteForEvent(eventId, documentId))) throw this.forbidden()
+  }
+
   /** The form to print: the organizer of the event opens it from the settings. */
   async formForOrganizer(user: Identity, eventId: string, documentId: string): Promise<StoredFile> {
     await this.access.assertCanAccessEvent(user, eventId)

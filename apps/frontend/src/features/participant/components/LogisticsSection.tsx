@@ -8,7 +8,6 @@ import type { DocumentState } from "@/lib/documents"
 
 import type { MyApplication } from "@/features/participant/api/applications"
 import { DocumentRow } from "@/features/participant/components/DocumentRow"
-import { isDocumentListed } from "@/features/participant/lib/document-tasks"
 
 /**
  * „Logistika“: meals and health restrictions, entered once for the whole application. A row says
@@ -47,7 +46,7 @@ export function LogisticsSection({
           description={status(application.healthDecided)}
           link={{ to: ROUTES.participant.applicationHealth, params: { applicationId } }}
         />
-        {documents.filter(isDocumentListed).map((document) => (
+        {documents.map((document) => (
           <DocumentRow
             key={document.id}
             applicationId={applicationId}

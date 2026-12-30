@@ -38,7 +38,7 @@ export function DocumentReplaceButton({
       <PendingButton
         type="button"
         size="sm"
-        variant="outline"
+        variant="secondary"
         isPending={isPending}
         aria-label={label}
         onClick={() => picker.current?.click()}

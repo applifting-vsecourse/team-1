@@ -191,6 +191,14 @@ describe("documents (integration)", () => {
       expect((await stateFor(id)).isOverdue).toBe(false)
     })
 
+    it("deletes a document and lets a stranger neither delete it nor find it afterwards", async () => {
+      const id = await create({ name: "Smazat" })
+      expect((await send(`${documents()}/${id}`, otherOrganizer, "DELETE")).status).toBe(403)
+      expect((await send(`${documents()}/${id}`, organizer, "DELETE")).status).toBe(204)
+      expect(await list()).toEqual([])
+      expect((await send(`${documents()}/${id}`, organizer, "DELETE")).status).toBe(403)
+    })
+
     it("keeps documents of another organization out of reach", async () => {
       const id = await create()
       expect((await send(documents(), otherOrganizer)).status).toBe(403)

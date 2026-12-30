@@ -1,4 +1,12 @@
 {
+  "deleteDialog": {
+    "cancel": "Cancel",
+    "confirm": "Delete document",
+    "description": "The document “{{name}}” will disappear from the event and from applications.",
+    "title": "Delete document",
+    "warning": "Uploaded files ({{count}}) and paper hand-in records are deleted too. This cannot be undone.",
+    "warningNoFiles": "Paper hand-in records are deleted too. This cannot be undone."
+  },
   "dialog": {
     "addDescription": "The applicant sees the name, the deadline and the form to download.",
     "addTitle": "Add document",
@@ -57,11 +65,14 @@
     "download": "Download form",
     "downloadLabel": "Download form: {{name}}",
     "dueForm": "By {{date}} · form to print and hand in on site",
+    "dueOnly": "Hand in by {{date}}",
     "dueUpload": "By {{date}} · PDF or photo up to 10 MB",
     "form": "Form to print and hand in on site",
     "handedIn": "Handed in",
+    "notYet": "Nothing handed in yet",
     "paper": "Handed in on paper {{date}}",
     "pending": "Awaiting review",
+    "remaining": "To do",
     "remove": "Delete",
     "removeLabel": "Delete: {{name}}",
     "removedToast": "Document deleted",
@@ -91,6 +102,9 @@
   },
   "settings": {
     "add": "Add document",
+    "delete": "Delete",
+    "deleteLabel": "Delete: {{name}}",
+    "deletedToast": "Document deleted",
     "description": "Documents the applicant downloads to print or uploads on their application page.",
     "dueLine": "Hand in by {{date}}",
     "dueLineForm": "Hand in by {{date}} · form to print",

@@ -37,7 +37,9 @@ export function DocumentRow({
     ? t("participant.uploaded", { fileName: upload.fileName, date: formatDate(upload.uploadedAt) })
     : document.paperSubmittedAt
       ? t("participant.paper", { date: formatDate(document.paperSubmittedAt) })
-      : ""
+      : document.dueDate
+        ? t("participant.dueOnly", { date: formatDate(document.dueDate) })
+        : t("participant.notYet")
   const badge =
     upload?.status === "ACCEPTED" ? (
       <Badge variant="success">{t("participant.accepted")}</Badge>
@@ -47,7 +49,9 @@ export function DocumentRow({
       <Badge variant="warning">{t("participant.returned")}</Badge>
     ) : isPaperOnly || document.paperSubmittedAt ? (
       <Badge variant="success">{t("participant.handedIn")}</Badge>
-    ) : null
+    ) : (
+      <Badge variant="neutral">{t("participant.remaining")}</Badge>
+    )
 
   return (
     <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
@@ -71,7 +75,7 @@ export function DocumentRow({
           <PendingButton
             type="button"
             size="sm"
-            variant="outline"
+            variant="ghost"
             isPending={false}
             aria-label={t("participant.viewLabel", { name: document.name })}
             onClick={() =>
@@ -99,6 +103,7 @@ export function DocumentRow({
                 type="button"
                 size="sm"
                 variant="outline"
+                className="text-field-error"
                 isPending={action.isPending}
                 aria-label={t("participant.removeLabel", { name: document.name })}
                 onClick={() =>

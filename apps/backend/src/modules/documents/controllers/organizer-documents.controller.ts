@@ -13,6 +13,7 @@ import { RequiresModule } from "@/shared/event-modules/requires-module.decorator
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   HttpCode,
@@ -88,6 +89,18 @@ export class OrganizerDocumentsController {
     @UploadedFile() form?: UploadedDocumentFile,
   ): Promise<void> {
     await this.documents.update(user, eventId, documentId, body, form, body.removeForm === true)
+  }
+
+  @Delete(":documentId")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Remove a document with its paper marks and uploaded files" })
+  @ApiResponse({ status: 204 })
+  async remove(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("documentId") documentId: string,
+  ): Promise<void> {
+    await this.documents.delete(user, eventId, documentId)
   }
 
   @Get(":documentId/form")

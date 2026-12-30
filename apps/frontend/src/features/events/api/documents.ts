@@ -58,3 +58,8 @@ export async function saveEventDocument(
   body.set("form", form, form.name)
   await api[method](path, { body, timeout: TRANSFER_TIMEOUT_MS })
 }
+
+/** `DELETE /api/organizer/events/:eventId/documents/:documentId`: takes the paper marks and uploaded files with it. */
+export async function deleteEventDocument(eventId: string, documentId: string): Promise<void> {
+  await api.delete(`${basePath(eventId)}/${encodeURIComponent(documentId)}`)
+}

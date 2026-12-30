@@ -154,6 +154,14 @@ export class DocumentsRepository {
     })
   }
 
+  /** `false` when the event has no such document. */
+  async deleteForEvent(eventId: string, documentId: string): Promise<boolean> {
+    const result = await this.prisma.eventDocument.deleteMany({
+      where: { id: documentId, eventId },
+    })
+    return result.count === 1
+  }
+
   /**
    * Turns the online upload off only while no file exists, in one statement: an upload that
    * lands in between makes it match nothing, so the caller refuses instead of orphaning a file.

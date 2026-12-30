@@ -1,4 +1,4 @@
-import { useId } from "react"
+import { useId, useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
@@ -10,6 +10,7 @@ import { notify } from "@/lib/notify"
 import { documentKeys } from "@/lib/queryKeys"
 
 import { saveEventDocument, type EventDocument } from "@/features/events/api/documents"
+import { DeleteDocumentDialog } from "@/features/events/components/DeleteDocumentDialog"
 
 /** One required document: its name, deadline and form, the „Nahrává se online“ switch and „Upravit“. */
 export function DocumentSettingsRow({
@@ -24,6 +25,7 @@ export function DocumentSettingsRow({
   const { t } = useTranslation("documents")
   const client = useQueryClient()
   const switchId = useId()
+  const [isDeleting, setDeleting] = useState(false)
   const toggle = useMutation({
     mutationFn: (isOnline: boolean) =>
       saveEventDocument(
@@ -72,16 +74,39 @@ export function DocumentSettingsRow({
             <span className="sr-only">: {document.name}</span>
           </Label>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-label={`${t("settings.edit")}: ${document.name}`}
-          onClick={onEdit}
-        >
-          {t("settings.edit")}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={`${t("settings.edit")}: ${document.name}`}
+            onClick={onEdit}
+          >
+            {t("settings.edit")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="text-field-error"
+            aria-label={t("settings.deleteLabel", { name: document.name })}
+            onClick={() => setDeleting(true)}
+          >
+            {t("settings.delete")}
+          </Button>
+        </div>
       </div>
+      {isDeleting ? (
+        <DeleteDocumentDialog
+          eventId={eventId}
+          document={document}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => {
+            setDeleting(false)
+            void client.invalidateQueries({ queryKey: documentKeys.event(eventId) })
+          }}
+        />
+      ) : null}
     </li>
   )
 }
