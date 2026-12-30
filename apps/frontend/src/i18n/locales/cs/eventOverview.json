@@ -1052,6 +1052,7 @@
     "confirmImpact": "Obsazenost: {{occupied}}/{{capacity}} → {{next}}/{{capacity}} · K úhradě: {{price}}",
     "confirmedPaid": "Potvrzená a zaplacená",
     "confirmedWithDebt": "Potvrzená s dluhem",
+    "deadline": " · Splatnost: {{date}}",
     "dialog": {
       "back": "Zpět",
       "cancelDescription": "Zrušení nejde vrátit. Přihlašovatel dostane e-mail a může se na tento termín přihlásit znovu.",
@@ -1094,7 +1095,6 @@
     "summary": "Cena: {{price}} · Dluh: {{debt}}",
     "summaryCancelled": "Cena: {{price}} · Zaplaceno: {{paid}}",
     "summaryPriceOnly": "Cena: {{price}}",
-    "deadline": " · Splatnost: {{date}}",
     "summaryWithPaid": "Cena: {{price}} · Zaplaceno: {{paid}} · Dluh: {{debt}}",
     "summaryWithoutPrice": "Dluh: {{debt}}",
     "system": "Systém",
