@@ -40,6 +40,32 @@ function renderForm(current = event) {
 afterEach(() => vi.resetAllMocks())
 
 describe("PaymentPeriodForm", () => {
+  it("lists only deadlines shortened by a term and still allows saving", () => {
+    renderForm({
+      ...event,
+      terms: [
+        firstTerm,
+        { ...firstTerm, id: "later", startsOn: "2199-07-12", endsOn: "2199-07-18" },
+      ],
+    })
+    fireEvent.change(screen.getByLabelText("Number of days"), { target: { value: "36500" } })
+    expect(screen.getByRole("alert")).toHaveTextContent("due 11 Jul")
+    expect(screen.getByRole("alert")).not.toHaveTextContent("2199")
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled()
+  })
+
+  it.each([
+    [2, "each of the two terms"],
+    [3, "Number of terms: 3"],
+  ] as const)("summarizes %i affected terms", (count, summary) => {
+    renderForm({
+      ...event,
+      terms: Array.from({ length: count }, (_, index) => ({ ...firstTerm, id: String(index) })),
+    })
+    fireEvent.change(screen.getByLabelText("Number of days"), { target: { value: "36500" } })
+    expect(screen.getByRole("alert")).toHaveTextContent(summary)
+  })
+
   it("shows the saved period", () => {
     renderForm()
     expect(screen.getByLabelText("Number of days")).toHaveValue("10")

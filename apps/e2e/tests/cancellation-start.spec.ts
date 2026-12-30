@@ -12,6 +12,7 @@ test("organizer sets the cancellation start date in a usable 360 px settings scr
     .getByRole("navigation", { name: "Event sections" })
     .getByRole("link", { name: "Settings" })
     .click()
+  await page.getByRole("tab", { name: "Applications" }).click()
   await page.setViewportSize({ width: 360, height: 800 })
 
   await expect(
