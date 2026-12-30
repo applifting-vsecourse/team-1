@@ -99,6 +99,7 @@
     "noDueLine": "Bez termínu odevzdání",
     "noDueLineForm": "Bez termínu odevzdání · formulář k vytištění",
     "online": "Nahrává se online",
+    "onlineOn": "Nahrávání online zapnuto",
     "saved": "Dokument uložen",
     "title": "Požadované dokumenty",
     "toggleLabel": "Nahrává se online: {{name}}"

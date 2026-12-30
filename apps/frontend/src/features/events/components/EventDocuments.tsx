@@ -43,7 +43,7 @@ export function EventDocuments({ eventId }: { eventId: string }) {
       ) : (
         <div className="flex flex-col gap-4">
           {data.length > 0 ? (
-            <ul className="divide-y divide-border rounded-lg border border-border-strong">
+            <ul className="divide-y divide-border border-y border-border">
               {data.map((document) => (
                 <DocumentSettingsRow
                   key={document.id}

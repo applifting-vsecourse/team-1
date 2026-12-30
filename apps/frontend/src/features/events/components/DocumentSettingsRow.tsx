@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { formatDate } from "@/lib/date"
+import { notify } from "@/lib/notify"
 import { documentKeys } from "@/lib/queryKeys"
 
 import { saveEventDocument, type EventDocument } from "@/features/events/api/documents"
@@ -31,6 +32,9 @@ export function DocumentSettingsRow({
         { name: document.name, dueDate: document.dueDate, acceptsUpload: isOnline },
         null,
       ),
+    onSuccess: (_, isOnline) => {
+      if (isOnline) notify.success(t("settings.onlineOn"))
+    },
     onSettled: () => client.invalidateQueries({ queryKey: documentKeys.event(eventId) }),
   })
   const date = document.dueDate ? formatDate(document.dueDate) : null

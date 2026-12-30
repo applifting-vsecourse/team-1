@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { RowText } from "@/components/molecules/RowText"
 import { Badge } from "@/components/ui/badge"
-import { formatDate } from "@/lib/date"
+import { formatDate, formatDateTime } from "@/lib/date"
 import { openFileInTab, type DocumentState } from "@/lib/documents"
 import { notify } from "@/lib/notify"
 import { documentKeys } from "@/lib/queryKeys"
@@ -64,7 +64,10 @@ export function ApplicationDocumentRow({
         who: document.paperSubmittedBy,
       })
     : upload
-      ? t("organizer.uploaded", { fileName: upload.fileName, date: formatDate(upload.uploadedAt) })
+      ? t("organizer.uploaded", {
+          fileName: upload.fileName,
+          date: formatDateTime(upload.uploadedAt),
+        })
       : null
   const badge =
     document.progress === "HANDED_IN" ? (
@@ -90,7 +93,7 @@ export function ApplicationDocumentRow({
       <span className="min-w-0 flex-1 basis-56">
         <RowText
           title={document.name}
-          description={[due, handed].filter(Boolean).join(" · ")}
+          description={handed ?? due}
         />
         {error ? (
           <span
@@ -150,7 +153,8 @@ export function ApplicationDocumentRow({
             </PendingButton>
           </>
         ) : null}
-        {document.paperSubmittedAt ? (
+        {upload?.status === "PENDING_REVIEW" ||
+        upload?.status === "ACCEPTED" ? null : document.paperSubmittedAt ? (
           <PendingButton
             type="button"
             size="sm"

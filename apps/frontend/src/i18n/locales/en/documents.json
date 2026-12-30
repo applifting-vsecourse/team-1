@@ -99,6 +99,7 @@
     "noDueLine": "No deadline",
     "noDueLineForm": "No deadline · form to print",
     "online": "Uploaded online",
+    "onlineOn": "Online upload turned on",
     "saved": "Document saved",
     "title": "Required documents",
     "toggleLabel": "Uploaded online: {{name}}"
