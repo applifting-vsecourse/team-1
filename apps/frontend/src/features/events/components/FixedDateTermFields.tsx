@@ -10,17 +10,19 @@ import { todayIsoInAppZone } from "@/lib/date-input"
 import { TermPeriodField } from "@/features/events/components/TermPeriodField"
 import { hasTermBegun, latestPaymentDate } from "@/features/events/lib/payment-date"
 
-import type { TermFormValues } from "./TermFormDialog"
+import type { TermFormValues } from "./TermFormDialog/hooks/useTermForm"
 
 export function FixedDateTermFields({
   form,
   startsOn,
   endsOn,
+  isEditing = false,
   isPending,
 }: {
   form: UseFormReturn<TermFormValues>
   startsOn: string
   endsOn: string
+  isEditing?: boolean
   isPending: boolean
 }) {
   const { t } = useTranslation("events")
@@ -82,7 +84,7 @@ export function FixedDateTermFields({
           </FormItem>
         )}
       />
-      {hasTermBegun(startsOn) ? null : (
+      {isEditing || hasTermBegun(startsOn) ? null : (
         <FormField
           control={form.control}
           name="paymentDueOn"

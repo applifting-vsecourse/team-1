@@ -1,7 +1,7 @@
 import type { EventTerm } from "@/features/events/api/terms"
 import { BatchTermDialog, type BatchTermAction } from "@/features/events/components/BatchTermDialog"
 import { CancelTermDialog } from "@/features/events/components/CancelTermDialog"
-import { TermFormDialog } from "@/features/events/components/TermFormDialog"
+import { TermFormDialog } from "@/features/events/components/TermFormDialog/TermFormDialog"
 
 export type EventTermDialog =
   | { kind: "add" }
