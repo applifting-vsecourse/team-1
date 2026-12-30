@@ -192,7 +192,9 @@ describe("ApplicationFormContainer", () => {
       window.sessionStorage.setItem(keyOf("a"), savedDraft)
       renderContainer("a", { ...event, registrationPaused: isRegistrationPaused })
       if (isRegistrationPaused) {
-        expect(screen.getByRole("alert")).toHaveTextContent("Registration is paused")
+        expect(screen.getByRole("alert")).toHaveTextContent(
+          /^The organizer has paused registration$/,
+        )
       } else {
         expect(screen.queryByRole("alert")).not.toBeInTheDocument()
       }
@@ -203,8 +205,7 @@ describe("ApplicationFormContainer", () => {
       await userEvent.click(screen.getByRole("button", { name: "Submit application" }))
 
       const alert = await screen.findByRole("alert")
-      expect(alert).toHaveTextContent("Registration has been paused.")
-      expect(alert).toHaveTextContent("Try submitting your application later.")
+      expect(alert).toHaveTextContent(/^The organizer has paused registration$/)
       expect(alert).not.toHaveTextContent("Internal reason")
       expect(alert).toHaveClass("bg-status-error-bg")
       expect(screen.getByText("rodic@example.com")).toBeVisible()
