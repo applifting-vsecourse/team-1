@@ -12,42 +12,22 @@
   "modules": {
     "base": {
       "benefit": "Accept applications via a public link, confirm participants based on available beds and use a waitlist when a term fills up.",
-      "features": [
-        "Applications",
-        "Evaluation",
-        "Waitlist",
-        "Accommodation"
-      ],
+      "features": ["Applications", "Evaluation", "Waitlist", "Accommodation"],
       "name": "Base"
     },
     "economics": {
       "benefit": "Track costs and see how your event is doing. Find out how many participants you need for the event to pay for itself.",
-      "features": [
-        "Costs",
-        "Event financial result",
-        "Break-even point"
-      ],
+      "features": ["Costs", "Event financial result", "Break-even point"],
       "name": "Economics"
     },
     "logistics": {
       "benefit": "Keep documents, transport, meals and the program in one place. Participants see what applies to them.",
-      "features": [
-        "Participant documents",
-        "Transport",
-        "Meals",
-        "Program",
-        "Notice board"
-      ],
+      "features": ["Participant documents", "Transport", "Meals", "Program", "Notice board"],
       "name": "Documents and logistics"
     },
     "payments": {
       "benefit": "See who has paid. Participants pay using a QR code and you match payments from a bank statement.",
-      "features": [
-        "QR payments",
-        "Bank statement import",
-        "Payment tracking",
-        "Reminders"
-      ],
+      "features": ["QR payments", "Bank statement import", "Payment tracking", "Reminders"],
       "name": "Payments"
     }
   },

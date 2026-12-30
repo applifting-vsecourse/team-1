@@ -24,13 +24,13 @@ export function PricingHero({ className }: { className: string }) {
           <span className="brand-highlight">{t("titleAccent")}</span>
         </h1>
         <p className="text-muted-foreground lg:text-lg">{t("description")}</p>
-          <Button
-            asChild
-            size="xl"
-            className="lg:self-start lg:text-sm lg:font-medium"
-          >
-            <Link to={ROUTES.organizer.register}>{t("register")}</Link>
-          </Button>
+        <Button
+          asChild
+          size="xl"
+          className="lg:self-start lg:text-sm lg:font-medium"
+        >
+          <Link to={ROUTES.organizer.register}>{t("register")}</Link>
+        </Button>
       </div>
       <div
         aria-hidden

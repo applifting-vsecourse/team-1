@@ -26,7 +26,7 @@ export function PricingContent() {
       <PricingHero className={CONTENT} />
       <section className="bg-muted">
         <div className={`${CONTENT} space-y-6 py-8 lg:space-y-10 lg:py-16`}>
-          <Card className="bg-accent gap-6 p-5 lg:flex-row lg:items-center lg:gap-12 lg:px-12 lg:py-10">
+          <Card className="gap-6 bg-accent p-5 lg:flex-row lg:items-center lg:gap-12 lg:px-12 lg:py-10">
             <div className="flex-1 space-y-4">
               <h2 className="text-2xl font-bold tracking-tight lg:text-4xl">
                 <span className="brand-highlight">{t("hero.firstEvent")}</span>
@@ -42,8 +42,14 @@ export function PricingContent() {
             </div>
             <ul className="divide-y divide-border border-t border-border pt-3 lg:w-5/11 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-12">
               {(["modules", "participants", "terms", "duration"] as const).map((key) => (
-                <li key={key} className="flex items-center gap-3 py-3.5 text-sm lg:text-base">
-                  <Check aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                <li
+                  key={key}
+                  className="flex items-center gap-3 py-3.5 text-sm lg:text-base"
+                >
+                  <Check
+                    aria-hidden
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
                   {t(`trial.${key}`)}
                 </li>
               ))}
