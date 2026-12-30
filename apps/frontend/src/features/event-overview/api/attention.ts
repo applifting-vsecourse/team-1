@@ -14,6 +14,9 @@ const attentionSchema = z.object({
     totalDebtCzk: z.number().int(),
   }),
   changeRequestCount: z.number().int(),
+  missingDocumentCount: z.number().int(),
+  /** `yyyy-MM-dd` of the nearest deadline among documents someone still owes; `null` = none. */
+  nearestDocumentDue: z.string().nullable(),
   emailDeliveryIssues: z.object({ failed: z.number().int(), uncertain: z.number().int() }),
   transportOverCapacity: z.object({ count: z.number().int(), termId: z.string().nullable() }),
 })

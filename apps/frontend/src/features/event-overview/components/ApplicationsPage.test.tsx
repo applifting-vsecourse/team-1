@@ -608,8 +608,8 @@ describe("ApplicationsPage", () => {
     const dialog = screen.getByRole("dialog", { name: "Filters" })
     expect(dialog).toHaveAttribute("aria-modal", "true")
     expect(dialog).toHaveClass("bottom-0")
-    // Status, payment, term and accommodation.
-    expect(within(dialog).getAllByRole("combobox")).toHaveLength(4)
+    // Status, payment, term, accommodation and documents.
+    expect(within(dialog).getAllByRole("combobox")).toHaveLength(5)
     await user.click(within(dialog).getByRole("button", { name: "Clear filters" }))
     expect(change).toHaveBeenLastCalledWith({})
     expect(within(dialog).getByRole("combobox", { name: "Status" })).toHaveTextContent(

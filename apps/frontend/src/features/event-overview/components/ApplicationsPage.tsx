@@ -92,7 +92,7 @@ export function ApplicationsPage({
   }, [filters.q])
   const isQueue = filters.status === "TO_EVALUATE"
   const query = useQuery(applicationsQueryOptions(eventId, filters))
-  const { payments: hasPayments } = useEventModules(eventId)
+  const { payments: hasPayments, documentsLogistics: hasDocuments } = useEventModules(eventId)
   const client = useQueryClient()
   const occupancy = useQuery(occupancyQueryOptions(eventId))
   const print = useApplicationPrint({ eventId, eventName, occupancy, filteredTermId: filters.term })
@@ -431,6 +431,7 @@ export function ApplicationsPage({
           </form>
           <ApplicationFilters
             hasPayments={hasPayments}
+            hasDocuments={hasDocuments}
             onClear={clearFilters}
             filters={filters}
             terms={(occupancy.data?.terms ?? []).map((term) => ({

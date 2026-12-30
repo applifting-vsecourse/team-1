@@ -117,6 +117,8 @@ describe("EventOverview", () => {
         substituteCount: 0,
         debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
         changeRequestCount: 0,
+        missingDocumentCount: 0,
+        nearestDocumentDue: null,
         emailDeliveryIssues: { failed: 0, uncertain: 0 },
         transportOverCapacity: { count: 0, termId: null },
       },
@@ -132,12 +134,37 @@ describe("EventOverview", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
   })
 
+  it("links the missing documents card to the applications that still owe one", async () => {
+    renderOverview(
+      {
+        toEvaluateCount: 0,
+        substituteCount: 0,
+        debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
+        changeRequestCount: 0,
+        missingDocumentCount: 4,
+        nearestDocumentDue: "2027-06-15",
+        emailDeliveryIssues: { failed: 0, uncertain: 0 },
+        transportOverCapacity: { count: 0, termId: null },
+      },
+      undefined,
+      [],
+      undefined,
+      false,
+      { documentsLogistics: true, payments: true },
+    )
+    const card = await screen.findByRole("link", { name: /Missing documents · 4/ })
+    expect(card).toHaveTextContent("Nearest hand-in deadline")
+    expect(card.getAttribute("href")).toContain("document=MISSING")
+  })
+
   it("shows a card with a count per kind of work, each linking to the list filtered by it", async () => {
     renderOverview({
       toEvaluateCount: 12,
       substituteCount: 3,
       debt: { debtorCount: 6, overdueCount: 3, totalDebtCzk: 18400 },
       changeRequestCount: 2,
+      missingDocumentCount: 0,
+      nearestDocumentDue: null,
       emailDeliveryIssues: { failed: 3, uncertain: 1 },
       transportOverCapacity: { count: 0, termId: null },
     })
@@ -172,6 +199,8 @@ describe("EventOverview", () => {
         substituteCount: 0,
         debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
         changeRequestCount: 0,
+        missingDocumentCount: 0,
+        nearestDocumentDue: null,
         emailDeliveryIssues: { failed: 0, uncertain: 0 },
         transportOverCapacity: { count: 0, termId: null },
       },
@@ -192,6 +221,8 @@ describe("EventOverview", () => {
       substituteCount: 0,
       debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
       changeRequestCount: 0,
+      missingDocumentCount: 0,
+      nearestDocumentDue: null,
       emailDeliveryIssues: { failed: 0, uncertain: 0 },
       transportOverCapacity: { count: 0, termId: null },
     })
@@ -213,6 +244,8 @@ describe("EventOverview", () => {
       substituteCount: 0,
       debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
       changeRequestCount: 0,
+      missingDocumentCount: 0,
+      nearestDocumentDue: null,
       emailDeliveryIssues: { failed: 0, uncertain: 0 },
       transportOverCapacity: { count: 0, termId: null },
     })
@@ -228,6 +261,8 @@ describe("EventOverview", () => {
     substituteCount: 0,
     debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
     changeRequestCount: 0,
+    missingDocumentCount: 0,
+    nearestDocumentDue: null,
     emailDeliveryIssues: { failed: 0, uncertain: 0 },
     transportOverCapacity: { count: 2, termId: "t2" },
   }
@@ -314,6 +349,8 @@ describe("EventOverview", () => {
         substituteCount: 0,
         debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
         changeRequestCount: 0,
+        missingDocumentCount: 0,
+        nearestDocumentDue: null,
         emailDeliveryIssues: { failed: 0, uncertain: 0 },
         transportOverCapacity: { count: 0, termId: null },
       },
@@ -331,6 +368,8 @@ describe("EventOverview", () => {
         substituteCount: 1,
         debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
         changeRequestCount: 0,
+        missingDocumentCount: 0,
+        nearestDocumentDue: null,
         emailDeliveryIssues: { failed: 0, uncertain: 0 },
         transportOverCapacity: { count: 0, termId: null },
       },
@@ -369,6 +408,8 @@ describe("EventOverview", () => {
       substituteCount: 0,
       debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
       changeRequestCount: 0,
+      missingDocumentCount: 0,
+      nearestDocumentDue: null,
       emailDeliveryIssues: { failed: 0, uncertain: 0 },
       transportOverCapacity: { count: 0, termId: null },
     })

@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Clock,
   CreditCard,
+  FileText,
   RefreshCw,
   type LucideIcon,
 } from "lucide-react"
@@ -22,6 +23,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { useOnPragueDayChange } from "@/hooks/useOnPragueDayChange"
+import { formatDate } from "@/lib/date"
 import { useEventModules } from "@/lib/event-modules"
 import { formatCzk } from "@/lib/money"
 import { termLine } from "@/lib/term-label"
@@ -104,7 +106,9 @@ function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryRe
     )
   }
   if (!data) return null
-  const cards = attentionCards(data, t).filter((card) => card.key !== "debt" || hasPayments)
+  const cards = attentionCards(data, t).filter(
+    (card) => (card.key !== "debt" || hasPayments) && (card.key !== "documents" || hasTransport),
+  )
   const { failed, uncertain } = data.emailDeliveryIssues
   const issueCount = failed + uncertain
   const overCapacity = hasTransport ? data.transportOverCapacity.count : 0
@@ -198,6 +202,16 @@ function attentionCards(data: Attention, t: Translate) {
       title: t("attention.requests.title", { count: data.changeRequestCount }),
       body: t("attention.requests.body"),
       search: { view: "CHANGE_REQUESTS" },
+    },
+    {
+      key: "documents",
+      icon: FileText,
+      count: data.missingDocumentCount,
+      title: t("attention.documents.title", { count: data.missingDocumentCount }),
+      body: data.nearestDocumentDue
+        ? t("attention.documents.body", { date: formatDate(data.nearestDocumentDue) })
+        : t("attention.documents.bodyNoDue"),
+      search: { document: "MISSING" },
     },
   ] satisfies {
     icon: LucideIcon

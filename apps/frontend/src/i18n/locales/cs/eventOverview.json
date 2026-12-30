@@ -27,6 +27,7 @@
     "actions": "Akce",
     "activeFilters": "Aktivní filtry",
     "allAccommodation": "Všechny",
+    "allDocuments": "Všechny",
     "allPayments": "Všechny platby",
     "allStatuses": "Všechny stavy",
     "allTerms": "Všechny termíny",
@@ -44,6 +45,8 @@
     "count_other": "{{count}} přihlášek",
     "debt": "S dluhem",
     "detail": "Detail",
+    "documentMissing": "Chybí dokument",
+    "documents": "Dokumenty",
     "dueAndOwed": "K úhradě / dluh",
     "empty": "Pro tento výběr jsme nenašli žádné přihlášky.",
     "emptyIndividualHint": "Přihlášky s tímto požadavkem se tu objeví, jakmile ho některý přihlašovatel uvede. Můžete také zrušit filtry.",
@@ -125,6 +128,11 @@
     "debt": {
       "body": "Po lhůtě: {{overdue}} · Dluh celkem: {{total}}",
       "title": "Účastníci s dluhem: {{count}}"
+    },
+    "documents": {
+      "body": "Nejbližší termín odevzdání {{date}}",
+      "bodyNoDue": "Bez termínu odevzdání",
+      "title": "Chybějící dokumenty · {{count}}"
     },
     "emailDeliveryIssues": {
       "body": "Neodeslané: {{failed}} · Nepotvrzené: {{uncertain}}",
@@ -502,6 +510,7 @@
     "more": "Zobrazit další",
     "remaining": "(zbývá {{count}})",
     "subject": {
+      "DOCUMENT": "nahraný dokument",
       "HEALTH": "zdravotní omezení",
       "KITCHEN_SUMMARY": "Souhrn pro kuchyni",
       "KITCHEN_SUMMARY_TERM": "Souhrn pro kuchyni ({{term}})",

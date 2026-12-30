@@ -35,7 +35,11 @@ export type ApplicationFilters = {
   waitlist?: WaitlistFilter
   /** `INDIVIDUAL`: the applicant asked to settle the accommodation individually (US-38). */
   accommodation?: AccommodationFilter
+  /** `MISSING`: at least one required document is not handed in yet (D-394). */
+  document?: DocumentFilter
 }
+export const DOCUMENT_FILTERS = ["MISSING"] as const
+export type DocumentFilter = (typeof DOCUMENT_FILTERS)[number]
 export const ACCOMMODATION_FILTERS = ["INDIVIDUAL"] as const
 export type AccommodationFilter = (typeof ACCOMMODATION_FILTERS)[number]
 export const WAITLIST_FILTERS = ["FREE_BED"] as const
@@ -66,6 +70,11 @@ export type ListedApplication = {
   email: string
   phone: string | null
   submittedAt: Date
+  /**
+   * Required documents of the event not handed in yet; 0 for an applicant who takes part in no
+   * term and when the event has the module off.
+   */
+  missingDocumentCount: number
   /** How the event evaluates applications (US-101). */
   evaluationMode: EvaluationMode
   terms: {
@@ -90,7 +99,7 @@ export type ListedApplication = {
 
 export type ApplicationListEntry = Omit<
   ListedApplication,
-  "number" | "terms" | "evaluationMode"
+  "number" | "terms" | "evaluationMode" | "missingDocumentCount"
 > & {
   terms: (Omit<
     ListedApplication["terms"][number],
@@ -208,6 +217,7 @@ export function applicationList(
         ) &&
         (!filters.gender || row.gender === filters.gender) &&
         (filters.accommodation !== "INDIVIDUAL" || row.individualAccommodation) &&
+        (filters.document !== "MISSING" || row.missingDocumentCount > 0) &&
         (filters.payment !== "DEBT" || computeApplicationPayable(row.terms) > 0) &&
         (!(filters.termId || filters.status) ||
           row.terms.some(

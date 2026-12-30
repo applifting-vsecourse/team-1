@@ -1,3 +1,4 @@
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { ChangeRequestService } from "@/modules/applications/services/change-request.service"
 import { Attention, computeAttention } from "@/modules/overview/domain/attention"
 import { paymentOverview } from "@/modules/overview/domain/payment-overview"
@@ -30,24 +31,28 @@ export class AttentionService {
     eventId: string,
   ): Promise<
     Attention & {
+      nearestDocumentDue: string | null
       emailDeliveryIssues: EmailDeliveryIssueCounts
       transportOverCapacity: ReturnType<typeof ridesOverCapacity>
     }
   > {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const [applications, payments, pending, emailDeliveryIssues, transport] = await Promise.all([
-      this.applications.find(eventId, organizationId),
-      this.payments.find(eventId, organizationId),
-      this.changeRequests.pendingForEvent(user, eventId),
-      this.emailDeliveryIssues.count(organizationId, eventId),
-      this.transport.list(user, eventId),
-    ])
+    const [applications, payments, pending, emailDeliveryIssues, transport, nearestDocumentDue] =
+      await Promise.all([
+        this.applications.find(eventId, organizationId),
+        this.payments.find(eventId, organizationId),
+        this.changeRequests.pendingForEvent(user, eventId),
+        this.emailDeliveryIssues.count(organizationId, eventId),
+        this.transport.list(user, eventId),
+        this.applications.nearestDocumentDue(eventId, todayInPrague(new Date())),
+      ])
     return {
       ...computeAttention(
         applications,
         paymentOverview(payments.terms, payments.paymentPeriod, new Date()),
         pending.length,
       ),
+      nearestDocumentDue,
       emailDeliveryIssues,
       transportOverCapacity: ridesOverCapacity(transport),
     }

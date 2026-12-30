@@ -27,6 +27,7 @@
     "actions": "Actions",
     "activeFilters": "Active filters",
     "allAccommodation": "All",
+    "allDocuments": "All",
     "allPayments": "All payments",
     "allStatuses": "All statuses",
     "allTerms": "All terms",
@@ -44,6 +45,8 @@
     "count_other": "{{count}} applications",
     "debt": "With a debt",
     "detail": "Detail",
+    "documentMissing": "Document missing",
+    "documents": "Documents",
     "dueAndOwed": "Due / debt",
     "empty": "We found no applications matching this selection.",
     "emptyIndividualHint": "Applications with this request will show up here as soon as an applicant makes it. You can also clear the filters.",
@@ -125,6 +128,11 @@
     "debt": {
       "body": "Overdue: {{overdue}} · Total debt: {{total}}",
       "title": "Participants with a debt: {{count}}"
+    },
+    "documents": {
+      "body": "Nearest hand-in deadline {{date}}",
+      "bodyNoDue": "No hand-in deadline",
+      "title": "Missing documents · {{count}}"
     },
     "emailDeliveryIssues": {
       "body": "Not sent: {{failed}} · Unconfirmed: {{uncertain}}",
@@ -502,6 +510,7 @@
     "more": "Show more",
     "remaining": "({{count}} more)",
     "subject": {
+      "DOCUMENT": "uploaded document",
       "HEALTH": "health restriction",
       "KITCHEN_SUMMARY": "Kitchen summary",
       "KITCHEN_SUMMARY_TERM": "Kitchen summary ({{term}})",
