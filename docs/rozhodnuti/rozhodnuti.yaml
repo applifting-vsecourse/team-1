@@ -5504,6 +5504,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-392
   meni:
   - D-051
   - D-113
@@ -6382,6 +6384,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-394
   meni:
   - D-124
   - D-131
@@ -6534,6 +6538,7 @@ rozhodnuti:
   stav: platne
   zmeneno_v:
   - D-371
+  - D-394
   meni:
   - D-122
   - D-143
@@ -6611,6 +6616,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-394
   z_otazek: []
 - id: D-331
   nazev: 'Nedokončená akce: záložky zamčené, krok Nastavení akce'
@@ -7393,6 +7400,7 @@ rozhodnuti:
   stav: platne
   zmeneno_v:
   - D-373
+  - D-391
   meni:
   - D-323
   z_otazek:
@@ -7555,6 +7563,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-391
   z_otazek: []
   dokumentace:
   - soubor: docs/PROJEKT.md
@@ -7889,4 +7899,109 @@ rozhodnuti:
     stav: ceka
   - soubor: docs/PROJEKT.md
     popis: seznam účastníků a chat akce, patří do modulu Dokumenty a logistika
+    stav: ceka
+- id: D-391
+  nazev: 'Fakturační údaje organizace: uložit jde jen s názvem a úplnou adresou'
+  text: 'Fakturační údaje zůstávají dobrovolné. Kdo ale formulář ukládá, musí vyplnit název, ulici a číslo, PSČ a obec; jinak dá „Zrušit“ a nic se neuloží. IČO a DIČ jsou nepovinné, kontroluje se jen jejich formát. Organizaci bez fakturačních údajů jde dál vyúčtovat.'
+  typ: byznys
+  oblast: platforma
+  datum: '2026-12-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 29. 12. 2026, business review #1297, akceptační kritéria v #1429'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1429
+  us:
+  - label: '#1429'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1429
+  - label: '#1297'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1297
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-368
+  - D-374
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: 'povinná pole při uložení fakturačních údajů'
+    stav: ceka
+- id: D-392
+  nazev: 'Ponechaná částka: pořadí vratky a obnovení termínu'
+  text: 'Vratka u zrušeného termínu s přeplatkem i ponechanou částkou se odečte napřed z přeplatku a zbytek z ponechané částky; dialog rozdělení předem ukáže. Když organizátor zrušený termín obnoví, zápis ponechané částky se zruší, z Ekonomiky zmizí a peníze se znovu počítají jako platba termínu. Stopa zůstane v historii přihlášky.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-12-30'
+  zdroj:
+  - popis: 'dotaz vývojáře v #836, rozhodnutí PM 30. 12. 2026'
+    url: https://github.com/applifting-vsecourse/team-1/issues/836#issuecomment-8067040155
+  us:
+  - label: '#836'
+    url: https://github.com/applifting-vsecourse/team-1/issues/836
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-266
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: 'pořadí vratky a obnovení termínu s ponechanou částkou'
+    stav: ceka
+  poznamka: 'PR #1423 (#836) se sloučil bez těchto dvou pravidel.'
+- id: D-393
+  nazev: 'Vyúčtování poplatku: zaokrouhlení DPH, konec akce, pozdější změny a účet'
+  text: 'DPH je 21 % z celého poplatku, zaokrouhlené na celé koruny. Vyúčtovat jde od dne po konci posledního nezrušeného termínu (Europe/Prague); má-li akce všechny termíny zrušené, rozhoduje poslední z nich. Změna nebo zrušení termínu po vyúčtování uloženou částku ani fakturu nemění. Číslo účtu Togeny v QR platbě je smyšlené (2701234567/2010) a nastavuje se v konfiguraci.'
+  typ: byznys
+  oblast: platforma
+  datum: '2026-12-30'
+  zdroj:
+  - popis: 'dotaz vývojáře v #1297, rozhodnutí PM 30. 12. 2026'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1297#issuecomment-8067041914
+  us:
+  - label: '#1297'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1297
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: 'Upřesňuje D-373 a D-374, potvrzuje chování z PR #1406.'
+- id: D-394
+  nazev: 'Požadované dokumenty akce: tištěné i nahrané online'
+  text: 'Požadovaný dokument může mít zároveň formulář PDF k vytištění a zapnuté „Nahrává se online“; soubor přijatý organizátorem nahrazuje papír a papír jde odevzdat dál. Lhůta odevzdání je nepovinná a nic neblokuje, po ní se u chybějícího dokumentu ukáže „po termínu“; změna lhůty platí hned pro všechny. Kolik dokumentů chybí, ukazuje karta v Přehledu akce s proklikem do Přihlášek na filtr „Chybí dokument“. Označení „odevzdáno“ jde zrušit a ukládá se kdo a kdy. Nahraný soubor jde do rozhodnutí organizátora nahradit i smazat. „Nahrává se online“ nejde vypnout, dokud u dokumentu existuje nahraný soubor. Přijímá se PDF, JPG, PNG a HEIC; HEIC se převede, aby ho organizátor otevřel. V „Co zbývá zařídit“ je dokument poslední, za přáním spolubydlení. Soubory se zvlášť nemažou. Každé otevření nahraného dokumentu organizátorem se zaznamená jako přístup ke zdravotním údajům. O vrácení dokumentu dostane přihlašovatel e-mail bez důvodu, důvod je jen v aplikaci.'
+  typ: produkt
+  oblast: logistika
+  datum: '2026-12-30'
+  zdroj:
+  - popis: 'dotaz vývojáře v #63, rozhodnutí PM 30. 12. 2026'
+    url: https://github.com/applifting-vsecourse/team-1/issues/63#issuecomment-8159959313
+  - popis: 'dotaz vývojáře v #62, rozhodnutí PM 30. 12. 2026'
+    url: https://github.com/applifting-vsecourse/team-1/issues/62#issuecomment-8159959914
+  us:
+  - label: '#62'
+    url: https://github.com/applifting-vsecourse/team-1/issues/62
+  - label: '#63'
+    url: https://github.com/applifting-vsecourse/team-1/issues/63
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-319
+  - D-326
+  - D-330
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/emaily/KATALOG.md
+    popis: 'nový e-mail DOCUMENT_RETURNED'
+    stav: hotovo
+    commit: 'b98c6171d'
+  - soubor: docs/emaily/TEXTY.md
+    popis: 'znění DOCUMENT_RETURNED'
+    stav: hotovo
+    commit: 'b98c6171d'
+  - soubor: docs/PROJEKT.md
+    popis: 'požadované dokumenty akce; US-63 už není mezi vypuštěnými'
+    stav: ceka
+  - soubor: docs/LEGAL.md
+    popis: 'záznam otevření nahraných dokumentů'
     stav: ceka
