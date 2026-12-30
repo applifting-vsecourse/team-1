@@ -1,19 +1,12 @@
-import { Ellipsis } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 
 import type { AssignmentTeamMember } from "@/features/events/api/room-assignments"
 import { assignmentChipClass } from "@/features/events/components/room-assignment-labels"
 import { RoomDragHandle } from "@/features/events/components/RoomDragHandle"
+import { TeamBedMenu, type TeamBedActions } from "@/features/events/components/TeamBedMenu"
 import { useTeamDrag } from "@/features/events/hooks/useTeamDrag"
 
 /** A member of the organizing team in a room: no application to open, a neutral "Team" badge. */
@@ -25,7 +18,7 @@ export function TeamChip({
 }: {
   member: AssignmentTeamMember
   scope: "row" | "card"
-  actions?: { roomId: string; onMove: () => void; onRemove: () => void }
+  actions?: TeamBedActions & { roomId: string }
 }) {
   const { t } = useTranslation("events")
   const { setNodeRef, isDragging, handle } = useTeamDrag(
@@ -54,27 +47,10 @@ export function TeamChip({
       <Badge variant="secondary">{t("roomAssignments.teamBadge")}</Badge>
       {actions ? (
         <span className="ml-auto">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("roomAssignments.teamMenu", { name: member.name })}
-                className="shrink-0"
-              >
-                <Ellipsis aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={actions.onMove}>
-                {t("roomAssignments.move")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={actions.onRemove}>
-                {t("roomAssignments.teamRemove")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <TeamBedMenu
+            name={member.name}
+            {...actions}
+          />
         </span>
       ) : null}
     </div>

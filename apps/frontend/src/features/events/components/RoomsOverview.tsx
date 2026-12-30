@@ -310,6 +310,7 @@ export function RoomsOverview({
                           onAcknowledge: actions.acknowledge,
                           actions: canEdit ? roomActions?.(room.id) : null,
                           onMoveTeam: (member) => actions.openTeam(member, room.id),
+                          onRemoveTeam: (member) => actions.changeTeamBed(member, room),
                           onMove: (participant) => actions.openAssign(participant, room.id),
                           onRemove: (participant) => actions.removeFromRoom(participant, room),
                           onToggleLock: (participant) => actions.toggleLock(participant, room),
@@ -456,6 +457,7 @@ type RoomControls = {
   onAcknowledge: (warning: RoomWarning, room: AssignmentRoom) => void
   actions: ReactNode
   onMoveTeam: (member: AssignmentTeamMember) => void
+  onRemoveTeam: (member: AssignmentTeamMember) => void
   onMove: (participant: AssignmentParticipant) => void
   onRemove: (participant: AssignmentParticipant) => void
   onToggleLock: (participant: AssignmentParticipant) => void
@@ -760,7 +762,14 @@ function BedRow({
         roomId={roomId}
         rowClass={rowClass}
         extra={extra}
-        onMove={controls?.canEdit ? () => controls.onMoveTeam(bed.member) : undefined}
+        actions={
+          controls?.canEdit
+            ? {
+                onMove: () => controls.onMoveTeam(bed.member),
+                onRemove: () => controls.onRemoveTeam(bed.member),
+              }
+            : undefined
+        }
       />
     )
   }

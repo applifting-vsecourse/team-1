@@ -6,23 +6,24 @@ import { cn } from "@/lib/utils"
 
 import type { AssignmentTeamMember } from "@/features/events/api/room-assignments"
 import { RoomDragHandle } from "@/features/events/components/RoomDragHandle"
+import { TeamBedMenu, type TeamBedActions } from "@/features/events/components/TeamBedMenu"
 import { useTeamDrag } from "@/features/events/hooks/useTeamDrag"
 
 export function TeamBedRow({
   member,
   roomId,
-  onMove,
+  actions,
   extra,
   rowClass,
 }: {
   member: AssignmentTeamMember
   roomId: string
-  onMove?: () => void
+  actions?: TeamBedActions
   extra: ReactNode
   rowClass: string
 }) {
   const { t } = useTranslation("events")
-  const { setNodeRef, isDragging, handle } = useTeamDrag(member, "bed", roomId, !onMove)
+  const { setNodeRef, isDragging, handle } = useTeamDrag(member, "bed", roomId, !actions)
   return (
     <li
       ref={setNodeRef}
@@ -32,10 +33,10 @@ export function TeamBedRow({
         aria-hidden
         className="size-3 shrink-0 rounded-full bg-primary print:hidden"
       />
-      {onMove && (
+      {actions && (
         <RoomDragHandle
           {...handle}
-          onClick={onMove}
+          onClick={actions.onMove}
         />
       )}
       <span className="min-w-0 flex-1 break-words">
@@ -48,6 +49,12 @@ export function TeamBedRow({
       >
         {t("roomAssignments.teamBadge")}
       </Badge>
+      {actions && (
+        <TeamBedMenu
+          name={member.name}
+          {...actions}
+        />
+      )}
       {extra}
     </li>
   )
