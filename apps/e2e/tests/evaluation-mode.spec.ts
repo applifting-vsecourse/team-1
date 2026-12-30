@@ -40,6 +40,7 @@ test.describe("Evaluation mode", () => {
     await expect(page.getByRole("link", { name: "Open settings", exact: true })).toHaveCount(0)
     await expect(page.getByRole("link", { name: "Change", exact: true })).toBeVisible()
     await sections(page).getByRole("link", { name: "Settings" }).click()
+    await page.getByRole("tab",{name:"Applications"}).click()
     await expect(page.getByRole("radio", { name: "Manual" })).toBeChecked()
   })
 
@@ -57,6 +58,7 @@ test.describe("Evaluation mode", () => {
     const applyLink =
       (await page.getByRole("link", { name: "Open page" }).getAttribute("href")) ?? ""
     await sections(page).getByRole("link", { name: "Settings" }).click()
+    await page.getByRole("tab",{name:"Applications"}).click()
     await expect(page.getByRole("radio", { name: "Automatic" })).toBeChecked()
     const savedNotice = page.getByText("Evaluation mode saved.", { exact: true })
     await expect(savedNotice).toHaveCount(0)
@@ -85,6 +87,7 @@ test.describe("Evaluation mode", () => {
     await page.goto("/organizer/events")
     await page.getByRole("link", { name: new RegExp(`E2E zámek ${unique}`) }).click()
     await sections(page).getByRole("link", { name: "Settings" }).click()
+    await page.getByRole("tab",{name:"Applications"}).click()
     await expect(page.getByRole("radio", { name: "Manual" })).toBeChecked()
     await expect(page.getByText("Locked", { exact: true })).toBeVisible()
     await expect(
@@ -99,6 +102,7 @@ test.describe("Evaluation mode", () => {
     await page.getByRole("link", { name: /Letní kemp 2027(?! – demo)/ }).click()
 
     await sections(page).getByRole("link", { name: "Settings" }).click()
+    await page.getByRole("tab",{name:"Applications"}).click()
     await expect(page.getByRole("radio", { name: "Automatic" })).toBeChecked()
     await expect(page.getByText("Locked", { exact: true })).toBeVisible()
     await expect(

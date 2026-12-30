@@ -16,6 +16,7 @@ test.describe("Delete event", () => {
       .getByRole("link", { name: "Overview" })
       .click()
     await page.getByRole("link", { name: "Open settings" }).click()
+    await page.getByRole("tab",{name:"General"}).click()
     await page.getByRole("button", { name: "Delete event" }).click()
     await page.getByRole("dialog").getByRole("button", { name: "Delete event" }).click()
 
