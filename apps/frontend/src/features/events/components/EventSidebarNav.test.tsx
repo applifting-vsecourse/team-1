@@ -192,20 +192,19 @@ describe("EventSidebarNav", () => {
     )
   })
 
-  // D-320: a section of a switched-off module is not a dimmed link, it is not there; a group left
-  // without sections goes with its separator.
-  it("leaves out the sections of switched-off modules and the groups they empty", async () => {
+  it("offers a disabled module from the menu only, with the current lock rule", async () => {
     renderSidebar("/organizer/events/e1", {
       ...event,
       modules: { payments: false, documentsLogistics: false, economics: false },
     })
-
     const nav = await screen.findByRole("navigation", { name: "Event sections" })
-    await vi.waitFor(() => expect(within(nav).queryByRole("link", { name: "Payments" })).toBeNull())
-    expect(within(nav).getAllByRole("list")).toHaveLength(3)
-    for (const name of ["Economics", "Meals", "Transport", "Program", "Board"]) {
-      expect(within(nav).queryByRole("link", { name })).not.toBeInTheDocument()
-    }
-    expect(within(nav).getByRole("link", { name: "Applications" })).toBeInTheDocument()
+    const trigger = await within(nav).findByRole("button", { name: "Transport" })
+    expect(within(nav).queryByRole("link", { name: "Transport" })).toBeNull()
+    expect(screen.queryByRole("dialog")).toBeNull()
+    await userEvent.click(trigger)
+    const panel = await screen.findByRole("dialog")
+    expect(within(panel).getByText(/CZK 15/)).toBeVisible()
+    expect(within(panel).getByText(/only while/)).toBeVisible()
+    expect(within(panel).getByRole("button", { name: "Enable module" })).toBeEnabled()
   })
 })
