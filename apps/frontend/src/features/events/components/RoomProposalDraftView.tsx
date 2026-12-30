@@ -198,11 +198,11 @@ export function RoomProposalDraftView({
           </h4>
           <Table
             aria-labelledby="proposal-moves"
-            className="table-fixed [&_td]:wrap-anywhere [&_td]:whitespace-normal [&_th]:wrap-anywhere [&_th]:whitespace-normal"
+            className="table-fixed [&_tr>*]:wrap-anywhere [&_tr>*]:whitespace-normal [&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0"
           >
             <TableHeader>
               <TableRow>
-                <TableHead>{t("roomProposal.moveParticipant")}</TableHead>
+                <TableHead className="max-sm:w-2/5">{t("roomProposal.moveParticipant")}</TableHead>
                 <TableHead>{t("roomProposal.moveSource")}</TableHead>
                 <TableHead>{t("roomProposal.moveTo")}</TableHead>
               </TableRow>
