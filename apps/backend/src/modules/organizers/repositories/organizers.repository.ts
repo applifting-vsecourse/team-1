@@ -3,7 +3,7 @@ import { Locale } from "@/core/email/locale"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
-import { InvitationTimes } from "@/modules/organizers/domain/invitation"
+import { InvitationAccount, InvitationTimes } from "@/modules/organizers/domain/invitation"
 import { Injectable } from "@nestjs/common"
 
 export type Member = { userId: string; name: string; email: string }
@@ -57,10 +57,39 @@ export class OrganizersRepository {
       .$queryRaw`SELECT id FROM organization WHERE id = ${organizationId} FOR UPDATE`
   }
 
-  /** The e-mail is lower-cased, like the one of every account. */
-  async isEmailRegistered(email: string, tx?: Transaction): Promise<boolean> {
+  async invitationAccount(email: string, tx?: Transaction): Promise<InvitationAccount | null> {
     const client = tx ? prismaTransaction(tx) : this.prisma
-    return (await client.user.findUnique({ where: { email }, select: { id: true } })) !== null
+    const account = await client.user.findUnique({
+      where: { email },
+      select: {
+        id: true,
+        accountType: true,
+        memberships: { select: { organizationId: true }, take: 1 },
+      },
+    })
+    if (!account) return null
+    return {
+      id: account.id,
+      accountType: account.accountType,
+      hasMembership: account.memberships.length > 0,
+    }
+  }
+
+  async lockAccount(tx: Transaction, id: string): Promise<void> {
+    // Serialize competing invitations and organization creation before re-reading membership.
+    await prismaTransaction(tx).$queryRaw`SELECT id FROM "user" WHERE id = ${id} FOR UPDATE`
+  }
+
+  async restoreMembership(tx: Transaction, id: string, organizationId: string): Promise<void> {
+    const client = prismaTransaction(tx)
+    await client.user.update({
+      where: { id },
+      data: {
+        accessRemovedAt: null,
+        emailVerified: true,
+        memberships: { create: { organizationId } },
+      },
+    })
   }
 
   async findOrganizationName(organizationId: string): Promise<string> {

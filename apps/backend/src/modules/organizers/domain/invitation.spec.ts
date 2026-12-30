@@ -1,4 +1,5 @@
 import {
+  canInviteAccount,
   canRemoveMember,
   invitationRefusal,
   InvitationTimes,
@@ -17,9 +18,22 @@ describe("organizer invitations", () => {
     expect(isInvitationPending({ ...pending, cancelledAt: now }, now)).toBe(false)
   })
 
-  it("refuses an e-mail with an account or with a pending invitation", () => {
+  it("only lets an organizer without a membership return", () => {
+    const organizer = { id: "u", accountType: "ORGANIZER", hasMembership: false }
+    expect(canInviteAccount(organizer)).toBe(true)
+    expect(canInviteAccount({ ...organizer, hasMembership: true })).toBe(false)
+    expect(canInviteAccount({ ...organizer, accountType: "PARTICIPANT" })).toBe(false)
+  })
+
+  it("refuses a blocked account or a pending invitation", () => {
     const refusal = (isRegistered: boolean, invitations = [pending]): string | null =>
-      invitationRefusal({ isRegistered, invitations, now })
+      invitationRefusal({
+        account: isRegistered
+          ? { id: "u", accountType: "PARTICIPANT", hasMembership: false }
+          : null,
+        invitations,
+        now,
+      })
     expect(refusal(true, [])).toBe("EMAIL_ALREADY_REGISTERED")
     expect(refusal(false)).toBe("INVITATION_ALREADY_SENT")
     expect(refusal(false, [{ ...pending, cancelledAt: now }])).toBeNull()

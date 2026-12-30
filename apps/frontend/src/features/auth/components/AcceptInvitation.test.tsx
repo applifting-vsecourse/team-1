@@ -12,6 +12,8 @@ const { lookup, post, signIn, navigate } = vi.hoisted(() => ({
   navigate: vi.fn(),
 }))
 
+const session = vi.hoisted(() => vi.fn())
+vi.mock("@/features/auth/hooks/useSession", () => ({ useSession: session }))
 vi.mock("@/features/auth/lib/auth-client", () => ({
   authClient: { signIn: { email: signIn } },
 }))
@@ -51,7 +53,9 @@ const submit = async () => {
 describe("accepting an invitation", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    session.mockReturnValue({ user: null })
     lookup.mockResolvedValue({
+      existingAccount: false,
       email: "petr@example.com",
       organizationName: "Alpine Collective",
       inviterName: "Eva Malá",
@@ -75,6 +79,52 @@ describe("accepting an invitation", () => {
       password: "password1",
       rememberMe: true,
     })
+  })
+
+  it.each([true, false])(
+    "joins an existing account with a matching session: %s",
+    async (isSignedIn) => {
+      const email = "petr@example.com"
+      lookup.mockResolvedValueOnce({
+        existingAccount: true,
+        email,
+        organizationName: "Alpine Collective",
+        inviterName: "Eva Malá",
+      })
+      session.mockReturnValue({ user: isSignedIn ? { email } : null })
+      renderPage()
+      expect(await screen.findByDisplayValue(email)).toBeDisabled()
+      expect(screen.queryByLabelText("Full name *")).toBeNull()
+      if (!isSignedIn) await userEvent.type(screen.getByLabelText("Password *"), "current-pass")
+      else expect(screen.queryByLabelText("Password *")).toBeNull()
+      await userEvent.click(
+        screen.getByRole("button", {
+          name: isSignedIn ? "Accept invitation" : "Sign in and accept",
+        }),
+      )
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith("public/invitations/join", { json: { token: "secret" } }),
+      )
+      expect(signIn).toHaveBeenCalledTimes(isSignedIn ? 0 : 1)
+      expect(navigate).toHaveBeenCalledWith({ to: "/organizer/events" })
+    },
+  )
+  it("keeps the invitation pending when sign-in fails", async () => {
+    session.mockReturnValue({ user: { email: "someone@example.com" } })
+    lookup.mockResolvedValueOnce({
+      existingAccount: true,
+      email: "petr@example.com",
+      organizationName: "Alpine Collective",
+      inviterName: "Eva Malá",
+    })
+    signIn.mockResolvedValueOnce({ error: { status: 401 } })
+    renderPage()
+    await userEvent.type(await screen.findByLabelText("Password *"), "wrong-password")
+    await userEvent.click(screen.getByRole("button", { name: "Sign in and accept" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The e-mail or password is incorrect.",
+    )
+    expect(post).not.toHaveBeenCalled()
   })
 
   it("keeps an empty name and a short password on the form", async () => {

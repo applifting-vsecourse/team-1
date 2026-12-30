@@ -1,6 +1,6 @@
 import { Locale } from "@/core/email/locale"
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
-import { isInvitationPending } from "@/modules/organizers/domain/invitation"
+import { canInviteAccount, isInvitationPending } from "@/modules/organizers/domain/invitation"
 import {
   InvitationByToken,
   OrganizersRepository,
@@ -12,7 +12,7 @@ import { HttpStatus, Inject, Injectable } from "@nestjs/common"
 
 const invalid = (): AppException => new AppException(HttpStatus.GONE, "INVITATION_INVALID")
 
-/** The public side of an invitation: whoever holds the token from the link, without an account. */
+/** New accounts prove ownership with the token. Returning organizers also need a matching session. */
 @Injectable()
 export class InvitationsService {
   constructor(
@@ -21,15 +21,24 @@ export class InvitationsService {
     @Inject("BetterAuth") private readonly auth: BetterAuth,
   ) {}
 
-  /**
-   * The invitation behind a link that can still be accepted; 410 otherwise. That includes an
-   * e-mail that got an account after the invitation was sent: it reads like a cancelled one.
-   */
-  async find(token: string): Promise<InvitationByToken> {
+  async find(token: string): Promise<InvitationByToken & { existingAccount: boolean }> {
     const invitation = await this.repository.findByTokenHash(hashInvitationToken(token))
     if (!invitation || !isInvitationPending(invitation, new Date())) throw invalid()
-    if (await this.repository.isEmailRegistered(invitation.email)) throw invalid()
-    return invitation
+    const account = await this.repository.invitationAccount(invitation.email)
+    if (!canInviteAccount(account)) throw invalid()
+    return { ...invitation, existingAccount: account !== null }
+  }
+
+  async join(token: string, userId: string): Promise<void> {
+    const invitation = await this.find(token)
+    if (!invitation.existingAccount) throw invalid()
+    await this.unitOfWork.run(async (tx) => {
+      if (!(await this.repository.claimInvitation(tx, invitation.id))) throw invalid()
+      await this.repository.lockAccount(tx, userId)
+      const account = await this.repository.invitationAccount(invitation.email, tx)
+      if (account?.id !== userId || !canInviteAccount(account)) throw invalid()
+      await this.repository.restoreMembership(tx, userId, invitation.organizationId)
+    })
   }
 
   async accept(
@@ -37,6 +46,7 @@ export class InvitationsService {
     locale: Locale,
   ): Promise<void> {
     const invitation = await this.find(input.token)
+    if (invitation.existingAccount) throw invalid()
     const context = await this.auth.$context
     const passwordHash = await context.password.hash(input.password)
     try {
