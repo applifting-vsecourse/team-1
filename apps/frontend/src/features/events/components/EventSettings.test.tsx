@@ -87,7 +87,10 @@ function renderSettings(current: object, patchResponse?: () => Response) {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <RouterContextProvider router={router}>
-        <EventSettings eventId="e1" />
+        <EventSettings
+          eventId="e1"
+          shouldShowApplications
+        />
       </RouterContextProvider>
     </QueryClientProvider>,
   )
@@ -115,7 +118,10 @@ function renderCancellation(start: string | null = null, isHeld = false) {
   render(
     <QueryClientProvider client={client}>
       <RouterContextProvider router={router}>
-        <EventSettings eventId="e1" />
+        <EventSettings
+          eventId="e1"
+          shouldShowApplications
+        />
       </RouterContextProvider>
     </QueryClientProvider>,
   )
@@ -140,6 +146,17 @@ afterEach(() => {
 })
 
 describe("EventSettings", () => {
+  it("keeps an edited mode across tabs and hides payments without the module", async () => {
+    renderSettings({ ...event, modules: { ...event.modules, payments: false } })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Manual" }))
+    expect(screen.queryByRole("tab", { name: "Payments" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("tab", { name: "General" }))
+    expect(screen.queryByRole("radio", { name: "Manual" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("tab", { name: "Applications" }))
+    expect(screen.getByRole("radio", { name: "Manual" })).toBeChecked()
+  })
+
   it("shows a past registration time as a field error before sending any request", async () => {
     renderSettings(event)
     const user = userEvent.setup()
@@ -527,16 +544,33 @@ describe("Registration pause", () => {
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
         <RouterContextProvider router={router}>
-          {isOverview ? <EventSetup eventId="e1" /> : <EventSettings eventId="e1" />}
+          {isOverview ? (
+            <EventSetup eventId="e1" />
+          ) : (
+            <EventSettings
+              eventId="e1"
+              shouldShowApplications
+            />
+          )}
         </RouterContextProvider>
       </QueryClientProvider>,
     )
     return writes
   }
 
+  it("explains only the effect on new applications before pausing", async () => {
+    renderRegistration()
+    await userEvent.click(await screen.findByRole("button", { name: "Pause registration" }))
+    expect(screen.getByRole("dialog", { name: "Pause registration?" })).toHaveAccessibleDescription(
+      "New applications cannot be submitted, even if someone is already filling one out.",
+    )
+  })
+
   it("only lets organizers pause after registration launches", async () => {
     renderSettings(event)
-    await screen.findByText("Registration launch")
+    expect(
+      await screen.findByRole("heading", { name: "Registration launch", level: 3 }),
+    ).toBeVisible()
     expect(screen.queryByRole("button", { name: "Pause registration" })).not.toBeInTheDocument()
   })
 
@@ -546,16 +580,13 @@ describe("Registration pause", () => {
     const pause = { name: "Pause registration" }
     await user.click(await screen.findByRole("button", pause))
     let dialog = screen.getByRole("dialog", { name: "Pause registration?" })
-    await user.type(
-      within(dialog).getByRole("textbox", { name: "Internal note (optional)" }),
-      "Draft",
-    )
+    await user.type(within(dialog).getByRole("textbox", { name: "Internal note" }), "Draft")
     await user.click(within(dialog).getByRole("button", { name: "Back" }))
     expect(writes).toEqual([])
 
     await user.click(screen.getByRole("button", pause))
     dialog = screen.getByRole("dialog", { name: "Pause registration?" })
-    const note = within(dialog).getByRole("textbox", { name: "Internal note (optional)" })
+    const note = within(dialog).getByRole("textbox", { name: "Internal note" })
     expect(note).toHaveValue("")
     await user.type(note, "  Cabin unavailable  ")
     await user.click(within(dialog).getByRole("button", pause))

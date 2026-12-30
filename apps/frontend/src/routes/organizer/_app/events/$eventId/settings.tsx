@@ -12,8 +12,8 @@ export const Route = createFileRoute("/organizer/_app/events/$eventId/settings")
 
 function EventSettingsPage() {
   const { eventId } = Route.useParams()
-  const shouldOpenRegistrationEditor = useLocation({
-    select: ({ hash }) => hash === REGISTRATION_SCHEDULE_ANCHOR,
+  const hash = useLocation({
+    select: (location) => location.hash,
   })
   const { t } = useTranslation("events")
 
@@ -22,7 +22,8 @@ function EventSettingsPage() {
       <Seo title={t("settings.title")} />
       <EventSettings
         eventId={eventId}
-        shouldOpenRegistrationEditor={shouldOpenRegistrationEditor}
+        shouldOpenRegistrationEditor={hash === REGISTRATION_SCHEDULE_ANCHOR}
+        shouldShowApplications={hash === "applications"}
       />
     </>
   )

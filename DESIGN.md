@@ -91,6 +91,7 @@ A size that repeats or follows an asset is a token in `@theme` in `global.css`, 
 
 - Heights come from the kit: `Button` default 40, `lg` 44; `Input` and `Select` 44 (`h-control`). Page and form actions are `lg` (44), so they line up with inputs; `xl` is not used. Row actions in dense tables and row lists (applications, payments, substitutes, change requests, rooms) are `sm` (32), icon actions `icon-sm`. Don't override heights per screen. (Figma draws controls at 48; the code keeps the compact heights until density is unified as a separate design step.)
 - Every input has a visible `<label>`. Placeholders are examples, never labels.
+- Mark required fields with an asterisk. Leave optional fields unmarked, without “(nepovinné)” or “(optional)” in the label.
 - Validation runs client-side _and_ server-side. The client message appears under the field.
 - The submit button shows a pending state and is disabled while submitting.
 - Never disable a submit button just because the form is untouched — let the user try and show them what's wrong.

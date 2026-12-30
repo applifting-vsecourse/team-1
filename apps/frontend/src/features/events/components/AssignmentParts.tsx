@@ -3,7 +3,6 @@ import { useDraggable, useDroppable } from "@dnd-kit/core"
 import { AlertTriangle, GripVertical } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { HelpTooltipContent } from "@/components/atoms/HelpTooltipContent"
 import { OverCapacityTooltip } from "@/components/molecules/OverCapacityTooltip"
 import {
   Accordion,
@@ -14,7 +13,6 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { TableCell, TableRow } from "@/components/ui/table"
-import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 import type {
@@ -39,6 +37,7 @@ import {
   hasRoomRequirementsWarning,
   RoomRequirementsWarning,
 } from "@/features/events/components/RoomRequirementsWarning"
+import { RoomStatusIcon } from "@/features/events/components/RoomStatusIcon"
 import { RoomWarningMark, RoomWarningStrip } from "@/features/events/components/RoomWarnings"
 
 import { ParticipantChipMenu } from "./ParticipantChipMenu"
@@ -79,7 +78,6 @@ export function ParticipantChip({
   onRemove: () => void
   onToggleLock: () => void
 }) {
-  const { t } = useTranslation("events")
   const isBlock = scope === "card"
   const name = participantName(participant)
   const data: DragData = {
@@ -111,11 +109,18 @@ export function ParticipantChip({
         applicationId={participant.applicationId}
         name={name}
       />
-      {participant.isLocked && <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>}
+      {participant.isLocked && (
+        <RoomStatusIcon
+          kind="participant"
+          name={name}
+        />
+      )}
       {participant.individualAccommodation && (
-        <IndividualBadge note={participant.accommodationRequest}>
-          {t("roomAssignments.individualShort")}
-        </IndividualBadge>
+        <RoomStatusIcon
+          kind="individual"
+          name={name}
+          note={participant.accommodationRequest}
+        />
       )}
       <span className="ml-auto">
         <ParticipantChipMenu
@@ -196,12 +201,11 @@ export function UnassignedRow({
               className="text-sm font-medium"
             />
             {participant.individualAccommodation ? (
-              <IndividualBadge
+              <RoomStatusIcon
+                kind="individual"
+                name={name}
                 note={participant.accommodationRequest}
-                className="max-w-full shrink whitespace-normal"
-              >
-                {t("roomAssignments.individual")}
-              </IndividualBadge>
+              />
             ) : null}
           </span>
           <span className="text-sm text-muted-foreground">
@@ -227,48 +231,6 @@ export function UnassignedRow({
 }
 
 /** Badge of an individual accommodation request; a tooltip shows the applicant's note on hover. */
-function IndividualBadge({
-  note,
-  className,
-  children,
-}: {
-  note: string | null
-  className?: string
-  children: ReactNode
-}) {
-  const text = note?.trim()
-  if (!text) {
-    return (
-      <Badge
-        variant="accent"
-        size="sm"
-        className={className}
-      >
-        {children}
-      </Badge>
-    )
-  }
-  return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Badge
-            variant="accent"
-            size="sm"
-            className={className}
-            tabIndex={0}
-          >
-            {children}
-          </Badge>
-        </TooltipTrigger>
-        <HelpTooltipContent isLong>
-          <p className="break-words whitespace-pre-line">{text}</p>
-        </HelpTooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  )
-}
-
 type RoomProps = {
   term: { eventId: string; termId: string }
   placementSequence?: number
@@ -589,7 +551,10 @@ export function RoomTableRow({
               ) : null}
               {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
               {room.isLocked ? (
-                <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
+                <RoomStatusIcon
+                  kind="room"
+                  name={room.name}
+                />
               ) : null}
             </div>
             <WarningLabels warnings={warnings} />
@@ -699,7 +664,10 @@ export function RoomCard({
             {room.gender ? <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge> : null}
             {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
             {room.isLocked ? (
-              <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
+              <RoomStatusIcon
+                kind="room"
+                name={room.name}
+              />
             ) : null}
             <WarningLabels warnings={warnings} />
           </div>

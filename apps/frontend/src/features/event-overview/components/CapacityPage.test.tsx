@@ -57,7 +57,6 @@ function renderPage(
   status = 200,
   props: {
     termId?: string
-    rooms?: { gender: "FEMALE" | "MALE" | null; beds: number }[]
   } = {},
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
 ) {
@@ -149,10 +148,6 @@ describe("CapacityPage", () => {
   it("opens the detail of a term with cards linking to the confirmed applications", async () => {
     renderPage(gendered, 200, {
       termId: "t1",
-      rooms: [
-        { gender: "FEMALE", beds: 5 },
-        { gender: "MALE", beds: 5 },
-      ],
     })
 
     expect(await screen.findByRole("heading", { name: "Letní turnus 1" })).toBeVisible()
@@ -170,7 +165,7 @@ describe("CapacityPage", () => {
     ).toHaveTextContent("2 / 5")
     expect(
       screen.getByRole("heading", { name: /Women · capacity 5 beds/ }).parentElement,
-    ).toHaveTextContent("3 free places · Rooms: 1 (beds per room: 5)")
+    ).not.toHaveTextContent(/free places|Rooms:/)
     for (const part of ["term=t1", "status=CONFIRMED", "gender=FEMALE"]) {
       expect(women.getAttribute("href")).toContain(part)
     }
@@ -234,19 +229,23 @@ describe("CapacityPage", () => {
       await act(() => i18n.changeLanguage("cs"))
       renderPage(withWomenBeds(beds), 200, { termId: "t1" })
 
-      expect(await screen.findByText(`${beds} ${cs} pro ženy · 5 pro muže`)).toBeVisible()
       expect(
-        screen.getByRole("link", { name: `Ženy · kapacita ${beds} ${cs} · Zobrazit přihlášky` }),
+        await screen.findByRole("link", {
+          name: `Ženy · kapacita ${beds} ${cs} · Zobrazit přihlášky`,
+        }),
       ).toBeVisible()
+      expect(screen.queryByText(`${beds} ${cs} pro ženy · 5 pro muže`)).not.toBeInTheDocument()
     })
 
     it.each(womenBeds)("in English for $beds women's beds", async ({ beds, en }) => {
       renderPage(withWomenBeds(beds), 200, { termId: "t1" })
 
-      expect(await screen.findByText(`${beds} ${en} for women · 5 for men`)).toBeVisible()
       expect(
-        screen.getByRole("link", { name: `Women · capacity ${beds} ${en} · View applications` }),
+        await screen.findByRole("link", {
+          name: `Women · capacity ${beds} ${en} · View applications`,
+        }),
       ).toBeVisible()
+      expect(screen.queryByText(`${beds} ${en} for women · 5 for men`)).not.toBeInTheDocument()
     })
   })
 
