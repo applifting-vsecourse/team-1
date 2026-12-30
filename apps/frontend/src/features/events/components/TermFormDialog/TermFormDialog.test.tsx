@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, expect, it, vi } from "vitest"
 
 import type { EventTerm } from "@/features/events/api/terms"
-import { TermFormDialog } from "@/features/events/components/TermFormDialog"
+
+import { TermFormDialog } from "./TermFormDialog"
 
 const term: EventTerm = {
   id: "t1",

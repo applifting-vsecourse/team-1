@@ -10,7 +10,7 @@ import { todayIsoInAppZone } from "@/lib/date-input"
 import { TermPeriodField } from "@/features/events/components/TermPeriodField"
 import { hasTermBegun, latestPaymentDate } from "@/features/events/lib/payment-date"
 
-import type { TermFormValues } from "./TermFormDialog"
+import type { TermFormValues } from "./TermFormDialog/hooks/useTermForm"
 
 export function FixedDateTermFields({
   form,
