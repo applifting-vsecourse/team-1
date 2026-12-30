@@ -55,7 +55,7 @@ class PaymentTermResponseDto {
   @ApiProperty({
     nullable: true,
     type: String,
-    description: "Restarted payment deadline; null without a renewed period or debt.",
+    description: "Payment deadline for a confirmed term with outstanding debt, otherwise null.",
   })
   paymentDueAt!: string | null
   @ApiProperty({
