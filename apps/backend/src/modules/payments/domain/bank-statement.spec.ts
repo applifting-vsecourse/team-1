@@ -9,6 +9,7 @@ import {
   parseStatementDate,
   readStatement,
   StatementColumns,
+  StatementRow,
   validateColumns,
 } from "./bank-statement"
 
@@ -372,7 +373,7 @@ describe("mapped statements", () => {
         `Datum;${payment};VS;${accountCode};${paymentCode};${account}\n15.05.2026;100;12001;CZK;EUR;2500`,
       )
       if (csv.kind !== "generic") throw new Error("Expected generic statement")
-      const parse = (amount: number) =>
+      const parse = (amount: number): StatementRow =>
         parseMappedStatement(csv, { date: 0, amount, variableSymbol: 2 }).incoming[0]
       expect(parse(1)).toMatchObject({ amountCents: 10000, currency: "EUR" })
       expect(parse(5)).toMatchObject({ amountCents: 250000, currency: "CZK" })
@@ -385,6 +386,13 @@ describe("mapped statements", () => {
     expect(() => parseMappedStatement(csv, { date: 0, amount: 1, variableSymbol: 2 })).toThrow(
       InvalidStatementError,
     )
+  })
+
+  it("allows an unqualified amount when both currency codes agree", () => {
+    const csv = readStatement("Datum;Částka;VS;Měna účtu;Měna platby\n15.05.2026;100;12001;CZK;czk")
+    if (csv.kind !== "generic") throw new Error("Expected generic statement")
+    const result = parseMappedStatement(csv, { date: 0, amount: 1, variableSymbol: 2 })
+    expect(result.incoming[0].currency).toBe("CZK")
   })
 
   it.each([
