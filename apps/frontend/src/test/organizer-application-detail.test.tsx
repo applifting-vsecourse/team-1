@@ -89,6 +89,8 @@ const application: PaymentApplication = {
       paidCzk: 0,
       owedCzk: 1000,
       refundableCzk: 0,
+      retainedCzk: 0,
+      retainedOn: null,
       paymentStatus: "UNPAID",
       paymentDueAt: null,
       paymentReminderSentAt: null,

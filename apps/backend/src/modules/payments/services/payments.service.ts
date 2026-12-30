@@ -8,6 +8,7 @@ import {
   computePaymentPreview,
   PaymentPreview,
 } from "@/modules/applications/domain/payment-preview"
+import { CancellationFeeService } from "@/modules/economics/services/cancellation-fee.service"
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { paymentSummary, PaymentSummary } from "@/modules/payments/domain/payment"
 import {
@@ -38,6 +39,7 @@ export class PaymentsService {
     private readonly config: Config,
     private readonly bankTransactions: BankTransactionsRepository,
     private readonly unitOfWork: UnitOfWork,
+    private readonly cancellationFees: CancellationFeeService,
   ) {}
 
   async get(user: Identity, applicationId: string): Promise<PaymentSummary> {
@@ -162,7 +164,7 @@ export class PaymentsService {
       )
         throw new AppException(HttpStatus.CONFLICT, "BANK_TRANSACTION_NOT_MATCHABLE")
 
-      const created = await this.repository.recordForReconciliation(tx, input)
+      const created = await this.repository.recordInTransaction(tx, input)
       if (alreadyLinked && !created) return
       // An existing receipt cannot acquire a new linkage through a retried submission.
       if (!created || alreadyLinked)
@@ -226,9 +228,10 @@ export class PaymentsService {
     requestId: string,
     amountCzk: number,
     termId?: string,
+    fromRetained = false,
   ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
-    await this.repository.record({
+    const input = {
       applicationId,
       organizationId,
       recordedById: user.id,
@@ -236,6 +239,18 @@ export class PaymentsService {
       amountCzk,
       termId,
       isRefund: true,
+      fromRetained,
+    }
+    if (!fromRetained) {
+      await this.repository.record(input)
+      return
+    }
+    if (termId === undefined) throw new AppException(HttpStatus.BAD_REQUEST, "REFUND_TERM_REQUIRED")
+    await this.unitOfWork.run(async (tx) => {
+      // The kept amount is read under the application lock before the refund row lands.
+      const term = await this.cancellationFees.lockTerm(tx, applicationId, termId, organizationId)
+      const created = await this.repository.recordInTransaction(tx, input)
+      if (created) await this.cancellationFees.refundRetained(tx, term, amountCzk, user.id)
     })
   }
 
@@ -265,6 +280,7 @@ export class PaymentsService {
     await this.unitOfWork.run(async (tx) => {
       await this.reopenBankReconciliation(tx, applicationId, organizationId, receiptId)
       await this.repository.remove(tx, applicationId, organizationId, receiptId)
+      await this.cancellationFees.assertPaymentsCoverFees(tx, applicationId)
     })
     this.emailQueue.kick()
   }
@@ -299,6 +315,7 @@ export class PaymentsService {
         isRefund: original.amountCzk < 0,
       })
       if (!result) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      await this.cancellationFees.assertPaymentsCoverFees(tx, applicationId)
     })
     this.emailQueue.kick()
   }

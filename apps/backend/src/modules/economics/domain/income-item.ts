@@ -12,6 +12,8 @@ export type IncomeItem = {
   /** A calendar day, at midnight UTC. */
   date: Date
   kind: IncomeItemKind
+  /** The application a cancellation fee belongs to (D-266); null for any other income. */
+  application: { id: string; number: number; name: string } | null
 }
 
 /** What the organizer enters, for a new income and for a change of one. */

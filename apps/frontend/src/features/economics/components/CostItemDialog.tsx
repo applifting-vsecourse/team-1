@@ -35,6 +35,13 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { currentLanguage } from "@/i18n"
+import {
+  groupAmount,
+  groupAmountInput,
+  MAX_AMOUNT_CZK,
+  MAX_QUANTITY,
+  parseAmount,
+} from "@/lib/amount"
 import { notify } from "@/lib/notify"
 import { cn } from "@/lib/utils"
 
@@ -51,13 +58,6 @@ import {
 } from "@/features/economics/api/costs"
 import { AmountInput } from "@/features/economics/components/AmountInput"
 import { CostCalculationResult } from "@/features/economics/components/CostCalculationResult"
-import {
-  groupAmount,
-  groupAmountInput,
-  MAX_AMOUNT_CZK,
-  MAX_QUANTITY,
-  parseAmount,
-} from "@/features/economics/lib/amount"
 
 type Values = {
   name: string

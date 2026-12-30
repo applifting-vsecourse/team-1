@@ -33,10 +33,11 @@ export class PaymentOverviewRepository {
         status: true,
         priceCzk: true,
         payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
+        cancellationFee: { select: { amount: true } },
       },
       orderBy: [{ term: { startsOn: "asc" } }, { application: { number: "asc" } }],
     })
-    return rows.map(({ application, term, status, priceCzk, payments }) => ({
+    return rows.map(({ application, term, status, priceCzk, payments, cancellationFee }) => ({
       applicationId: application.id,
       applicationNumber: application.number,
       firstName: application.firstName,
@@ -49,6 +50,7 @@ export class PaymentOverviewRepository {
       status,
       priceCzk,
       payments,
+      retainedCzk: cancellationFee?.amount ?? 0,
     }))
   }
 

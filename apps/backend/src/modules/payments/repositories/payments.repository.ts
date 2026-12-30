@@ -55,6 +55,7 @@ const include = {
           ...FIXED_PAYMENT_DATE_SELECT,
         },
       },
+      cancellationFee: { select: { amount: true, date: true } },
       payments: {
         include: { recordedBy: { select: { name: true } } },
       },
@@ -89,6 +90,8 @@ const toDomain = (row: Row): PaymentApplication => ({
     termName: applicationTerm.term.name,
     status: applicationTerm.status,
     priceCzk: applicationTerm.priceCzk,
+    retainedCzk: applicationTerm.cancellationFee?.amount ?? 0,
+    retainedOn: applicationTerm.cancellationFee?.date ?? null,
     startsOn: applicationTerm.term.startsOn,
     endsOn: applicationTerm.term.endsOn,
     paymentPeriodStartedAt: applicationTerm.paymentPeriodStartedAt,
@@ -131,6 +134,8 @@ export type RecordPaymentInput = {
   /** Omitted = settle the remaining debt of the term (or of the summary). */
   amountCzk?: number
   isRefund?: boolean
+  /** A refund of the amount the organizer kept of a cancelled term, not of its overpayment. */
+  fromRetained?: boolean
   correctsReceiptId?: string
   /** Defaults to a manually recorded payment. */
   source?: "MANUAL" | "SIMULATION" | "BANK_IMPORT"
@@ -225,10 +230,7 @@ export class PaymentsRepository {
     return this.prisma.$transaction(async (tx) => (await this.recordWithin(tx, input)).paid)
   }
 
-  async recordForReconciliation(
-    transaction: Transaction,
-    input: RecordPaymentInput,
-  ): Promise<boolean> {
+  async recordInTransaction(transaction: Transaction, input: RecordPaymentInput): Promise<boolean> {
     const { created } = await this.recordWithin(prismaTransaction(transaction), input)
     return created
   }
@@ -569,6 +571,7 @@ export class PaymentsRepository {
           include: {
             term: { select: { number: true, startsOn: true } },
             payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
+            cancellationFee: { select: { amount: true } },
           },
         },
       },
@@ -581,6 +584,7 @@ export class PaymentsRepository {
       termNumber: applicationTerm.term.number,
       due: computeTermDue(applicationTerm),
       paid: computeTermPaid(applicationTerm.payments),
+      retained: applicationTerm.cancellationFee?.amount ?? 0,
       owedCzk: computeTermOwed(applicationTerm, applicationTerm.payments),
     }))
 
@@ -590,8 +594,9 @@ export class PaymentsRepository {
       if (!term) throw new AppException(HttpStatus.BAD_REQUEST, "PAYMENT_TERM_NOT_IN_APPLICATION")
       const amount = resolvePaymentAmount(input.amountCzk, term.due, term.paid)
       assertAmount(amount)
-      if (isRefund) {
-        const maximum = computeRefundableAmount(term.due, term.paid)
+      // A refund of the kept amount is checked by the service under the same lock.
+      if (isRefund && !input.fromRetained) {
+        const maximum = computeRefundableAmount(term.due, term.paid, term.retained)
         if (amount > maximum)
           throw new AppException(HttpStatus.CONFLICT, "REFUND_EXCEEDS_OVERPAYMENT", undefined, {
             maximum: String(maximum),

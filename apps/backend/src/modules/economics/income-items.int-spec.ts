@@ -76,7 +76,7 @@ describe("income items (integration)", () => {
     const id = await record()
 
     const after = await overview()
-    expect(after.incomes).toEqual([{ id, ...grant, kind: "OTHER" }])
+    expect(after.incomes).toEqual([{ id, ...grant, kind: "OTHER", application: null }])
     expect(after.result.otherIncome).toBe(20_000)
     expect(after.result.collected).toBe(before.result.collected)
     expect(after.result.balance).toBe(before.result.balance + 20_000)
@@ -117,7 +117,7 @@ describe("income items (integration)", () => {
     expect(changed.status).toBe(400)
     expect(await code(changed)).toBe(error)
 
-    expect((await overview()).incomes).toEqual([{ id, ...grant, kind: "OTHER" }])
+    expect((await overview()).incomes).toEqual([{ id, ...grant, kind: "OTHER", application: null }])
   })
 
   it("changes and deletes an income", async () => {
@@ -130,7 +130,7 @@ describe("income items (integration)", () => {
     })
     expect(changed.status).toBe(200)
     expect((await overview()).incomes).toEqual([
-      { id, name: "Sponzor", amount: 15_000, date: "2026-11-16", kind: "OTHER" },
+      { id, name: "Sponzor", amount: 15_000, date: "2026-11-16", kind: "OTHER", application: null },
     ])
     expect((await overview()).result.otherIncome).toBe(15_000)
 
@@ -159,7 +159,7 @@ describe("income items (integration)", () => {
     expect(await code(deleted)).toBe("INCOME_ITEM_CANCELLATION_FEE")
 
     const { incomes: listed, result } = await overview()
-    expect(listed).toEqual([{ id, ...grant, kind: "CANCELLATION_FEE" }])
+    expect(listed).toEqual([{ id, ...grant, kind: "CANCELLATION_FEE", application: null }])
     expect(result.otherIncome).toBe(20_000)
   })
 
