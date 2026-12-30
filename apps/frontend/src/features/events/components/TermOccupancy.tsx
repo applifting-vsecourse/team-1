@@ -31,9 +31,7 @@ export function TermOccupancy({ term, isMobile = false }: { term: EventTerm; isM
         ) : (
           <span className="text-xs font-medium tabular-nums md:text-sm">{label}</span>
         )}
-        {term.capacity > 0 ? (
-          <OverCapacityTooltip excess={term.confirmedCount - term.capacity} />
-        ) : null}
+        <OverCapacityTooltip excess={term.confirmedCount - term.capacity} />
       </div>
       {term.capacity > 0 ? (
         <CapacityProgress

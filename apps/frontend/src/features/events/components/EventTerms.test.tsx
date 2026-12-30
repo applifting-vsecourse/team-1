@@ -518,6 +518,25 @@ describe("EventTerms", () => {
     )
   })
 
+  it.each(["desktop", "mobile"])(
+    "keeps the triangle on %s when the last room of confirmed participants is gone",
+    async (layout) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: layout === "mobile" && query === "(width < 48rem)",
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+      renderTerms([
+        term({ capacity: 0, confirmedCount: 2 }),
+        term({ id: "t2", name: "Bez pokojů", capacity: 0 }),
+      ])
+
+      expect(await screen.findByRole("button", { name: "Over capacity: 2" })).toBeVisible()
+      expect(screen.getAllByRole("button", { name: /^Over capacity/ })).toHaveLength(1)
+      expect(screen.getAllByText("—")).toHaveLength(2)
+    },
+  )
+
   it("lists a term without a name by its dates only", async () => {
     renderTerms([term({ name: null }), terms[1]])
 
