@@ -1,4 +1,4 @@
-// #294: limits of the public application and of sign-in, counted per client IP
+// Rate limits of HTTP requests counted per client IP
 // behind our proxy. The shared test server runs without limits (all tests send
 // from 127.0.0.1), so this file starts its own built server with them on.
 // Requests come from loopback, a trusted proxy, so `X-Forwarded-For` stands in
@@ -6,6 +6,7 @@
 import { ChildProcess, spawn } from "node:child_process"
 import { createServer } from "node:net"
 import { resolve } from "node:path"
+import { connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
 const backendRoot = resolve(__dirname, "../../..")
 const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:3050"
@@ -41,13 +42,19 @@ afterAll(() => {
   server?.kill()
 })
 
-const post = (path: string, client: string, body: unknown = {}): Promise<Response> =>
+const post = (
+  path: string,
+  client: string,
+  body: unknown = {},
+  cookie?: string,
+): Promise<Response> =>
   fetch(`${baseUrl}/api${path}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Origin: frontendUrl,
       "X-Forwarded-For": client,
+      ...(cookie ? { Cookie: cookie } : {}),
     },
     body: JSON.stringify(body),
   })
@@ -103,6 +110,36 @@ describe("rate limits (integration)", () => {
     expect(over.status).toBe(429)
     expect(await over.json()).toMatchObject({ code: "TOO_MANY_REQUESTS" })
     expect((await apply("198.51.100.200", "other@example.com")).status).not.toBe(429)
+  })
+
+  it("allow 5 organizer invitations a minute from one address, then answer 429", async () => {
+    const organizerEmail = "organizator@example.com"
+    const prisma = await connectTestPrisma()
+    let organizationId: string
+    try {
+      await resetAndSeed(prisma)
+      const owner = await prisma.user.findUniqueOrThrow({
+        where: { email: organizerEmail },
+        include: { memberships: true },
+      })
+      organizationId = owner.memberships[0]!.organizationId
+    } finally {
+      await prisma.$disconnect()
+    }
+    const cookie = await signIn(organizerEmail, "password1")
+    const path = `/organizer/organizations/${organizationId}/invitations`
+    let invitee = 0
+    const invite = (): Promise<Response> =>
+      post(path, "203.0.113.70", { email: `invitee-${++invitee}@example.com` }, cookie)
+
+    const first = await invite()
+    expect(first.status).toBe(201)
+    expect(first.headers.get("x-ratelimit-limit-hour")).toBe("20")
+    expect(await statuses(4, invite)).toEqual([201, 201, 201, 201])
+
+    const over = await invite()
+    expect(over.status).toBe(429)
+    expect(await over.json()).toMatchObject({ code: "TOO_MANY_REQUESTS" })
   })
 
   it("allow 5 password sign-ins a minute, then answer 429", async () => {

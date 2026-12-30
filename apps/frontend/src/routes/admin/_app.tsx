@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router"
-import { Wallet } from "lucide-react"
+import { Building2, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -29,7 +29,10 @@ export const Route = createFileRoute("/admin/_app")({
 // Figma (Design system v2): Správce platformy · Poplatky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-29357 (360 px: node-id=28319-33908)
 function AdminLayout() {
   const { t } = useTranslation()
-  const nav: AccountMenuItem[] = [{ to: ROUTES.admin.fees, icon: Wallet, label: t("nav.fees") }]
+  const nav: AccountMenuItem[] = [
+    { to: ROUTES.admin.organizations, icon: Building2, label: t("nav.organizations") },
+    { to: ROUTES.admin.fees, icon: Wallet, label: t("nav.fees") },
+  ]
 
   return (
     <>

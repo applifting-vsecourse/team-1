@@ -30,10 +30,10 @@ import {
 } from "@/features/application-form/components/ApplicationReview"
 import { ApplicationSteps } from "@/features/application-form/components/ApplicationSteps"
 import { ClearFormDialog } from "@/features/application-form/components/ClearFormDialog"
+import { ConsentText } from "@/features/application-form/components/ConsentText"
 import { EventSummary } from "@/features/application-form/components/EventSummary"
 import { ParticipantFields } from "@/features/application-form/components/ParticipantFields"
 import { PriceBar, PriceSummary } from "@/features/application-form/components/PriceSummary"
-import { PrivacyPolicyLink } from "@/features/application-form/components/PrivacyPolicyLink"
 import { useIsWideLayout } from "@/features/application-form/hooks/useIsWideLayout"
 import {
   canKeepApplicationDrafts,
@@ -62,6 +62,9 @@ import {
 // Errors with the summary: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15506-544
 // Review step with "Zpět k úpravám": https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15506-941 (mobile 15506-1081)
 // Draft: „Koncept uložen“ 27443-16688 (mobile 27443-16716), „Začít znovu“ 27443-16693 (mobile 27443-16721)
+
+// Figma (Design system v2): Přihláška · pozastaveno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-233448 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-233507
+// Figma (Design system v2): Kontrola · odeslání při pozastavení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-233577 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-233632
 
 /** How many fields carry an error: every leaf of the error tree with a message. */
 function countErrors(errors: FieldErrors | undefined): number {
@@ -96,6 +99,7 @@ type ApplicationFormProps = {
   errorMessage?: string | null
   /** The submission was refused by the rate limit: the message is a warning to try later, not an error. */
   isRateLimited?: boolean
+  isRegistrationPausedError?: boolean
   onReview?: () => void
   /** The submission succeeded and the page is about to change. */
   isDone?: boolean
@@ -108,10 +112,11 @@ export function ApplicationForm({
   onSubmit,
   errorMessage,
   isRateLimited,
+  isRegistrationPausedError,
   onReview,
   isDone,
 }: ApplicationFormProps) {
-  const { t } = useTranslation("applicationForm")
+  const { t } = useTranslation(["applicationForm", "errors"])
   const schema = useMemo(() => createApplicationFormSchema(t), [t])
   // Read once: what was typed before a reload comes back, the consent never does.
   const [restoredDraft] = useState(() =>
@@ -209,15 +214,20 @@ export function ApplicationForm({
   // Read on every render: the form state proxy only keeps the errors fresh once they are subscribed to.
   const { errors } = form.formState
   const errorCount = invalidSubmitCount > 0 ? countErrors(errors) : 0
-  const submissionAlert = errorMessage ? (
-    <Alert
-      variant={isRateLimited ? "warning" : "destructive"}
-      tabIndex={-1}
-    >
-      {isRateLimited ? <TriangleAlert aria-hidden /> : null}
-      <AlertDescription>{errorMessage}</AlertDescription>
-    </Alert>
-  ) : null
+  const submissionAlert =
+    errorMessage && (!isRegistrationPausedError || review) ? (
+      <Alert
+        variant={isRateLimited ? "warning" : "destructive"}
+        tabIndex={-1}
+      >
+        {isRateLimited || isRegistrationPausedError ? <TriangleAlert aria-hidden /> : null}
+        {isRegistrationPausedError ? (
+          <AlertTitle className="text-field-error">{t("errors:REGISTRATION_PAUSED")}</AlertTitle>
+        ) : (
+          <AlertDescription>{errorMessage}</AlertDescription>
+        )}
+      </Alert>
+    ) : null
   const submitButton = (
     <PendingButton
       key={review ? "send" : "review"}
@@ -322,6 +332,15 @@ export function ApplicationForm({
           ) : (
             <>
               <BrandDivider />
+              {event.registrationPaused ? (
+                <Alert
+                  variant="warning"
+                  className="border-status-warning/30"
+                >
+                  <TriangleAlert aria-hidden />
+                  <AlertTitle>{t("errors:REGISTRATION_PAUSED")}</AlertTitle>
+                </Alert>
+              ) : null}
               <EventSummary event={event} />
               {errorCount > 0 ? (
                 <div className="flex flex-col items-start gap-2">
@@ -431,15 +450,13 @@ export function ApplicationForm({
                           />
                         </FormControl>
                         <FormLabel className="flex-1 cursor-pointer self-stretch text-base leading-6 font-normal">
-                          {t("form.consent")}
+                          <ConsentText />
                         </FormLabel>
                       </div>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                {/* Figma (Design system v2): consent policy link · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15507-914 (mobile 15507-1033) */}
-                <PrivacyPolicyLink />
               </Card>
 
               {/* Figma (Design system v2): Přihláška · Začít znovu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-28461 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-28679 */}

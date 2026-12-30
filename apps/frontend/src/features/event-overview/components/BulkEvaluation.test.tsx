@@ -165,10 +165,11 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     setup()
     const user = userEvent.setup()
     await selectAll(user)
-    expect(screen.getByRole("button", { name: "Evaluate" })).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Confirm" })).not.toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Move to waitlist" })).not.toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument()
+    const bulkActions = within(screen.getByRole("group", { name: "Selected" }))
+    expect(bulkActions.getByRole("button", { name: "Evaluate" })).toBeInTheDocument()
+    expect(bulkActions.queryByRole("button", { name: "Confirm" })).not.toBeInTheDocument()
+    expect(bulkActions.queryByRole("button", { name: "Move to waitlist" })).not.toBeInTheDocument()
+    expect(bulkActions.getByRole("button", { name: "Reject" })).toBeInTheDocument()
   })
 
   it("previews every name when everybody fits and only writes on confirmation", async () => {

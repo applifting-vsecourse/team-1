@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { formatDate } from "@/lib/date"
+import { paymentStatusBadge } from "@/lib/payment-status-badge"
 import { cn } from "@/lib/utils"
 
 export type TermPaymentStatus =
@@ -47,14 +48,6 @@ type TermPaymentCardProps = {
   /** What the viewer can do with the term, e.g. the organizer's "record a payment". */
   action?: ReactNode
 }
-
-const badgeVariant = {
-  NOTHING_DUE: "secondary",
-  UNPAID: "critical",
-  PARTIALLY_PAID: "attention",
-  PAID: "success",
-  OVERPAID: "warning",
-} as const
 
 /**
  * The payment of one term: what is due, what is paid and what is left, with the account and the
@@ -99,7 +92,7 @@ export function TermPaymentCard({
   // The participant's cards (with a payment QR) stack label over value; the organizer's keep the rows.
   const isStacked = qr !== undefined
   const statusBadge = (
-    <Badge variant={badgeVariant[status]}>{t(`termPayment.status.${status}`)}</Badge>
+    <Badge variant={paymentStatusBadge[status]}>{t(`termPayment.status.${status}`)}</Badge>
   )
   const heading = (
     <span className="flex min-h-control flex-wrap items-center gap-x-3 gap-y-1">

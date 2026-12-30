@@ -17,6 +17,27 @@ export async function connectTestPrisma(): Promise<PrismaService> {
   return prisma
 }
 
+/** Waits until a query reaches a lock held by the test transaction. */
+export async function waitForBlockedQuery(
+  prisma: PrismaService,
+  blockerPid: number,
+  queryFragment: string,
+): Promise<void> {
+  const deadline = Date.now() + 5000
+  while (Date.now() < deadline) {
+    const [{ blocked }] = await prisma.$queryRaw<{ blocked: boolean }[]>`
+      SELECT EXISTS (
+        SELECT 1 FROM pg_stat_activity
+        WHERE datname = current_database()
+          AND query LIKE ${`%${queryFragment}%`}
+          AND ${blockerPid} = ANY(pg_blocking_pids(pid))
+      ) AS blocked`
+    if (blocked) return
+    await new Promise((resolve) => setTimeout(resolve, 25))
+  }
+  throw new Error(`No query containing ${queryFragment} is waiting for the test transaction`)
+}
+
 /**
  * Puts the test database back to the regular seed: the same organizations,
  * organizers, events and applications as `pnpm dev` (CONTRIBUTING.md,

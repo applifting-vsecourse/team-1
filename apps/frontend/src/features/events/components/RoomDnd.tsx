@@ -32,13 +32,19 @@ export function useRoomDnd(
   )
   // A full room is a target too: the organizer confirms an extra bed for the one dropped on it.
   const isEligible = (room: AssignmentRoom) => dragged !== null && dragged.fromRoomId !== room.id
-  const dropOn = (drag: DragData, room: AssignmentRoom) => {
+  const findSource = (drag: DragData) => data?.rooms.find((room) => room.id === drag.fromRoomId)
+  const findAssigned = (drag: DragData, room?: AssignmentRoom) =>
+    room?.participants.find((person) => person.applicationTermId === drag.applicationTermId)
+  const dropOn = (drag: DragData, room: AssignmentRoom, isLockConfirmed: boolean) => {
     if (drag.fromRoomId === room.id) return
+    const sourceRoom = findSource(drag)
     if (freeBedCount(room) === 0) {
       actions.openExtraBed({
         applicationTermId: drag.applicationTermId,
         name: drag.name,
         isMove: drag.fromRoomId !== null,
+        isLockConfirmed,
+        sourceRoom,
         room,
         // Only an unassigned participant is placed in their other terms too; a move stays here.
         alsoInTerms:
@@ -49,12 +55,26 @@ export function useRoomDnd(
       })
       return
     }
-    actions.assign.mutate(
-      { applicationTermId: drag.applicationTermId, roomId: room.id },
+    actions.confirmRoomChange(
       {
-        onSuccess: () => actions.confirmPlacement(room, drag.name, drag.fromRoomId !== null),
-        onError: actions.notifyFailure,
+        rooms: [sourceRoom, room],
+        name: drag.name,
+        kind: drag.fromRoomId ? "move" : "assign",
+        destination: room.name,
       },
+      (confirmedRoomIds) =>
+        actions.assign.mutate(
+          {
+            applicationTermId: drag.applicationTermId,
+            roomId: room.id,
+            isLockConfirmed,
+            confirmedRoomIds,
+          },
+          {
+            onSuccess: () => actions.confirmPlacement(room, drag.name, drag.fromRoomId !== null),
+            onError: actions.notifyFailure,
+          },
+        ),
     )
   }
   const onDragStart = (event: DragStartEvent) =>
@@ -63,12 +83,18 @@ export function useRoomDnd(
     const drag = event.active.data.current as DragData | undefined
     const over = event.over?.data.current as { roomId?: string; isUnassigned?: boolean } | undefined
     setDragged(null)
+    const source = drag && findSource(drag)
     if (drag && over?.isUnassigned) {
-      if (drag.fromRoomId !== null) actions.removeFromRoom(drag.applicationTermId, drag.name)
+      const participant = findAssigned(drag, source)
+      if (source && participant) actions.removeFromRoom(participant, source)
       return
     }
     const room = data?.rooms.find((item) => item.id === over?.roomId)
-    if (drag && room) dropOn(drag, room)
+    if (drag && room && drag.fromRoomId !== room.id) {
+      actions.confirmManualChange(findAssigned(drag, source), "move", (isConfirmed) =>
+        dropOn(drag, room, isConfirmed),
+      )
+    }
   }
   return {
     dragged,

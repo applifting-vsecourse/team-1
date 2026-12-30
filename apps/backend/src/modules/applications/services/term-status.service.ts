@@ -6,8 +6,12 @@ import {
   ParticipantTermChangeResult,
   ParticipantTermOption,
 } from "@/modules/applications/domain/participant-term-change"
-import { statusChangeEmail } from "@/modules/applications/domain/status-change-email"
 import {
+  applicationDecisionEmail,
+  statusChangeEmail,
+} from "@/modules/applications/domain/status-change-email"
+import {
+  rejectApplicationListDecision,
   rejectStatusChange,
   StatusChangeSnapshot,
 } from "@/modules/applications/domain/status-transition"
@@ -18,6 +22,7 @@ import {
 } from "@/modules/applications/domain/substitutes"
 import { decideTermCancellation } from "@/modules/applications/domain/term-cancellation"
 import {
+  ApplicationDecisionTerm,
   StatusChangeCommand,
   StatusChangeResult,
   SubstituteRecord,
@@ -285,6 +290,7 @@ export class TermStatusService {
       if (decision.rejection) throw new AppException(HttpStatus.CONFLICT, decision.rejection)
       await this.eventSetup.preserveCompletedSetup(tx, eventId, organizationId)
       await this.repository.saveTermCancellation(tx, organizationId, decision.cancellation)
+      await this.eventSetup.launchDueRegistration(tx, eventId)
       return decision.cancellation.statusChanges.length
     })
     this.emailQueue.kick()
@@ -325,6 +331,37 @@ export class TermStatusService {
       actorId: user.id,
       isOverCapacityConfirmed,
     })
+  }
+
+  async decideApplication(
+    user: Identity,
+    applicationId: string,
+    to: Exclude<StatusChangeCommand["to"], "TO_EVALUATE" | "ARCHIVED">,
+    terms: ApplicationDecisionTerm[],
+  ): Promise<void> {
+    const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
+    const email = await this.unitOfWork.run(async (tx) => {
+      const results: StatusChangeResult[] = []
+      for (const { termId, expectedFrom, confirmOverCapacity } of terms) {
+        const command = {
+          organizationId,
+          applicationId,
+          termId,
+          to,
+          actorId: user.id,
+          expectedFrom,
+          isOverCapacityConfirmed: confirmOverCapacity === true,
+        }
+        const result = await this.repository.changeStatusInTransaction(tx, command, (snapshot) => {
+          const rejection = rejectApplicationListDecision(snapshot, command, new Date())
+          if (rejection) throw new AppException(HttpStatus.CONFLICT, rejection)
+        })
+        if (!result) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+        results.push(result)
+      }
+      return applicationDecisionEmail(results, user.id)
+    })
+    await this.mailer.sendApplicationChange(email)
   }
 
   /** Stores the change with its log entry and tells the applicant. */

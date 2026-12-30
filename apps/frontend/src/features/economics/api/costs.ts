@@ -3,19 +3,23 @@ import { z } from "zod"
 
 import { env } from "@/config/env"
 import type { Language } from "@/i18n"
-import { api } from "@/lib/api-client"
+import { api, apiErrorCode } from "@/lib/api-client"
 import { eventKeys } from "@/lib/queryKeys"
 
 export const COST_CALCULATIONS = ["FIXED", "PER_PARTICIPANT", "PER_COUNT"] as const
 
+const receiptSchema = z.object({
+  id: z.string(),
+  fileName: z.string(),
+  contentType: z.string(),
+})
 const expenseSchema = z.object({
   id: z.string(),
   amount: z.number().int(),
   /** `yyyy-MM-dd`. */
   date: z.string(),
   description: z.string().nullable(),
-  receiptFileName: z.string().optional(),
-  receiptContentType: z.string().optional(),
+  receipts: z.array(receiptSchema).default([]),
 })
 const itemSchema = z.object({
   id: z.string(),
@@ -47,6 +51,8 @@ const incomeSchema = z.object({
   date: z.string(),
   /** A cancellation fee is changed only in the application (D-266). */
   kind: z.enum(["OTHER", "CANCELLATION_FEE"]),
+  /** Only a cancellation fee: the application the amount was kept of. */
+  application: z.object({ id: z.string(), number: z.number().int(), name: z.string() }).nullable(),
 })
 const overviewSchema = z.object({
   itemCount: z.number().int(),
@@ -137,11 +143,15 @@ export type ListedCostItem = CostOverview["categories"][number]["items"][number]
   categoryId: string
   categoryName: string
 }
+export type ExpenseReceipt = z.infer<typeof receiptSchema>
 export type Expense = z.infer<typeof expenseSchema>
 /** What the organizer enters, for a new expense and for a change of one. */
-export type ExpenseInput = Omit<Expense, "id" | "receiptFileName" | "receiptContentType"> & {
-  receipt?: File
-  removeReceipt?: boolean
+export type ExpenseInput = Omit<Expense, "id" | "receipts"> & {
+  receipts?: File[]
+  draftKey?: string
+  receiptKeys?: string[]
+  removeReceiptKeys?: string[]
+  removeReceiptIds?: string[]
 }
 
 export type Income = z.infer<typeof incomeSchema>
@@ -156,12 +166,14 @@ export const costKeys = {
     [...costKeys.categories(eventId), language] as const,
 }
 
+const loadOverview = async (eventId: string) =>
+  overviewSchema.parse(await api.get(`organizer/events/${eventId}/cost-items`).json())
+
 // Names of the default categories follow Accept-Language, so the language is part of the keys.
 export const costOverviewQueryOptions = (eventId: string, language: Language) =>
   queryOptions({
     queryKey: costKeys.overview(eventId, language),
-    queryFn: async () =>
-      overviewSchema.parse(await api.get(`organizer/events/${eventId}/cost-items`).json()),
+    queryFn: () => loadOverview(eventId),
   })
 
 export const costCategoriesQueryOptions = (eventId: string, language: Language) =>
@@ -203,35 +215,53 @@ const expensesPath = (eventId: string, itemId: string | null) => {
 
 const RECEIPT_TRANSFER_TIMEOUT_MS = 120_000
 
-const expenseRequest = ({ receipt, ...expense }: ExpenseInput) => {
-  if (!receipt) return { json: expense }
+const expenseRequest = ({ receipts, ...expense }: ExpenseInput) => {
+  if (!receipts?.length) return { json: expense }
   const body = new FormData()
   body.set("payload", JSON.stringify(expense))
-  body.set("receipt", receipt)
-  return { body, timeout: RECEIPT_TRANSFER_TIMEOUT_MS }
+  for (const file of receipts) body.append("receipts", file, file.name)
+  // Allow another minute per MiB for slow mobile uplinks, plus the processing window.
+  const bytes = receipts.reduce((sum, file) => sum + file.size, 0)
+  return {
+    body,
+    timeout: RECEIPT_TRANSFER_TIMEOUT_MS + Math.ceil((bytes * 60_000) / (1024 * 1024)),
+  }
 }
 
-const expenseReceiptPath = (eventId: string, expenseId: string) =>
-  `organizer/events/${encodeURIComponent(eventId)}/expenses/${encodeURIComponent(expenseId)}/receipt`
+const expenseReceiptPath = (eventId: string, expenseId: string, receiptId: string) =>
+  `organizer/events/${encodeURIComponent(eventId)}/expenses/${encodeURIComponent(expenseId)}/receipts/${encodeURIComponent(receiptId)}`
 
-export const expenseReceiptUrl = (eventId: string, expenseId: string) =>
-  new URL(expenseReceiptPath(eventId, expenseId), `${env.VITE_API_URL.replace(/\/$/, "")}/`)
+export const expenseReceiptUrl = (eventId: string, expenseId: string, receiptId: string) =>
+  new URL(
+    expenseReceiptPath(eventId, expenseId, receiptId),
+    `${env.VITE_API_URL.replace(/\/$/, "")}/`,
+  )
 
-const requestExpenseReceipt = (eventId: string, expenseId: string, signal: AbortSignal) =>
-  api.get(expenseReceiptPath(eventId, expenseId), {
+const requestExpenseReceipt = (
+  eventId: string,
+  expenseId: string,
+  receiptId: string,
+  signal: AbortSignal,
+) =>
+  api.get(expenseReceiptPath(eventId, expenseId, receiptId), {
     signal,
     timeout: RECEIPT_TRANSFER_TIMEOUT_MS,
   })
 
-export const readExpenseReceipt = (eventId: string, expenseId: string, signal: AbortSignal) =>
-  requestExpenseReceipt(eventId, expenseId, signal).blob()
+export const readExpenseReceipt = (
+  eventId: string,
+  expenseId: string,
+  receiptId: string,
+  signal: AbortSignal,
+) => requestExpenseReceipt(eventId, expenseId, receiptId, signal).blob()
 
 export async function fetchReceiptDownload(
   eventId: string,
   expenseId: string,
+  receiptId: string,
   signal: AbortSignal,
 ) {
-  const response = await requestExpenseReceipt(eventId, expenseId, signal)
+  const response = await requestExpenseReceipt(eventId, expenseId, receiptId, signal)
   const blob = await response.blob()
   const encodedName = /filename\*=UTF-8''([^;]+)/i.exec(
     response.headers.get("Content-Disposition") ?? "",
@@ -261,10 +291,31 @@ export const updateExpense = async (
   itemId: string | null,
   expenseId: string,
   expense: ExpenseInput,
-) =>
-  savedSchema.parse(
-    await api.put(`${expensesPath(eventId, itemId)}/${expenseId}`, expenseRequest(expense)).json(),
-  )
+) => {
+  const save = async (input: ExpenseInput) =>
+    savedSchema.parse(
+      await api.put(`${expensesPath(eventId, itemId)}/${expenseId}`, expenseRequest(input)).json(),
+    )
+  try {
+    return await save(expense)
+  } catch (error) {
+    const removed = expense.removeReceiptIds
+    if (!removed?.length || apiErrorCode(error) !== "FORBIDDEN") throw error
+    // A concurrent edit or a lost response may have already removed some stored receipts.
+    const current = await loadOverview(eventId)
+    const expenses =
+      itemId === null
+        ? current.unassignedExpenses.expenses
+        : current.categories
+            .flatMap((category) => category.items)
+            .find((item) => item.id === itemId)?.expenses
+    const stored = expenses?.find((entry) => entry.id === expenseId)
+    if (!stored) throw error
+    const remaining = removed.filter((id) => stored.receipts.some((file) => file.id === id))
+    if (remaining.length === removed.length) throw error
+    return save({ ...expense, removeReceiptIds: remaining })
+  }
+}
 
 export const deleteExpense = async (eventId: string, itemId: string | null, expenseId: string) => {
   await api.delete(`${expensesPath(eventId, itemId)}/${expenseId}`)

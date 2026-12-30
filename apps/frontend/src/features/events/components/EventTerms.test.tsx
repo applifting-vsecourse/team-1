@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   createMemoryHistory,
   createRootRoute,
@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { format } from "date-fns"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -29,6 +29,7 @@ const event = {
   photoFileName: null,
   publicToken: "tok",
   createdAt: "2027-01-01T10:00:00.000Z",
+  isFree: false,
   termCount: 2,
   startsOn: "2027-07-12",
   endsOn: "2027-08-08",
@@ -38,6 +39,8 @@ const event = {
   evaluationModePending: false,
   cancellationStartsOn: null,
   cancellationTerms: null,
+  paymentPeriodDays: 10,
+  isPaymentDateFixed: false,
   automaticPaymentReminder: false,
   evaluationModeLocked: true,
   modules: { payments: true, documentsLogistics: true, economics: true },
@@ -96,7 +99,12 @@ const sourceRooms = {
 
 const sentBodies: unknown[] = []
 
-function renderTerms(list: unknown[] = terms, created: unknown = firstTerm) {
+function renderTerms(
+  list: unknown[] = terms,
+  created: unknown = firstTerm,
+  isPaymentDateFixed = false,
+  rooms: () => Response = () => Response.json(sourceRooms),
+) {
   sentBodies.length = 0
   const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
@@ -104,15 +112,10 @@ function renderTerms(list: unknown[] = terms, created: unknown = firstTerm) {
     if (request.url.endsWith("/bulk-price") || request.url.endsWith("/series")) {
       return new Response(null, { status: 204 })
     }
+    if (request.url.endsWith("/terms/t1/rooms")) return rooms()
     const isTerms = request.url.endsWith("/terms")
     const isTermWrite = request.method === "POST" || request.method === "PATCH"
-    const body = isTermWrite
-      ? created
-      : request.url.endsWith("/terms/t1/rooms")
-        ? sourceRooms
-        : isTerms
-          ? list
-          : event
+    const body = isTermWrite ? created : isTerms ? list : { ...event, isPaymentDateFixed }
     return Promise.resolve(
       new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } }),
     )
@@ -128,7 +131,9 @@ function renderTerms(list: unknown[] = terms, created: unknown = firstTerm) {
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
@@ -139,6 +144,8 @@ const posts = (fetchMock: ReturnType<typeof renderTerms>) =>
   fetchMock.mock.calls.filter(([request]) => (request as Request).method === "POST")
 
 afterEach(() => {
+  vi.useRealTimers()
+  onlineManager.setOnline(true)
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -151,7 +158,7 @@ describe("EventTerms", () => {
       removeEventListener: vi.fn(),
     }))
     const longName = "Letní týden s angličtinou pro mladší děti"
-    renderTerms([term({ name: longName }), terms[1], terms[2]])
+    renderTerms([term({ name: longName }), term({ id: "t2", capacity: 0 }), terms[2]])
 
     const list = await screen.findByRole("list", { name: "Terms" })
     const [active, second, cancelled] = within(list).getAllByRole("listitem")
@@ -161,6 +168,11 @@ describe("EventTerms", () => {
     expect(within(active).getByText("Price:")).toBeInTheDocument()
     expect(within(active).getByText("CZK 6,900")).toBeInTheDocument()
     expect(within(active).getByRole("progressbar", { name: "Beds: 0 / 60" })).toBeInTheDocument()
+    expect(within(active).getByText("Beds:")).toHaveClass("text-muted-foreground")
+    expect(within(active).getByText("0 / 60")).toHaveClass("font-medium", "text-foreground")
+    // No rooms yet: the label stays, the dash stands for the numbers.
+    expect(within(second).getByText("Beds:")).toBeInTheDocument()
+    expect(within(second).getByText("—")).toBeInTheDocument()
     expect(within(cancelled).getByText("Cancelled")).toBeInTheDocument()
     expect(within(cancelled).getByText("CZK 6,900")).toBeInTheDocument()
     expect(within(cancelled).queryByRole("progressbar")).not.toBeInTheDocument()
@@ -223,50 +235,149 @@ describe("EventTerms", () => {
     expect(within(table).queryByRole("checkbox")).not.toBeInTheDocument()
   })
 
-  it("reviews the weekly dates before creating a series and keeps values when going back", async () => {
+  it("sends a bulk change without a connection instead of pausing with a locked dialog", async () => {
+    renderTerms()
+    const table = await screen.findByRole("table", { name: "Terms" })
+    await userEvent.click(screen.getByRole("button", { name: "Edit terms" }))
+    await userEvent.click(within(table).getByRole("checkbox", { name: "Select all on this page" }))
+    await userEvent.click(screen.getByRole("button", { name: "Change price" }))
+    const dialog = screen.getByRole("dialog", { name: "Change price" })
+    await userEvent.type(within(dialog).getByLabelText("Price", { exact: true }), "5500")
+    onlineManager.setOnline(false)
+    await userEvent.click(within(dialog).getByRole("button", { name: "Change price" }))
+
+    await waitFor(() => expect(sentBodies).toHaveLength(1))
+  })
+
+  it("rejects 101 terms, a price over the limit and shows no period without its end", async () => {
     const fetchMock = renderTerms()
     const user = userEvent.setup()
     await user.click(await screen.findByRole("button", { name: "Add series" }))
     const dialog = within(screen.getByRole("dialog", { name: "Add series" }))
+    const price = dialog.getByLabelText("Term price (CZK) *")
+    await user.type(price, "1000001")
     await user.click(dialog.getByRole("button", { name: "Next" }))
+    expect(dialog.getByText("The price can be at most CZK 1,000,000.")).toBeInTheDocument()
+
+    await user.clear(price)
+    await user.type(price, "5600")
+    await user.click(dialog.getByRole("button", { name: /First term/ }))
+    const calendar = within(await screen.findByRole("grid"))
+    await user.click(calendar.getByText("10"))
+    await user.keyboard("{Escape}")
+    expect(dialog.getByRole("button", { name: /First term/ })).toHaveTextContent("Select a period")
+
+    await user.click(dialog.getByRole("button", { name: /First term/ }))
+    await user.click(within(await screen.findByRole("grid")).getByText("14"))
+    const count = dialog.getByLabelText("Number of terms (weekly) *")
+    await user.clear(count)
+    await user.type(count, "101")
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    expect(dialog.getByText("Enter a number from 1 to 100.")).toBeInTheDocument()
     expect(dialog.getByText("Step 1 of 2 · Terms")).toBeInTheDocument()
     expect(posts(fetchMock)).toHaveLength(0)
+  })
 
+  it.each([false, true])(
+    "reviews the weekly dates and preserves inputs before creating a series (fixed date: %s)",
+    async (isPaymentDateFixed) => {
+      vi.setSystemTime(new Date("2026-12-01T12:00:00Z"))
+      const fetchMock = renderTerms(terms, firstTerm, isPaymentDateFixed)
+      // The terms are the 10th–14th of the mocked month, so the latest due date is the 9th.
+      const paymentDueOn = "2026-12-05"
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole("button", { name: "Add series" }))
+      const dialog = within(screen.getByRole("dialog", { name: "Add series" }))
+      await user.click(dialog.getByRole("button", { name: "Next" }))
+      expect(dialog.getByText("Step 1 of 2 · Terms")).toBeInTheDocument()
+      expect(posts(fetchMock)).toHaveLength(0)
+
+      await user.click(dialog.getByRole("button", { name: /First term/ }))
+      const calendar = within(await screen.findByRole("grid"))
+      await user.click(calendar.getByText("10"))
+      await user.click(calendar.getByText("14"))
+      await user.click(dialog.getByRole("button", { name: "Increase the term count" }))
+      await user.type(dialog.getByLabelText("Term name"), "Summer")
+      await user.type(dialog.getByLabelText("Term price (CZK) *"), "5600")
+      if (isPaymentDateFixed) {
+        fireEvent.change(dialog.getByLabelText("Payment due date *"), {
+          target: { value: paymentDueOn },
+        })
+      }
+      await user.click(dialog.getByRole("button", { name: "Next" }))
+
+      expect(dialog.getByText("Step 2 of 2 · Review")).toBeInTheDocument()
+      expect(dialog.getByText("Terms: 2 (weekly)")).toBeInTheDocument()
+      expect(dialog.getAllByRole("listitem")).toHaveLength(2)
+      expect(posts(fetchMock)).toHaveLength(0)
+
+      await user.dblClick(dialog.getByRole("button", { name: "Back" }))
+      expect(dialog.getByLabelText("Term name")).toHaveValue("Summer")
+      expect(dialog.getByLabelText("Number of terms (weekly) *")).toHaveValue("2")
+      await user.click(dialog.getByRole("button", { name: "Next" }))
+      await user.click(dialog.getByRole("button", { name: "Create series" }))
+      await waitFor(() => expect(posts(fetchMock)).toHaveLength(1))
+      const month = format(new Date(), "yyyy-MM")
+      expect(sentBodies).toEqual([
+        {
+          terms: [
+            {
+              name: "Summer",
+              ...(isPaymentDateFixed && { paymentDueOn }),
+              priceCzk: 5600,
+              startsOn: `${month}-10`,
+              endsOn: `${month}-14`,
+            },
+            {
+              name: "Summer",
+              ...(isPaymentDateFixed && { paymentDueOn }),
+              priceCzk: 5600,
+              startsOn: `${month}-17`,
+              endsOn: `${month}-21`,
+            },
+          ],
+        },
+      ])
+    },
+  )
+
+  it("uses the first upcoming term to validate the series due date", async () => {
+    vi.setSystemTime(new Date("2026-12-12T12:00:00Z"))
+    const fetchMock = renderTerms(terms, firstTerm, true)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Add series" }))
+    const dialog = within(screen.getByRole("dialog", { name: "Add series" }))
     await user.click(dialog.getByRole("button", { name: /First term/ }))
     const calendar = within(await screen.findByRole("grid"))
     await user.click(calendar.getByText("10"))
     await user.click(calendar.getByText("14"))
+    expect(dialog.queryByLabelText("Payment due date *")).not.toBeInTheDocument()
+
     await user.click(dialog.getByRole("button", { name: "Increase the term count" }))
-    await user.type(dialog.getByLabelText("Term name"), "Summer")
     await user.type(dialog.getByLabelText("Term price (CZK) *"), "5600")
+    const dueDate = dialog.getByLabelText("Payment due date *")
+    fireEvent.change(dueDate, { target: { value: "2026-12-17" } })
     await user.click(dialog.getByRole("button", { name: "Next" }))
+    expect(
+      dialog.getByText(
+        "The due date must be 16 Dec 2026 at the latest, the day before the term starts.",
+      ),
+    ).toBeVisible()
 
-    expect(dialog.getByText("Step 2 of 2 · Review")).toBeInTheDocument()
-    expect(dialog.getByText("Terms: 2 (weekly)")).toBeInTheDocument()
-    expect(dialog.getAllByRole("listitem")).toHaveLength(2)
-    expect(posts(fetchMock)).toHaveLength(0)
-
-    await user.click(dialog.getByRole("button", { name: "Back" }))
-    expect(dialog.getByLabelText("Term name")).toHaveValue("Summer")
-    expect(dialog.getByLabelText("Number of terms (weekly) *")).toHaveValue("2")
+    fireEvent.change(dueDate, { target: { value: "2026-12-16" } })
     await user.click(dialog.getByRole("button", { name: "Next" }))
     await user.click(dialog.getByRole("button", { name: "Create series" }))
     await waitFor(() => expect(posts(fetchMock)).toHaveLength(1))
-    const month = format(new Date(), "yyyy-MM")
     expect(sentBodies).toEqual([
       {
         terms: [
+          { name: "", startsOn: "2026-12-10", endsOn: "2026-12-14", priceCzk: 5600 },
           {
-            name: "Summer",
+            name: "",
+            startsOn: "2026-12-17",
+            endsOn: "2026-12-21",
             priceCzk: 5600,
-            startsOn: `${month}-10`,
-            endsOn: `${month}-14`,
-          },
-          {
-            name: "Summer",
-            priceCzk: 5600,
-            startsOn: `${month}-17`,
-            endsOn: `${month}-21`,
+            paymentDueOn: "2026-12-16",
           },
         ],
       },
@@ -303,7 +414,9 @@ describe("EventTerms", () => {
       expect(extraBeds).not.toBeChecked()
       expect(within(dialog).getByText("Room mode and rooms are duplicated")).toBeInTheDocument()
       expect(
-        within(dialog).getByText("Not duplicated: applications, program and transport"),
+        within(dialog).getByText(
+          "Not duplicated: applications, program, transport, the first and last meal of the term and board posts",
+        ),
       ).toBeInTheDocument()
       await waitFor(() => expect(summary).toHaveTextContent("By gender · Rooms: 2 · Beds: 10"))
       if (shouldIncludeExtraBeds) {
@@ -327,6 +440,68 @@ describe("EventTerms", () => {
       ])
     },
   )
+
+  const openDuplication = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))
+    await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }))
+    return within(screen.getByRole("dialog", { name: "Duplicate term" }))
+  }
+
+  it("says that the rooms to duplicate could not be loaded and tries again", async () => {
+    let calls = 0
+    renderTerms(terms, firstTerm, false, () =>
+      calls++ ? Response.json(sourceRooms) : new Response(null, { status: 500 }),
+    )
+    const dialog = await openDuplication()
+
+    await waitFor(() =>
+      expect(dialog.getByRole("status")).toHaveTextContent("Could not load rooms"),
+    )
+    await userEvent.click(dialog.getByRole("button", { name: "Try again" }))
+
+    await waitFor(() => expect(dialog.getByRole("status")).toHaveTextContent("Rooms: 2"))
+  })
+
+  it("names the shared room mode", async () => {
+    renderTerms(terms, firstTerm, false, () =>
+      Response.json({ ...sourceRooms, roomMode: "SHARED" }),
+    )
+    const dialog = await openDuplication()
+
+    await waitFor(() =>
+      expect(dialog.getByRole("status")).toHaveTextContent(
+        "Without gender separation · Rooms: 2 · Beds: 10",
+      ),
+    )
+  })
+
+  it("requires and sends a payment due date when duplicating a term in fixed-date mode", async () => {
+    vi.setSystemTime(new Date("2026-12-01T12:00:00Z"))
+    renderTerms(terms, firstTerm, true)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))
+    await user.click(screen.getByRole("menuitem", { name: "Duplicate" }))
+    const dialog = within(screen.getByRole("dialog", { name: "Duplicate term" }))
+    const save = dialog.getByRole("button", { name: "Duplicate" })
+    const dueDate = dialog.getByLabelText("Payment due date *")
+    await user.click(save)
+    expect(dueDate).toHaveAccessibleDescription("Enter the payment due date.")
+    expect(sentBodies).toHaveLength(0)
+    // The copy starts 19 Jul 2027: the due date is at the latest the day before.
+    fireEvent.change(dueDate, { target: { value: "2027-07-19" } })
+    await user.click(save)
+    expect(
+      await dialog.findByText(
+        "The due date must be 18 Jul 2027 at the latest, the day before the term starts.",
+      ),
+    ).toBeVisible()
+    expect(sentBodies).toHaveLength(0)
+    fireEvent.change(dueDate, { target: { value: "2027-07-18" } })
+    await user.click(save)
+    await waitFor(() =>
+      expect(sentBodies).toEqual([expect.objectContaining({ paymentDueOn: "2027-07-18" })]),
+    )
+  })
 
   it("highlights a term with more confirmed than beds in red, and leaves a normal one alone", async () => {
     renderTerms([term({ id: "t1", confirmedCount: 63 }), terms[1]])
@@ -372,6 +547,57 @@ describe("EventTerms", () => {
       endsOn: "2027-07-18",
       priceCzk: 6900,
     })
+  })
+
+  it("takes no payment due date for a term that has already begun", async () => {
+    vi.setSystemTime(new Date("2026-12-20T12:00:00Z"))
+    const fetchMock = renderTerms(terms, firstTerm, true)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Add term" }))
+    const dialog = within(screen.getByRole("dialog"))
+    await user.click(dialog.getByRole("button", { name: /Term dates/ }))
+    const calendar = within(await screen.findByRole("grid"))
+    await user.click(calendar.getByText("10"))
+    await user.click(calendar.getByText("14"))
+    await user.type(dialog.getByLabelText("Term price (CZK) *"), "5600")
+    expect(dialog.queryByLabelText("Payment due date *")).not.toBeInTheDocument()
+    await user.click(dialog.getByRole("button", { name: "Add term" }))
+    await waitFor(() => expect(posts(fetchMock)).toHaveLength(1))
+    expect(sentBodies[0]).not.toHaveProperty("paymentDueOn")
+  })
+
+  it("requires and sends a payment due date when adding a term in fixed-date mode", async () => {
+    vi.setSystemTime(new Date("2026-12-01T12:00:00Z"))
+    const fetchMock = renderTerms(terms, firstTerm, true)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Add term" }))
+    const dialog = within(screen.getByRole("dialog"))
+    await user.click(dialog.getByRole("button", { name: /Term dates/ }))
+    const calendar = within(await screen.findByRole("grid"))
+    await user.click(calendar.getByText("10"))
+    await user.click(calendar.getByText("14"))
+    await user.type(dialog.getByLabelText("Term price (CZK) *"), "5600")
+    const dueDate = dialog.getByLabelText("Payment due date *")
+    const save = dialog.getByRole("button", { name: "Add term" })
+
+    await user.click(save)
+    expect(dueDate).toHaveAccessibleDescription("Enter the payment due date.")
+    fireEvent.change(dueDate, { target: { value: "2000-03-31" } })
+    expect(await dialog.findByText("The date cannot be in the past.")).toBeVisible()
+    expect(posts(fetchMock)).toHaveLength(0)
+
+    // The term starts on the 10th: the day it starts is too late, the day before is the last one.
+    fireEvent.change(dueDate, { target: { value: "2026-12-10" } })
+    expect(
+      await dialog.findByText(
+        "The due date must be 9 Dec 2026 at the latest, the day before the term starts.",
+      ),
+    ).toBeVisible()
+    expect(posts(fetchMock)).toHaveLength(0)
+    fireEvent.change(dueDate, { target: { value: "2026-12-09" } })
+    await user.click(save)
+    await waitFor(() => expect(posts(fetchMock)).toHaveLength(1))
+    expect(sentBodies).toEqual([expect.objectContaining({ paymentDueOn: "2026-12-09" })])
   })
 
   it("reflects typed dates in the range and submits the days picked in the calendar", async () => {
@@ -497,6 +723,20 @@ describe("EventTerms", () => {
       "aria-invalid",
       "true",
     )
+    expect(posts(fetchMock)).toHaveLength(0)
+  })
+
+  it("refuses a price over the limit and sends nothing", async () => {
+    const fetchMock = renderTerms()
+    await userEvent.click(await screen.findByRole("button", { name: "Add term" }))
+    const dialog = await screen.findByRole("dialog")
+
+    await userEvent.type(within(dialog).getByLabelText("Start date *"), "09/08/2027")
+    await userEvent.type(within(dialog).getByLabelText("End date *"), "15/08/2027")
+    await userEvent.type(within(dialog).getByLabelText("Term price (CZK) *"), "1000001")
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add term" }))
+
+    expect(await within(dialog).findByText(/^The price can be at most /)).toBeInTheDocument()
     expect(posts(fetchMock)).toHaveLength(0)
   })
 

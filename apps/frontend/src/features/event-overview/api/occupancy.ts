@@ -10,6 +10,8 @@ const figuresSchema = z.object({
   confirmed: z.number().int(),
   /** Capacity minus confirmed; negative when the term is overbooked. */
   free: z.number().int(),
+  /** Beds taken by the organizing team; not part of `confirmed`. */
+  team: z.number().int().optional(),
   waitlisted: z.number().int(),
 })
 const termOccupancySchema = figuresSchema.extend({

@@ -13,6 +13,7 @@ export const eventTermSummarySchema = z.object({
   name: z.string().nullable(),
   startsOn: z.string(),
   endsOn: z.string(),
+  paymentDueOn: z.iso.date().nullable(),
   roomMode: z.enum(["GENDERED", "SHARED"]),
   roomCount: z.number().int(),
   /** All beds of the term's own rooms. */
@@ -23,6 +24,16 @@ export type EventTermSummary = z.infer<typeof eventTermSummarySchema>
 
 export const evaluationModeSchema = z.enum(["AUTOMATIC", "MANUAL"])
 export type EvaluationMode = z.infer<typeof evaluationModeSchema>
+
+const newEventSectionSchema = z.enum([
+  "payments",
+  "economics",
+  "meals",
+  "transport",
+  "program",
+  "board",
+])
+export type NewEventSection = z.infer<typeof newEventSectionSchema>
 
 export const organizerEventSchema = z.object({
   id: z.string(),
@@ -41,12 +52,22 @@ export const organizerEventSchema = z.object({
   /** Token of the application link `/apply/<publicToken>`. */
   publicToken: z.string(),
   createdAt: z.string(),
+  /** The organization's first event: free of charge, with every module. */
+  isFree: z.boolean(),
   termCount: z.number().int(),
   /** ISO dates of the first term start and the last term end; `null` without terms. */
   startsOn: z.string().nullable(),
   endsOn: z.string().nullable(),
   /** The application link works; otherwise the public page is a 404. */
   applicationsOpen: z.boolean(),
+  scheduledRegistrationAt: z.string().nullable().default(null),
+  registrationLaunchedAt: z.string().nullable().default(null),
+  registrationLaunchBackfilled: z.boolean().optional(),
+  registrationOverdue: z.boolean().default(false),
+  registrationPaused: z.boolean().default(false),
+  registrationPausedAt: z.string().nullable().default(null),
+  registrationPausedByName: z.string().nullable().default(null),
+  registrationPauseNote: z.string().nullable().default(null),
   /** The event meets or has previously met the initial setup requirements. */
   setupCompleted: z.boolean().optional(),
   /** Every offered term has started: registration is closed (D-271). */
@@ -58,14 +79,20 @@ export const organizerEventSchema = z.object({
   cancellationStartsOn: z.string().nullable(),
   /** Free text shown to applicants; null until the organizer writes it. */
   cancellationTerms: z.string().nullable(),
+  /** Days from confirmation within which the price is to be paid. */
+  paymentPeriodDays: z.number().int(),
+  isPaymentDateFixed: z.boolean(),
   automaticPaymentReminder: z.boolean(),
   /** The event has received an application (cancelled ones too), so the mode can no longer change. */
   evaluationModeLocked: z.boolean(),
   /** At least one application exists; the event can no longer be deleted. */
   hasApplications: z.boolean(),
   modules: eventModulesSchema,
-  /** The event has an application, so a switched-on module can no longer be switched off. */
+  newSections: z.array(newEventSectionSchema).optional(),
+  unvisitedSections: z.array(newEventSectionSchema).optional(),
+  /** A switched-on module can no longer be switched off (an application, or the free event). */
   modulesLocked: z.boolean(),
+  billingStatus: z.enum(["UNBILLED", "BILLED", "PAID"]).optional(),
   missing: z.array(z.enum(["TERM", "ROOM", "EVALUATION_MODE"])),
   /** Terms that are still offered, in chronological order. */
   terms: z.array(eventTermSummarySchema),
@@ -84,18 +111,27 @@ export const eventsQueryOptions = () =>
 export const eventQueryOptions = (eventId: string) =>
   queryOptions({
     queryKey: eventKeys.detail(eventId),
+    refetchInterval: ({ state: { data } }) => (data?.scheduledRegistrationAt ? 5_000 : false),
     queryFn: async (): Promise<OrganizerEvent> =>
       organizerEventSchema.parse(
         await api.get(`organizer/events/${encodeURIComponent(eventId)}`).json(),
       ),
   })
 
+export async function markEventSectionRead(
+  eventId: string,
+  section: NewEventSection,
+): Promise<void> {
+  await api.post(`organizer/events/${encodeURIComponent(eventId)}/sections/${section}/read`)
+}
+
 export type NewEventInput = {
   organizationId: string
   name: string
   description?: string
   location?: string
-  modules: EventModules
+  /** Left out for the organization's free first event: the server gives it every module. */
+  modules?: EventModules
 }
 
 /** `POST /api/organizer/events`. */
@@ -122,7 +158,7 @@ export async function setEvaluationMode(
   )
 }
 
-/** `PUT /api/organizer/events/:eventId/modules` — 409 `EVENT_MODULE_LOCKED` when switching one off once applications exist. */
+/** `PUT /api/organizer/events/:eventId/modules` — 409 when switching one off once applications exist or in the free event. */
 export async function setEventModules(
   eventId: string,
   modules: EventModules,
@@ -143,6 +179,23 @@ export async function setCancellationStart(
     await api
       .put(`organizer/events/${encodeURIComponent(eventId)}/cancellation-start`, {
         json: { cancellationStartsOn },
+      })
+      .json(),
+  )
+}
+
+export type PaymentPeriodInput =
+  { paymentPeriodDays: number } | { paymentDates: { termId: string; paymentDueOn: string }[] }
+
+/** `PUT /api/organizer/events/:eventId/payment-period`. */
+export async function setPaymentPeriod(
+  eventId: string,
+  input: PaymentPeriodInput,
+): Promise<OrganizerEvent> {
+  return organizerEventSchema.parse(
+    await api
+      .put(`organizer/events/${encodeURIComponent(eventId)}/payment-period`, {
+        json: input,
       })
       .json(),
   )
@@ -173,14 +226,14 @@ export type PublicPageInput = {
   publishedInCatalog: boolean
 }
 
-/** `PUT /api/organizer/events/:eventId/public-page` — 400 `PUBLIC_PAGE_INCOMPLETE` for the catalog. */
+/** `PATCH /api/organizer/events/:eventId/public-page` — 400 `PUBLIC_PAGE_INCOMPLETE` for the catalog. */
 export async function savePublicPage(
   eventId: string,
-  input: PublicPageInput,
+  input: Partial<PublicPageInput>,
 ): Promise<OrganizerEvent> {
   return organizerEventSchema.parse(
     await api
-      .put(`organizer/events/${encodeURIComponent(eventId)}/public-page`, { json: input })
+      .patch(`organizer/events/${encodeURIComponent(eventId)}/public-page`, { json: input })
       .json(),
   )
 }

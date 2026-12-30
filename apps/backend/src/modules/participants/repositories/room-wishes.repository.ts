@@ -1,4 +1,6 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
+import { Prisma } from "@/generated/prisma/client"
 import { ApplicationScope, OrganizerEditor } from "@/modules/applications/domain/application-scope"
 import { logOrganizerEdit } from "@/modules/applications/repositories/application-edit-log"
 import {
@@ -15,6 +17,7 @@ export type RoomWishesTarget =
       kind: "OK"
       id: string
       organizationId: string
+      eventId: string
       applicationId: string
       termId: string
       names: string[]
@@ -35,13 +38,22 @@ const historyValue = (names: string[], noRoomWishes: boolean): string | null =>
 export class RoomWishesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  async findEvent(scope: ApplicationScope, applicationId: string): Promise<string | null> {
+    const row = await this.prisma.application.findFirst({
+      where: { id: applicationId, ...scope },
+      select: { eventId: true },
+    })
+    return row?.eventId ?? null
+  }
+
   /** Finds the application in the term within `scope`; someone else's looks like a missing one. */
   async findTarget(
     scope: ApplicationScope,
     applicationId: string,
     termId: string,
+    transaction: Transaction,
   ): Promise<RoomWishesTarget> {
-    const row = await this.prisma.applicationTerm.findFirst({
+    const row = await prismaTransaction(transaction).applicationTerm.findFirst({
       where: { applicationId, termId, application: scope },
       select: {
         id: true,
@@ -49,7 +61,7 @@ export class RoomWishesRepository {
         organizationId: true,
         roomWishes: true,
         noRoomWishes: true,
-        application: { select: { individualAccommodation: true } },
+        application: { select: { individualAccommodation: true, eventId: true } },
         term: { select: { cancelledAt: true, endsOn: true } },
       },
     })
@@ -68,6 +80,7 @@ export class RoomWishesRepository {
       id: row.id,
       organizationId: row.organizationId,
       applicationId,
+      eventId: row.application.eventId,
       termId,
       names: row.roomWishes,
       noRoomWishes: row.noRoomWishes,
@@ -77,38 +90,42 @@ export class RoomWishesRepository {
 
   /** A stale step cannot overwrite names or resolve the step after publication. */
   async decline(
+    transaction: Transaction,
     target: Target,
     scope: ApplicationScope,
     editor?: OrganizerEditor,
   ): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
-      const { count } = await tx.applicationTerm.updateMany({
-        where: {
-          id: target.id,
-          status: { in: [...ROOM_WISHES_STATUSES] },
-          roomWishes: { isEmpty: true },
-          application: { ...scope, individualAccommodation: false },
-          term: { cancelledAt: null, roomsPublishedAt: null },
-        },
-        data: { noRoomWishes: true },
-      })
-      if (count > 0 && editor) await this.log(tx, target, editor, [], true)
-      return count > 0
+    const tx = prismaTransaction(transaction)
+    const { count } = await tx.applicationTerm.updateMany({
+      where: {
+        id: target.id,
+        status: { in: [...ROOM_WISHES_STATUSES] },
+        roomWishes: { isEmpty: true },
+        application: { ...scope, individualAccommodation: false },
+        term: { cancelledAt: null, roomsPublishedAt: null },
+      },
+      data: { noRoomWishes: true },
     })
+    if (count > 0 && editor) await this.log(tx, target, editor, [], true)
+    return count > 0
   }
 
-  async save(target: Target, names: string[], editor?: OrganizerEditor): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      await tx.applicationTerm.update({
-        where: { id: target.id },
-        data: { roomWishes: names, noRoomWishes: false },
-      })
-      if (editor) await this.log(tx, target, editor, names, false)
+  async save(
+    transaction: Transaction,
+    target: Target,
+    names: string[],
+    editor?: OrganizerEditor,
+  ): Promise<void> {
+    const tx = prismaTransaction(transaction)
+    await tx.applicationTerm.update({
+      where: { id: target.id },
+      data: { roomWishes: names, noRoomWishes: false },
     })
+    if (editor) await this.log(tx, target, editor, names, false)
   }
 
   private log(
-    tx: Parameters<Parameters<PrismaService["$transaction"]>[0]>[0],
+    tx: Prisma.TransactionClient,
     target: Target,
     editor: OrganizerEditor,
     names: string[],

@@ -1,9 +1,5 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
-import {
-  computeIndividualBeds,
-  computeRoomBeds,
-  computeRoomCapacity,
-} from "@/modules/applications/domain/capacity"
+import { computeIndividualBeds, computeRoomCapacity } from "@/modules/applications/domain/capacity"
 import { EventSetupService } from "@/modules/applications/services/event-setup.service"
 import { BulkRoomsPlan, BulkRoomsResult } from "@/modules/events/domain/bulk-rooms"
 import {
@@ -12,6 +8,7 @@ import {
   NightlyOccupancy,
 } from "@/modules/events/domain/nightly-occupancy"
 import { planRoomCopy } from "@/modules/events/domain/room-copy"
+import { planRoomRemoval, RoomRemovalResult } from "@/modules/events/domain/room-removal"
 import {
   RoomCopyStrategy,
   RoomGenderAssignment,
@@ -60,9 +57,7 @@ export class RoomsService {
     if (!isNightlyOccupancyAvailable(term.endsOn, new Date())) {
       throw new AppException(HttpStatus.CONFLICT, "NIGHTLY_OCCUPANCY_TERM_ENDED")
     }
-    const beds = term.rooms.reduce((sum, room) => sum + computeRoomBeds(room), 0)
-    const stays = term.rooms.flatMap((room) => room.stays)
-    return nightlyOccupancy(term.startsOn, term.endsOn, beds, stays)
+    return nightlyOccupancy(term)
   }
 
   async setMode(
@@ -81,7 +76,13 @@ export class RoomsService {
     termId: string,
     published: boolean,
   ): Promise<void> {
-    await this.repository.setPublished(await this.scope(user, eventId, termId), published)
+    const scope = await this.scope(user, eventId, termId)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const term = await this.repository.findPublication(tx, scope)
+      if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if ((term.roomsPublishedAt !== null) === published) return
+      await this.repository.setPublished(tx, scope, published ? new Date() : null)
+    })
   }
 
   async save(
@@ -113,7 +114,28 @@ export class RoomsService {
     await this.repository.setExtraBeds(await this.scope(user, eventId, termId), id, extraBeds)
   }
 
-  async remove(user: Identity, eventId: string, termId: string, id: string): Promise<void> {
+  async setLocked(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    id: string,
+    isLocked: boolean,
+  ): Promise<void> {
+    const scope = await this.scope(user, eventId, termId)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      if (!(await this.repository.updateLock(tx, scope, id, isLocked))) {
+        throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      }
+    })
+  }
+
+  async remove(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    id: string,
+    confirmLocked = false,
+  ): Promise<void> {
     const scope = await this.scope(user, eventId, termId)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const room = await this.repository.findRoomForRemoval(tx, scope, id)
@@ -121,8 +143,34 @@ export class RoomsService {
       if (room.assignmentCount > 0) {
         throw new AppException(HttpStatus.CONFLICT, "ROOM_HAS_ASSIGNMENTS")
       }
+      if (room.isLocked && !confirmLocked) {
+        throw new AppException(HttpStatus.CONFLICT, "ROOM_LOCKED")
+      }
       await this.eventSetup.preserveCompletedSetup(tx, eventId, scope.organizationId)
       await this.repository.remove(tx, scope, id)
+    })
+  }
+
+  async removeBulk(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    roomIds: string[],
+    confirmedLockedRoomIds: string[],
+  ): Promise<RoomRemovalResult> {
+    const scope = await this.scope(user, eventId, termId)
+    return this.unitOfWork.forEvent(eventId, async (tx) => {
+      const requestedIds = [...new Set(roomIds)]
+      const rooms = await this.repository.findRoomsForRemoval(tx, scope, requestedIds)
+      if (rooms?.length !== requestedIds.length) {
+        throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      }
+      const { deletable, deletedBeds, skipped } = planRoomRemoval(rooms, confirmedLockedRoomIds)
+      if (deletable.length > 0) {
+        await this.eventSetup.preserveCompletedSetup(tx, eventId, scope.organizationId)
+        await this.repository.removeMany(tx, scope, deletable)
+      }
+      return { deletedCount: deletable.length, deletedBeds, skipped }
     })
   }
 
@@ -153,6 +201,7 @@ export class RoomsService {
         )
       }
       await this.repository.saveCopy(scope, plan, tx)
+      await this.eventSetup.launchDueRegistration(tx, eventId)
     })
   }
 }

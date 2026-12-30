@@ -1,4 +1,11 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import type { PaymentPeriod } from "@/modules/applications/domain/payment-deadline"
+import {
+  FIXED_PAYMENT_DATE_SELECT,
+  LATEST_CONFIRMATION_SELECT,
+  PAYMENT_PERIOD_SELECT,
+  toPaymentPeriod,
+} from "@/modules/applications/repositories/payment-period.select"
 import {
   OutstandingOverpaymentTerm,
   PaymentOverviewTerm,
@@ -26,10 +33,11 @@ export class PaymentOverviewRepository {
         status: true,
         priceCzk: true,
         payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
+        cancellationFee: { select: { amount: true } },
       },
       orderBy: [{ term: { startsOn: "asc" } }, { application: { number: "asc" } }],
     })
-    return rows.map(({ application, term, status, priceCzk, payments }) => ({
+    return rows.map(({ application, term, status, priceCzk, payments, cancellationFee }) => ({
       applicationId: application.id,
       applicationNumber: application.number,
       firstName: application.firstName,
@@ -42,52 +50,61 @@ export class PaymentOverviewRepository {
       status,
       priceCzk,
       payments,
+      retainedCzk: cancellationFee?.amount ?? 0,
     }))
   }
 
   async find(
     eventId: string,
     organizationId: string,
-  ): Promise<{ paymentPeriodDays: number; terms: PaymentOverviewTerm[] }> {
-    const [event, rows] = await Promise.all([
-      this.prisma.event.findFirst({
-        where: { id: eventId, organizationId },
-        select: { paymentPeriodDays: true },
-      }),
-      this.prisma.applicationTerm.findMany({
-        where: { organizationId, status: "CONFIRMED", application: { eventId } },
-        select: {
-          id: true,
-          application: {
-            select: {
-              id: true,
-              number: true,
-              firstName: true,
-              lastName: true,
-              email: true,
-              phone: true,
-              paymentReminderDisabledAt: true,
+  ): Promise<{ paymentPeriod: PaymentPeriod; terms: PaymentOverviewTerm[] }> {
+    // One snapshot: a period read before a change would misdate a confirmation read after it.
+    const [event, rows] = await this.prisma.$transaction(
+      [
+        this.prisma.event.findFirst({
+          where: { id: eventId, organizationId },
+          select: PAYMENT_PERIOD_SELECT,
+        }),
+        this.prisma.applicationTerm.findMany({
+          where: { organizationId, status: "CONFIRMED", application: { eventId } },
+          select: {
+            id: true,
+            application: {
+              select: {
+                id: true,
+                number: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+                phone: true,
+                paymentReminderDisabledAt: true,
+              },
             },
+            term: {
+              select: {
+                id: true,
+                number: true,
+                name: true,
+                startsOn: true,
+                endsOn: true,
+                ...FIXED_PAYMENT_DATE_SELECT,
+              },
+            },
+            priceCzk: true,
+            evaluatedAt: true,
+            paymentPeriodStartedAt: true,
+            paymentReminderSentAt: true,
+            paymentReminderDeliveredAt: true,
+            payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
+            statusChanges: LATEST_CONFIRMATION_SELECT,
           },
-          term: { select: { id: true, number: true, name: true, startsOn: true, endsOn: true } },
-          priceCzk: true,
-          evaluatedAt: true,
-          paymentPeriodStartedAt: true,
-          paymentReminderSentAt: true,
-          paymentReminderDeliveredAt: true,
-          payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
-          statusChanges: {
-            where: { toStatus: "CONFIRMED" },
-            orderBy: { createdAt: "desc" },
-            take: 1,
-            select: { createdAt: true },
-          },
-        },
-      }),
-    ])
+        }),
+      ],
+      { isolationLevel: "RepeatableRead" },
+    )
     if (!event) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     return {
-      paymentPeriodDays: event.paymentPeriodDays,
+      paymentPeriod: toPaymentPeriod(event),
       terms: rows.map((row) => ({
         applicationTermId: row.id,
         applicationId: row.application.id,
@@ -105,6 +122,7 @@ export class PaymentOverviewRepository {
         evaluatedAt: row.evaluatedAt,
         confirmedAt: row.statusChanges[0]?.createdAt ?? null,
         paymentPeriodStartedAt: row.paymentPeriodStartedAt,
+        fixedPaymentDate: row.term,
         paymentReminderSentAt: row.paymentReminderSentAt,
         paymentReminderDeliveredAt: row.paymentReminderDeliveredAt,
         reminderDisabled: row.application.paymentReminderDisabledAt !== null,

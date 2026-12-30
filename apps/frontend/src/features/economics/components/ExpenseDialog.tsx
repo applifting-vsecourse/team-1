@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useId, useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
@@ -34,8 +34,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useBlockStrayFileDrop } from "@/hooks/useBlockStrayFileDrop"
 import { currentLanguage } from "@/i18n"
-import { apiErrorCode } from "@/lib/api-client"
+import { groupAmount, groupAmountInput, MAX_AMOUNT_CZK, parseAmount } from "@/lib/amount"
 import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
@@ -50,13 +51,11 @@ import {
 } from "@/features/economics/api/costs"
 import { AmountInput } from "@/features/economics/components/AmountInput"
 import {
-  groupAmount,
-  groupAmountInput,
-  MAX_AMOUNT_CZK,
-  parseAmount,
-} from "@/features/economics/lib/amount"
+  receiptErrorFromApi,
+  useExpenseReceiptDraft,
+} from "@/features/economics/hooks/useExpenseReceiptDraft"
 
-import { ExpenseReceiptField, receiptFileError } from "./ExpenseReceiptField"
+import { ExpenseReceiptField } from "./ExpenseReceiptField/ExpenseReceiptField"
 
 const NO_ITEM = "no-item"
 
@@ -87,10 +86,11 @@ export function ExpenseDialog({
   onCloseAutoFocus: (event: Event) => void
 }) {
   const { t } = useTranslation("economics")
+  useBlockStrayFileDrop()
   const language = currentLanguage()
   const client = useQueryClient()
-  const [receipt, setReceipt] = useState<File | null>()
-  const [receiptError, setReceiptError] = useState<ReturnType<typeof receiptFileError>>()
+  const draftKey = useRef<string | undefined>(undefined)
+  const receiptDraft = useExpenseReceiptDraft(expense?.receipts)
   const itemFieldId = useId()
   const [itemId, setItemId] = useState(item?.id ?? NO_ITEM)
   const selectedItemId = itemId === NO_ITEM ? null : itemId
@@ -116,15 +116,24 @@ export function ExpenseDialog({
   })
   const mutation = useMutation({
     mutationFn: async (input: ExpenseInput) => {
-      if (!expense) return createExpense(eventId, selectedItemId, input)
+      if (!expense) {
+        // Keep the key if the user removes all files after a lost response.
+        if (input.receipts?.length) draftKey.current ??= crypto.randomUUID()
+        return createExpense(eventId, selectedItemId, {
+          ...input,
+          removeReceiptKeys: undefined,
+          draftKey: draftKey.current,
+        })
+      }
       await updateExpense(eventId, selectedItemId, expense.id, input)
       return null
     },
     // The dialog stays pending until the list is current, also after a refused change.
     onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })
+  const receiptError = receiptErrorFromApi(mutation.error)
   const submit = form.handleSubmit(async (values) => {
-    setReceiptError(undefined)
+    receiptDraft.clearFeedback()
     let recorded
     try {
       recorded = await mutation.mutateAsync({
@@ -132,16 +141,9 @@ export function ExpenseDialog({
         amount: parseAmount(values.amount, language)!,
         date: values.date,
         description: values.description.trim() || null,
-        receipt: receipt ?? undefined,
-        removeReceipt: receipt === null && Boolean(expense?.receiptFileName) ? true : undefined,
+        ...receiptDraft.input,
       })
-    } catch (error) {
-      const code = apiErrorCode(error)
-      if (code === "COST_RECEIPT_TOO_LARGE" || code === "COST_RECEIPT_INVALID_TYPE") {
-        // Keep the stored receipt, if any, after the server rejects the replacement.
-        setReceipt(undefined)
-        setReceiptError(code === "COST_RECEIPT_TOO_LARGE" ? "tooLarge" : "invalidType")
-      }
+    } catch {
       return
     }
     if (!recorded) {
@@ -170,14 +172,6 @@ export function ExpenseDialog({
         className="gap-4 sm:max-w-120"
         {...(itemOptions && { "aria-describedby": undefined })}
         onCloseAutoFocus={onCloseAutoFocus}
-        onDragOver={(event) => {
-          if (event.defaultPrevented || !event.dataTransfer.types.includes("Files")) return
-          event.preventDefault()
-          event.dataTransfer.dropEffect = "none"
-        }}
-        onDrop={(event) => {
-          if (event.dataTransfer.files.length > 0) event.preventDefault()
-        }}
       >
         <DialogTitle className="text-xl/7">
           {t(expense ? "expense.editTitle" : "expense.record")}
@@ -307,21 +301,14 @@ export function ExpenseDialog({
                 )}
               />
               <ExpenseReceiptField
-                fileName={receipt === undefined ? expense?.receiptFileName : receipt?.name}
-                contentType={receipt === undefined ? expense?.receiptContentType : receipt?.type}
-                error={receiptError}
+                draft={receiptDraft}
+                serverError={receiptError}
                 isDisabled={isPending}
-                onSelect={(file) => {
-                  const error = receiptFileError(file)
-                  setReceiptError(error)
-                  mutation.reset()
-                  if (!error) setReceipt(file)
-                }}
-                onRemove={() => {
-                  setReceipt(null)
-                  setReceiptError(undefined)
+                onSelect={(files) => {
+                  receiptDraft.add(files)
                   mutation.reset()
                 }}
+                onChange={mutation.reset}
               />
             </fieldset>
             <p className="text-sm text-muted-foreground">{t("dialog.requiredNote")}</p>

@@ -6,6 +6,7 @@ import { ROUTES } from "@/app/routes"
 import { MoneyAmount } from "@/components/atoms/MoneyAmount"
 import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/date"
+import { opensDetail } from "@/lib/row-click"
 import { cn } from "@/lib/utils"
 
 import type { ListedApplication } from "@/features/event-overview/api/applications"
@@ -13,7 +14,6 @@ import { ApplicationIdentity } from "@/features/event-overview/components/Applic
 import { ApplicationPaymentStatus } from "@/features/event-overview/components/ApplicationPaymentStatus"
 import { ApplicationSelectRow } from "@/features/event-overview/components/ApplicationSelectRow"
 import { ApplicationTerms } from "@/features/event-overview/components/ApplicationTerms"
-import { opensDetail } from "@/features/event-overview/lib/application-row-click"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 // Figma (Design system v2): #800 / Přihlášky (ruční vyhodnocování) / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-16614

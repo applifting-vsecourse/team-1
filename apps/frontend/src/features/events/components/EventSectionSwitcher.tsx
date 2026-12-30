@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react"
+import { useEffect, useId, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 import { ChevronDown, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -12,12 +13,16 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 
+import { eventQueryOptions } from "@/features/events/api/events"
 import { EventSectionLinks } from "@/features/events/components/EventSectionLinks"
+import { NewEventSectionMark } from "@/features/events/components/NewEventSectionMark"
 import { useCurrentEventSection } from "@/features/events/lib/event-sections"
 
 // Figma (Design system v2): F5 / Navigation / Spodní panel sekcí · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27892-4897
+// Figma (Design system v2): Přepínač sekcí · stavy značky Nové / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-160123
 export function EventSectionSwitcher({ eventId }: { eventId: string }) {
   const { t } = useTranslation()
+  const markerId = useId()
   const [isOpen, setIsOpen] = useState(false)
   useEffect(() => {
     const desktop = window.matchMedia?.("(min-width: 64rem)")
@@ -27,6 +32,8 @@ export function EventSectionSwitcher({ eventId }: { eventId: string }) {
     desktop?.addEventListener("change", closeOnDesktop)
     return () => desktop?.removeEventListener("change", closeOnDesktop)
   }, [])
+  const { data: event } = useQuery(eventQueryOptions(eventId))
+  const hasNewSections = Boolean(event?.newSections?.length)
   const current = useCurrentEventSection(eventId)
   const CurrentIcon = current.icon
 
@@ -44,16 +51,23 @@ export function EventSectionSwitcher({ eventId }: { eventId: string }) {
           <Button
             variant="outline"
             size="lg"
+            aria-describedby={hasNewSections ? markerId : undefined}
             className="w-full justify-start gap-3 px-4 font-semibold data-[state=open]:bg-wash"
           >
             <CurrentIcon
               aria-hidden
               className="size-5"
             />
-            {t(`eventTabs.${current.key}`)}
+            <span className="flex-1 truncate text-left">{t(`eventTabs.${current.key}`)}</span>
+            {hasNewSections && (
+              <NewEventSectionMark
+                id={markerId}
+                label={t("nav.hasNewSections")}
+              />
+            )}
             <ChevronDown
               aria-hidden
-              className="ml-auto size-5"
+              className="size-5 shrink-0"
             />
           </Button>
         </SheetTrigger>

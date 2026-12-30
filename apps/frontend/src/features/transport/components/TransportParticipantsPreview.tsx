@@ -1,20 +1,22 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ArrowRight, ChevronRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { ROUTES } from "@/app/routes"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { useApplicationListLink } from "@/lib/application-detail-link"
 
 import { transportParticipantsQueryOptions } from "@/features/transport/api/transport"
 
-const MOBILE_PREVIEW_SIZE = 4
-const DESKTOP_PREVIEW_SIZE = 8
-
-// Figma: #760 Spoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-6088 (360 px: 27803-6114)
+// Figma (Design system v2): Karta spoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28422-60113 (360 px: 28422-60534)
 export function TransportParticipantsPreview({
   eventId,
   transportId,
@@ -23,6 +25,7 @@ export function TransportParticipantsPreview({
   transportId: string
 }) {
   const { t } = useTranslation("transport")
+  const detailLink = useApplicationListLink(eventId, "transport")
   const query = useQuery(transportParticipantsQueryOptions(eventId, transportId))
 
   if (!query.data) {
@@ -43,53 +46,45 @@ export function TransportParticipantsPreview({
     return <p className="py-2 text-muted-foreground">{t("noParticipants")}</p>
   }
 
+  const middle = Math.ceil(participants.length / 2)
   return (
-    <>
-      <ul className="grid gap-2 lg:grid-cols-2 lg:gap-x-4">
-        {participants.slice(0, DESKTOP_PREVIEW_SIZE).map(({ applicationId, name }, index) => (
-          <li
-            key={applicationId}
-            className={cn("min-w-0", index >= MOBILE_PREVIEW_SIZE && "max-lg:hidden")}
-          >
-            <Link
-              to={ROUTES.organizer.application}
-              params={{ eventId, applicationId }}
-              className="flex h-full min-h-control items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm font-medium text-link hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-ring"
+    <div className="grid gap-x-12 lg:grid-cols-2">
+      {[participants.slice(0, middle), participants.slice(middle)].map(
+        (group, index) =>
+          group.length > 0 && (
+            <Table
+              key={index}
+              className="w-full table-fixed text-left max-lg:text-sm"
             >
-              <span className="wrap-anywhere">{name}</span>
-              <ChevronRight
-                aria-hidden
-                className="size-4 shrink-0"
-              />
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Button
-          asChild
-          variant="outline"
-          size="lg"
-        >
-          <Link
-            to={ROUTES.organizer.eventTransportParticipants}
-            params={{ eventId, transportId }}
-          >
-            {t("showParticipants")}
-            <ArrowRight aria-hidden />
-          </Link>
-        </Button>
-        {participants.length > MOBILE_PREVIEW_SIZE && (
-          <span className="text-sm text-muted-foreground lg:hidden">
-            {t("moreParticipants", { count: participants.length - MOBILE_PREVIEW_SIZE })}
-          </span>
-        )}
-        {participants.length > DESKTOP_PREVIEW_SIZE && (
-          <span className="text-sm text-muted-foreground max-lg:hidden">
-            {t("moreParticipants", { count: participants.length - DESKTOP_PREVIEW_SIZE })}
-          </span>
-        )}
-      </div>
-    </>
+              <TableHeader className={index === 1 ? "max-lg:sr-only" : undefined}>
+                <TableRow>
+                  <TableHead className="w-3/5 pl-0">{t("termRoster.participant")}</TableHead>
+                  <TableHead className="px-0">{t("phone")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {group.map(({ applicationId, name, phone }) => (
+                  <TableRow
+                    key={applicationId}
+                    className="h-12"
+                  >
+                    <TableCell className="py-0 pr-1 pl-0 wrap-anywhere whitespace-normal">
+                      <Link
+                        {...detailLink(applicationId)}
+                        className="inline-block rounded-sm py-2 text-link underline focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        {name}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="px-0 text-sm wrap-anywhere whitespace-normal text-muted-foreground">
+                      {phone ?? "—"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ),
+      )}
+    </div>
   )
 }

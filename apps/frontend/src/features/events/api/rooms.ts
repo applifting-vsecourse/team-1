@@ -17,6 +17,7 @@ const roomSchema = z.object({
   gender: z.enum(["FEMALE", "MALE"]).nullable(),
   /** Individual (mixed, family) room: no gender, counted into the capacity by occupancy. */
   individual: z.boolean().optional(),
+  isLocked: z.boolean().optional(),
   /** Confirmed people in an individual room by gender: what it adds to the capacity. */
   occupiedBy: z.object({ FEMALE: z.number().int(), MALE: z.number().int() }).optional(),
 })
@@ -58,6 +59,13 @@ export const roomsQueryOptions = (eventId: string, termId: string) =>
       termRoomsSchema.parse(await api.get(`${base(eventId, termId)}/rooms`).json()),
   })
 
+const stayChangeSchema = z.object({
+  id: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  kind: z.enum(["arrival", "departure"]),
+})
+
 const nightlyOccupancySchema = z.object({
   beds: z.number().int().nonnegative(),
   nights: z.array(
@@ -67,7 +75,21 @@ const nightlyOccupancySchema = z.object({
       occupied: z.number().int().nonnegative(),
     }),
   ),
+  rooms: z.array(
+    roomSchema.pick({ id: true, name: true, gender: true, beds: true }).extend({
+      nights: z.array(
+        z.object({
+          startsOn: z.iso.date(),
+          occupied: z.number().int().nonnegative(),
+          changes: z.array(stayChangeSchema),
+        }),
+      ),
+    }),
+  ),
 })
+
+export type NightlyOccupancy = z.infer<typeof nightlyOccupancySchema>
+export type NightlyStayChange = z.infer<typeof stayChangeSchema>
 
 export const nightlyOccupancyQueryOptions = (eventId: string, termId: string) =>
   queryOptions({
@@ -99,8 +121,25 @@ export async function setExtraBeds(
     json: { extraBeds },
   })
 }
-export async function deleteRoom(eventId: string, termId: string, id: string): Promise<void> {
-  await api.delete(`${base(eventId, termId)}/rooms/${encodeURIComponent(id)}`)
+export async function setRoomLock(
+  eventId: string,
+  termId: string,
+  id: string,
+  isLocked: boolean,
+): Promise<void> {
+  await api.put(`${base(eventId, termId)}/rooms/${encodeURIComponent(id)}/lock`, {
+    json: { isLocked },
+  })
+}
+export async function deleteRoom(
+  eventId: string,
+  termId: string,
+  id: string,
+  isLockConfirmed = false,
+): Promise<void> {
+  const path = `${base(eventId, termId)}/rooms/${encodeURIComponent(id)}`
+  if (isLockConfirmed) await api.delete(path, { json: { confirmLocked: true } })
+  else await api.delete(path)
 }
 /** Publishes the room assignment of the term to the confirmed participants, or takes it back. */
 export async function setRoomsPublished(
@@ -157,5 +196,30 @@ export async function createRoomsBulk(
 ): Promise<BulkRoomsResult> {
   return bulkRoomsResultSchema.parse(
     await api.post(`${base(eventId, termId)}/rooms/bulk`, { json: input }).json(),
+  )
+}
+
+const removedRoomsSchema = z.object({
+  deletedCount: z.number().int().nonnegative(),
+  deletedBeds: z.number().int().nonnegative(),
+  skipped: z.array(
+    z.object({ id: z.string(), name: z.string(), reason: z.enum(["OCCUPIED", "LOCKED"]) }),
+  ),
+})
+
+export type RemovedRooms = z.infer<typeof removedRoomsSchema>
+
+export async function deleteRooms(
+  eventId: string,
+  termId: string,
+  roomIds: string[],
+  confirmedLockedRoomIds: string[],
+): Promise<RemovedRooms> {
+  return removedRoomsSchema.parse(
+    await api
+      .post(`${base(eventId, termId)}/rooms/bulk-delete`, {
+        json: { roomIds, confirmedLockedRoomIds },
+      })
+      .json(),
   )
 }

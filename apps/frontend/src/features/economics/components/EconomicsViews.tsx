@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next"
 
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 
-export type EconomicsView = "result" | "costs" | "scenarios"
+export type EconomicsView = "result" | "costs" | "income" | "scenarios"
 
 export function EconomicsViews({
   view,
@@ -16,6 +16,7 @@ export function EconomicsViews({
 
   return (
     <ViewToggleGroup
+      isGrid
       value={view}
       aria-label={t("views.label")}
       onValueChange={(value) => {
@@ -24,6 +25,7 @@ export function EconomicsViews({
     >
       <ViewToggleGroupItem value="result">{t("views.result")}</ViewToggleGroupItem>
       <ViewToggleGroupItem value="costs">{t("views.costs")}</ViewToggleGroupItem>
+      <ViewToggleGroupItem value="income">{t("income.title")}</ViewToggleGroupItem>
       <ViewToggleGroupItem value="scenarios">{t("views.scenarios")}</ViewToggleGroupItem>
     </ViewToggleGroup>
   )

@@ -59,6 +59,7 @@ async function makeFixture() {
     data: {
       organizationId: organization.id,
       publicToken: randomUUID(),
+      registrationLaunchedAt: new Date(),
       name: "Synthetic opening",
       evaluationMode: "AUTOMATIC",
       terms: {

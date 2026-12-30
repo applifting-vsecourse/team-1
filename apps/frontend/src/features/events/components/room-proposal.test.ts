@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
 import {
+  changedPlacements,
   draftFreeBeds,
   movableBeds,
+  stayingIn,
   toDraft,
   unfulfilledWishes,
 } from "@/features/events/components/room-proposal"
@@ -44,9 +46,62 @@ const draft = toDraft({
 })
 
 describe("room proposal draft", () => {
+  it("saves a move with its origin and omits the move after it is undone", () => {
+    const moved = toDraft({
+      placements: [
+        { applicationTermId: "a", previousRoomId: "r1", roomId: "r2" },
+        { applicationTermId: "new", roomId: "r2" },
+      ],
+      wishes: [],
+      unplaced: [],
+    })
+    expect(changedPlacements(moved)).toEqual([
+      { applicationTermId: "a", previousRoomId: "r1", roomId: "r2" },
+      { applicationTermId: "new", roomId: "r2" },
+    ])
+    const undone = { ...moved, placements: { ...moved.placements, a: "r1" } }
+    expect(changedPlacements(undone)).toEqual([{ applicationTermId: "new", roomId: "r2" }])
+  })
+
+  it("counts each resident once when two occupied rooms exchange participants", () => {
+    const first = room("r1", 2, ["a", "stays"], null)
+    const second = room("r2", 2, ["b"], null)
+    const swapped = toDraft({
+      placements: [
+        { applicationTermId: "a", previousRoomId: "r1", roomId: "r2" },
+        { applicationTermId: "b", previousRoomId: "r2", roomId: "r1" },
+      ],
+      wishes: [],
+      unplaced: [],
+    })
+    expect(stayingIn(first, swapped)).toEqual([person("stays")])
+    expect(stayingIn(second, swapped)).toEqual([])
+    expect(draftFreeBeds(first, swapped)).toBe(0)
+    expect(draftFreeBeds(second, swapped)).toBe(1)
+  })
+
   it("counts free beds with the proposed people", () => {
     expect(draftFreeBeds(room("r1", 4, ["old"], "FEMALE"), draft)).toBe(1)
     expect(draftFreeBeds(room("r1", 2, [], "FEMALE"), draft)).toBe(0)
+  })
+
+  it("reserves team beds when editing the proposal", () => {
+    const team = [
+      {
+        teamMemberTermId: "team-stay",
+        teamMemberId: "member",
+        name: "Jana",
+        function: "Medic",
+        gender: "FEMALE" as const,
+      },
+    ]
+    const full = { ...room("full", 1, [], "FEMALE"), team }
+    const available = { ...room("available", 3, ["old"], "FEMALE"), team }
+    expect(draftFreeBeds(full, draft)).toBe(0)
+    expect(draftFreeBeds(available, draft)).toBe(1)
+    expect(
+      movableBeds([full, available], draft, { applicationTermId: "a", gender: "FEMALE" }),
+    ).toEqual([{ room: available, number: 3 }])
   })
 
   it("re-checks wishes after an edit, including people already in a room", () => {

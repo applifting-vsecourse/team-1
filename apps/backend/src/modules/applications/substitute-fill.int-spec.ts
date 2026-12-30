@@ -33,6 +33,7 @@ describe("filling a freed bed with a substitute (integration)", () => {
         organizationId,
         name: `US-31 ${mode} ${++counter}`,
         publicToken: `us-31-${randomUUID()}`,
+        registrationLaunchedAt: new Date(),
         evaluationMode: mode,
         terms: {
           create: [

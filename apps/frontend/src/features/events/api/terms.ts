@@ -38,6 +38,7 @@ export type TermInput = {
   startsOn: string
   endsOn: string
   priceCzk: number
+  paymentDueOn?: string
 }
 
 const termsPath = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}/terms`

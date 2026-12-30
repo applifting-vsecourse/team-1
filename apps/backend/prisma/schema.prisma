@@ -17,6 +17,20 @@ datasource db {
 
 // One account type per user (docs/PROJEKT.md, section 9): an e-mail is either
 // an organizer, a participant or the platform admin — never two at once.
+enum EventBillingStatus {
+  UNBILLED
+  BILLED
+  PAID
+}
+
+/// Last issued invoice sequence of a year; the row lock serializes numbering so it has no gaps.
+model InvoiceCounter {
+  year       Int @id
+  lastNumber Int
+
+  @@map("invoice_counter")
+}
+
 enum AccountType {
   ORGANIZER
   PARTICIPANT
@@ -136,8 +150,12 @@ model User {
   // Preferred language of the user (UI and e-mails, D-069). Null = never chosen: e-mails about
   // an application change then follow the language of the first application (D-078).
   locale          Locale?
+  // Set when another organizer removed the account from its organization: tells that account
+  // from one that never had an organization, so it gets an explanation instead of onboarding.
+  accessRemovedAt DateTime?
 
   memberships      OrganizationMember[]
+  sentInvitations  OrganizationInvitation[] @relation("SentInvitations")
   applications     Application[]
   recordedPayments Payment[]
   disabledPaymentReminders Application[] @relation("PaymentReminderDisabledBy")
@@ -147,6 +165,7 @@ model User {
   reviewedChangeRequests  ChangeRequest[] @relation("ChangeRequestReviewer")
   notifications    Notification[]
   applicationEdits ApplicationEdit[]
+  healthAccessLogs HealthAccessLog[]
   lastOpenedEvent  LastOpenedEvent?
   eventPosts       EventPost[]
   eventPostReads   EventPostRead[]
@@ -154,6 +173,7 @@ model User {
   bankTransactions BankTransaction[]
   @@unique([email])
   @@map("user")
+  cancellationFeeEntries CancellationFeeEntry[]
 }
 
 // --- Togena domain -------------------------------------------------------
@@ -168,10 +188,18 @@ model Organization {
   contactPhone String?
   // Czech account number, e.g. "2900123456/2010" — shown with payment details.
   bankAccount String
+  // Billing details for the invoice of the platform fee (all optional, format-checked only).
+  billingName       String?
+  billingIco        String?
+  billingDic        String?
+  billingStreet     String?
+  billingPostalCode String?
+  billingCity       String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @default(now()) @updatedAt
 
   members          OrganizationMember[]
+  invitations      OrganizationInvitation[]
   events           Event[]
   terms            Term[]
   rooms            Room[]
@@ -184,7 +212,10 @@ model Organization {
   roomAssignments  RoomAssignment[]
   changeRequests   ChangeRequest[]
   applicationEdits ApplicationEdit[]
+  healthAccessLogs HealthAccessLog[]
   mealOptions      MealOption[]
+  teamMembers      TeamMember[]
+  teamMemberTerms  TeamMemberTerm[]
   applicationHealth ApplicationHealth[]
   transports       Transport[]
   programBlocks    ProgramBlock[]
@@ -193,6 +224,7 @@ model Organization {
   costItems        CostItem[]
   expenses         Expense[]
   incomeItems     IncomeItem[]
+  cancellationFeeEntries CancellationFeeEntry[]
 
   bankTransactions BankTransaction[]
   emailJobs EmailJob[]
@@ -286,7 +318,7 @@ model Expense {
   amount         Int
   date           DateTime     @db.Date
   description    String?
-  receipt        ExpenseReceipt?
+  receipts       ExpenseReceipt[]
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @default(now()) @updatedAt
 
@@ -307,11 +339,45 @@ model IncomeItem {
   amount         Int
   date           DateTime       @db.Date
   kind           IncomeItemKind @default(OTHER)
+  // The cancelled term whose kept amount this income is (CANCELLATION_FEE only, D-266): one per term.
+  applicationTerm   ApplicationTerm? @relation(fields: [applicationTermId], references: [id], onDelete: Cascade)
+  applicationTermId String?          @unique
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @default(now()) @updatedAt
 
   @@index([eventId])
   @@map("income_item")
+}
+
+/// What happened to the kept amount of a cancelled term; the history of the application reads it.
+enum CancellationFeeEntryKind {
+  WRITTEN
+  EDITED
+  DELETED
+  REFUNDED
+
+  @@map("cancellation_fee_entry_kind")
+}
+
+/// One step of the kept amount of a cancelled term (D-266). The income itself disappears at zero,
+/// this row is the trace that stays in the history of the application.
+model CancellationFeeEntry {
+  id                String                   @id @default(cuid())
+  organization      Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId    String
+  applicationTerm   ApplicationTerm          @relation(fields: [applicationTermId], references: [id], onDelete: Cascade)
+  applicationTermId String
+  kind              CancellationFeeEntryKind
+  // Whole CZK: the amount written, or the amount returned for REFUNDED / removed for DELETED.
+  amountCzk         Int
+  // The kept amount after this step.
+  balanceCzk        Int
+  createdBy         User?                    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdById       String?
+  createdAt         DateTime                 @default(now())
+
+  @@index([applicationTermId])
+  @@map("cancellation_fee_entry")
 }
 
 /// A cancellation fee is changed only through its application (D-266).
@@ -321,12 +387,15 @@ enum IncomeItemKind {
 }
 
 model ExpenseReceipt {
-  expenseId   String  @id
+  id          String  @id @default(cuid())
+  expenseId   String
   expense     Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
   fileName    String
   contentType String
   data        Bytes
+  position    Int
 
+  @@unique([expenseId, position])
   @@map("expense_receipt")
 }
 
@@ -342,6 +411,28 @@ model OrganizationMember {
   @@unique([organizationId, userId])
   @@index([userId])
   @@map("organization_member")
+}
+
+/// Invitation of another organizer to an organization. Pending while neither accepted,
+/// cancelled nor expired; only the hash of the token from the link is stored.
+model OrganizationInvitation {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  // Lower-cased, like the e-mail of an account.
+  email          String
+  tokenHash      String       @unique
+  invitedBy      User?        @relation("SentInvitations", fields: [invitedById], references: [id], onDelete: SetNull)
+  invitedById    String?
+  createdAt      DateTime     @default(now())
+  // Null = no expiry.
+  expiresAt      DateTime?
+  acceptedAt     DateTime?
+  cancelledAt    DateTime?
+
+  @@index([organizationId])
+  @@index([email])
+  @@map("organization_invitation")
 }
 
 enum EvaluationMode {
@@ -370,8 +461,16 @@ model Event {
   evaluationModePending Boolean @default(false)
   // Keeps organizer sections open if setup requirements are later missing again (D-331).
   setupCompleted         Boolean @default(false)
+  scheduledRegistrationAt DateTime? @db.Timestamptz(3)
+  registrationLaunchedAt   DateTime? @db.Timestamptz(3)
+  registrationPausedAt     DateTime? @db.Timestamptz(3)
+  registrationPausedByName String?
+  registrationPauseNote    String?
   // D-099: payment period from confirmation; D-101: restarted when a correction creates a debt.
   paymentPeriodDays    Int            @default(10)
+  isPaymentDateFixed   Boolean        @default(false)
+  // Past values of the period: a term keeps the one valid when its period started (D-156).
+  paymentPeriodChanges EventPaymentPeriodChange[]
   // D-325: the one payment reminder goes out by itself after the deadline only when the organizer
   // switches this on; off by default, the organizer then sends it by hand.
   automaticPaymentReminder Boolean    @default(false)
@@ -394,6 +493,21 @@ model Event {
   publishedInCatalog   Boolean        @default(false)
   // Unguessable token in the public application link /prihlaska/<publicToken>.
   publicToken          String         @unique
+  // Settlement of the platform fee, set by the platform admin; only ever moves forward.
+  billingStatus        EventBillingStatus @default(UNBILLED)
+  // Stored when marked as billed and never changed afterwards (whole CZK).
+  feeParticipants      Int?
+  feePricePerParticipantCzk Int?
+  feeBaseCzk           Int?
+  feeVatCzk            Int?
+  feeTotalCzk          Int?
+  // Year + sequence, one series for the platform; also the variable symbol of the payment.
+  invoiceNumber        String?        @unique
+  billedAt             DateTime?      @db.Timestamptz(3)
+  dueOn                DateTime?      @db.Date
+  paidAt               DateTime?      @db.Timestamptz(3)
+  // The billing details of the organization as of the first time they were complete.
+  invoiceCustomer      Json?
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @default(now()) @updatedAt
 
@@ -404,6 +518,7 @@ model Event {
   // The event's daily schedule. Default labels are localized by the client.
   mealSchedule Json @default("[{\"id\":\"breakfast\",\"name\":null,\"time\":\"08:00\"},{\"id\":\"lunch\",\"name\":null,\"time\":\"12:00\"},{\"id\":\"dinner\",\"name\":null,\"time\":\"18:00\"}]")
   mealOptions  MealOption[]
+  teamMembers  TeamMember[]
   lastOpenedBy LastOpenedEvent[]
   eventPosts   EventPost[]
   costCategories CostCategory[]
@@ -415,6 +530,7 @@ model Event {
   emailJobs EmailJob[]
 
   @@index([organizationId])
+  @@index([scheduledRegistrationAt])
   @@map("event")
 }
 
@@ -445,6 +561,7 @@ model MealOption {
   createdAt      DateTime     @default(now())
 
   applications Application[]
+  teamMembers  TeamMember[]
 
   @@index([organizationId])
   @@index([eventId, position])
@@ -452,6 +569,7 @@ model MealOption {
 }
 
 model Term {
+  healthAccessLogs HealthAccessLog[]
   id             String       @id @default(cuid())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   organizationId String
@@ -464,6 +582,8 @@ model Term {
   name           String?
   startsOn       DateTime     @db.Date
   endsOn         DateTime     @db.Date
+  paymentDueOn   DateTime?    @db.Date
+  paymentDateChanges TermPaymentDateChange[]
   // The ids refer to the event's daily schedule. Null uses the default meal of the term.
   firstMealId    String?
   lastMealId     String?
@@ -480,6 +600,7 @@ model Term {
   updatedAt      DateTime     @default(now()) @updatedAt
 
   applicationTerms ApplicationTerm[]
+  teamMemberTerms  TeamMemberTerm[]
   rooms            Room[]
   roomWarningAcknowledgements RoomWarningAcknowledgement[]
   transports       Transport[]
@@ -490,6 +611,18 @@ model Term {
   @@index([organizationId])
   @@index([eventId])
   @@map("term")
+}
+
+// A null previous date represents the days-from-confirmation mode.
+model TermPaymentDateChange {
+  id            String   @id @default(cuid())
+  termId        String
+  term          Term     @relation(fields: [termId], references: [id], onDelete: Cascade)
+  previousDueOn DateTime? @db.Date
+  changedAt     DateTime @db.Timestamptz(3)
+
+  @@index([termId, changedAt])
+  @@map("term_payment_date_change")
 }
 
 // Kind of transport: a ride with a place and time of departure, or "own transport" — the
@@ -571,6 +704,7 @@ model Room {
   // Individual (mixed, family) room of a gendered term (US-145): has no gender, its beds are outside
   // the capacity of a gender by occupancy and it never warns about mixed genders.
   individual     Boolean      @default(false)
+  isLocked       Boolean      @default(false)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @default(now()) @updatedAt
 
@@ -584,19 +718,69 @@ model Room {
 
 // Which room a participant (application in a term) sleeps in (US-35). Rooms count beds, there is
 // no bed entity; the assignment lives and dies with the room and with the application in the term.
+// A bed taken by a confirmed participant or by a member of the organizing team: exactly one of
+// `applicationTermId` and `teamMemberTermId` is set, which the migration enforces with a CHECK.
 model RoomAssignment {
-  id                String          @id @default(cuid())
-  organization      Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  id                String           @id @default(cuid())
+  organization      Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   organizationId    String
-  applicationTerm   ApplicationTerm @relation(fields: [applicationTermId], references: [id], onDelete: Cascade)
-  applicationTermId String          @unique
-  room              Room            @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  applicationTerm   ApplicationTerm? @relation(fields: [applicationTermId], references: [id], onDelete: Cascade)
+  applicationTermId String?          @unique
+  teamMemberTerm    TeamMemberTerm?  @relation(fields: [teamMemberTermId], references: [id], onDelete: Cascade)
+  teamMemberTermId  String?          @unique
+  room              Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)
   roomId            String
-  createdAt         DateTime        @default(now())
+  isLocked          Boolean          @default(false)
+  createdAt         DateTime         @default(now())
 
   @@index([roomId])
   @@index([organizationId])
   @@map("room_assignment")
+}
+
+// A person of the event's organizing team: no account, application, status or payment.
+// Takes a bed only by being assigned to one (D-372).
+model TeamMember {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  event          Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId        String
+  name           String
+  // Free text; the dialog only suggests the usual ones.
+  function       String
+  email          String?
+  phone          String?
+  gender         Gender
+  // Meal restrictions as of an application: ticked options of the event and free text.
+  mealOptions    MealOption[]
+  allergies      String?      @db.Text
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @default(now()) @updatedAt
+
+  terms TeamMemberTerm[]
+
+  @@index([organizationId])
+  @@index([eventId])
+  @@map("team_member")
+}
+
+// The member's stay in one term; the bed is a RoomAssignment of this row.
+model TeamMemberTerm {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  teamMember     TeamMember   @relation(fields: [teamMemberId], references: [id], onDelete: Cascade)
+  teamMemberId   String
+  term           Term         @relation(fields: [termId], references: [id], onDelete: Cascade)
+  termId         String
+
+  roomAssignment RoomAssignment?
+
+  @@unique([teamMemberId, termId])
+  @@index([organizationId])
+  @@index([termId])
+  @@map("team_member_term")
 }
 
 enum RoomWarningKind {
@@ -685,6 +869,7 @@ model Application {
   notifications Notification[]
   changeRequests ChangeRequest[]
   edits ApplicationEdit[]
+  healthAccessLogs HealthAccessLog[]
   health        ApplicationHealth?
 
   bankTransactions BankTransaction[]
@@ -698,6 +883,43 @@ model Application {
 
 // A participant's change of personal details, contact or accommodation request (US-34).
 // The author name and old/new values remain available even if their account later changes.
+/// What was done with the health or meal restrictions of an application. The row says who, when and which kind
+/// of data, never the data themselves: there is no free text, so a restriction cannot leak into it.
+enum HealthAccessKind {
+  VIEWED
+  PRINTED
+  EXPORTED
+  ENTERED
+  CHANGED
+}
+
+enum HealthAccessSubject {
+  HEALTH
+  MEALS
+  KITCHEN_SUMMARY
+}
+
+model HealthAccessLog {
+  id             String              @id @default(cuid())
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  application    Application         @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  applicationId  String
+  actor          User?               @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorId        String?
+  actorName      String
+  kind           HealthAccessKind
+  subject        HealthAccessSubject
+  /// The term of a kitchen summary; null for the other subjects.
+  term           Term?               @relation(fields: [termId], references: [id], onDelete: SetNull)
+  termId         String?
+  createdAt      DateTime            @default(now())
+
+  @@index([organizationId])
+  @@index([applicationId, createdAt, id])
+  @@map("health_access_log")
+}
+
 model ApplicationEdit {
   id             String       @id @default(cuid())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -804,6 +1026,9 @@ model ApplicationTerm {
 
   statusChanges ApplicationTermStatusChange[]
   payments      Payment[]
+  // The amount the organizer kept of this cancelled term (D-266); null = nothing kept.
+  cancellationFee IncomeItem?
+  cancellationFeeEntries CancellationFeeEntry[]
   skippedIn     ApplicationTermSkip[]
   roomAssignment RoomAssignment?
   roomWarningAcknowledgements RoomWarningAcknowledgement[]
@@ -1097,4 +1322,16 @@ model EmailJob {
   @@index([eventId])
   @@index([applicationId])
   @@map("email_job")
+}
+
+model EventPaymentPeriodChange {
+  id           String   @id @default(cuid())
+  event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId      String
+  // The period that was valid until `changedAt`.
+  previousDays Int
+  changedAt    DateTime @default(now())
+
+  @@index([eventId])
+  @@map("event_payment_period_change")
 }

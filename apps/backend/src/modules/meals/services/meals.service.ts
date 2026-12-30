@@ -1,5 +1,12 @@
-import { randomUUID } from "node:crypto"
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto"
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
+import {
+  hasMealRestriction,
+  mealsWrite,
+  SummaryAction,
+  summaryActionKind,
+} from "@/modules/health-access/domain/health-access"
+import { HealthAccessService } from "@/modules/health-access/services/health-access.service"
 import {
   defaultTermMeal,
   isValidMealInterval,
@@ -15,12 +22,19 @@ import {
   KitchenTermSummary,
   MealOption,
   MealOptionInput,
+  mealRoster,
+  MealRoster,
+  MealRosterFilter,
+  MealSelectionScope,
+  namedApplicationIds,
   OrganizerMeals,
   OwnMeals,
+  planMealOptionReplacement,
   SelectionInput,
 } from "@/modules/meals/domain/meals"
 import { MealsRepository } from "@/modules/meals/repositories/meals.repository"
 import { Identity } from "@/shared/auth/domain/identity"
+import { Config } from "@/shared/config/config.service"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { HttpStatus, Injectable } from "@nestjs/common"
@@ -36,11 +50,19 @@ export class MealsService {
     private readonly meals: MealsRepository,
     private readonly organizationAccess: OrganizationAccessService,
     private readonly unitOfWork: UnitOfWork,
-  ) {}
+    private readonly access: HealthAccessService,
+    config: Config,
+  ) {
+    this.summaryProofKey = createHmac("sha256", config.betterAuthSecret)
+      .update("togena:kitchen-summary-proof:v1")
+      .digest()
+  }
+
+  private readonly summaryProofKey: Buffer
 
   async listOptions(user: Identity, eventId: string): Promise<MealOption[]> {
-    await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    return this.meals.listOptions(eventId)
+    const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    return this.meals.listOptions(organizationId, eventId)
   }
 
   async saveOptions(
@@ -53,8 +75,25 @@ export class MealsService {
     if (decision.kind === "invalid") {
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Invalid meal options")
     }
-    await this.meals.replaceOptions(organizationId, eventId, decision.options)
-    return this.meals.listOptions(eventId)
+    return this.unitOfWork.forEvent(eventId, async (tx) => {
+      const current = await this.meals.listOptions(organizationId, eventId, tx)
+      const { options, removedIds, changedIds } = planMealOptionReplacement(
+        current,
+        decision.options,
+      )
+      const affected = changedIds.length
+        ? await this.meals.applicationsWithMealOptions(tx, organizationId, eventId, changedIds)
+        : []
+      await this.meals.replaceOptions(tx, organizationId, eventId, options, removedIds)
+      await this.access.record(
+        user,
+        "CHANGED",
+        "MEALS",
+        affected.map((applicationId) => ({ organizationId, applicationId })),
+        tx,
+      )
+      return this.meals.listOptions(organizationId, eventId, tx)
+    })
   }
 
   async mealSchedule(user: Identity, eventId: string): Promise<MealSchedule> {
@@ -116,25 +155,168 @@ export class MealsService {
     }
   }
 
-  async kitchenSummary(user: Identity, eventId: string): Promise<KitchenTermSummary[]> {
+  async kitchenSummary(
+    user: Identity,
+    eventId: string,
+    termId?: string,
+    includeRestrictions = true,
+  ): Promise<(KitchenTermSummary & { snapshotProof: string | null })[]> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const data = await this.meals.kitchenData(organizationId, eventId)
     if (!data) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    return kitchenSummary(data.terms, data.options, data.meals)
+
+    const namedTermId = includeRestrictions
+      ? ((data.terms.find((term) => term.termId === termId) ?? data.terms[0])?.termId ?? null)
+      : null
+    const summary = kitchenSummary(data.terms, data.options, data.meals, namedTermId)
+    const named = summary.find((term) => term.termId === namedTermId)
+    const applicationIds = named ? namedApplicationIds(named) : []
+    // Record the view before handing the named data to the organizer.
+    await this.access.record(
+      user,
+      "VIEWED",
+      "KITCHEN_SUMMARY",
+      applicationIds.map((applicationId) => ({
+        organizationId,
+        applicationId,
+        termId: namedTermId,
+      })),
+    )
+    return summary.map((term) => ({
+      ...term,
+      snapshotProof:
+        term === named
+          ? this.summaryProof(
+              user.id,
+              organizationId,
+              eventId,
+              term.termId,
+              applicationIds,
+            ).toString("hex")
+          : null,
+    }))
+  }
+
+  /** The audit targets must be the ones named in the issued summary, even after a restriction changes. */
+  async recordSummaryAction(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    action: SummaryAction,
+    applicationIds: string[],
+    snapshotProof: string,
+  ): Promise<void> {
+    const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    const expected = this.summaryProof(user.id, organizationId, eventId, termId, applicationIds)
+    const provided = Buffer.from(snapshotProof, "hex")
+    if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
+      throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    }
+    if (!(await this.meals.hasActiveTerm(organizationId, eventId, termId))) {
+      throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    }
+    const known = await this.meals.applicationIdsOfEvent(organizationId, eventId, applicationIds)
+    if (known.length !== applicationIds.length) {
+      throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    }
+    await this.access.record(
+      user,
+      summaryActionKind(action),
+      "KITCHEN_SUMMARY",
+      known.map((applicationId) => ({ organizationId, applicationId, termId })),
+    )
+  }
+
+  private summaryProof(
+    userId: string,
+    organizationId: string,
+    eventId: string,
+    termId: string,
+    applicationIds: string[],
+  ): Buffer {
+    return createHmac("sha256", this.summaryProofKey)
+      .update(JSON.stringify([userId, organizationId, eventId, termId, [...applicationIds].sort()]))
+      .digest()
   }
 
   async organizerMeals(user: Identity, eventId: string, id: string): Promise<OrganizerMeals> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const record = await this.meals.organizerMeals(organizationId, eventId, id)
     if (!record) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    await this.recordMealsViewed(user, organizationId, [record])
     return record
   }
 
-  async termRoster(user: Identity, eventId: string, termId: string): Promise<OrganizerMeals[]> {
+  /** The state for the row of the detail: no restriction text leaves, so nothing is logged. */
+  async organizerMealState(
+    user: Identity,
+    eventId: string,
+    id: string,
+  ): Promise<{
+    applicationId: string
+    firstName: string
+    lastName: string
+    state: "none" | "restricted" | "missing"
+    editable: boolean
+  }> {
+    const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    const record = await this.meals.organizerMeals(organizationId, eventId, id)
+    if (!record) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const restricted = hasMealRestriction({
+      optionIds: record.selectedOptionIds,
+      allergies: record.allergies,
+      specialRequest: record.specialRequest,
+    })
+    return {
+      applicationId: record.applicationId,
+      firstName: record.firstName,
+      lastName: record.lastName,
+      state: record.noRestrictions ? "none" : restricted ? "restricted" : "missing",
+      editable: record.editable,
+    }
+  }
+
+  private async recordMealsViewed(
+    user: Identity,
+    organizationId: string,
+    records: OrganizerMeals[],
+  ): Promise<void> {
+    await this.access.record(
+      user,
+      "VIEWED",
+      "MEALS",
+      records
+        .filter((record) =>
+          hasMealRestriction({
+            optionIds: record.selectedOptionIds,
+            allergies: record.allergies,
+            specialRequest: record.specialRequest,
+          }),
+        )
+        .map(({ applicationId }) => ({ organizationId, applicationId })),
+    )
+  }
+
+  async termRoster(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    query: string,
+    filter: MealRosterFilter,
+  ): Promise<MealRoster> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const roster = await this.meals.termRoster(organizationId, eventId, termId)
     if (!roster) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    return roster
+    const result = mealRoster(roster, query, filter)
+    await this.access.record(
+      user,
+      "VIEWED",
+      "MEALS",
+      result.rows
+        .filter(({ restrictions }) => restrictions.length > 0)
+        .map(({ applicationId }) => ({ organizationId, applicationId })),
+    )
+    return result
   }
 
   async saveOrganizerMeals(
@@ -144,7 +326,9 @@ export class MealsService {
     input: SelectionInput,
   ): Promise<OrganizerMeals> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    return this.meals.saveOrganizerSelection(organizationId, eventId, id, input)
+    return this.unitOfWork.forEvent(eventId, (tx) =>
+      this.saveSelection(tx, user, id, { organizationId, eventId }, input),
+    )
   }
 
   /** Someone else's application and a missing one look the same: 403 with no content. */
@@ -155,19 +339,40 @@ export class MealsService {
   }
 
   async saveOwn(user: Identity, applicationId: string, input: SelectionInput): Promise<OwnMeals> {
-    const current = await this.getOwn(user, applicationId)
-    if (!current.editable) throw new AppException(HttpStatus.CONFLICT, "MEALS_EDIT_CLOSED")
-    const decision = decideSelection(input, current.options)
-    if (decision.kind === "invalid") {
+    const eventId = await this.meals.findEventId(user.id, applicationId)
+    if (!eventId) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Not your application")
+    return this.unitOfWork.forEvent(eventId, (tx) =>
+      this.saveSelection(tx, user, applicationId, { userId: user.id }, input),
+    )
+  }
+
+  private async saveSelection(
+    tx: Transaction,
+    user: Identity,
+    applicationId: string,
+    scope: MealSelectionScope,
+    input: SelectionInput,
+  ): Promise<OwnMeals> {
+    const current = await this.meals.selectionForUpdate(tx, applicationId, scope)
+    if (!current) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const { organizationId, record } = current
+    if (!record.editable) throw new AppException(HttpStatus.CONFLICT, "MEALS_EDIT_CLOSED")
+
+    const selection = decideSelection(input, record.options)
+    if (selection.kind === "invalid") {
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Invalid meal selection")
     }
-    await this.meals.saveSelection(
+    const kind = mealsWrite({ ...record, optionIds: record.selectedOptionIds }, selection)
+    const saved = await this.meals.writeSelection(
+      tx,
       applicationId,
-      decision.optionIds,
-      decision.allergies,
-      decision.specialRequest,
-      decision.noRestrictions,
+      organizationId,
+      selection,
+      record.options,
     )
-    return this.getOwn(user, applicationId)
+    if (kind) {
+      await this.access.record(user, kind, "MEALS", [{ organizationId, applicationId }], tx)
+    }
+    return saved
   }
 }

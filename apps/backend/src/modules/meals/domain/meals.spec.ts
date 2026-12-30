@@ -5,6 +5,10 @@ import {
   isMealsDecided,
   KitchenPerson,
   MEAL_OPTIONS_MAX,
+  mealRoster,
+  namedApplicationIds,
+  OrganizerMeals,
+  planMealOptionReplacement,
 } from "@/modules/meals/domain/meals"
 
 const veg = { id: "veg", name: "Vegetarian" }
@@ -64,6 +68,34 @@ describe("decideOptions", () => {
 
   it("accepts an empty list", () => {
     expect(decideOptions([])).toEqual({ kind: "ok", options: [] })
+  })
+})
+
+describe("planMealOptionReplacement", () => {
+  it("reports removed and renamed options and retains only identifiers offered by the event", () => {
+    expect(
+      planMealOptionReplacement(
+        [veg, gf],
+        [
+          { id: veg.id, name: "Vegetarian meals" },
+          { id: "unknown", name: "Halal" },
+        ],
+      ),
+    ).toEqual({
+      removedIds: [gf.id],
+      changedIds: [veg.id, gf.id],
+      options: [
+        { id: veg.id, name: "Vegetarian meals" },
+        { id: undefined, name: "Halal" },
+      ],
+    })
+  })
+
+  it("reports no affected selections for reorder and addition alone", () => {
+    expect(planMealOptionReplacement([veg, gf], [gf, { name: "Halal" }, veg])).toMatchObject({
+      removedIds: [],
+      changedIds: [],
+    })
   })
 })
 
@@ -139,6 +171,43 @@ describe("kitchenSummary", () => {
     ])
     expect(summary!.allergies.map((entry) => entry.applicationId)).toEqual(["4", "3"])
     expect(summary!.specialRequests.map((entry) => entry.applicationId)).toEqual(["5"])
+  })
+
+  it("names the restrictions only in the chosen term, the first one by default", () => {
+    const people = [person({ applicationId: "1", allergies: "Milk", specialRequest: "Early" })]
+    const terms = [term(people), { ...term(people), termId: "t2" }]
+    const named = (namedTermId?: string) =>
+      buildKitchenSummary(terms, [], defaults, namedTermId).map((entry) => [
+        entry.termId,
+        entry.allergies.length,
+        entry.specialRequests.length,
+        entry.total,
+      ])
+    expect(named()).toEqual([
+      ["t1", 1, 1, 1],
+      ["t2", 0, 0, 1],
+    ])
+    expect(named("t2")).toEqual([
+      ["t1", 0, 0, 1],
+      ["t2", 1, 1, 1],
+    ])
+  })
+
+  it("audits each person named in allergies or special requests once", () => {
+    const [populated] = kitchenSummary(
+      [
+        term([
+          person({ applicationId: "a", allergies: "Milk", specialRequest: "Early" }),
+          person({ applicationId: "b", allergies: "Peanuts" }),
+          person({ applicationId: "c", specialRequest: "Later" }),
+          person({ applicationId: "unlisted" }),
+        ]),
+      ],
+      [],
+    )
+    const [empty] = kitchenSummary([term([])], [])
+    expect(namedApplicationIds(populated!)).toEqual(["a", "b", "c"])
+    expect(namedApplicationIds(empty!)).toEqual([])
   })
 
   it("counts participants who confirmed having no restriction or did not answer as regular meal", () => {
@@ -372,5 +441,86 @@ describe("isMealsDecided", () => {
     ["a special request", { specialRequest: "Early dinner" }],
   ])("is true with %s", (_name, over) => {
     expect(isMealsDecided({ ...base, ...over })).toBe(true)
+  })
+})
+
+describe("meal roster", () => {
+  const guest: OrganizerMeals = {
+    applicationId: "a",
+    eventName: "Camp",
+    firstName: "Adam",
+    lastName: "Dvořák",
+    options: [veg],
+    selectedOptionIds: [veg.id],
+    allergies: "Milk",
+    specialRequest: "Early",
+    noRestrictions: false,
+    editable: true,
+  }
+  const people = [
+    guest,
+    {
+      ...guest,
+      applicationId: "b",
+      firstName: "Eva",
+      selectedOptionIds: [],
+      allergies: null,
+      specialRequest: null,
+      noRestrictions: true,
+    },
+  ]
+
+  it("selects named rows by search and state while keeping counts for the term", () => {
+    const filtered = mealRoster(people, " ADAM ", "restricted")
+    expect(filtered).toEqual({
+      counts: { all: 2, restricted: 1, missing: 0, none: 1 },
+      rows: [
+        {
+          applicationId: "a",
+          firstName: "Adam",
+          lastName: "Dvořák",
+          state: "restricted",
+          restrictions: ["Vegetarian"],
+        },
+      ],
+    })
+    expect(mealRoster(people, "Adam", "none").rows).toEqual([])
+  })
+})
+
+describe("kitchenSummary with the organizing team", () => {
+  it("counts a team member and the options they tick, but never names them", () => {
+    const people = [
+      person({ applicationId: "a1", optionIds: ["veg"] }),
+      person({
+        applicationId: "team-1",
+        firstName: "Jana",
+        isTeam: true,
+        optionIds: ["veg", "gf"],
+        allergies: "Ořechy",
+      }),
+    ]
+    const [summary] = kitchenSummary([term(people)], [veg, gf])
+    expect(summary).toMatchObject({ total: 2, confirmedParticipants: 1 })
+    expect(summary!.options.map(({ id, count }) => [id, count])).toEqual([
+      ["veg", 2],
+      ["gf", 1],
+    ])
+    expect(summary!.allergies).toEqual([])
+    expect(namedApplicationIds(summary!)).toEqual([])
+  })
+
+  it("lists the team's restrictions apart, and only for the term on screen", () => {
+    const people = [
+      person({ applicationId: "a1" }),
+      person({ applicationId: "team-1", firstName: "Jana", isTeam: true, optionIds: ["veg"] }),
+      person({ applicationId: "team-2", firstName: "Petr", isTeam: true }),
+    ]
+    const [summary] = kitchenSummary([term(people)], [veg, gf])
+    expect(summary!.team).toEqual([
+      { id: "team-1", name: "Jana", optionIds: ["veg"], allergies: null },
+    ])
+    const [other] = buildKitchenSummary([term(people)], [veg, gf], defaults, "other-term")
+    expect(other!.team).toEqual([])
   })
 })

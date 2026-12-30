@@ -296,6 +296,16 @@ describe("application summary over its terms (D-088)", () => {
     expect(computeApplicationOwed(terms)).toBe(500)
     expect(computeApplicationPaymentStatus(terms)).toBe("PARTIALLY_PAID")
   })
+  it("leaves a term overpaid only by what is not kept (D-266)", () => {
+    const cancelled = (paid: number, retainedCzk: number) => ({
+      status: "CANCELLED" as const,
+      priceCzk: 4900,
+      payments: [{ amountCzk: paid }],
+      retainedCzk,
+    })
+    expect(computeApplicationPaymentStatus([cancelled(2000, 1500)])).toBe("OVERPAID")
+    expect(computeApplicationPaymentStatus([cancelled(2000, 2000)])).toBe("NOTHING_DUE")
+  })
   it("is unpaid when nothing was paid anywhere", () => {
     expect(computeApplicationPaymentStatus([confirmed(1000, 0), confirmed(500, 0)])).toBe("UNPAID")
   })

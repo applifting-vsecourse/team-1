@@ -11,7 +11,7 @@ pnpm monorepo with two apps (plus `apps/e2e` — Playwright E2E tests, rules in 
 
 **Before writing or changing any UI, read [`DESIGN.md`](DESIGN.md).** It is a contract, not a suggestion — it exists to stop generated screens drifting into generic nested cards.
 
-**Before redesigning screens in Figma, read [`docs/FIGMA-REMAKE.md`](docs/FIGMA-REMAKE.md)** and follow its patterns, the logo-corner rule and the workflow.
+**Before drawing, changing or moving anything in Figma, read [`docs/FIGMA-REMAKE.md`](docs/FIGMA-REMAKE.md)** and follow its patterns, the logo-corner rule, the canvas placement rule (sections stay near the origin) and the workflow.
 
 Workflow (branches, PRs, Definition of Done): [`CONTRIBUTING.md`](CONTRIBUTING.md).
 

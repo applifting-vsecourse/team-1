@@ -107,10 +107,14 @@ export function BatchTermDialog(props: BatchTermDialogProps) {
               state={state}
             />
           )}
-          {error ? (
+          {error || (isReviewing && state.paymentDateError) ? (
             <Alert variant="destructive">
               <CircleAlert />
-              <AlertDescription>{error.message}</AlertDescription>
+              <AlertDescription>
+                {state.paymentDateError
+                  ? t(state.paymentDateError, state.paymentDateErrorParams)
+                  : error?.message}
+              </AlertDescription>
             </Alert>
           ) : null}
           <DialogFooter>
@@ -119,7 +123,10 @@ export function BatchTermDialog(props: BatchTermDialogProps) {
               size="lg"
               variant="outline"
               disabled={isPending}
-              onClick={goBack}
+              onClick={(event) => {
+                // The second click of a double click must not close the first step.
+                if (event.detail <= 1) goBack()
+              }}
             >
               {isSeries
                 ? t(isReviewing ? "common:dialogStep.back" : "common:dialogStep.cancel")

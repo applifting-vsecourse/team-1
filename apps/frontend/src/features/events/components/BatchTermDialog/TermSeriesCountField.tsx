@@ -5,8 +5,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
+import { MAX_SERIES_COUNT } from "@/features/events/lib/batch-term-dates"
+
 import { BatchTermFieldError } from "./BatchTermFieldError"
-import { MAX_SERIES_COUNT, type BatchTermState } from "./useBatchTermDialog"
+import type { BatchTermState } from "./useBatchTermDialog"
 
 export function TermSeriesCountField({ id, state }: { id: string; state: BatchTermState }) {
   const { t } = useTranslation("events")

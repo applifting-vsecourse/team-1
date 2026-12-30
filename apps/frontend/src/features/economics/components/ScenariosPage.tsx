@@ -8,6 +8,7 @@ import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { currentLanguage } from "@/i18n"
+import { MAX_AMOUNT_CZK, MAX_QUANTITY } from "@/lib/amount"
 import { formatCzk } from "@/lib/money"
 
 import { costOverviewQueryOptions, type CostOverview } from "@/features/economics/api/costs"
@@ -20,7 +21,6 @@ import {
 } from "@/features/economics/components/OverviewState"
 import { ScenarioControl } from "@/features/economics/components/ScenarioControl"
 import { ScenarioSummary } from "@/features/economics/components/ScenarioSummary"
-import { MAX_AMOUNT_CZK, MAX_QUANTITY } from "@/features/economics/lib/amount"
 import {
   defaultScenario,
   evaluateScenario,
@@ -93,10 +93,12 @@ function ScenarioView({ overview }: { overview: CostOverview }) {
 }
 
 export function ScenariosPage({
+  onShowIncome,
   eventId,
   onShowResult,
   onShowCosts,
 }: {
+  onShowIncome: () => void
   eventId: string
   onShowResult: () => void
   onShowCosts: () => void
@@ -115,6 +117,7 @@ export function ScenariosPage({
       <EconomicsViews
         view="scenarios"
         onChange={(view) => {
+          if (view === "income") return onShowIncome()
           if (view === "result") onShowResult()
           else onShowCosts()
         }}

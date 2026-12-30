@@ -24,9 +24,10 @@ export function WhoWeCount({ isOpenAtStart }: { isOpenAtStart: boolean }) {
         {t("fee.rules.title")}
       </CollapsibleTrigger>
       <CollapsibleContent className="flex flex-col gap-1.5 pb-1 pl-8 text-sm">
+        <h4 className="font-semibold">{t("fee.rules.includedTitle")}</h4>
         <p>{t("fee.rules.confirmed")}</p>
+        <h4 className="mt-2 font-semibold">{t("fee.rules.excludedTitle")}</h4>
         <p>{t("fee.rules.excluded")}</p>
-        <p>{t("fee.rules.cancelled")}</p>
       </CollapsibleContent>
     </Collapsible>
   )

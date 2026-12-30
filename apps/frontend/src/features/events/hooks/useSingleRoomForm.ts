@@ -23,7 +23,19 @@ export function useSingleRoomForm({
 }) {
   const { t } = useTranslation("events")
   const schema = z.object({
-    name: z.string().trim().min(1, t("rooms.nameRequired")).max(100, t("rooms.nameTooLong")),
+    name: z
+      .string()
+      .trim()
+      .min(1, t("rooms.nameRequired"))
+      .max(100, t("rooms.nameTooLong"))
+      .refine(
+        (name) =>
+          !term.rooms.some(
+            (existing) =>
+              existing.id !== room?.id && existing.name.toLowerCase() === name.toLowerCase(),
+          ),
+        t("rooms.nameTaken"),
+      ),
     capacity: z
       .string()
       .refine((value) => /^\d+$/.test(value) && Number(value) >= 1, t("rooms.capacityError")),

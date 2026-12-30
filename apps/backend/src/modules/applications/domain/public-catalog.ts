@@ -14,10 +14,22 @@ export type CatalogEvent = {
   termCount: number
   /** Lowest term price, whole CZK; null while the event has no term. */
   fromPriceCzk: number | null
-  /** The application link works (docs/PROJEKT.md, section 5). */
+  /** The form accepts submissions. A paused event stays listed with its link intact. */
   isOpenForApplications: boolean
   /** The photo of the event page can be loaded from the photo endpoint (the card shows it). */
   hasPhoto: boolean
+}
+
+export type PublishedCatalogEvent = Omit<CatalogEvent, "isOpenForApplications"> & {
+  registrationPaused: boolean
+}
+
+/** Published events with a working form remain listed while submissions are paused. */
+export function toCatalogEvent({
+  registrationPaused,
+  ...event
+}: PublishedCatalogEvent): CatalogEvent {
+  return { ...event, isOpenForApplications: !registrationPaused }
 }
 
 export type CatalogOrganization = { id: string; name: string }
@@ -29,6 +41,7 @@ export type Catalog = {
 
 /** The shared event page at its permanent address (US-22); also opened from the catalog. */
 export type CatalogEventDetail = {
+  registrationPaused: boolean
   publicToken: string
   name: string
   organizationName: string

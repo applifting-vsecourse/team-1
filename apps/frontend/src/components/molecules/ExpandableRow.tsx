@@ -14,6 +14,8 @@ type ExpandableRowProps = {
   action?: ReactNode
   /** What the row opens to; without it the row is plain. */
   children?: ReactNode
+  isOpen?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 // A grid on a phone (text, then status under it, the chevron at the top right), one flex row from `sm`.
@@ -27,6 +29,8 @@ export function ExpandableRow({
   status,
   action,
   children,
+  isOpen,
+  onOpenChange,
 }: ExpandableRowProps) {
   const text = (
     <span className="col-start-1 min-w-0 sm:flex-1">
@@ -61,7 +65,11 @@ export function ExpandableRow({
     )
   }
   return (
-    <Collapsible className="group/row">
+    <Collapsible
+      className="group/row"
+      open={isOpen}
+      onOpenChange={onOpenChange}
+    >
       {withAction(
         <CollapsibleTrigger
           className={cn(

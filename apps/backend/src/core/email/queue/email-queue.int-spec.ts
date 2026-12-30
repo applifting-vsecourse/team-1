@@ -4,6 +4,7 @@ import { EmailService } from "@/core/email/interfaces/email-service.interface"
 import { EmailQueueWorker } from "@/core/email/queue/email-queue.worker"
 import { LEASE_MS, PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import { approvedTermChangeEmail } from "@/modules/applications/domain/change-request"
 import { variableSymbol } from "@/modules/applications/domain/variable-symbol"
 import { ApplicationsRepository } from "@/modules/applications/repositories/applications.repository"
@@ -498,7 +499,10 @@ describe("e-mail queue (integration)", () => {
         requestId: receiptId,
         source: "BANK_IMPORT",
       })
-      if (isRemoved) await payments().remove(application.id, organizationId, receiptId)
+      if (isRemoved)
+        await new UnitOfWork(prisma).run((tx) =>
+          payments().remove(tx, application.id, organizationId, receiptId),
+        )
 
       await drain()
 
@@ -647,7 +651,9 @@ describe("e-mail queue (integration)", () => {
         recordedById: actorId,
         requestId: receiptId,
       })
-      await payments.remove(application.id, organizationId, receiptId)
+      await new UnitOfWork(prisma).run((tx) =>
+        payments.remove(tx, application.id, organizationId, receiptId),
+      )
 
       const queued = await jobsOf([application])
       expect(queued.map((job) => job.template).sort()).toEqual([

@@ -14,19 +14,24 @@ export function OverpaymentsTable({
   eventId,
   entries,
   isFiltered,
-  resetKey,
+  page,
+  onPageChange,
   refundedKey,
   onRefund,
 }: {
   eventId: string
   entries: Overpayment[]
   isFiltered: boolean
-  resetKey: string
+  page: number
+  onPageChange: (page: number) => void
   refundedKey: string | null
   onRefund: (entry: Overpayment) => void
 }) {
   const { t } = useTranslation("eventOverview")
-  const { pageItems, ...pagination } = usePagination(entries, resetKey)
+  const { pageItems, ...pagination } = usePagination(entries, "", undefined, {
+    page,
+    setPage: onPageChange,
+  })
   return entries.length > 0 ? (
     <div className="flex flex-col gap-4 md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-border-strong md:bg-card">
       <Table className="block w-full md:table">

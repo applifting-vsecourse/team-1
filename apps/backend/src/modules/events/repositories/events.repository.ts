@@ -11,13 +11,21 @@ import { defaultCostCategories } from "@/modules/economics/domain/cost-category"
 import { EventModules } from "@/modules/events/domain/event-modules"
 import { sortTerms } from "@/modules/events/domain/event-term"
 import { NewEvent, StoredEvent } from "@/modules/events/domain/organizer-event"
+import { PaymentPeriodChange, TermPaymentDate } from "@/modules/events/domain/payment-period"
 import { PhotoContentType, PublicPageInput } from "@/modules/events/domain/public-page"
+import { RegistrationPause } from "@/modules/events/domain/registration-pause"
 import { DEFAULT_MEAL_OPTION_NAMES } from "@/modules/meals/domain/meals"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
+/** What the domain needs to tell which event of the organization is the free one. */
+const organizationEvents = {
+  createdAt: true,
+  events: { select: { id: true, createdAt: true, feeBaseCzk: true } },
+} as const
+
 const include = {
-  organization: { select: { name: true, contactEmail: true } },
+  organization: { select: { name: true, contactEmail: true, ...organizationEvents } },
   terms: {
     where: { cancelledAt: null },
     select: {
@@ -25,6 +33,7 @@ const include = {
       name: true,
       startsOn: true,
       endsOn: true,
+      paymentDueOn: true,
       roomMode: true,
       rooms: { select: ROOM_CAPACITY_SELECT },
       _count: { select: { applicationTerms: { where: { status: "CONFIRMED" } } } },
@@ -34,11 +43,17 @@ const include = {
   _count: { select: { applications: true } },
 } as const
 
+type MigrationWindow = { startedAt: Date; finishedAt: Date }
+
 type EventRow = Prisma.EventGetPayload<{ include: typeof include }>
 
 const isoDate = (date: Date): string => date.toISOString().slice(0, 10)
 
-function toStored(row: EventRow): StoredEvent {
+function toStored(row: EventRow, backfill: MigrationWindow | undefined = undefined): StoredEvent {
+  const launchedAt = row.registrationLaunchedAt
+  const registrationLaunchBackfilled = Boolean(
+    launchedAt && backfill && launchedAt >= backfill.startedAt && launchedAt <= backfill.finishedAt,
+  )
   const starts = row.terms.map((term) => isoDate(term.startsOn)).sort()
   const ends = row.terms.map((term) => isoDate(term.endsOn)).sort()
   const terms = row.terms.map((term) => ({
@@ -46,6 +61,7 @@ function toStored(row: EventRow): StoredEvent {
     name: term.name,
     startsOn: isoDate(term.startsOn),
     endsOn: isoDate(term.endsOn),
+    paymentDueOn: term.paymentDueOn && isoDate(term.paymentDueOn),
     roomMode: term.roomMode,
     roomCount: term.rooms.length,
     capacity: computeTotalBeds(term.rooms),
@@ -65,12 +81,20 @@ function toStored(row: EventRow): StoredEvent {
     photoFileName: row.photo?.fileName ?? null,
     publicToken: row.publicToken,
     createdAt: row.createdAt,
+    organizationEvents: { createdAt: row.organization.createdAt, events: row.organization.events },
     termCount: row.terms.length,
     termsWithoutRooms: row.terms.filter((term) => term.rooms.length === 0).length,
     applicationCount: row._count.applications,
+    billingStatus: row.billingStatus,
     evaluationMode: row.evaluationMode,
     evaluationModePending: row.evaluationModePending,
     setupCompleted: row.setupCompleted,
+    scheduledRegistrationAt: row.scheduledRegistrationAt,
+    registrationLaunchedAt: launchedAt,
+    registrationLaunchBackfilled,
+    registrationPausedAt: row.registrationPausedAt,
+    registrationPausedByName: row.registrationPausedByName,
+    registrationPauseNote: row.registrationPauseNote,
     modules: {
       payments: row.paymentsEnabled,
       documentsLogistics: row.documentsLogisticsEnabled,
@@ -78,6 +102,8 @@ function toStored(row: EventRow): StoredEvent {
     },
     cancellationStartsOn: row.cancellationStartsOn ? isoDate(row.cancellationStartsOn) : null,
     cancellationTerms: row.cancellationTerms,
+    paymentPeriodDays: row.paymentPeriodDays,
+    isPaymentDateFixed: row.isPaymentDateFixed,
     automaticPaymentReminder: row.automaticPaymentReminder,
     startsOn: starts[0] ?? null,
     endsOn: ends[ends.length - 1] ?? null,
@@ -99,7 +125,33 @@ export class EventsRepository {
 
   async findById(id: string): Promise<StoredEvent | null> {
     const row = await this.prisma.event.findUnique({ where: { id }, include })
-    return row ? toStored(row) : null
+    const backfill = row?.registrationLaunchedAt
+      ? await this.registrationBackfillWindow()
+      : undefined
+    return row ? toStored(row, backfill) : null
+  }
+
+  async findRegistrationPauseState(
+    tx: Transaction,
+    id: string,
+    organizationId: string,
+  ): Promise<{ registrationLaunchedAt: Date | null; registrationPausedAt: Date | null } | null> {
+    return prismaTransaction(tx).event.findUnique({
+      where: { id, organizationId },
+      select: { registrationLaunchedAt: true, registrationPausedAt: true },
+    })
+  }
+
+  async setRegistrationPause(
+    tx: Transaction,
+    id: string,
+    organizationId: string,
+    pause: RegistrationPause,
+  ): Promise<void> {
+    await prismaTransaction(tx).event.update({
+      where: { id, organizationId },
+      data: pause,
+    })
   }
 
   async findByOrganizations(organizationIds: string[]): Promise<StoredEvent[]> {
@@ -108,11 +160,27 @@ export class EventsRepository {
       include,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     })
-    return rows.map(toStored)
+    const backfill = rows.some((row) => row.registrationLaunchedAt)
+      ? await this.registrationBackfillWindow()
+      : undefined
+    return rows.map((row) => toStored(row, backfill))
   }
 
-  async create(event: NewEvent): Promise<StoredEvent> {
-    const row = await this.prisma.event.create({
+  private async registrationBackfillWindow(): Promise<MigrationWindow | undefined> {
+    // The backfill wrote CURRENT_TIMESTAMP while applying this migration. Round its bounds
+    // to the precision of the event column on the same clock that supplied that timestamp.
+    const windows = await this.prisma.$queryRaw<MigrationWindow[]>`
+      SELECT "started_at"::timestamptz(3) AS "startedAt",
+             "finished_at"::timestamptz(3) AS "finishedAt"
+      FROM "_prisma_migrations"
+      WHERE "migration_name" = '20261220091000_registration_launch'
+        AND "finished_at" IS NOT NULL AND "rolled_back_at" IS NULL
+    `
+    return windows[0]
+  }
+
+  async create(tx: Transaction, event: NewEvent): Promise<StoredEvent> {
+    const row = await prismaTransaction(tx).event.create({
       data: {
         organizationId: event.organizationId,
         name: event.name,
@@ -139,17 +207,24 @@ export class EventsRepository {
     return toStored(row)
   }
 
-  /** Modules and application count of the event, read inside the event lock of `tx`. */
+  /** What decides a module change of the event, read inside the event lock of `tx`. */
   async findModulesState(
     tx: Transaction,
     eventId: string,
-  ): Promise<{ modules: EventModules; applicationCount: number } | null> {
+  ): Promise<{
+    modules: EventModules
+    applicationCount: number
+    billingStatus: StoredEvent["billingStatus"]
+    organizationEvents: StoredEvent["organizationEvents"]
+  } | null> {
     const row = await prismaTransaction(tx).event.findUnique({
       where: { id: eventId },
       select: {
         paymentsEnabled: true,
         documentsLogisticsEnabled: true,
         economicsEnabled: true,
+        billingStatus: true,
+        organization: { select: organizationEvents },
         _count: { select: { applications: true } },
       },
     })
@@ -161,6 +236,11 @@ export class EventsRepository {
         economics: row.economicsEnabled,
       },
       applicationCount: row._count.applications,
+      billingStatus: row.billingStatus,
+      organizationEvents: {
+        createdAt: row.organization.createdAt,
+        events: row.organization.events,
+      },
     }
   }
 
@@ -175,9 +255,25 @@ export class EventsRepository {
     })
   }
 
-  /** Saves the public page content of an event of the organization (US-122). */
-  async updatePublicPage(id: string, organizationId: string, page: PublicPageInput): Promise<void> {
-    const { count } = await this.prisma.event.updateMany({
+  async findPublicPage(tx: Transaction, id: string, organizationId: string) {
+    return prismaTransaction(tx).event.findUnique({
+      where: { id, organizationId },
+      select: {
+        description: true,
+        location: true,
+        contactEmail: true,
+        publishedInCatalog: true,
+      },
+    })
+  }
+
+  async updatePublicPage(
+    tx: Transaction,
+    id: string,
+    organizationId: string,
+    page: Partial<PublicPageInput>,
+  ): Promise<void> {
+    const { count } = await prismaTransaction(tx).event.updateMany({
       where: { id, organizationId },
       data: page,
     })
@@ -198,6 +294,67 @@ export class EventsRepository {
       },
     })
     if (count !== 1) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+  }
+
+  async findPaymentPeriod(
+    tx: Transaction,
+    id: string,
+    organizationId: string,
+  ): Promise<{ days: number; isPaymentDateFixed: boolean; terms: TermPaymentDate[] } | null> {
+    const event = await prismaTransaction(tx).event.findFirst({
+      where: { id, organizationId },
+      select: {
+        paymentPeriodDays: true,
+        isPaymentDateFixed: true,
+        terms: {
+          where: { organizationId },
+          select: { id: true, startsOn: true, endsOn: true, paymentDueOn: true, cancelledAt: true },
+        },
+      },
+    })
+    return (
+      event && {
+        days: event.paymentPeriodDays,
+        isPaymentDateFixed: event.isPaymentDateFixed,
+        terms: event.terms.map((term) => ({
+          termId: term.id,
+          startsOn: isoDate(term.startsOn),
+          endsOn: isoDate(term.endsOn),
+          paymentDueOn: term.paymentDueOn && isoDate(term.paymentDueOn),
+          cancelled: term.cancelledAt !== null,
+        })),
+      }
+    )
+  }
+
+  async savePaymentPeriod(
+    tx: Transaction,
+    id: string,
+    organizationId: string,
+    change: PaymentPeriodChange,
+    changedAt: Date,
+  ): Promise<void> {
+    await prismaTransaction(tx).event.update({
+      where: { id, organizationId },
+      data: {
+        isPaymentDateFixed: change.isPaymentDateFixed,
+        paymentPeriodDays: change.days?.days,
+        paymentPeriodChanges: change.days
+          ? { create: { previousDays: change.days.previousDays, changedAt } }
+          : undefined,
+        terms: {
+          update: change.dates.map(({ termId, paymentDueOn, previousDueOn }) => ({
+            where: { id: termId, organizationId },
+            data: {
+              paymentDueOn: paymentDueOn && new Date(paymentDueOn),
+              paymentDateChanges: {
+                create: { previousDueOn: previousDueOn && new Date(previousDueOn), changedAt },
+              },
+            },
+          })),
+        },
+      },
+    })
   }
 
   async setCancellationTerms(
@@ -235,15 +392,33 @@ export class EventsRepository {
     })
   }
 
+  /** The event lock of `UnitOfWork.forEvent`, for a transaction that decides about another one. */
+  async lock(tx: Transaction, id: string): Promise<void> {
+    await prismaTransaction(tx).$queryRaw`SELECT id FROM event WHERE id = ${id} FOR UPDATE`
+  }
+
   /**
    * Deletes the event with its terms and rooms, but only while it has no application;
    * the condition is part of the delete, so an application arriving meanwhile wins.
    */
-  async deleteWithoutApplications(id: string): Promise<boolean> {
-    const { count } = await this.prisma.event.deleteMany({
+  async deleteWithoutApplications(tx: Transaction, id: string): Promise<boolean> {
+    const client = prismaTransaction(tx)
+    // The lock a submission holds: its application must be committed before the delete checks.
+    await this.lock(tx, id)
+    const { count } = await client.event.deleteMany({
       where: { id, applications: { none: {} } },
     })
     return count === 1
+  }
+
+  async findOrganizationEvents(
+    tx: Transaction,
+    organizationId: string,
+  ): Promise<StoredEvent["organizationEvents"]> {
+    return prismaTransaction(tx).organization.findUniqueOrThrow({
+      where: { id: organizationId },
+      select: organizationEvents,
+    })
   }
 
   /**

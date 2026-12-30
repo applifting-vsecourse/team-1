@@ -17,6 +17,8 @@ type PreviewTerm = {
   startsOn: Date
   status: ApplicationTermStatus
   priceCzk: number
+  /** The amount kept of a cancelled term (D-266); 0 without one. */
+  retainedCzk?: number
   payments: { receiptId: string; amountCzk: number }[]
 }
 
@@ -58,6 +60,7 @@ export function computePaymentCorrectionPreview(input: {
     const maximum = computeRefundableAmount(
       computeTermDue(target),
       computeTermPaid(target.payments),
+      target.retainedCzk,
     )
     if (input.amountCzk > maximum)
       return { ok: false, errorCode: "REFUND_EXCEEDS_OVERPAYMENT", maximum }

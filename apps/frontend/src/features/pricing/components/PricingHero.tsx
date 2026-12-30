@@ -5,10 +5,9 @@ import { ROUTES } from "@/app/routes"
 import TermsIllustration from "@/assets/illustrations/terms.svg?react"
 import { PriceTag } from "@/components/atoms/PriceTag"
 import { Button } from "@/components/ui/button"
-import { formatCzk } from "@/lib/money"
 
-// Figma (Design system v2): Úvod ceníku / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-33030
-// Figma (Design system v2): Úvod ceníku / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-36679
+// Figma (Design system v2): Úvod ceníku / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28383-92842
+// Figma (Design system v2): Úvod ceníku / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28383-93137
 export function PricingHero({ className }: { className: string }) {
   const { t } = useTranslation("pricing", { keyPrefix: "hero" })
 
@@ -45,7 +44,7 @@ export function PricingHero({ className }: { className: string }) {
       >
         <TermsIllustration className="h-auto w-full" />
         <PriceTag className="absolute top-[6%] right-[8%] -rotate-8 lg:right-[7%] lg:rounded-control lg:px-3 lg:text-xl">
-          {t("firstEventTag", { amount: formatCzk(0) })}
+          {t("firstEvent")}
         </PriceTag>
       </div>
     </section>

@@ -17,7 +17,10 @@ export async function loadRoomWarnings(
     db.room.findMany({ where: { termId, organizationId } }),
     db.roomAssignment.findMany({
       where: { room: { termId }, organizationId },
-      include: { applicationTerm: { include: { application: true } } },
+      include: {
+        applicationTerm: { include: { application: true } },
+        teamMemberTerm: { include: { teamMember: true } },
+      },
     }),
     // "To evaluate" people are assignable but not confirmed, so they never lack a bed.
     db.applicationTerm.findMany({
@@ -39,8 +42,11 @@ export async function loadRoomWarnings(
     assignments: assignments.map((assignment) => ({
       roomId: assignment.roomId,
       applicationTermId: assignment.applicationTermId,
-      gender: assignment.applicationTerm.application.gender,
-      individualAccommodation: assignment.applicationTerm.application.individualAccommodation,
+      gender: assignment.applicationTerm
+        ? assignment.applicationTerm.application.gender
+        : assignment.teamMemberTerm!.teamMember.gender,
+      individualAccommodation:
+        assignment.applicationTerm?.application.individualAccommodation ?? false,
     })),
     confirmedWithoutRoom: confirmed.map((row) => ({ applicationTermId: row.id })),
     acknowledgements,

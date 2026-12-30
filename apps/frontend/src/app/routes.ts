@@ -21,10 +21,14 @@ export const ROUTES = {
     // Redirects to the overview of the last opened event, or to the events list.
     home: "/organizer",
     login: "/organizer/login",
+    // Public: accepting an invitation with `?token=` from the link.
+    invitation: "/organizer/invitation",
     forgotPassword: "/organizer/forgot-password",
     register: "/organizer/register",
     verifyEmail: "/organizer/verify-email",
     onboarding: "/organizer/onboarding",
+    // An invited organizer who was removed from the organization.
+    noOrganization: "/organizer/no-organization",
     events: "/organizer/events",
     newEvent: "/organizer/events/new",
     event: "/organizer/events/$eventId",
@@ -34,10 +38,12 @@ export const ROUTES = {
     eventSettings: "/organizer/events/$eventId/settings",
     eventCapacity: "/organizer/events/$eventId/capacity",
     eventApplications: "/organizer/events/$eventId/applications",
+    eventTeam: "/organizer/events/$eventId/team",
     newApplication: "/organizer/events/$eventId/applications/new",
     eventPayments: "/organizer/events/$eventId/payments",
     eventEconomics: "/organizer/events/$eventId/economics",
     eventCosts: "/organizer/events/$eventId/economics/costs",
+    eventIncomes: "/organizer/events/$eventId/economics/incomes",
     eventScenarios: "/organizer/events/$eventId/economics/scenarios",
     eventMeals: "/organizer/events/$eventId/meals",
     eventMealOptions: "/organizer/events/$eventId/meals/options",
@@ -47,16 +53,19 @@ export const ROUTES = {
     eventProgram: "/organizer/events/$eventId/program",
     eventBoard: "/organizer/events/$eventId/board",
     eventTransport: "/organizer/events/$eventId/transport",
-    eventTransportParticipants: "/organizer/events/$eventId/transport/$transportId/participants",
     application: "/organizer/events/$eventId/applications/$applicationId",
     applicationHealth: "/organizer/events/$eventId/applications/$applicationId/health",
     applicationTransport: "/organizer/events/$eventId/applications/$applicationId/transport",
     applicationArrangements: "/organizer/events/$eventId/applications/$applicationId/arrangements",
+    organizers: "/organizer/organizers",
+    organization: "/organizer/organization",
     account: "/organizer/account",
   },
 
   admin: {
     fees: "/admin/fees",
+    organizations: "/admin/organizations",
+    organization: "/admin/organizations/$organizationId",
   },
 
   participant: {

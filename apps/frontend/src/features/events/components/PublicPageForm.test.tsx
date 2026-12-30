@@ -1,14 +1,21 @@
+import { useState } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
+  createBrowserHistory,
   createMemoryHistory,
   createRootRoute,
+  createRoute,
   createRouter,
+  Link,
+  Outlet,
   RouterContextProvider,
+  RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { ROUTES } from "@/app/routes"
 import { notify } from "@/lib/notify"
 
 import { type OrganizerEvent } from "@/features/events/api/events"
@@ -47,15 +54,25 @@ const event: OrganizerEvent = {
   photoFileName: null,
   publicToken: "tok123",
   createdAt: "2027-01-01T10:00:00.000Z",
+  isFree: false,
   termCount: 2,
   startsOn: "2027-07-12",
   endsOn: "2027-07-25",
   applicationsOpen: false,
+  scheduledRegistrationAt: null,
+  registrationLaunchedAt: null,
+  registrationOverdue: false,
+  registrationPaused: false,
+  registrationPausedAt: null,
+  registrationPausedByName: null,
+  registrationPauseNote: null,
   allTermsStarted: false,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   cancellationStartsOn: null,
   cancellationTerms: null,
+  paymentPeriodDays: 10,
+  isPaymentDateFixed: false,
   automaticPaymentReminder: false,
   evaluationModeLocked: false,
   modules: { payments: true, documentsLogistics: true, economics: true },
@@ -236,9 +253,25 @@ describe("PublicPageForm", () => {
 
   it("offers the organization's e-mail until the event has its own", async () => {
     renderForm({ ...event, contactEmail: null })
-    await open(userEvent.setup())
+    const user = userEvent.setup()
+    await open(user)
 
-    expect(screen.getByLabelText("Contact e-mail")).toHaveValue("office@alpine.example")
+    const email = screen.getByLabelText("Contact e-mail")
+    const hint = "The suggested organization e-mail address is saved only if you enter it."
+    expect(email).toHaveAttribute("placeholder", "office@alpine.example")
+    expect(email).toHaveValue("")
+    expect(email).toHaveAccessibleDescription(hint)
+
+    await user.type(email, "info@alpine.example")
+    expect(screen.queryByText(hint)).not.toBeInTheDocument()
+    await user.clear(email)
+    expect(email).toHaveAccessibleDescription(hint)
+
+    await user.click(screen.getByRole("checkbox", { name: "List the event in the catalog" }))
+    await user.click(screen.getByRole("button", { name: "Save public details" }))
+    expect(email).toHaveAccessibleDescription(
+      `Fill this in before listing the event in the catalog. ${hint}`,
+    )
   })
 
   it("does not offer an organization e-mail the API would refuse", async () => {
@@ -249,7 +282,8 @@ describe("PublicPageForm", () => {
     })
     await open(userEvent.setup())
 
-    expect(screen.getByLabelText("Contact e-mail")).toHaveValue("")
+    expect(screen.getByLabelText("Contact e-mail")).toHaveAttribute("placeholder", "")
+    expect(screen.getByLabelText("Contact e-mail")).not.toHaveAccessibleDescription()
   })
 
   it("keeps the event's own e-mail over the organization's", async () => {
@@ -257,6 +291,7 @@ describe("PublicPageForm", () => {
     await open(userEvent.setup())
 
     expect(screen.getByLabelText("Contact e-mail")).toHaveValue("info@alpine.example")
+    expect(screen.getByLabelText("Contact e-mail")).not.toHaveAccessibleDescription()
   })
 
   it("lists the offered terms with their prices, not the cancelled ones", async () => {
@@ -314,16 +349,9 @@ describe("PublicPageForm", () => {
     await user.click(screen.getByRole("button", { name: "Save public details" }))
 
     await vi.waitFor(() => expect(sent).toHaveLength(1))
-    expect(sent[0]!.method).toBe("PUT")
+    expect(sent[0]!.method).toBe("PATCH")
     expect(sent[0]!.url).toContain("/organizer/events/e1/public-page")
-    expect(sent[0]!.body).toEqual({
-      name: "Letní kemp Lipno 2027",
-      description: "Týden v přírodě.",
-      location: "Praha ",
-      contactEmail: "info@alpine.example",
-      contactPhone: "+420 000 000 000",
-      publishedInCatalog: true,
-    })
+    expect(sent[0]!.body).toEqual({ location: "Praha ", publishedInCatalog: true })
     await vi.waitFor(() =>
       expect(notify.success).toHaveBeenCalledWith(
         "Public details are saved.",
@@ -372,8 +400,13 @@ describe("PublicPageForm", () => {
       const card = screen.getByRole("button", { name: "Public details" })
       expect(card).toHaveAttribute("aria-expanded", "false")
       expect(card).toHaveTextContent(badge)
+      const descriptionIds = card.getAttribute("aria-describedby")?.split(/\s+/)
+      expect(descriptionIds).toHaveLength(reason ? 2 : 1)
+      for (const id of descriptionIds ?? []) {
+        expect(document.getElementById(id)).toBeInTheDocument()
+      }
       if (reason) {
-        expect(card).toHaveAccessibleDescription(expect.stringContaining(reason))
+        expect(card).toHaveAccessibleDescription(expect.stringContaining(reason) as string)
         expect(screen.getByText(reason)).toBeVisible()
       } else {
         expect(card).toHaveAccessibleDescription(
@@ -553,5 +586,185 @@ describe("PublicPageForm", () => {
     expect(sent[0]!.method).toBe("DELETE")
     expect(sent[0]!.url).toContain("/organizer/events/e1/photo")
     await vi.waitFor(() => expect(notify.success).toHaveBeenCalledWith("Photo removed"))
+  })
+})
+
+// A router with real pages: the side menu and the browser's back button leave the settings.
+describe("PublicPageForm leaving the page", () => {
+  // The page reloads the event: call `reload` to hand the form a changed one.
+  let reload: (next: OrganizerEvent) => void = () => undefined
+  function Reloading() {
+    const [shown, setShown] = useState(event)
+    reload = (next) => act(() => setShown(next))
+    return <PublicPageForm event={shown} />
+  }
+
+  async function renderPage() {
+    const root = createRootRoute({
+      component: () => (
+        <>
+          <Link to={ROUTES.organizer.events}>Events</Link>
+          <Outlet />
+        </>
+      ),
+    })
+    const page = (path: string, component: () => React.ReactNode) =>
+      createRoute({ getParentRoute: () => root, path, component })
+    // The memory history lets "back" through, so this is the browser one.
+    window.history.replaceState(null, "", "/before")
+    const history = createBrowserHistory()
+    const router = createRouter({
+      routeTree: root.addChildren([
+        page("/settings", () => <Reloading />),
+        page(ROUTES.organizer.events, () => <p>Events page</p>),
+        page("/before", () => <p>Previous page</p>),
+      ]),
+      history,
+    })
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    await screen.findByText("Previous page")
+    act(() => history.push("/settings"))
+    await user.click(await screen.findByRole("button", { name: "Public details" }))
+    return { user, history }
+  }
+
+  const leaveBy = {
+    "a side menu link": (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(screen.getByRole("link", { name: "Events" })),
+    "the browser's back button": (_: unknown, history: { back: () => void }) =>
+      act(() => history.back()),
+  }
+
+  it.each([
+    ["a side menu link", "Events page"],
+    ["the browser's back button", "Previous page"],
+  ] as const)("asks before leaving by %s", async (way, destination) => {
+    const { user, history } = await renderPage()
+    await user.type(screen.getByLabelText("Event name"), " 2028")
+
+    await leaveBy[way](user, history)
+    await user.click(await screen.findByRole("button", { name: "Keep editing" }))
+    expect(screen.getByLabelText("Event name")).toHaveValue("Letní kemp Lipno 2027 2028")
+
+    await leaveBy[way](user, history)
+    await user.click(await screen.findByRole("button", { name: "Discard changes" }))
+    expect(await screen.findByText(destination)).toBeInTheDocument()
+  })
+
+  it("still asks after the section with the edits was closed", async () => {
+    const { user } = await renderPage()
+    await user.type(screen.getByLabelText("Event name"), " 2028")
+    await user.click(screen.getByRole("button", { name: "Public details" }))
+
+    await user.click(screen.getByRole("link", { name: "Events" }))
+
+    expect(await screen.findByRole("dialog", { name: "Discard changes?" })).toBeVisible()
+  })
+
+  it("leaves without asking right after a save, before the event is reloaded", async () => {
+    // The event prop never changes here, like the detail that is still being fetched.
+    const saved = { ...event, name: "Letní kemp Lipno 2027 2028" }
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) =>
+      Promise.resolve(
+        (input as Request).method === "PATCH"
+          ? new Response(JSON.stringify(saved), json)
+          : new Response("[]", json),
+      ),
+    )
+    const { user } = await renderPage()
+    await user.type(screen.getByLabelText("Event name"), " 2028")
+    await user.click(screen.getByRole("button", { name: "Save public details" }))
+    await vi.waitFor(() => expect(notify.success).toHaveBeenCalled())
+
+    await user.click(screen.getByRole("link", { name: "Events" }))
+
+    expect(await screen.findByText("Events page")).toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+
+  it("takes over an event changed elsewhere and leaves without asking when nothing is typed", async () => {
+    const { user } = await renderPage()
+
+    reload({ ...event, name: "Přejmenováno jinde" })
+
+    expect(screen.getByLabelText("Event name")).toHaveValue("Přejmenováno jinde")
+    await user.click(screen.getByRole("link", { name: "Events" }))
+    expect(await screen.findByText("Events page")).toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+
+  it("keeps what is typed when the event changes elsewhere, and still asks", async () => {
+    const { user } = await renderPage()
+    await user.type(screen.getByLabelText("Event name"), " 2028")
+
+    reload({ ...event, name: "Přejmenováno jinde" })
+
+    expect(screen.getByLabelText("Event name")).toHaveValue("Letní kemp Lipno 2027 2028")
+    await user.click(screen.getByRole("link", { name: "Events" }))
+    expect(await screen.findByRole("dialog", { name: "Discard changes?" })).toBeVisible()
+  })
+
+  it("takes over the change from elsewhere once the typing is undone by hand", async () => {
+    const { user } = await renderPage()
+    await user.type(screen.getByLabelText("Event name"), " 2028")
+    reload({ ...event, contactEmail: "new@alpine.example" })
+
+    await user.type(screen.getByLabelText("Event name"), "{Backspace>5}")
+
+    expect(screen.getByLabelText("Contact e-mail")).toHaveValue("new@alpine.example")
+    await user.click(screen.getByRole("link", { name: "Events" }))
+    expect(await screen.findByText("Events page")).toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+
+  it("sends only local edits and adopts the other organizer's saved change", async () => {
+    const name = "Letní kemp Lipno 2027 2028"
+    const contactEmail = "new@alpine.example"
+    const saved = { ...event, name, contactEmail }
+    const writes: unknown[] = []
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const request = input as Request
+      if (request.method !== "PATCH") return new Response("[]", json)
+      writes.push(await readJson(request))
+      return new Response(JSON.stringify(saved), json)
+    })
+    const { user } = await renderPage()
+    await user.type(screen.getByLabelText("Event name"), " 2028")
+    reload({ ...event, contactEmail })
+
+    await user.click(screen.getByRole("button", { name: "Save public details" }))
+    await vi.waitFor(() => expect(notify.success).toHaveBeenCalled())
+    await user.click(screen.getByRole("button", { name: "Public details" }))
+
+    expect(writes).toEqual([{ name }])
+    expect(screen.getByLabelText("Event name")).toHaveValue(name)
+    expect(screen.getByLabelText("Contact e-mail")).toHaveValue(contactEmail)
+  })
+
+  it("puts the current event back on Cancel after it changed elsewhere while typing", async () => {
+    const { user } = await renderPage()
+    await user.type(screen.getByLabelText("Event name"), " 2028")
+    reload({ ...event, name: "Přejmenováno jinde" })
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }))
+    await user.click(screen.getByRole("button", { name: "Public details" }))
+
+    expect(screen.getByLabelText("Event name")).toHaveValue("Přejmenováno jinde")
+    await user.click(screen.getByRole("link", { name: "Events" }))
+    expect(await screen.findByText("Events page")).toBeInTheDocument()
+  })
+
+  it("leaves without asking when nothing was changed", async () => {
+    const { user } = await renderPage()
+
+    await user.click(screen.getByRole("link", { name: "Events" }))
+
+    expect(await screen.findByText("Events page")).toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
 })

@@ -11,6 +11,7 @@ export type PublicTerm = {
 
 /** What an applicant sees on the public form — nothing about the organization's internals. */
 export type PublicEvent = {
+  registrationPaused: boolean
   name: string
   description: string | null
   location: string | null

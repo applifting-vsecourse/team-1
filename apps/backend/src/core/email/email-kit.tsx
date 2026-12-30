@@ -202,7 +202,7 @@ export function EmailFooter({ children, contact }: { children: ReactNode; contac
     </Section>
   )
 }
-function EmailWarning({ title, children }: { title: string; children: string }) {
+function EmailWarning({ title, children }: { title: string; children?: string }) {
   const frontendUrl = process.env.FRONTEND_URL
   return (
     <Section className="rounded-xl border border-solid border-warning bg-warningSurface p-4">
@@ -219,7 +219,9 @@ function EmailWarning({ title, children }: { title: string; children: string }) 
         ) : null}
         <Column>
           <Text className="m-0 text-sm font-semibold leading-5 text-warning">{title}</Text>
-          <Text className="mb-0 mt-1 text-sm leading-5 text-warning">{children}</Text>
+          {children ? (
+            <Text className="mb-0 mt-1 text-sm leading-5 text-warning">{children}</Text>
+          ) : null}
         </Column>
       </Row>
     </Section>
@@ -273,6 +275,7 @@ export function AccountEmail({
   locale,
   preview,
   heading,
+  greeting,
   introduction,
   action,
   warningTitle,
@@ -281,10 +284,13 @@ export function AccountEmail({
   locale: Locale
   preview: string
   heading: string
+  /** Only for a message to someone the app has no name for („Dobrý den,“). */
+  greeting?: string
   introduction: string
   action?: { url: string; label: string; validity?: string }
   warningTitle: string
-  warning: string
+  /** Omitted when the title already says it all. */
+  warning?: string
 }) {
   const fallback =
     locale === "cs"
@@ -299,7 +305,16 @@ export function AccountEmail({
       locale={locale}
       preview={preview}
       heading={heading}
-      introduction={<Text className="mb-0 mt-6 text-base leading-6 text-ink">{introduction}</Text>}
+      introduction={
+        <>
+          {greeting ? (
+            <Text className="mb-0 mt-6 text-base leading-6 text-ink">{greeting}</Text>
+          ) : null}
+          <Text className={`mb-0 ${greeting ? "mt-3" : "mt-6"} text-base leading-6 text-ink`}>
+            {introduction}
+          </Text>
+        </>
+      }
     >
       {action ? (
         <Section className="mb-6">

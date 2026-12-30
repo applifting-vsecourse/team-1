@@ -157,11 +157,33 @@ async function selectTerm(page: Page, name: RegExp) {
   await page.getByRole("option", { name }).click()
 }
 
-async function confirmRoomProposal(page: Page, width: number, title: string, action: string) {
+async function confirmRepeatIfOffered(page: Page) {
+  // A term with existing assignments asks for confirmation before showing the draft.
+  const repeat = page.getByRole("dialog", { name: "Propose distribution?" })
+  const draft = page.getByRole("heading", { name: "Proposed distribution" })
+  await expect(repeat.or(draft)).toBeVisible()
+  if (await repeat.isVisible()) {
+    await repeat.getByRole("button", { name: "Propose distribution", exact: true }).press("Enter")
+  }
+}
+
+async function confirmRoomProposal(
+  page: Page,
+  width: number,
+  title: string,
+  action: string,
+  published = false,
+) {
   const launch = page.getByRole("button", { name: action, exact: true })
   await launch.click()
   const dialog = page.getByRole("dialog", { name: title })
-  const back = dialog.getByRole("button", { name: "Back to the proposal" })
+  if (published) {
+    await expect(dialog.getByRole("alert")).toContainText("The distribution is already published")
+  }
+  const back = dialog.getByRole("button", {
+    name: published ? "Back" : "Back to the proposal",
+    exact: true,
+  })
   const confirm = dialog.getByRole("button", { name: action, exact: true })
   await expectDialogToFit(dialog, width, 480)
   await expectActionOrder(back, confirm, width === 360 ? "column" : "row")
@@ -179,6 +201,7 @@ test("room proposal heading clears the sticky navigation at tablet width", async
   const title = page.getByRole("heading", { name: "Proposed distribution" })
 
   await page.getByRole("button", { name: "Propose distribution" }).click()
+  await confirmRepeatIfOffered(page)
 
   await expect(title).toBeFocused()
   await expect(title).toBeInViewport({ ratio: 1 })
@@ -328,9 +351,21 @@ for (const [index, width] of [360, 1280].entries()) {
     })
     const editExtraBeds = async () => {
       await page.getByRole("button", { name: "Room actions – A", exact: true }).click()
-      await page.getByRole("menuitem", { name: "Edit extra beds" }).click()
+      await page
+        .getByRole(width === 360 ? "button" : "menuitem", { name: "Edit extra beds" })
+        .click()
       return page.getByRole("dialog", { name: "Extra beds in room A" })
     }
+    const target = index === 0 ? /První týden/ : /Druhý týden/
+    // A retry finds the extra beds the first attempt copied here; the preview below counts without.
+    await selectTerm(page, target)
+    const targetExtraBeds = await editExtraBeds()
+    await expect(targetExtraBeds).toBeVisible()
+    const removeCopied = targetExtraBeds.getByRole("button", { name: "Remove extra beds" })
+    if (await removeCopied.isVisible()) await removeCopied.click()
+    else await targetExtraBeds.getByRole("button", { name: "Cancel", exact: true }).click()
+    await expect(targetExtraBeds).toBeHidden()
+
     await selectTerm(page, /Třetí týden/)
     const sourceExtraBeds = await editExtraBeds()
     await expectCenteredDialog(sourceExtraBeds, width, 480)
@@ -343,8 +378,10 @@ for (const [index, width] of [360, 1280].entries()) {
     await sourceExtraBeds.getByRole("button", { name: "Save", exact: true }).click()
     await expect(sourceExtraBeds).toBeHidden()
 
-    await selectTerm(page, index === 0 ? /První týden/ : /Druhý týden/)
+    await selectTerm(page, target)
     const launch = async () => {
+      // A menu still animating out would close the one opened now.
+      await expect(page.getByRole("menu")).toHaveCount(0)
       await page.getByRole("button", { name: "More actions" }).click()
       await page.getByRole("menuitem", { name: "Copy rooms from term…" }).click()
     }
@@ -448,6 +485,7 @@ for (const [index, width] of [360, 1280].entries()) {
     await rooms.click()
 
     await launch.click()
+    await confirmRepeatIfOffered(page)
     await expect(proposalHeading).toBeFocused()
     await expect(proposalHeading).toBeInViewport({ ratio: 1 })
     await expect(publication).toBeVisible()
@@ -486,13 +524,25 @@ for (const [index, width] of [360, 1280].entries()) {
 
     await confirmRoomProposal(page, width, "Discard the proposal?", "Discard proposal")
     await expect(rooms).toBeChecked()
+    await publication.click()
+    await expect(publication).toBeChecked()
     await assignment.click()
     await launch.press("Enter")
+    await confirmRepeatIfOffered(page)
     await expect(proposalHeading).toBeFocused()
     await expect(proposalHeading).toBeInViewport({ ratio: 1 })
     await rooms.click()
-    await confirmRoomProposal(page, width, "Save the distribution?", "Save distribution")
+    await confirmRoomProposal(page, width, "Save the distribution?", "Save distribution", true)
     await expect(page.getByText("Distribution saved", { exact: true })).toBeVisible()
+    await expect(publication).toBeChecked()
+    await publication.click()
+    await expect(publication).not.toBeChecked()
+
+    await launch.click()
+    const repeatDialog = page.getByRole("dialog", { name: "Propose distribution?" })
+    await repeatDialog.getByRole("button", { name: "Propose distribution", exact: true }).click()
+    await expect(proposalHeading).toBeFocused()
+    await confirmRoomProposal(page, width, "Discard the proposal?", "Discard proposal")
   })
 
   test(`payment cancellation and meal editing order actions for ${width} px`, async ({ page }) => {
@@ -500,7 +550,7 @@ for (const [index, width] of [360, 1280].entries()) {
     await page.getByRole("searchbox", { name: "Search applications" }).fill("Tomáš Dvořák")
     await expect(page.getByRole("heading", { name: "1 application", exact: true })).toBeVisible()
     // The phone card has no payment action: its arrow opens the detail, where the payment is recorded.
-    await page.getByRole("link", { name: /^(Record payment|Application detail)/ }).click()
+    await page.getByRole("link", { name: /^Application detail · / }).click()
     const cancelRecord = page
       .getByRole("list", { name: "Payment history" })
       .getByRole("button", { name: "Cancel record", exact: true })

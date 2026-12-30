@@ -7,6 +7,7 @@ import { Gender } from "@/shared/domain/gender"
 import { ApiProperty } from "@nestjs/swagger"
 import { Transform, Type } from "class-transformer"
 import {
+  ArrayNotEmpty,
   IsArray,
   IsBoolean,
   IsIn,
@@ -50,6 +51,48 @@ export class RoomRequestDto {
   @IsOptional()
   @IsBoolean()
   individual?: boolean
+}
+
+export class RoomLockRequestDto {
+  @ApiProperty()
+  @IsBoolean()
+  isLocked!: boolean
+}
+
+export class ConfirmRoomDeletionDto {
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsBoolean()
+  confirmLocked?: boolean
+}
+
+export class RemoveRoomsRequestDto {
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @MinLength(1, { each: true })
+  roomIds!: string[]
+
+  @ApiProperty({
+    type: [String],
+    description: "Selected locked rooms explicitly confirmed in the dialog",
+  })
+  @IsArray()
+  @IsString({ each: true })
+  confirmedLockedRoomIds!: string[]
+}
+
+class SkippedRoomDto {
+  @ApiProperty() id!: string
+  @ApiProperty() name!: string
+  @ApiProperty({ enum: ["OCCUPIED", "LOCKED"] }) reason!: "OCCUPIED" | "LOCKED"
+}
+
+export class RemoveRoomsResponseDto {
+  @ApiProperty() deletedCount!: number
+  @ApiProperty() deletedBeds!: number
+  @ApiProperty({ type: [SkippedRoomDto] }) skipped!: SkippedRoomDto[]
 }
 
 export class RoomExtraBedsRequestDto {

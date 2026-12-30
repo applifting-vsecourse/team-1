@@ -1,9 +1,10 @@
+import { Check } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Card } from "@/components/ui/card"
+import { formatCzk } from "@/lib/money"
 
 import { ModuleCard } from "@/features/pricing/components/ModuleCard"
-import { ParticipantPrice } from "@/features/pricing/components/ParticipantPrice"
 import { PricingHero } from "@/features/pricing/components/PricingHero"
 
 const ADDONS = [
@@ -16,8 +17,8 @@ const BASE_PRICE = 30
 const FULL_PRICE = ADDONS.reduce((total, { price }) => total + price, BASE_PRICE)
 const CONTENT = "mx-auto w-full max-w-312 px-4 md:px-6"
 
-// Figma (Design system v2): Moduly · pás bg/subtle / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-33062
-// Figma (Design system v2): Moduly · pás bg/subtle / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-36710
+// Figma (Design system v2): Moduly · pás bg/subtle / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28383-92842
+// Figma (Design system v2): Moduly · pás bg/subtle / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28383-93137
 export function PricingContent() {
   const { t } = useTranslation("pricing")
   return (
@@ -25,6 +26,39 @@ export function PricingContent() {
       <PricingHero className={CONTENT} />
       <section className="bg-muted">
         <div className={`${CONTENT} space-y-6 py-8 lg:space-y-10 lg:py-16`}>
+          <Card className="gap-6 p-5 lg:flex-row lg:items-center lg:gap-12 lg:px-12 lg:py-10">
+            <div className="flex-1 space-y-4">
+              <h2 className="text-2xl font-bold tracking-tight lg:text-4xl">
+                <span className="brand-highlight">{t("summary.allModules")}</span>
+              </h2>
+              <p className="text-muted-foreground lg:text-lg">{t("summary.benefit")}</p>
+              <p className="flex flex-wrap items-baseline gap-x-3">
+                <strong className="text-5xl tracking-tight whitespace-nowrap lg:text-6xl">
+                  {formatCzk(FULL_PRICE)}
+                </strong>
+                <span className="text-muted-foreground lg:text-lg">{t("perParticipant")}</span>
+              </p>
+              <p className="text-sm text-muted-foreground">{t("summary.total")}</p>
+            </div>
+            <ul className="divide-y divide-border border-t border-border pt-3 lg:w-5/11 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-12">
+              {([{ id: "base", price: BASE_PRICE }, ...ADDONS] as const).map(({ id, price }) => (
+                <li
+                  key={id}
+                  className="flex items-center gap-2 py-3.5 text-sm lg:text-base"
+                >
+                  <Check
+                    aria-hidden
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
+                  {t(`modules.${id}.name`)}
+                  <span className="ml-auto font-semibold whitespace-nowrap">
+                    {id === "base" ? "" : "+"}
+                    {formatCzk(price)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
           <h2 className="text-2xl font-semibold tracking-tight lg:text-center lg:text-4xl lg:font-bold">
             {t("modulesHeading")}
           </h2>
@@ -49,17 +83,33 @@ export function PricingContent() {
               ))}
             </div>
           </div>
-          <Card className="gap-4 p-5 md:flex-row md:items-center md:gap-10 md:p-6">
-            <div className="shrink-0 space-y-1">
-              <h3 className="font-semibold">{t("summary.allModules")}</h3>
-              <ParticipantPrice amount={FULL_PRICE} />
+        </div>
+      </section>
+      <section className={`${CONTENT} space-y-8 py-8 lg:py-16`}>
+        <div className="space-y-2">
+          <h2 className="text-xl font-semibold lg:text-2xl">{t("summary.heading")}</h2>
+          <p>{t("summary.vat")}</p>
+        </div>
+        <div className="grid gap-6 lg:grid-cols-3 lg:gap-10">
+          {(
+            [
+              ["includedTitle", "confirmed"],
+              ["excludedTitle", "excluded"],
+              ["modulesTitle", "moduleRule"],
+            ] as const
+          ).map(([title, copy]) => (
+            <div
+              key={title}
+              className="space-y-1"
+            >
+              <h3 className="font-semibold">{t(`summary.${title}`)}</h3>
+              <p className="text-sm text-muted-foreground">{t(`summary.${copy}`)}</p>
             </div>
-            <div className="space-y-2 border-t border-border pt-4 text-sm text-muted-foreground md:border-t-0 md:pt-0">
-              <p>{t("summary.vat")}</p>
-              <p>{t("summary.participantRule")}</p>
-              <p>{t("summary.moduleRule")}</p>
-            </div>
-          </Card>
+          ))}
+        </div>
+        <div className="space-y-1 border-t border-border pt-6 text-sm">
+          <h3 className="font-semibold">{t("summary.subscription")}</h3>
+          <p className="text-muted-foreground">{t("summary.reason")}</p>
         </div>
       </section>
     </>

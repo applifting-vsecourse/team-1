@@ -63,6 +63,43 @@ describe("attention overview API (US-51)", () => {
     expect(approvable.map((row: { id: string }) => row.id)).toContain(waitlisted.applicationId)
   })
 
+  it("counts the rides over capacity as Doprava shows them", async () => {
+    const [first, second] = await prisma.applicationTerm.findMany({
+      where: { status: "CONFIRMED", application: { eventId } },
+      orderBy: { term: { startsOn: "asc" } },
+      take: 2,
+    })
+    expect(first?.termId).toBe(second?.termId)
+    const { termId, organizationId } = first!
+    const ride = (capacity: number | null) =>
+      prisma.transport.create({
+        data: { termId, organizationId, kind: "SCHEDULED", name: "Bus", capacity },
+      })
+    const full = await ride(1)
+    // A ride without a capacity never counts, however many choose it.
+    const unlimited = await ride(null)
+    const choose = (id: string, transportId: string) =>
+      prisma.applicationTerm.update({ where: { id }, data: { transportId } })
+
+    await choose(first!.id, full.id)
+    expect((await (await get("/attention")).json()).transportOverCapacity).toEqual({
+      count: 0,
+      termId: null,
+    })
+
+    await choose(second!.id, unlimited.id)
+    expect((await (await get("/attention")).json()).transportOverCapacity.count).toBe(0)
+
+    await choose(second!.id, full.id)
+    const attention = await (await get("/attention")).json()
+    const transport = await (await get("/transport")).json()
+    const exceeded = transport.terms
+      .flatMap((term: { transports: { id: string; exceededBy: number }[] }) => term.transports)
+      .filter((item: { exceededBy: number }) => item.exceededBy > 0)
+    expect(exceeded.map((item: { id: string }) => item.id)).toEqual([full.id])
+    expect(attention.transportOverCapacity).toEqual({ count: exceeded.length, termId })
+  })
+
   it("is for organizers of the event only", async () => {
     expect((await get("/attention", "")).status).toBe(401)
     expect(

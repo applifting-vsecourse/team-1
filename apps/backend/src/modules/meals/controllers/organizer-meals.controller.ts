@@ -1,12 +1,16 @@
 import {
   KitchenTermSummaryDto,
   MealOptionDto,
+  MealRosterQueryDto,
+  MealRosterResponseDto,
   MealScheduleDto,
   OrganizerMealsResponseDto,
+  OrganizerMealStateResponseDto,
   SaveMealOptionsRequestDto,
   SaveMealsRequestDto,
   SaveScheduledMealDto,
   SaveTermMealBoundsDto,
+  SummaryActionRequestDto,
 } from "@/modules/meals/controllers/dto/meals.dto"
 import { MealsService } from "@/modules/meals/services/meals.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
@@ -16,16 +20,19 @@ import { RequiresModule } from "@/shared/event-modules/requires-module.decorator
 import {
   Body,
   Controller,
+  DefaultValuePipe,
   Delete,
   Get,
   HttpCode,
   Param,
+  ParseBoolPipe,
   Post,
   Put,
+  Query,
   UsePipes,
   ValidationPipe,
 } from "@nestjs/common"
-import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
+import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("meals")
 @Controller("organizer/events/:eventId/meals")
@@ -122,17 +129,33 @@ export class OrganizerMealsController {
 
   @Get("terms/:termId/participants")
   @ApiOperation({ summary: "Confirmed participants and meal preferences for the organizer" })
-  @ApiResponse({ status: 200, type: [OrganizerMealsResponseDto] })
+  @ApiResponse({ status: 200, type: MealRosterResponseDto })
   roster(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("termId") termId: string,
-  ): Promise<OrganizerMealsResponseDto[]> {
-    return this.meals.termRoster(user, eventId, termId)
+    @Query() query: MealRosterQueryDto,
+  ): Promise<MealRosterResponseDto> {
+    return this.meals.termRoster(user, eventId, termId, query.q ?? "", query.diet ?? "all")
+  }
+
+  @Get("applications/:applicationId/state")
+  @ApiOperation({
+    summary: "Whether the application has meal restrictions, without them; nothing is logged",
+  })
+  @ApiResponse({ status: 200, type: OrganizerMealStateResponseDto })
+  applicationState(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("applicationId") id: string,
+  ): Promise<OrganizerMealStateResponseDto> {
+    return this.meals.organizerMealState(user, eventId, id)
   }
 
   @Get("applications/:applicationId")
-  @ApiOperation({ summary: "Meal preferences on an application in this event" })
+  @ApiOperation({
+    summary: "Meal restrictions of an application in this event; the read is logged",
+  })
   @ApiResponse({ status: 200, type: OrganizerMealsResponseDto })
   application(
     @User() user: Identity,
@@ -156,13 +179,46 @@ export class OrganizerMealsController {
 
   @Get("summary")
   @ApiOperation({ summary: "Meal counts and allergies per term for the kitchen (US-64)" })
+  @ApiQuery({
+    name: "termId",
+    required: false,
+    description:
+      "The term whose participants are named with their restrictions; the first one by default.",
+  })
+  @ApiQuery({ name: "includeRestrictions", required: false, type: Boolean })
   @ApiResponse({ status: 200, type: [KitchenTermSummaryDto] })
   @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
   async summary(
     @User() user: Identity,
     @Param("eventId") eventId: string,
+    @Query("includeRestrictions", new DefaultValuePipe(true), ParseBoolPipe)
+    includeRestrictions: boolean,
+    @Query("termId") termId?: string,
   ): Promise<KitchenTermSummaryDto[]> {
-    const summary = await this.meals.kitchenSummary(user, eventId)
+    const summary = await this.meals.kitchenSummary(user, eventId, termId, includeRestrictions)
     return summary.map((term) => KitchenTermSummaryDto.fromDomain(term))
+  }
+
+  @Post("summary/access")
+  @HttpCode(204)
+  @ApiOperation({
+    summary:
+      "Record that the kitchen summary of a term was printed or exported (done by the client)",
+  })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  async recordSummaryAction(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() body: SummaryActionRequestDto,
+  ): Promise<void> {
+    await this.meals.recordSummaryAction(
+      user,
+      eventId,
+      body.termId,
+      body.action,
+      body.applicationIds,
+      body.snapshotProof,
+    )
   }
 }

@@ -114,14 +114,15 @@ describe("event occupancy (integration)", () => {
       free: 4,
       waitlisted: 1,
       byGender: {
-        FEMALE: { capacity: 5, confirmed: 1, free: 4, waitlisted: 0 },
-        MALE: { capacity: 2, confirmed: 2, free: 0, waitlisted: 1 },
+        FEMALE: { capacity: 5, confirmed: 1, free: 4, team: 0, waitlisted: 0 },
+        MALE: { capacity: 2, confirmed: 2, free: 0, team: 0, waitlisted: 1 },
       },
     })
     expect(body.terms[1].byGender.FEMALE).toEqual({
       capacity: 5,
       confirmed: 0,
       free: 5,
+      team: 0,
       waitlisted: 1,
     })
   })

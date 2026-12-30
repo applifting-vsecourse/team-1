@@ -57,6 +57,7 @@ type BatchTermInput =
 export function useBatchTermMutation(eventId: string) {
   const refresh = useRefreshEvent(eventId)
   return useMutation({
+    networkMode: "always",
     mutationFn: async (request: BatchTermInput) => {
       switch (request.kind) {
         case "series":

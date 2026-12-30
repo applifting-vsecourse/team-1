@@ -19,22 +19,25 @@ export function TransportTodoRow({
   variant: "default" | "outline"
 }) {
   const { t } = useTranslation("participant")
+  const title = t("detail.steps.transport")
+  const description = termTitle(term)
   return (
     <TodoRow
-      title={t("detail.steps.transport")}
-      description={termTitle(term)}
+      title={title}
+      description={description}
       action={
         <Button
           asChild
-          size="lg"
+          size="sm"
           variant={variant}
         >
           <Link
+            aria-label={t("detail.tasks.arrangeLabel", { task: `${title}, ${description}` })}
             to={ROUTES.participant.applicationTransport}
             hash={`transport-${term.termId}`}
             params={{ applicationId }}
           >
-            {t("detail.tasks.transport")}
+            {t("detail.tasks.arrange")}
           </Link>
         </Button>
       }

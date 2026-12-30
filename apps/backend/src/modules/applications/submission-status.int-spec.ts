@@ -67,6 +67,7 @@ describe("submission status (integration)", () => {
         organizationId: organization.id,
         name: "US-25",
         publicToken,
+        registrationLaunchedAt: new Date(),
         terms: {
           create: ["T1", "T2"].map((name, index) => ({
             organizationId: organization.id,

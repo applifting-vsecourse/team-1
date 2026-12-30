@@ -1,8 +1,18 @@
 import { MAX_COST_AMOUNT_CZK } from "@/modules/economics/domain/cost-item"
 import { Expense } from "@/modules/economics/domain/expense"
+import { ReceiptMetadata } from "@/modules/economics/domain/expense-receipt"
 import { isoDate } from "@/shared/utils/iso-date"
 import { ApiProperty } from "@nestjs/swagger"
-import { Allow, IsBoolean, IsOptional, IsString } from "class-validator"
+import {
+  Allow,
+  ArrayUnique,
+  IsArray,
+  IsBoolean,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+} from "class-validator"
 
 /**
  * The shape only; the rules are in `checkExpense`, so every broken one answers
@@ -37,6 +47,40 @@ export class ExpenseRequestDto {
   @IsOptional()
   @IsBoolean()
   removeReceipt?: boolean
+
+  @ApiProperty({ required: false, type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  removeReceiptIds?: string[]
+
+  @ApiProperty({
+    required: false,
+    type: [String],
+    description: "One stable UUID per upload, in multipart order. Requires draftKey on creation.",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsUUID("4", { each: true })
+  receiptKeys?: string[]
+
+  @ApiProperty({
+    required: false,
+    type: [String],
+    description: "Discarded selections from an earlier update attempt.",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsUUID("4", { each: true })
+  removeReceiptKeys?: string[]
+
+  @ApiProperty({ required: false, description: "Stable key of a new expense across retries." })
+  @IsOptional()
+  @IsUUID("4")
+  draftKey?: string
 }
 
 export class ExpenseIdResponseDto {
@@ -49,17 +93,32 @@ export class CreatedExpenseResponseDto extends ExpenseIdResponseDto {
   forecastChange!: number
 }
 
+class ReceiptMetadataDto implements ReceiptMetadata {
+  @ApiProperty() id!: string
+  @ApiProperty() fileName!: string
+  @ApiProperty() contentType!: string
+}
+
 export class ExpenseDto {
   @ApiProperty() id!: string
   @ApiProperty() amount!: number
   @ApiProperty({ format: "date" }) date!: string
   @ApiProperty({ nullable: true, type: String }) description!: string | null
-  @ApiProperty({ required: false }) receiptFileName?: string
-  @ApiProperty({ required: false }) receiptContentType?: string
+  @ApiProperty({ type: [ReceiptMetadataDto] }) receipts!: ReceiptMetadataDto[]
+  @ApiProperty({ required: false, deprecated: true }) receiptFileName?: string
+  @ApiProperty({ required: false, deprecated: true }) receiptContentType?: string
 
   static fromDomain(expense: Expense): ExpenseDto {
-    const { id, amount, date, description, receiptFileName, receiptContentType } = expense
-    return { id, amount, date: isoDate(date), description, receiptFileName, receiptContentType }
+    const { id, amount, date, description, receipts, receiptFileName, receiptContentType } = expense
+    return {
+      id,
+      amount,
+      date: isoDate(date),
+      description,
+      receipts,
+      receiptFileName,
+      receiptContentType,
+    }
   }
 }
 

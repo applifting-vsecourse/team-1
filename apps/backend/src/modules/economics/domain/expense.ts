@@ -1,4 +1,5 @@
 import { MAX_COST_AMOUNT_CZK } from "@/modules/economics/domain/cost-item"
+import { ReceiptChanges, ReceiptMetadata } from "@/modules/economics/domain/expense-receipt"
 import { ErrorCode } from "@/shared/errors/error-code"
 import { isoDate } from "@/shared/utils/iso-date"
 
@@ -13,12 +14,30 @@ export type Expense = {
   /** A calendar day, at midnight UTC. */
   date: Date
   description: string | null
+  receipts: ReceiptMetadata[]
   receiptFileName?: string
   receiptContentType?: string
 }
 
 /** What the organizer enters, for a new expense and for a change of one. */
 export type ExpenseInput = Pick<Expense, "amount" | "date" | "description">
+
+/** An upload ID includes the selected bytes, so order and IDs suffice to compare attachments. */
+export function matchesDraft(
+  existing: Expense,
+  costItemId: string | null,
+  expense: ExpenseInput,
+  receipts: ReceiptChanges,
+): boolean {
+  return (
+    existing.costItemId === costItemId &&
+    existing.amount === expense.amount &&
+    existing.description === expense.description &&
+    existing.date.getTime() === expense.date.getTime() &&
+    existing.receipts.length === receipts.additions.length &&
+    existing.receipts.every((file, index) => file.id === receipts.additions[index]?.id)
+  )
+}
 
 /** The calendar day written as `yyyy-MM-dd`, or null when it is not a real one. */
 export const parseDay = (text: string): Date | null => {

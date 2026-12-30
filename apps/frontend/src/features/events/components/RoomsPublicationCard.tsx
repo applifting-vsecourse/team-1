@@ -22,7 +22,7 @@ export function RoomsPublicationCard({
     onError: () => notify.error(t("roomsPublication.failed")),
   })
   return (
-    <div className="flex items-center gap-3 py-2">
+    <div className="flex min-h-control items-center gap-3 @2xl:w-73">
       <Switch
         id="rooms-published"
         checked={term.roomsPublished}

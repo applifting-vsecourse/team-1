@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { ExpandableRow } from "@/components/molecules/ExpandableRow"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { LogEntryList } from "@/components/molecules/LogEntryList"
 import { formatDate, formatDateTime, formatTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { termTitle } from "@/lib/term-label"
@@ -15,6 +16,7 @@ import type { HistoryEntry } from "@/features/event-overview/api/applicationHist
  * the status in a term, the recorded payments and the edits of the details, newest first. The author is the person who made
  * the change, the system for an automatic one. The server decides what the history holds.
  */
+// Figma (Design system v2): Přihláška · po úplné vratce, historie · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-90359 (360 px: 28384-90984)
 // Figma v2: US-53 Detail účastníka · Historie změn · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22475-86190 (mobile 22475-86352)
 export function ApplicationHistory({
   query: { data, isPending, error, refetch },
@@ -96,6 +98,19 @@ export function ApplicationHistory({
         to: t(`termStatus.state.${entry.toStatus}`),
       })
     }
+    if (entry.kind === "CANCELLATION_FEE") {
+      const term = termTitle({
+        name: entry.termName,
+        startsOn: entry.startsOn,
+        endsOn: entry.endsOn,
+      })
+      return t(`history.cancellationFee.${entry.change}`, {
+        term,
+        amount: formatCzk(entry.amountCzk),
+        from: formatCzk(entry.balanceCzk + entry.amountCzk),
+        to: formatCzk(entry.balanceCzk),
+      })
+    }
     const isRefund = entry.amountCzk < 0
     const amount = `${isRefund ? "" : "+"}${formatCzk(entry.amountCzk)}`
     const notes = [
@@ -110,24 +125,19 @@ export function ApplicationHistory({
       title={t("history.title")}
       description={t("history.count", { count: data.length })}
     >
-      <ul className="flex flex-col gap-3 pt-1">
-        {data.map((entry) => (
-          <li
-            key={entry.id}
-            className="flex flex-col gap-0.5"
-          >
-            <p>{describe(entry)}</p>
-            <p className="text-xs text-muted-foreground">
-              {entry.kind === "APPLICATION_CREATED" && entry.createdByOrganizer && !entry.author
-                ? formatDateTime(entry.at)
-                : t("history.entry", {
-                    date: formatDateTime(entry.at),
-                    who: entry.author ?? t("history.system"),
-                  })}
-            </p>
-          </li>
-        ))}
-      </ul>
+      <LogEntryList
+        entries={data.map((entry) => ({
+          id: entry.id,
+          what: describe(entry),
+          meta:
+            entry.kind === "APPLICATION_CREATED" && entry.createdByOrganizer && !entry.author
+              ? formatDateTime(entry.at)
+              : t("history.entry", {
+                  date: formatDateTime(entry.at),
+                  who: entry.author ?? t("history.system"),
+                }),
+        }))}
+      />
     </ExpandableRow>
   )
 }

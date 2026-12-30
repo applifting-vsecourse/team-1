@@ -1,10 +1,9 @@
-import { useId, useState, type ReactNode } from "react"
+import { useId, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
-import { ChevronRight, CircleCheck, TriangleAlert, UserRoundX } from "lucide-react"
+import { useNavigate, useSearch } from "@tanstack/react-router"
+import { ChevronDown, CircleCheck, TriangleAlert, UserRoundX } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { ROUTES } from "@/app/routes"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
@@ -20,6 +19,7 @@ import {
   type RoomWish,
 } from "@/features/events/api/room-assignments"
 import { participantName } from "@/features/events/components/room-assignment-labels"
+import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
 
 const statuses = ["impossible", "unfulfilled", "fulfilled"] as const
 const filters = ["all", "unfulfilled", "impossible", "fulfilled"] as const
@@ -27,8 +27,8 @@ const icons = { impossible: UserRoundX, unfulfilled: TriangleAlert, fulfilled: C
 type WishRow = { participant: AssignmentParticipant; roomName: string | null; wish: RoomWish }
 
 const embeddedRowLayout =
-  "lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(max-content,1.25fr)_auto] lg:gap-4"
-const standaloneRowLayout = "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem_auto] lg:gap-4"
+  "lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(max-content,1.25fr)] lg:gap-4"
+const standaloneRowLayout = "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem] lg:gap-4"
 
 function WishStatus({
   status,
@@ -66,7 +66,6 @@ export function RoomWishesOverview({
   eventId,
   termId,
   children,
-  hasProposalAction,
   isStandalone = false,
 }: {
   eventId: string
@@ -74,20 +73,34 @@ export function RoomWishesOverview({
 } & (
   | {
       children: (action: ReactNode) => ReactNode
-      hasProposalAction?: boolean
       isStandalone?: false
     }
   | {
       isStandalone: true
       children?: never
-      hasProposalAction?: never
     }
 )) {
   const { t } = useTranslation("events")
   const { data, isError, error, refetch } = useQuery(roomAssignmentsQueryOptions(eventId, termId))
   const rowLayout = isStandalone ? standaloneRowLayout : embeddedRowLayout
-  const [filter, setFilter] = useState<(typeof filters)[number]>("all")
-  const [isOpen, setIsOpen] = useState(false)
+  const { wishesFilter: filter = "all", wishesOpen: isOpen = false } = useSearch({ strict: false })
+  const navigate = useNavigate()
+  const setFilter = (value: (typeof filters)[number]) => {
+    void navigate({
+      to: ".",
+      resetScroll: false,
+      search: (previous) => ({ ...previous, wishesFilter: value === "all" ? undefined : value }),
+      replace: true,
+    })
+  }
+  const setIsOpen = (isOpen: boolean) => {
+    void navigate({
+      to: ".",
+      resetScroll: false,
+      search: (previous) => ({ ...previous, wishesOpen: isOpen || undefined }),
+      replace: true,
+    })
+  }
   const panelId = useId()
 
   const participants = [
@@ -113,7 +126,9 @@ export function RoomWishesOverview({
       label: t(`roomWishes.${value}`),
       count: value === "all" ? allRows.length : byStatus[value].length,
     })
-  const canOpen = Boolean(data) && !isError && allRows.length > 0
+  const hasWishesData = Boolean(data) && !isError
+  const canOpen = hasWishesData && allRows.length > 0
+  const isExpanded = isOpen && canOpen
 
   const panel = (
     <Card className="gap-0 overflow-hidden p-0">
@@ -152,10 +167,6 @@ export function RoomWishesOverview({
         <span>{t("roomWishes.participant")}</span>
         <span>{t("roomWishes.wish")}</span>
         <span>{t("roomWishes.status")}</span>
-        <span
-          aria-hidden
-          className="w-8"
-        />
       </div>
       {rows.length === 0 ? (
         <p
@@ -178,9 +189,12 @@ export function RoomWishesOverview({
               )}
             >
               <div className="min-w-0 break-words">
-                <p className={cn("font-medium lg:text-sm", isStandalone && "text-sm")}>
-                  {participantName(participant)}
-                </p>
+                <RoomApplicationName
+                  eventId={eventId}
+                  applicationId={participant.applicationId}
+                  name={participantName(participant)}
+                  className={cn("font-medium lg:text-sm", isStandalone && "text-sm")}
+                />
                 {roomName && <p className="text-sm text-muted-foreground">{roomName}</p>}
               </div>
               <div className="col-span-2 row-start-2 min-w-0 text-sm break-words lg:col-span-1 lg:col-start-2 lg:row-start-1">
@@ -201,22 +215,6 @@ export function RoomWishesOverview({
                   isStandalone={isStandalone}
                 />
               </div>
-              <Button
-                asChild
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("roomWishes.openApplication", {
-                  name: participantName(participant),
-                })}
-                className="col-start-2 row-start-1 self-start text-muted-foreground lg:col-start-4 lg:self-center"
-              >
-                <Link
-                  to={ROUTES.organizer.application}
-                  params={{ eventId, applicationId: participant.applicationId }}
-                >
-                  <ChevronRight aria-hidden />
-                </Link>
-              </Button>
             </li>
           ))}
         </ul>
@@ -269,27 +267,39 @@ export function RoomWishesOverview({
       {children(
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           size="lg"
-          className={cn("max-w-full", hasProposalAction ? "w-55" : "px-0")}
+          className="@2xl:min-w-50"
           disabled={!canOpen}
-          aria-expanded={isOpen && canOpen}
+          aria-label={
+            hasWishesData ? t("roomWishes.showUnfulfilled", { count: attentionCount }) : undefined
+          }
+          aria-expanded={isExpanded}
           aria-controls={panelId}
           onClick={() => {
             if (!isOpen) setFilter("all")
             setIsOpen(!isOpen)
           }}
         >
-          {data && !isError
-            ? t("roomWishes.showUnfulfilled", {
-                count: attentionCount,
-              })
-            : t("roomWishes.showUnfulfilledWithoutCount")}
+          {t("roomWishes.showUnfulfilledWithoutCount")}
+          {hasWishesData ? (
+            <Badge
+              size="sm"
+              className="min-w-5 border-0 bg-brand-warm text-brand-warm-foreground tabular-nums"
+              aria-hidden
+            >
+              {attentionCount}
+            </Badge>
+          ) : null}
+          <ChevronDown
+            className={cn("text-muted-foreground", isExpanded && "rotate-180")}
+            aria-hidden
+          />
         </Button>,
       )}
       <div
         id={panelId}
-        hidden={!isOpen || !canOpen}
+        hidden={!isExpanded}
         className="print:hidden"
       >
         {isOpen ? panel : null}

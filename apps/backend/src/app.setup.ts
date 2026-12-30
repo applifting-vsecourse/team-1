@@ -1,3 +1,4 @@
+import type { Server } from "node:http"
 import { INestApplication } from "@nestjs/common"
 import { toNodeHandler } from "better-auth/node"
 import cookieParser from "cookie-parser"
@@ -17,6 +18,9 @@ import { TRUSTED_PROXIES } from "./shared/rate-limit/trusted-proxies"
  */
 export function configureApp(app: INestApplication): void {
   const config = app.get(Config)
+  // Match the upload window for ten 5 MiB receipts. Keep Node's shorter header deadline.
+  const server: Server = app.getHttpServer()
+  server.requestTimeout = (2 + 10 * 5) * 60_000
 
   // Nest's own logs (and every `new Logger(...)`) go through pino.
   app.useLogger(app.get(Logger))

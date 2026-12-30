@@ -1,90 +1,102 @@
-import { useState } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Blocks } from "lucide-react"
+import { useRef } from "react"
+import { Blocks, ExternalLink } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { SettingsCard } from "@/components/molecules/SettingsCard"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ALL_MODULES_ON, modulesEqual } from "@/lib/event-modules"
-import { notify } from "@/lib/notify"
-import { eventKeys } from "@/lib/queryKeys"
 
-import { setEventModules, type OrganizerEvent } from "@/features/events/api/events"
+import type { OrganizerEvent } from "@/features/events/api/events"
 import { EventModuleList } from "@/features/events/components/EventModuleList"
+import { EventModulesConfirmation } from "@/features/events/components/EventModulesConfirmation"
+import { useEventModulesForm } from "@/features/events/hooks/useEventModulesForm"
 
 /**
  * The first card of the event settings: which paid modules the event has. Any module can be
- * switched on; once the event has an application the ones that are on stay on.
+ * switched on; once the event has an application the ones that are on stay on. The organization's
+ * free first event of an organization created since the offer began has them all for good.
  */
-// Figma (Design system v2): Nastavení akce, karta „Moduly akce“ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-190130 (360 px: node-id=28331-190403; bez přihlášek 28331-189669, 360 px 28331-189942)
+// Figma (Design system v2): Moduly akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-105002 (360 px: 28384-105340)
+// Figma (Design system v2): #1144 / Nastavení akce · Moduly akce · akce zdarma · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-273208 (360 px: node-id=28351-273280)
+// Figma (Design system v2): #1144 / Nastavení akce · Moduly akce · další akce (placená) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-273349 (360 px: node-id=28351-273421)
 export function EventModulesCard({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation(["events", "common"])
-  const queryClient = useQueryClient()
-  const [draft, setDraft] = useState(event.modules)
-  // Everything is on and locked: nothing left to change, so no buttons.
-  const isFrozen = event.modulesLocked && modulesEqual(event.modules, ALL_MODULES_ON)
-  const isChanged = !modulesEqual(draft, event.modules)
-  const mutation = useMutation({
-    mutationFn: () => setEventModules(event.id, draft),
-    onSuccess: async (updated) => {
-      setDraft(updated.modules)
-      notify.success(t("modules.saved"))
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: eventKeys.detail(event.id) }),
-        queryClient.invalidateQueries({ queryKey: eventKeys.all() }),
-      ])
-    },
-  })
+  const saveButton = useRef<HTMLButtonElement>(null)
+  const form = useEventModulesForm(event)
 
   return (
     <SettingsCard
       icon={Blocks}
       title={t("modules.title")}
-      description={t("modules.description")}
+      aside={
+        event.isFree ? (
+          <Badge
+            variant="neutral"
+            className="ml-auto"
+          >
+            {t("fee.free")}
+          </Badge>
+        ) : null
+      }
     >
+      <div className="flex flex-col items-start gap-1">
+        <p className="text-sm text-muted-foreground">
+          {event.isFree ? t("modules.freeIntro") : t("modules.description")}
+        </p>
+        <a
+          className="inline-flex items-center gap-2 p-1 text-link underline"
+          href={ROUTES.pricing}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t("pricing", { ns: "common" })}
+          <ExternalLink
+            aria-hidden
+            className="size-5"
+          />
+        </a>
+      </div>
       <form
         className="flex flex-1 flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault()
-          if (isChanged) mutation.mutate()
+          form.submit()
         }}
       >
         <EventModuleList
           idPrefix={`settings-modules-${event.id}`}
-          value={draft}
-          onChange={setDraft}
-          lockedOn={event.modulesLocked ? event.modules : undefined}
-          isDisabled={mutation.isPending}
+          value={form.draft}
+          onChange={form.setDraft}
+          lockedOn={event.modulesLocked && !form.isBilled ? event.modules : undefined}
+          isDisabled={form.isFrozen || form.save.isPending}
+          isFree={form.isFreeLocked}
         />
         <p className="mt-auto text-sm text-muted-foreground">
-          {t("modules.vatNote")}{" "}
-          {event.modulesLocked ? t("modules.lockedNote") : t("modules.creationNote")}{" "}
-          <a
-            className="font-medium text-link underline"
-            href={ROUTES.pricing}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t("pricing", { ns: "common" })}
-          </a>
+          {t("modules.vatNote")}
+          {form.isBilled
+            ? ` ${t("modules.billedNote")}`
+            : event.isFree
+              ? null
+              : ` ${event.modulesLocked ? t("modules.lockedNote") : t("modules.creationNote")}`}
         </p>
-        {mutation.isError ? (
+        {form.save.isError && !form.isConfirming ? (
           <ErrorState
             title={t("modules.saveFailed")}
-            error={mutation.error}
+            error={form.save.error}
           />
         ) : null}
-        {isFrozen ? null : (
+        {form.isFrozen ? null : (
           <div className="flex flex-col gap-3 sm:flex-row-reverse">
             <PendingButton
-              isPending={mutation.isPending}
+              ref={saveButton}
+              isPending={form.save.isPending}
               type="submit"
               size="lg"
               className="sm:flex-1"
-              disabled={!isChanged}
+              disabled={!form.isChanged}
             >
               {t("modules.save")}
             </PendingButton>
@@ -93,17 +105,27 @@ export function EventModulesCard({ event }: { event: OrganizerEvent }) {
               variant="ghost"
               size="lg"
               className="sm:flex-1"
-              disabled={mutation.isPending || !isChanged}
-              onClick={() => {
-                setDraft(event.modules)
-                mutation.reset()
-              }}
+              disabled={form.save.isPending || !form.isChanged}
+              onClick={form.discard}
             >
               {t("modules.discard")}
             </Button>
           </div>
         )}
       </form>
+      {form.isConfirming && form.newModules.length > 0 ? (
+        <EventModulesConfirmation
+          modules={form.newModules}
+          preview={form.preview.data}
+          previewError={form.preview.error}
+          saveError={form.save.error}
+          isPending={form.save.isPending}
+          onRetryPreview={() => void form.preview.refetch()}
+          onConfirm={() => form.save.mutate()}
+          onClose={form.cancelConfirmation}
+          onRestoreFocus={() => saveButton.current?.focus()}
+        />
+      ) : null}
     </SettingsCard>
   )
 }

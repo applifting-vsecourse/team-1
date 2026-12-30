@@ -1,7 +1,10 @@
 import {
+  identifyUploads,
   isReceiptContentType,
   MAX_RECEIPT_BYTES,
+  pendingReceiptChanges,
   receiptChange,
+  receiptChanges,
   receiptDownloadName,
 } from "./expense-receipt"
 
@@ -11,6 +14,62 @@ describe("receiptChange", () => {
     mimetype: "image/png",
     originalname: "receipt.png",
   }
+
+  it("skips only additions already stored under this expense and denies unknown removals", () => {
+    const changes = identifyUploads(
+      receiptChanges({ receipts: [png, png] }, ["old"], undefined),
+      ["first", "second"],
+      "own",
+    )
+    const [first, second] = changes.additions
+    expect(pendingReceiptChanges(changes, ["old", first.id!])?.additions).toEqual([second])
+    expect(
+      pendingReceiptChanges(changes, ["old", first.id!], ["first", "missing"])?.removeIds,
+    ).toEqual(["old", first.id])
+    expect(pendingReceiptChanges(changes, ["foreign"])).toBeNull()
+  })
+
+  it("binds a retry to the expense, selection and file bytes", () => {
+    const ids = (scope: string, file = png): (string | undefined)[] =>
+      identifyUploads(
+        receiptChanges({ receipts: [file, file] }, [], undefined),
+        ["a", "b"],
+        scope,
+      ).additions.map(({ id }) => id)
+    const [first, second] = ids("own")
+    expect(first).toBeDefined()
+    expect(first).not.toBe(second)
+    expect(ids("own")).toEqual([first, second])
+    expect(ids("other")[0]).not.toBe(first)
+    expect(
+      ids("own", { ...png, buffer: Buffer.concat([png.buffer, Buffer.from("other")]) })[0],
+    ).not.toBe(first)
+    expect(() => identifyUploads(receiptChanges(undefined, [], undefined), ["a"], "own")).toThrow(
+      "VALIDATION_FAILED",
+    )
+  })
+
+  it("keeps order and duplicate file names but removes each stored ID only once", () => {
+    const changes = receiptChanges(
+      { receipts: [png, { ...png, originalname: "second.png" }, png] },
+      ["old", "other", "old"],
+      undefined,
+    )
+    expect(changes.additions.map(({ fileName }) => fileName)).toEqual([
+      "receipt.png",
+      "second.png",
+      "receipt.png",
+    ])
+    expect(changes.removeIds).toEqual(["old", "other"])
+    expect(changes.legacy).toBeUndefined()
+  })
+
+  it("rejects mixing legacy and multiple-receipt actions", () => {
+    expect(() => receiptChanges({ receipt: [png], receipts: [png] }, [], false)).toThrow(
+      "VALIDATION_FAILED",
+    )
+    expect(() => receiptChanges(undefined, ["other"], true)).toThrow("VALIDATION_FAILED")
+  })
 
   it("keeps the existing receipt when there is no change and removes it on request", () => {
     expect(receiptChange(undefined, undefined)).toBeUndefined()

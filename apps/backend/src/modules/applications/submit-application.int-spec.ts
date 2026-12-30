@@ -61,6 +61,7 @@ describe("submit application (integration)", () => {
         organizationId: organization.id,
         name: "US-27",
         publicToken,
+        registrationLaunchedAt: new Date(),
         terms: {
           create: ["T1", "T2"].map((name, index) => ({
             organizationId: organization.id,
@@ -396,6 +397,7 @@ describe("submit application (integration)", () => {
         organizationId: organization.id,
         name: "US-102",
         publicToken: manualToken,
+        registrationLaunchedAt: new Date(),
         evaluationMode: "MANUAL",
         terms: {
           create: [

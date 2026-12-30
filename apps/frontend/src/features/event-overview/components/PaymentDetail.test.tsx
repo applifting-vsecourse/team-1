@@ -89,6 +89,8 @@ const term = (input: TermInput): PaymentApplication["terms"][number] => {
     paidCzk: input.paidCzk,
     owedCzk,
     refundableCzk: Math.max(0, -owedCzk),
+    retainedCzk: 0,
+    retainedOn: null,
     paymentStatus,
     paymentDueAt: null,
     paymentReminderSentAt: null,
@@ -504,7 +506,7 @@ describe("PaymentDetail", () => {
     const whole = within(screen.getByRole("group", { name: "Whole application" }))
     expect(whole.getByText("Left to pay").nextSibling).toHaveTextContent("1,200")
     expect(whole.queryByText("Overpayment")).toBeNull()
-    expect(screen.getByRole("button", { name: "Record overpayment refund" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Record refund" })).toBeDisabled()
     expect(
       screen.getByText("A refund cannot be recorded: no term has an overpayment."),
     ).toBeVisible()
@@ -520,7 +522,6 @@ describe("PaymentDetail", () => {
     // One button per term with a debt, and one for the whole application under the cards.
     expect(screen.getAllByRole("button", { name: "Record payment for the term" })).toHaveLength(2)
     expect(screen.getByRole("button", { name: "Record payment" })).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Record refund" })).toBeNull()
   })
 
   it("shows paid and waitlisted terms with the same payment fields and the applicable action", async () => {
@@ -775,7 +776,7 @@ describe("PaymentDetail", () => {
     })
     setup()
     const user = userEvent.setup()
-    await user.click(await screen.findByRole("button", { name: "Record refund" }))
+    await user.click((await screen.findAllByRole("button", { name: "Record refund" }))[0]!)
     expect(screen.getByRole("radio", { name: "Refund" })).toBeChecked()
     await user.click(screen.getByRole("button", { name: "Record refund" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
@@ -789,6 +790,44 @@ describe("PaymentDetail", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent(
       /After cancellation, overpayment remaining:.*500/,
     )
+  })
+
+  it("offers to keep part of a cancelled term's overpayment and to refund it", async () => {
+    const cancelled: TermInput = { ...first, status: "CANCELLED", paidCzk: 2000 }
+    respondWith(() => application([cancelled]))
+    setup()
+
+    await screen.findByRole("heading", { name: /12–18 Jul 2027/ })
+    const view = within(card("12–18 Jul 2027"))
+    expect(view.getByText("Kept")).toBeVisible()
+    await userEvent.setup().click(view.getByRole("button", { name: "Record kept amount" }))
+
+    expect(await screen.findByRole("heading", { name: "Record kept amount" })).toBeVisible()
+  })
+
+  it("shows the kept amount of a cancelled term and edits it instead of recording a new one", async () => {
+    const cancelled: TermInput = { ...first, status: "CANCELLED", paidCzk: 2000 }
+    respondWith(() => {
+      const base = application([cancelled])
+      const kept = {
+        ...base.terms[0]!,
+        retainedCzk: 2000,
+        retainedOn: "2027-03-05",
+        refundableCzk: 0,
+        owedCzk: 0,
+        paymentStatus: "NOTHING_DUE" as const,
+      }
+      return { ...base, terms: [kept], refundableTermId: null }
+    })
+    setup()
+
+    await screen.findByRole("heading", { name: /12–18 Jul 2027/ })
+    const view = within(card("12–18 Jul 2027"))
+    expect(view.getByRole("button", { name: "Edit kept amount" })).toBeVisible()
+    expect(view.queryByRole("button", { name: "Record kept amount" })).not.toBeInTheDocument()
+    // The overpayment is used up, so the refund comes from the kept amount.
+    await userEvent.setup().click(view.getByRole("button", { name: "Record refund" }))
+    expect(await screen.findByLabelText("Refund *")).toBeVisible()
   })
 
   it("shows the overpayment and the variable symbol for an overpaid term", async () => {
@@ -805,7 +844,7 @@ describe("PaymentDetail", () => {
     expect(within(card).getByText("Variable symbol")).toBeInTheDocument()
     // The overpaid term offers the refund, not a payment for the term; a further payment
     // can still be recorded as an overpayment from the actions under the cards.
-    expect(screen.getByRole("button", { name: "Record refund" })).toBeInTheDocument()
+    expect(within(card).getByRole("button", { name: "Record refund" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Record payment for the term" })).toBeNull()
     expect(screen.getByRole("button", { name: "Record payment" })).toBeInTheDocument()
     expect(screen.queryByText(/-CZK/)).not.toBeInTheDocument()
@@ -830,7 +869,7 @@ describe("PaymentDetail refund of an overpayment (#399)", () => {
     )
     setup()
     const user = userEvent.setup()
-    await user.click(await screen.findByRole("button", { name: "Record refund" }))
+    await user.click((await screen.findAllByRole("button", { name: "Record refund" }))[0]!)
     const dialog = screen.getByRole("dialog")
     expect(within(dialog).getByRole("heading", { name: "Record refund" })).toBeInTheDocument()
     expect(within(dialog).getByRole("radio", { name: "Refund" })).toBeChecked()

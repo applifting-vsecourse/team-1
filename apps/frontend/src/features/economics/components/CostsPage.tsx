@@ -73,10 +73,12 @@ const openers = (dialog: OpenDialog): string[] => {
 // Figma (Design system v2): #814 Náklady · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27769-124257; prázdný stav 27775-21797 / 27775-22008, načítání 27775-22129 / 27775-22346, chyba 27775-22473 / 27775-22684
 // Figma (Design system v2): #825 Náklady · filtr podle kategorie · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-153140 (360 px: node-id=27782-155840)
 export function CostsPage({
+  onShowIncome,
   eventId,
   onShowResult,
   onShowScenarios,
 }: {
+  onShowIncome: () => void
   eventId: string
   onShowResult: () => void
   onShowScenarios: () => void
@@ -166,6 +168,7 @@ export function CostsPage({
         <EconomicsViews
           view="costs"
           onChange={(view) => {
+            if (view === "income") return onShowIncome()
             if (view === "result") onShowResult()
             else onShowScenarios()
           }}

@@ -30,6 +30,8 @@ export type RoomsViewToolbarProps = {
 }
 
 // Figma: Rozřazování · přepínač pohledů a tisk · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-12992 (360 px: 28222-13324)
+// Figma: Přepínač pohledů Ubytování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28345-25190 (360 px: 28345-25541)
+// Figma: Přání bez tisku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-32472 (360 px: 28352-32649)
 export function RoomsViewToolbar({
   view,
   onSelectView,
@@ -55,7 +57,10 @@ export function RoomsViewToolbar({
         )}
       >
         <ViewToggleGroup
-          className={cn(hasCompactPrint && "col-span-2 lg:col-span-1")}
+          className={cn(
+            "lg:[&_[role=radiogroup]]:max-w-full",
+            hasCompactPrint ? "col-span-2 lg:col-span-1" : "lg:flex-[1_1_36rem]",
+          )}
           isGrid
           aria-label={t("roomOverview.views")}
           value={view}
@@ -68,6 +73,7 @@ export function RoomsViewToolbar({
             <ViewToggleGroupItem
               key={item}
               value={item}
+              className="lg:min-h-control lg:shrink lg:py-0 lg:whitespace-normal lg:max-2xl:px-2"
             >
               {t(viewLabels[item])}
               {item === "wishes" && wishCount > 0 ? (

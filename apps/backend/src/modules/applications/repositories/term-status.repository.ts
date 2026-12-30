@@ -45,6 +45,7 @@ import {
 } from "@/modules/applications/domain/pricing"
 import { statusChangeEmail } from "@/modules/applications/domain/status-change-email"
 import {
+  ApplicationListDecisionSnapshot,
   changeEmailKind,
   StatusChangeSnapshot,
 } from "@/modules/applications/domain/status-transition"
@@ -1081,6 +1082,14 @@ export class TermStatusRepository {
     return rows
   }
 
+  changeStatusInTransaction(
+    tx: Transaction,
+    command: StatusChangeCommand,
+    decide: (snapshot: ApplicationListDecisionSnapshot) => void,
+  ): Promise<StatusChangeResult | null> {
+    return this.changeStatus(command, decide, { tx: prismaTransaction(tx) })
+  }
+
   /**
    * The one place that writes a status change and its system log entry, in one
    * transaction. Locks the event like the submission does (docs/PROJEKT.md,
@@ -1092,8 +1101,11 @@ export class TermStatusRepository {
    */
   async changeStatus(
     command: StatusChangeCommand,
-    decide: (snapshot: StatusChangeSnapshot) => void,
-    options: { fillFreedBeds?: FillFreedBeds; tx?: Prisma.TransactionClient } = {},
+    decide: (snapshot: ApplicationListDecisionSnapshot) => void,
+    options: {
+      fillFreedBeds?: FillFreedBeds
+      tx?: Prisma.TransactionClient
+    } = {},
   ): Promise<StatusChangeResult | null> {
     const run = <T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> =>
       options.tx ? work(options.tx) : this.prisma.$transaction(work)
@@ -1114,7 +1126,7 @@ export class TermStatusRepository {
           applicationId_termId: { applicationId: application.id, termId: command.termId },
         },
         include: {
-          term: { select: { name: true, startsOn: true, endsOn: true } },
+          term: { select: { name: true, startsOn: true, endsOn: true, cancelledAt: true } },
           payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
         },
       })
@@ -1136,6 +1148,9 @@ export class TermStatusRepository {
       ])
       decide({
         status: current.status,
+        evaluationMode: application.event.evaluationMode,
+        cancelledAt: current.term.cancelledAt,
+        startsOn: current.term.startsOn,
         owedCzk: computeTermOwed(current, current.payments),
         gender: application.gender,
         rooms,

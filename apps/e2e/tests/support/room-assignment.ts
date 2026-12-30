@@ -80,7 +80,7 @@ export async function openAssignments(page: Page, { eventId, termId }: Assignmen
 }
 
 export function unassignedDragHandle(page: Page, person: string) {
-  return page.getByRole("button").filter({ has: page.getByText(person, { exact: true }) })
+  return page.getByRole("button", { name: "Drag " + person, exact: true })
 }
 
 export function roomCard(page: Page, room: string) {

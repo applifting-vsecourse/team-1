@@ -14,7 +14,7 @@ import {
   type UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
 import { AcknowledgeWarningDialog } from "@/features/events/components/AcknowledgeWarningDialog"
-import { AssignRoomDialog, type AssignTarget } from "@/features/events/components/AssignRoomDialog"
+import { AssignRoomDialog } from "@/features/events/components/AssignRoomDialog/AssignRoomDialog"
 import {
   ExtraBedConfirmDialog,
   type ExtraBedRequest,
@@ -23,6 +23,9 @@ import {
   participantName,
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
+import { type AssignTarget } from "@/features/events/hooks/useAssignRoomDialog"
+import { useRoomAssignmentLock } from "@/features/events/hooks/useRoomAssignmentLock"
+import { useRoomLockConfirmation } from "@/features/events/hooks/useRoomLockConfirmation"
 
 type Term = { eventId: string; termId: string; startsOn: string; endsOn: string }
 
@@ -49,24 +52,55 @@ export function useRoomAssignmentActions(
   // An assignment can change the capacity (beds of an individual room count by occupancy),
   // so the rooms, the capacity and the occupancy of the event are stale as well.
   const refresh = () => client.invalidateQueries({ queryKey: eventKeys.detail(term.eventId) })
+  const roomLock = useRoomLockConfirmation()
   const assign = useMutation({
-    mutationFn: (input: { applicationTermId: string; roomId: string }) =>
-      assignRoom(term.eventId, term.termId, input.applicationTermId, input.roomId),
+    mutationFn: (input: {
+      applicationTermId: string
+      roomId: string
+      isLockConfirmed?: boolean
+      confirmedRoomIds: string[]
+    }) => {
+      const args = [term.eventId, term.termId, input.applicationTermId, input.roomId] as const
+      if (input.confirmedRoomIds.length) {
+        return assignRoom(...args, [], false, input.isLockConfirmed, input.confirmedRoomIds)
+      }
+      return input.isLockConfirmed ? assignRoom(...args, [], false, true) : assignRoom(...args)
+    },
   })
   const unassign = useMutation({
-    mutationFn: (applicationTermId: string) =>
-      unassignRoom(term.eventId, term.termId, applicationTermId),
+    mutationFn: ({
+      id,
+      isLockConfirmed,
+      confirmedRoomIds,
+    }: {
+      id: string
+      isLockConfirmed: boolean
+      confirmedRoomIds: string[]
+    }) => {
+      const args = [term.eventId, term.termId, id] as const
+      if (confirmedRoomIds.length) return unassignRoom(...args, isLockConfirmed, confirmedRoomIds)
+      return isLockConfirmed ? unassignRoom(...args, true) : unassignRoom(...args)
+    },
   })
   /** The toast and the refresh after a person was placed or moved; the same in both views. */
-  const confirmPlacement = (room: AssignmentRoom, name: string, isMove: boolean) => {
+  // Figma: Rozřazování · výsledek přesunu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-244388 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-244560
+  const confirmPlacement = (room: AssignmentRoom, name: string, isMove: boolean, termCount = 1) => {
     onPlaced?.(room)
     notify.success(
       t(isMove ? "roomAssignments.moved" : "roomAssignments.assigned"),
-      t("roomAssignments.assignedDescription", { name, room: roomTitle(room) }),
+      isMove && termCount > 1
+        ? t("roomAssignments.movedDescription", { name, room: room.name, count: termCount })
+        : t("roomAssignments.assignedDescription", { name, room: roomTitle(room) }),
     )
     void refresh()
   }
   const notifyFailure = (error: Error) => notify.error(t("roomAssignments.failed"), error.message)
+
+  const { toggleLock, confirmManualChange, lockConfirmation } = useRoomAssignmentLock(
+    term,
+    refresh,
+    notifyFailure,
+  )
 
   const toTarget = (
     participant: AssignmentParticipant | UnassignedParticipant,
@@ -74,8 +108,6 @@ export function useRoomAssignmentActions(
   ): AssignTarget => ({
     applicationTermId: participant.applicationTermId,
     name: participantName(participant),
-    firstName: participant.firstName,
-    lastName: participant.lastName,
     gender: participant.gender,
     status: participant.status,
     currentRoomId,
@@ -85,19 +117,35 @@ export function useRoomAssignmentActions(
   const openAssign = (
     participant: AssignmentParticipant | UnassignedParticipant,
     currentRoomId: string | null,
-  ) => setDialog({ target: toTarget(participant, currentRoomId) })
-  const removeFromRoom = (applicationTermId: string, name: string) =>
-    unassign.mutate(applicationTermId, {
-      onSuccess: () => {
-        void refresh().then(() => notify.success(t("roomAssignments.removed"), name))
-      },
-      onError: notifyFailure,
+  ) => {
+    const target = toTarget(participant, currentRoomId)
+    confirmManualChange(participant, "move", (isLockConfirmed) => {
+      setDialog({ target: { ...target, isLockConfirmed } })
     })
+  }
+  const removeFromRoom = (participant: AssignmentParticipant, room: AssignmentRoom) => {
+    const name = participantName(participant)
+    confirmManualChange(participant, "remove", (isLockConfirmed) => {
+      roomLock.confirm({ rooms: [room], name, kind: "remove" }, (confirmedRoomIds) =>
+        unassign.mutate(
+          { id: participant.applicationTermId, isLockConfirmed, confirmedRoomIds },
+          {
+            onSuccess: () => {
+              void refresh().then(() => notify.success(t("roomAssignments.removed"), name))
+            },
+            onError: notifyFailure,
+          },
+        ),
+      )
+    })
+  }
   const acknowledge = (warning: RoomWarning, room: AssignmentRoom) =>
     setAcknowledging({ warning, room })
 
   const dialogs = (rooms: AssignmentRoom[]): ReactNode => (
     <>
+      {lockConfirmation}
+      {roomLock.dialog}
       {dialog ? (
         <AssignRoomDialog
           key={dialog.target.applicationTermId}
@@ -106,17 +154,10 @@ export function useRoomAssignmentActions(
           rooms={rooms}
           target={dialog.target}
           onClose={() => setDialog(null)}
-          onNeedsExtraBed={(room, checkedTermIds) =>
-            setExtraBed({
-              applicationTermId: dialog.target.applicationTermId,
-              name: dialog.target.name,
-              isMove: dialog.target.currentRoomId !== null,
-              room,
-              alsoInTerms: dialog.target.currentRoomId === null ? dialog.target.alsoInTerms : [],
-              checkedTermIds,
-            })
+          onNeedsExtraBed={setExtraBed}
+          onDone={({ room, isMoved, termCount }) =>
+            confirmPlacement(room, dialog.target.name, isMoved, termCount)
           }
-          onDone={({ room, isMoved }) => confirmPlacement(room, dialog.target.name, isMoved)}
         />
       ) : null}
       {extraBed ? (
@@ -126,7 +167,9 @@ export function useRoomAssignmentActions(
           term={term}
           request={extraBed}
           onClose={() => setExtraBed(null)}
-          onDone={({ room, isMoved }) => confirmPlacement(room, extraBed.name, isMoved)}
+          onDone={({ room, isMoved, termCount }) =>
+            confirmPlacement(room, extraBed.name, isMoved, termCount)
+          }
         />
       ) : null}
       {acknowledging ? (
@@ -153,6 +196,9 @@ export function useRoomAssignmentActions(
     openAssign,
     openExtraBed: setExtraBed,
     removeFromRoom,
+    toggleLock,
+    confirmManualChange,
+    confirmRoomChange: roomLock.confirm,
     acknowledge,
     dialogs,
   }

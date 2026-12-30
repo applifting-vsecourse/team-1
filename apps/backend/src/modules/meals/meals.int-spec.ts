@@ -383,9 +383,9 @@ describe("meals (integration)", () => {
           `/organizer/events/${eventId}/meals/terms/${termId}/participants`,
           organizer,
         )
-        expect(await roster.json()).toContainEqual(
-          expect.objectContaining({ applicationId, noRestrictions: true }),
-        )
+        expect(await roster.json()).toMatchObject({
+          rows: expect.arrayContaining([expect.objectContaining({ applicationId, state: "none" })]),
+        })
       }
     } finally {
       await request("PUT", path, organizer, {

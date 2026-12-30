@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query"
+import { keepPreviousData, queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
@@ -55,6 +55,10 @@ export const paymentApplicationSchema = z.object({
       owedCzk: z.number().int(),
       /** Limit of a refund for this term, from the backend. */
       refundableCzk: z.number().int(),
+      /** Kept of a cancelled term's overpayment (D-266); it is income, not a payment to give back. */
+      retainedCzk: z.number().int(),
+      /** `YYYY-MM-DD` of that income; null without one. */
+      retainedOn: z.string().nullable(),
       paymentStatus: z.enum(["NOTHING_DUE", "UNPAID", "PARTIALLY_PAID", "PAID", "OVERPAID"]),
       paymentDueAt: z.string().datetime().nullable(),
       paymentReminderSentAt: z.string().nullable(),
@@ -123,18 +127,89 @@ export const paymentQueryOptions = (id: string) =>
     queryFn: async () => paymentApplicationSchema.parse(await api.get(path(id)).json()),
   })
 
+const paymentPreviewSchema = z.object({
+  paidCzk: z.number().int(),
+  debtCzk: z.number().int(),
+  overpaymentCzk: z.number().int(),
+  isOverpaymentIncrease: z.boolean(),
+})
+
+export type PaymentPreview = z.infer<typeof paymentPreviewSchema>
+
+/** The previous result keeps the preview in place while typing; its amounts must not be shown. */
+export const paymentPreviewQueryOptions = (
+  applicationId: string,
+  amountCzk: number | undefined,
+  termId?: string,
+) =>
+  queryOptions({
+    queryKey: overviewKeys.paymentPreview(applicationId, amountCzk, termId),
+    placeholderData: keepPreviousData,
+    retry: false,
+    queryFn: async ({ signal }) =>
+      paymentPreviewSchema.parse(
+        await api
+          .get(`${path(applicationId)}/preview`, {
+            signal,
+            searchParams: { amountCzk: amountCzk ?? 0, ...(termId ? { termId } : {}) },
+          })
+          .json(),
+      ),
+  })
+
+const paymentBankCandidatesSchema = z.object({
+  transactions: z.array(
+    z.object({
+      id: z.string(),
+      bookedOn: z.iso.date(),
+      amountCents: z.number().int(),
+      variableSymbol: z.string(),
+      counterpartyName: z.string().nullable(),
+      message: z.string().nullable(),
+      differenceCents: z.number().int(),
+      isSummary: z.boolean(),
+    }),
+  ),
+})
+
+export type PaymentBankCandidate = z.infer<
+  typeof paymentBankCandidatesSchema
+>["transactions"][number]
+
+export const paymentBankCandidatesQueryOptions = (
+  applicationId: string,
+  amountCzk: number | undefined,
+  termId?: string,
+) =>
+  queryOptions({
+    queryKey: overviewKeys.paymentBankCandidates(applicationId, amountCzk, termId),
+    enabled: amountCzk !== undefined,
+    retry: false,
+    queryFn: async ({ signal }) =>
+      paymentBankCandidatesSchema.parse(
+        await api
+          .get(`${path(applicationId)}/bank-candidates`, {
+            signal,
+            searchParams: { amountCzk: amountCzk ?? 0, ...(termId ? { termId } : {}) },
+          })
+          .json(),
+      ),
+  })
+
 /** With `termId` the payment is for that term only; without it, a summary payment split over the terms. */
 export async function recordPayment(
   id: string,
   requestId: string,
   amountCzk: number | undefined,
   termId?: string,
+  bankTransactionId?: string,
 ) {
   await api.post(path(id), {
     json: {
       requestId,
       ...(amountCzk === undefined ? {} : { amountCzk }),
       ...(termId === undefined ? {} : { termId }),
+      ...(bankTransactionId === undefined ? {} : { bankTransactionId }),
     },
   })
 }
@@ -161,8 +236,28 @@ export async function recordRefund(
   requestId: string,
   amountCzk: number,
   termId: string,
+  /** Takes the refund from the kept amount of a cancelled term instead of its overpayment. */
+  isFromRetained = false,
 ) {
-  await api.post(`${path(id)}/refunds`, { json: { requestId, amountCzk, termId } })
+  await api.post(`${path(id)}/refunds`, {
+    json: { requestId, amountCzk, termId, ...(isFromRetained ? { fromRetained: true } : {}) },
+  })
+}
+
+const cancellationFeePath = (applicationId: string, termId: string) =>
+  `organizer/applications/${encodeURIComponent(applicationId)}/terms/${encodeURIComponent(termId)}/cancellation-fee`
+
+/** Writes or changes the amount a cancelled term keeps (D-266); `date` is `YYYY-MM-DD`. */
+export async function writeCancellationFee(
+  applicationId: string,
+  termId: string,
+  input: { amountCzk: number; date: string },
+) {
+  await api.put(cancellationFeePath(applicationId, termId), { json: input })
+}
+
+export async function deleteCancellationFee(applicationId: string, termId: string) {
+  await api.delete(cancellationFeePath(applicationId, termId))
 }
 
 export type EditApplicationInput = {

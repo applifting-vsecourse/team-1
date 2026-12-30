@@ -120,6 +120,12 @@ export async function buildEvent(
       description: spec.description ?? null,
       location: spec.location ?? null,
       publicToken: spec.publicToken,
+      registrationLaunchedAt:
+        !spec.evaluationModePending &&
+        spec.terms.length &&
+        spec.terms.every((term) => term.rooms.length)
+          ? now
+          : null,
       evaluationMode: spec.evaluationMode,
       costCategories: { create: defaultCostCategories(organizationId) },
       evaluationModePending: spec.evaluationModePending ?? false,

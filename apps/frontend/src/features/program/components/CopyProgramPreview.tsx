@@ -84,7 +84,7 @@ export function CopyProgramPreview({
       ) : null}
       <CopyProgramDayOverview
         days={days}
-        shouldOpenByDefault={plan.skipped > 0 || plan.overlaps.length > 0}
+        shouldOpenByDefault={plan.skipped > 0 && plan.overlaps.length === 0}
       />
       {hasWarning ? (
         <Alert

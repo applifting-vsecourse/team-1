@@ -1,5 +1,5 @@
 ﻿import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { NetworkError } from "ky"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -10,14 +10,55 @@ import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { footerButtonNames } from "@/test/dialog-footer"
 
-import type { PaymentApplication } from "@/features/event-overview/api/payments"
+import type {
+  PaymentApplication,
+  PaymentBankCandidate,
+} from "@/features/event-overview/api/payments"
 import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor"
 
-const { recordPayment, recordRefund } = vi.hoisted(() => ({
+const { recordPayment, recordRefund, fetchBankCandidates, fetchPreview } = vi.hoisted(() => ({
+  fetchPreview:
+    vi.fn<
+      (amountCzk: number, termId?: string) => Promise<import("../api/payments").PaymentPreview>
+    >(),
   recordPayment: vi.fn(),
   recordRefund: vi.fn(),
+  fetchBankCandidates:
+    vi.fn<
+      (amountCzk?: number, termId?: string) => Promise<{ transactions: PaymentBankCandidate[] }>
+    >(),
 }))
-vi.mock("@/features/event-overview/api/payments", () => ({ recordPayment, recordRefund }))
+vi.mock(import("@/features/event-overview/api/payments"), async (importOriginal) => {
+  const original = await importOriginal()
+  return {
+    ...original,
+    recordPayment,
+    recordRefund,
+    paymentPreviewQueryOptions: (applicationId: string, amountCzk?: number, termId?: string) => ({
+      ...original.paymentPreviewQueryOptions(applicationId, amountCzk, termId),
+      queryFn: () => fetchPreview(amountCzk!, termId),
+    }),
+    paymentBankCandidatesQueryOptions: (
+      applicationId: string,
+      amountCzk?: number,
+      termId?: string,
+    ) => ({
+      ...original.paymentBankCandidatesQueryOptions(applicationId, amountCzk, termId),
+      queryFn: () => fetchBankCandidates(amountCzk, termId),
+    }),
+  }
+})
+
+const bankCandidate = {
+  id: "bank1",
+  bookedOn: "2026-11-18",
+  amountCents: 689950,
+  counterpartyName: "Petr Test",
+  message: "Camp",
+  variableSymbol: "12001",
+  differenceCents: -50,
+  isSummary: false,
+}
 
 const application: PaymentApplication = {
   id: "a1",
@@ -47,6 +88,8 @@ const application: PaymentApplication = {
       dueCzk: 6900,
       paidCzk: 0,
       refundableCzk: 0,
+      retainedCzk: 0,
+      retainedOn: null,
       paymentStatus: "UNPAID",
       paymentDueAt: null,
       paymentReminderSentAt: null,
@@ -74,6 +117,8 @@ const secondTerm: PaymentApplication["terms"][number] = {
   dueCzk: 5600,
   paidCzk: 4900,
   refundableCzk: 0,
+  retainedCzk: 0,
+  retainedOn: null,
   paymentStatus: "PARTIALLY_PAID",
   paymentDueAt: null,
   paymentReminderSentAt: null,
@@ -84,11 +129,23 @@ const secondTerm: PaymentApplication["terms"][number] = {
   startsOn: "2027-07-19",
   endsOn: "2027-07-25",
 }
+/** Stands in for the server: what it would answer for a debt of `owed` CZK. */
+const previewAgainst =
+  (owed: number, paid = 0, isSummary = true) =>
+  (amount: number) =>
+    Promise.resolve({
+      paidCzk: paid + amount,
+      debtCzk: Math.max(0, owed - amount),
+      overpaymentCzk: Math.max(0, amount - owed),
+      isOverpaymentIncrease: isSummary && amount > owed,
+    })
 const label = "Amount *"
 function setup(paidCzk = 0, initialType?: "refund", hasPreselectedTerm = false) {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
   const invalidate = vi.spyOn(client, "invalidateQueries")
   const onClose = vi.fn()
+  const owed = hasPreselectedTerm ? 6900 - paidCzk : Math.max(0, 6900 - paidCzk)
+  fetchPreview.mockImplementation(previewAgainst(owed, paidCzk, !hasPreselectedTerm))
   render(
     <QueryClientProvider client={client}>
       <PaymentEditor
@@ -101,6 +158,8 @@ function setup(paidCzk = 0, initialType?: "refund", hasPreselectedTerm = false) 
               dueCzk: 6900,
               paidCzk,
               refundableCzk: Math.max(0, paidCzk - 6900),
+              retainedCzk: 0,
+              retainedOn: null,
             },
           ],
           refundableTermId: paidCzk > 6900 ? "t1" : null,
@@ -115,6 +174,8 @@ function setup(paidCzk = 0, initialType?: "refund", hasPreselectedTerm = false) 
                 owedCzk: 6900 - paidCzk,
                 paidCzk,
                 refundableCzk: Math.max(0, paidCzk - 6900),
+                retainedCzk: 0,
+                retainedOn: null,
               }
             : undefined
         }
@@ -123,7 +184,7 @@ function setup(paidCzk = 0, initialType?: "refund", hasPreselectedTerm = false) 
       />
     </QueryClientProvider>,
   )
-  return { user: userEvent.setup(), onClose, invalidate }
+  return { user: userEvent.setup(), onClose, invalidate, client }
 }
 beforeEach(() => {
   vi.stubGlobal(
@@ -142,9 +203,133 @@ beforeEach(() => {
   )
   vi.clearAllMocks()
   recordPayment.mockResolvedValue(undefined)
+  fetchBankCandidates.mockResolvedValue({ transactions: [] })
+  fetchPreview.mockImplementation(previewAgainst(6900))
 })
 
 describe("PaymentEditor", () => {
+  it("preselects a single bank match and confirms closure with the statement amount", async () => {
+    fetchBankCandidates.mockResolvedValue({ transactions: [bankCandidate] })
+    const success = vi.spyOn(notify, "success")
+    const { user, onClose } = setup(0, undefined, true)
+    const match = await screen.findByRole("checkbox", { name: "Mark as resolved" })
+    expect(match).toBeChecked()
+
+    await user.click(screen.getByRole("button", { name: "Record payment" }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(fetchBankCandidates).toHaveBeenCalledWith(6900, "t1")
+    expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 6900, "t1", "bank1")
+    expect(success).toHaveBeenCalledWith(
+      "Payment recorded",
+      expect.stringMatching(/6,899.50.*resolved/),
+    )
+  })
+
+  it("can record a payment without closing its single bank match", async () => {
+    fetchBankCandidates.mockResolvedValue({ transactions: [bankCandidate] })
+    const { user, onClose } = setup()
+    await user.click(await screen.findByRole("checkbox", { name: "Mark as resolved" }))
+    await user.click(screen.getByRole("button", { name: "Record payment" }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 6900)
+  })
+
+  it("keeps a bank match unchecked after changing the payment amount", async () => {
+    fetchBankCandidates.mockImplementation((amountCzk) =>
+      Promise.resolve({
+        transactions:
+          amountCzk === 6900 || amountCzk === 6901
+            ? [{ ...bankCandidate, amountCents: 690050 }]
+            : [],
+      }),
+    )
+    const { user, onClose } = setup(0, undefined, true)
+    await user.click(await screen.findByRole("checkbox", { name: "Mark as resolved" }))
+    await user.click(screen.getByRole("radio", { name: "Record another amount" }))
+    const input = screen.getByLabelText(label)
+    await user.clear(input)
+    await user.type(input, "6901")
+
+    expect(await screen.findByRole("checkbox", { name: "Mark as resolved" })).not.toBeChecked()
+    await user.click(screen.getByRole("button", { name: "Record payment" }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 6901, "t1")
+  })
+
+  it("keeps a declined candidate unchecked when changing the term leaves only that candidate", async () => {
+    fetchBankCandidates.mockImplementation((_amountCzk, termId) =>
+      Promise.resolve({
+        transactions: termId
+          ? [bankCandidate]
+          : [bankCandidate, { ...bankCandidate, id: "bank2", counterpartyName: "Lenka Test" }],
+      }),
+    )
+    const { user, onClose } = setup()
+    await user.click(await screen.findByRole("radio", { name: /Lenka Test/ }))
+    await user.click(screen.getByRole("radio", { name: "Do not resolve any payment" }))
+    await user.click(screen.getByRole("combobox", { name: "Term" }))
+    await user.click(screen.getByRole("option", { name: /Jul 2027/ }))
+
+    expect(await screen.findByRole("checkbox", { name: "Mark as resolved" })).not.toBeChecked()
+    await user.click(screen.getByRole("button", { name: "Record payment" }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 6900, "t1")
+  })
+
+  it("preselects a different single candidate after an earlier candidate was declined", async () => {
+    fetchBankCandidates.mockImplementation((amountCzk) =>
+      Promise.resolve({
+        transactions:
+          amountCzk === 1444
+            ? [
+                {
+                  ...bankCandidate,
+                  id: "bank2",
+                  amountCents: 144350,
+                  counterpartyName: "Lenka Test",
+                },
+              ]
+            : amountCzk === 6900
+              ? [bankCandidate]
+              : [],
+      }),
+    )
+    const { user, onClose } = setup(0, undefined, true)
+    await user.click(await screen.findByRole("checkbox", { name: "Mark as resolved" }))
+    await user.click(screen.getByRole("radio", { name: "Record another amount" }))
+    const input = screen.getByLabelText(label)
+    await user.clear(input)
+    await user.type(input, "1444")
+
+    expect(await screen.findByRole("checkbox", { name: "Mark as resolved" })).toBeChecked()
+    await user.click(screen.getByRole("button", { name: "Record payment" }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 1444, "t1", "bank2")
+  })
+
+  it("requires a choice for multiple bank matches and submits the selected transaction", async () => {
+    fetchBankCandidates.mockResolvedValue({
+      transactions: [
+        bankCandidate,
+        { ...bankCandidate, id: "bank2", counterpartyName: "Lenka Test", isSummary: true },
+      ],
+    })
+    const { user, onClose } = setup()
+    const none = await screen.findByRole("radio", { name: "Do not resolve any payment" })
+    expect(none).toBeChecked()
+
+    await user.click(screen.getByRole("radio", { name: /Lenka Test/ }))
+    await user.click(screen.getByRole("button", { name: "Record payment" }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 6900, undefined, "bank2")
+  })
+
   it("puts Cancel before the main action (#757)", () => {
     setup(7400)
     const names = footerButtonNames()
@@ -277,7 +462,9 @@ describe("PaymentEditor", () => {
   it("defaults to settling the balance and sends the amount shown on the button", async () => {
     const { user, onClose, invalidate } = setup()
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
-    expect(screen.getByText("After saving, debt").nextSibling).toHaveTextContent(/0/)
+    await waitFor(() =>
+      expect(screen.getByText("After saving, debt").nextSibling).toHaveTextContent(/0/),
+    )
     await user.click(screen.getByRole("button", { name: /^Record payment/ }))
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
     expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 6900)
@@ -300,7 +487,9 @@ describe("PaymentEditor", () => {
       const { user } = setup(3000)
       await user.click(screen.getByRole("radio", { name: "Record another amount" }))
       await user.type(screen.getByLabelText(label), value)
-      expect(screen.getByText("After saving, debt").nextSibling).toHaveTextContent(/2,900/)
+      await waitFor(() =>
+        expect(screen.getByText("After saving, debt").nextSibling).toHaveTextContent(/2,900/),
+      )
       await user.click(screen.getByRole("button", { name: /^Record payment/ }))
       await waitFor(() =>
         expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 1000),
@@ -316,7 +505,9 @@ describe("PaymentEditor", () => {
     await user.click(screen.getByRole("button", { name: /^Record payment/ }))
     expect(recordPayment).not.toHaveBeenCalled()
     await user.type(screen.getByLabelText("Amount *"), "500")
-    expect(screen.getByText("After saving, overpayment").nextSibling).toHaveTextContent(/500/)
+    await waitFor(() =>
+      expect(screen.getByText("Overpayment increase").nextSibling).toHaveTextContent(/500/),
+    )
     expect(screen.getByRole("alert")).toHaveTextContent("Payment exceeds the remaining balance")
     await user.click(screen.getByRole("button", { name: /^Record payment/ }))
     await waitFor(() => expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 500))
@@ -380,27 +571,37 @@ describe("PaymentEditor", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     await user.clear(input)
     await user.type(input, "4400")
-    expect(screen.getByRole("alert")).toHaveTextContent(/overpayment will be.*500/)
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(/Overpayment increase:.*500/),
+    )
     expect(recordPayment).not.toHaveBeenCalled()
     await user.clear(input)
     await user.type(input, "4000")
-    expect(screen.getByRole("alert")).toHaveTextContent(/overpayment will be.*100/)
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(/Overpayment increase:.*100/),
+    )
     await user.clear(input)
     await user.type(input, "3900")
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
-    expect(screen.getByText("After saving, debt").nextSibling).toHaveTextContent(/0/)
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.getByText("After saving, debt").nextSibling).toHaveTextContent(/0/),
+    )
   })
 
   it("adds to an existing overpayment but records only the amount of the new receipt", async () => {
     const { user } = setup(7400)
     expect(screen.queryByRole("radio", { name: /Pay the remaining/ })).not.toBeInTheDocument()
     await user.type(screen.getByLabelText(label), "200")
-    expect(screen.getByRole("alert")).toHaveTextContent(/overpayment will be.*700/)
-    expect(screen.getByText("After saving, overpayment").nextSibling).toHaveTextContent(/700/)
+    await screen.findByText("Overpayment increase")
+    expect(screen.getByRole("alert")).toHaveTextContent(/Overpayment increase:.*200/)
+    await waitFor(() =>
+      expect(screen.getByText("Overpayment increase").nextSibling).toHaveTextContent(/200/),
+    )
     await user.click(screen.getByRole("button", { name: "Record payment" }))
     await waitFor(() => expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 200))
   })
   it("pays one term only: its own amounts, the term in the title and its id in the request", async () => {
+    fetchPreview.mockImplementation(previewAgainst(700, 4900, false))
     const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
     const onClose = vi.fn()
     render(
@@ -426,13 +627,111 @@ describe("PaymentEditor", () => {
     expect(screen.getByText("Paid so far").nextSibling).toHaveTextContent("4,900")
     expect(screen.getByText("Left to pay").nextSibling).toHaveTextContent("700")
     expect(screen.getByRole("radio", { name: /Pay the remaining.*700/ })).toBeChecked()
-    expect(screen.getByText("After saving").nextSibling).toHaveTextContent(
+    expect((await screen.findByText("After saving")).nextSibling).toHaveTextContent(
       /Paid CZK 4,900 → CZK 5,600\. Left to pay for this term: CZK 0/,
     )
 
     await user.click(screen.getByRole("button", { name: "Record payment" }))
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
     expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 700, "t2")
+  })
+})
+
+describe("PaymentEditor debt across terms", () => {
+  it("shows the payable debt, not the net balance, when another term is overpaid", () => {
+    const overpaid = { ...secondTerm, owedCzk: -500, paidCzk: 6100, refundableCzk: 500 }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PaymentEditor
+          application={{
+            ...application,
+            terms: [{ ...application.terms[0]!, owedCzk: 2900 }, overpaid],
+            amountOwedCzk: 2400,
+            payableCzk: 2900,
+          }}
+          isFromPayments
+          onClose={vi.fn()}
+        />
+      </QueryClientProvider>,
+    )
+    expect(screen.getByText(/Debt: .*2,900/)).toBeInTheDocument()
+    expect(screen.queryByText("Payment exceeds the remaining balance")).not.toBeInTheDocument()
+  })
+
+  it("names the surplus of a summary payment as an increase of the overpayment", async () => {
+    fetchPreview.mockImplementation(previewAgainst(2900))
+    const overpaid = { ...secondTerm, owedCzk: -500, paidCzk: 6100, refundableCzk: 500 }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PaymentEditor
+          application={{
+            ...application,
+            terms: [{ ...application.terms[0]!, owedCzk: 2900 }, overpaid],
+            amountOwedCzk: 2400,
+            payableCzk: 2900,
+          }}
+          isFromPayments
+          onClose={vi.fn()}
+        />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    await user.click(screen.getByRole("radio", { name: "Record another amount" }))
+    await user.type(screen.getByLabelText("Amount *"), "3000")
+    // The surplus lands on the last confirmed term, which already holds 500: not "overpayment 100".
+    expect(await screen.findByText(/^Overpayment increase CZK\s100$/)).toBeInTheDocument()
+    expect(fetchPreview).toHaveBeenLastCalledWith(3000, undefined)
+    expect(screen.getByRole("alert")).toHaveTextContent(/Overpayment increase:.*100/)
+    expect(screen.queryByText(/After saving, overpayment/)).not.toBeInTheDocument()
+  })
+})
+
+describe("PaymentEditor server preview", () => {
+  it("never shows the amount of the previous input while the next one is loading", async () => {
+    const { user } = setup(3000)
+    await user.click(screen.getByRole("radio", { name: "Record another amount" }))
+    await user.type(screen.getByLabelText(label), "1000")
+    await waitFor(() =>
+      expect(screen.getByText("After saving, debt").nextSibling).toHaveTextContent(/2,900/),
+    )
+    fetchPreview.mockReturnValue(new Promise(vi.fn()))
+    await user.type(screen.getByLabelText(label), "0")
+    expect(screen.getByText("After saving, debt").nextSibling).toHaveTextContent("…")
+  })
+
+  it("drops the overpayment warning while the preview of a changed amount is loading", async () => {
+    const { user } = setup(3000)
+    await user.click(screen.getByRole("radio", { name: "Record another amount" }))
+    await user.type(screen.getByLabelText(label), "4000")
+    await screen.findByRole("alert")
+    fetchPreview.mockReturnValue(new Promise(vi.fn()))
+    await user.type(screen.getByLabelText(label), "{Backspace}")
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    expect(screen.getByText("After saving, debt").nextSibling).toHaveTextContent("…")
+  })
+
+  it("hides the preview and the warning when refreshing the same amount fails", async () => {
+    const { user, client } = setup(3000)
+    await user.click(screen.getByRole("radio", { name: "Record another amount" }))
+    await user.type(screen.getByLabelText(label), "4000")
+    await screen.findByRole("alert")
+    fetchPreview.mockRejectedValue(new Error("preview down"))
+    await act(() => client.refetchQueries())
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument())
+    expect(screen.queryByText(/After saving/)).not.toBeInTheDocument()
+  })
+
+  it("records the payment when the preview fails", async () => {
+    const { user, onClose } = setup()
+    fetchPreview.mockRejectedValue(new Error("preview down"))
+    await user.click(screen.getByRole("radio", { name: "Record another amount" }))
+    await user.type(screen.getByLabelText(label), "500")
+    await waitFor(() => expect(fetchPreview).toHaveBeenLastCalledWith(500, undefined))
+    expect(screen.queryByText("After saving, debt")).not.toBeInTheDocument()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Record payment" }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 500)
   })
 })
 

@@ -35,8 +35,28 @@ export async function takeSeedSnapshot(client: SqlClient): Promise<void> {
     END $$`)
   await client.$executeRawUnsafe(`
     CREATE FUNCTION seed_snapshot.restore() RETURNS void LANGUAGE plpgsql AS $$
-    DECLARE t text; s record;
+    DECLARE
+      t text;
+      s record;
+      tables text;
+      lock_deadline timestamptz;
     BEGIN
+      -- TRUNCATE can deadlock with a scheduler SELECT that joins several tables:
+      -- each can hold a table lock the other needs. Lock the whole snapshot without
+      -- waiting first. A failed subtransaction drops every lock from that attempt.
+      SELECT string_agg(format('public.%I', tablename), ', ' ORDER BY tablename)
+      INTO tables FROM pg_tables WHERE schemaname = 'seed_snapshot';
+      lock_deadline := clock_timestamp() + interval '5 seconds';
+      LOOP
+        BEGIN
+          EXECUTE 'LOCK TABLE ' || tables || ' IN ACCESS EXCLUSIVE MODE NOWAIT';
+          EXIT;
+        EXCEPTION WHEN lock_not_available THEN
+          IF clock_timestamp() >= lock_deadline THEN RAISE; END IF;
+        END;
+        PERFORM pg_sleep(0.02);
+      END LOOP;
+
       -- Foreign keys are triggers; replica mode skips them so the tables can be
       -- filled in any order. Only for this transaction.
       PERFORM set_config('session_replication_role', 'replica', true);

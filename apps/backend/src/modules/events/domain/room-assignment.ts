@@ -2,6 +2,7 @@ import { computeFreeRoomBeds } from "@/modules/applications/domain/capacity"
 import { ApplicationTermStatus, isAssignable } from "@/modules/applications/domain/evaluation"
 import { RoomWarning, RoomWarningsSummary } from "@/modules/events/domain/room-warnings"
 import { RoomWishStatus } from "@/modules/events/domain/room-wish-status"
+import { LockedRequirementsWarning } from "@/modules/notifications/domain/locked-requirements-warning"
 import { Gender } from "@/shared/domain/gender"
 
 export type AssignmentRejection = "ROOM_ASSIGNMENT_STATUS_INVALID" | "ROOM_FULL"
@@ -35,7 +36,27 @@ export function findSameNamedRoom<T extends { name: string }>(
   return rooms.find((room) => normalize(room.name) === normalize(name))
 }
 
+export function isAssignmentChangeBlocked(
+  assignment: { isLocked: boolean; roomId: string } | null,
+  nextRoomId: string | null,
+  isConfirmed: boolean,
+): boolean {
+  return !!assignment?.isLocked && assignment.roomId !== nextRoomId && !isConfirmed
+}
+
+/** Room locks and assignment locks are independent. Same-room writes leave both untouched. */
+export function hasUnconfirmedRoomLock(
+  source: { id: string; isLocked: boolean } | null,
+  destination: { id: string; isLocked: boolean } | null,
+  confirmedRoomIds: readonly string[],
+): boolean {
+  if (source?.id === destination?.id) return false
+  return [source, destination].some((room) => room?.isLocked && !confirmedRoomIds.includes(room.id))
+}
+
 export type AssignmentParticipant = {
+  isLocked: boolean
+  requirementsWarning: LockedRequirementsWarning | null
   applicationTermId: string
   applicationId: string
   firstName: string
@@ -52,11 +73,7 @@ export type AssignmentParticipant = {
   wishes: RoomWishStatus[]
 }
 
-/**
- * Another term of the participant's application the same room can be assigned in (AC3): the
- * participant is assignable there and has no room yet. The client offers it when one of `rooms`
- * has the same name as the room being picked.
- */
+/** Another assignable term of the same application and the rooms of that term. */
 export type AssignmentOtherTerm = {
   termId: string
   name: string | null
@@ -68,12 +85,55 @@ export type AssignmentOtherTerm = {
     name: string
     gender: Gender | null
     individual: boolean
+    isLocked: boolean
     beds: number
     freeBeds: number
   }[]
 }
 
+export type RoomMoveOption = AssignmentOtherTerm & {
+  currentAssignment: {
+    isLocked: boolean
+    room: { id: string; name: string; isLocked: boolean }
+  } | null
+}
+
+type OtherTermMove = {
+  termId: string
+  sourceRoomId: string | null
+  destinationRoomId: string
+  confirmExtraBed?: boolean
+  confirmLocked?: boolean
+}
+
+export type RoomAssignmentCommand = {
+  roomId: string
+  alsoTermIds?: string[]
+  confirmExtraBed?: boolean
+  confirmLocked?: boolean
+  confirmedRoomIds?: string[]
+  move?: { sourceRoomId: string; otherTerms: OtherTermMove[] }
+}
+
+/** A retry after the move already succeeded may leave the participant where they are. */
+export function isRoomMoveOutdated(
+  actualRoomId: string | null,
+  expectedRoomId: string | null,
+  destinationRoomId: string,
+): boolean {
+  return actualRoomId !== expectedRoomId && actualRoomId !== destinationRoomId
+}
+
 export type UnassignedParticipant = AssignmentParticipant & { alsoInTerms: AssignmentOtherTerm[] }
+
+/** A member of the organizing team in a term: shown beside the participants, assigned the same way. */
+export type AssignmentTeamMember = {
+  teamMemberTermId: string
+  teamMemberId: string
+  name: string
+  function: string
+  gender: Gender
+}
 
 export type AssignmentRoom = {
   id: string
@@ -84,14 +144,19 @@ export type AssignmentRoom = {
   gender: Gender | null
   /** Individual (mixed, family) room (US-145). */
   individual: boolean
+  isLocked: boolean
   participants: AssignmentParticipant[]
+  team: AssignmentTeamMember[]
 }
 
 export type TermAssignments = {
+  roomsPublished: boolean
   eventId: string
   termId: string
   rooms: AssignmentRoom[]
   unassigned: UnassignedParticipant[]
+  /** Members of the organizing team in this term who have no bed yet (D-372). */
+  unassignedTeam: AssignmentTeamMember[]
   /** Rule warnings of the rooms (US-37); only organizers get them. */
   warnings: RoomWarning[]
   summary: RoomWarningsSummary

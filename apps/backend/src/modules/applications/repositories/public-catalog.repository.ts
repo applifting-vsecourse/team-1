@@ -1,8 +1,8 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import {
-  CatalogEvent,
   CatalogEventDetail,
   offeredTerms,
+  PublishedCatalogEvent,
   summarizeTerms,
 } from "@/modules/applications/domain/public-catalog"
 import { isOpenForTerms } from "@/modules/applications/domain/public-event"
@@ -11,7 +11,8 @@ import { isoDate } from "@/shared/utils/iso-date"
 import { Injectable } from "@nestjs/common"
 
 /** Catalog entries must be published by the organizer (US-122). */
-const published = { publishedInCatalog: true }
+const launched = { registrationLaunchedAt: { not: null } }
+const published = { publishedInCatalog: true, ...launched }
 
 const termsInclude = {
   where: { cancelledAt: null },
@@ -48,11 +49,12 @@ function hasWorkingApplicationForm(
 export class PublicCatalogRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async listPublished(): Promise<CatalogEvent[]> {
+  async listPublished(): Promise<PublishedCatalogEvent[]> {
     const events = await this.prisma.event.findMany({
       where: published,
       select: {
         publicToken: true,
+        registrationPausedAt: true,
         name: true,
         location: true,
         evaluationModePending: true,
@@ -79,7 +81,7 @@ export class PublicCatalogRepository {
         })),
         ...summarizeTerms(event.terms),
         hasPhoto: event.photo !== null,
-        isOpenForApplications: true,
+        registrationPaused: event.registrationPausedAt !== null,
       }))
       .sort(
         (a, b) =>
@@ -94,7 +96,7 @@ export class PublicCatalogRepository {
    */
   async findAccessible(publicToken: string): Promise<CatalogEventDetail | null> {
     const event = await this.prisma.event.findUnique({
-      where: { publicToken },
+      where: { publicToken, ...launched },
       select: {
         publicToken: true,
         evaluationModePending: true,
@@ -103,6 +105,7 @@ export class PublicCatalogRepository {
         location: true,
         contactEmail: true,
         contactPhone: true,
+        registrationPausedAt: true,
         organization: { select: { name: true } },
         photo: { select: { id: true } },
         terms: termsInclude,
@@ -120,6 +123,7 @@ export class PublicCatalogRepository {
       location: event.location,
       contactEmail: event.contactEmail,
       contactPhone: event.contactPhone,
+      registrationPaused: event.registrationPausedAt !== null,
       terms: offeredTerms(event.terms, today).map((term) => ({
         id: term.id,
         name: term.name,
@@ -136,7 +140,7 @@ export class PublicCatalogRepository {
     publicToken: string,
   ): Promise<{ contentType: string; data: Uint8Array; updatedAt: Date } | null> {
     const event = await this.prisma.event.findUnique({
-      where: { publicToken },
+      where: { publicToken, ...launched },
       select: {
         evaluationModePending: true,
         photo: { select: { contentType: true, data: true, updatedAt: true } },

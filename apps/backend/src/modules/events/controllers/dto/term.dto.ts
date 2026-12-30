@@ -6,6 +6,7 @@ import {
   ArrayUnique,
   IsArray,
   IsBoolean,
+  IsDateString,
   IsInt,
   IsNotEmpty,
   IsObject,
@@ -15,6 +16,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from "class-validator"
 
@@ -50,6 +52,14 @@ export class TermDto extends TermPriceDto {
   endsOn!: string
 }
 
+export class NewTermDto extends TermDto {
+  @ApiPropertyOptional({ format: "date", example: "2027-07-12" })
+  @ValidateIf((dto: NewTermDto) => dto.paymentDueOn !== undefined)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsDateString({ strict: true })
+  paymentDueOn?: string
+}
+
 export class CancelTermDto {
   @ApiPropertyOptional({ example: "Areál není v srpnovém termínu k dispozici" })
   @IsOptional()
@@ -58,7 +68,7 @@ export class CancelTermDto {
   reason?: string
 }
 
-export class DuplicateTermDto extends TermDto {
+export class DuplicateTermDto extends NewTermDto {
   @ApiPropertyOptional({ default: false })
   @IsOptional()
   @IsBoolean()
@@ -66,14 +76,14 @@ export class DuplicateTermDto extends TermDto {
 }
 
 export class TermSeriesDto {
-  @ApiProperty({ type: [TermDto], minItems: 1, maxItems: 100 })
+  @ApiProperty({ type: [NewTermDto], minItems: 1, maxItems: 100 })
   @IsArray()
   @ArrayNotEmpty()
   @ArrayMaxSize(100)
   @IsObject({ each: true })
   @ValidateNested({ each: true })
-  @Type(() => TermDto)
-  terms!: TermDto[]
+  @Type(() => NewTermDto)
+  terms!: NewTermDto[]
 }
 
 export class BulkTermPriceDto extends TermPriceDto {

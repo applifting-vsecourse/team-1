@@ -9,15 +9,44 @@ import { notify } from "@/lib/notify"
 
 import { useSignOut } from "@/features/auth/hooks/useSignOut"
 
-const { signOut, navigate } = vi.hoisted(() => ({ signOut: vi.fn(), navigate: vi.fn() }))
+const { signOut, navigate, blockers } = vi.hoisted(() => ({
+  signOut: vi.fn(),
+  navigate: vi.fn(),
+  blockers: [] as { blockerFn: ReturnType<typeof vi.fn> }[],
+}))
 
 vi.mock("@/features/auth/lib/auth-client", () => ({ authClient: { signOut } }))
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }))
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => navigate,
+  useRouter: () => ({
+    buildLocation: () => ({}),
+    history: { location: {}, _getBlockers: () => blockers },
+  }),
+}))
 
 describe("useSignOut", () => {
   beforeEach(() => {
     signOut.mockReset()
     navigate.mockReset()
+    blockers.length = 0
+  })
+
+  it("keeps the session while the user keeps editing a page with unsaved changes", async () => {
+    blockers.push({ blockerFn: vi.fn(() => Promise.resolve(true)) })
+    const queryClient = new QueryClient()
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+    const { result } = renderHook(() => useSignOut(), { wrapper })
+
+    act(() => {
+      result.current.mutate()
+    })
+
+    await waitFor(() => expect(blockers[0]?.blockerFn).toHaveBeenCalled())
+    await act(() => Promise.resolve())
+    expect(signOut).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it("ends the session, forgets the cached account and leaves the area", async () => {

@@ -95,14 +95,18 @@
     "subtitle": "{{event}} · application {{code}}",
     "tasks": {
       "and": " and ",
+      "arrange": "Arrange",
+      "arrangeLabel": "Arrange: {{task}}",
       "enterRestriction": "Enter restriction",
-      "enterWishes": "Enter wishes",
+      "healthMealsHint": "Enter food allergies under Meals.",
+      "healthQuestion": "Does the participant have any health restrictions?",
       "hideQr": "Hide QR code",
+      "mealsQuestion": "Does the participant have any dietary restrictions?",
       "pay": "Pay {{amount}}",
-      "paymentDetails": "Payment details",
+      "saveAnswer": "Save answer",
       "showQr": "Show QR code",
       "title": "Still to arrange",
-      "transport": "Choose transport"
+      "wishesQuestion": "Does the participant have any roommate wishes?"
     },
     "terms": {
       "waitlistNote": "If no bed becomes free before the term starts, the application for this term will be cancelled."

@@ -3,6 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { formatDateRange } from "@/lib/date"
+
 import type { TermRooms } from "@/features/events/api/rooms"
 import { RoomDialog } from "@/features/events/components/RoomDialog"
 
@@ -16,8 +18,12 @@ vi.stubGlobal(
   },
 )
 
-const { post, put } = vi.hoisted(() => ({ post: vi.fn(), put: vi.fn() }))
-vi.mock("@/lib/api-client", () => ({ api: { post, put }, apiErrorCode: () => undefined }))
+const { apiErrorCode, post, put } = vi.hoisted(() => ({
+  apiErrorCode: vi.fn(),
+  post: vi.fn(),
+  put: vi.fn(),
+}))
+vi.mock("@/lib/api-client", () => ({ api: { post, put }, apiErrorCode }))
 
 const event: TermRooms = {
   eventId: "e1",
@@ -50,8 +56,19 @@ const renderDialog = (data = event, room?: TermRooms["rooms"][number]) => {
 
 describe("room form", () => {
   beforeEach(() => {
+    apiErrorCode.mockReset()
     post.mockReset()
     put.mockReset()
+  })
+
+  it("omits the term heading from both add-room forms", async () => {
+    const { user } = renderDialog()
+    const termDates = formatDateRange(event.startsOn, event.endsOn, { shouldShowYear: true })
+    expect(screen.queryByText(event.termName ?? "")).not.toBeInTheDocument()
+    expect(screen.queryByText(termDates)).not.toBeInTheDocument()
+    await user.click(screen.getByRole("radio", { name: "Multiple rooms at once" }))
+    expect(screen.queryByText(event.termName ?? "")).not.toBeInTheDocument()
+    expect(screen.queryByText(termDates)).not.toBeInTheDocument()
   })
 
   it("changes the form value using the room stepper and respects the minimum", async () => {
@@ -80,6 +97,93 @@ describe("room form", () => {
     expect(post).not.toHaveBeenCalled()
   })
 
+  it("shows a known duplicate name and invalid capacity on the same submit", async () => {
+    const { user } = renderDialog({
+      ...event,
+      rooms: [
+        {
+          id: "r1",
+          name: "Modrá",
+          capacity: 4,
+          extraBeds: 0,
+          beds: 4,
+          gender: "FEMALE",
+          individual: false,
+          isLocked: false,
+        },
+      ],
+    })
+    await user.type(screen.getByLabelText("Room name *"), " modrá ")
+    await user.type(screen.getByLabelText("Capacity *"), "0")
+    await user.click(screen.getByRole("button", { name: "Add room" }))
+
+    expect(
+      await screen.findByText("A room with this name already exists in the term."),
+    ).toBeVisible()
+    expect(screen.getByText("Enter a whole number of at least 1.")).toBeVisible()
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it("saves changes without treating the edited room's current name as a duplicate", async () => {
+    put.mockResolvedValueOnce(undefined)
+    const room: TermRooms["rooms"][number] = {
+      id: "r1",
+      name: "Modrá",
+      capacity: 4,
+      extraBeds: 0,
+      beds: 4,
+      gender: "FEMALE",
+      isLocked: false,
+    }
+    const { user, onClose } = renderDialog({ ...event, rooms: [room] }, room)
+    await user.click(screen.getByRole("button", { name: "Increase bed count" }))
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/r1", {
+      json: { name: "Modrá", capacity: 5, gender: "FEMALE", individual: false },
+    })
+  })
+
+  it("omits field hints when adding one room and still shows a duplicate-name error", async () => {
+    const duplicate = new Error("Duplicate room")
+    post.mockRejectedValueOnce(duplicate)
+    apiErrorCode.mockImplementation((error) =>
+      error === duplicate ? "ROOM_NAME_TAKEN" : undefined,
+    )
+    const { user, onClose } = renderDialog()
+    expect(
+      screen.queryByText("A unique name within the term, for example 12."),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByText("At least 1 bed. Capacity is calculated from rooms."),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText("Women's or Men's.")).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText("Room name *"), "12")
+    await user.type(screen.getByLabelText("Capacity *"), "4")
+    await user.click(screen.getByRole("button", { name: "Add room" }))
+    expect(
+      await screen.findByText("A room with this name already exists in the term."),
+    ).toBeVisible()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it("opens help without changing the individual room checkbox or submitting", async () => {
+    const { user } = renderDialog()
+    const checkbox = screen.getByRole("checkbox", { name: "Individual (mixed) room" })
+    expect(
+      screen.queryByText(
+        "You can assign confirmed participants to this room regardless of gender.",
+      ),
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "About individual rooms" }))
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "You can assign confirmed participants to this room regardless of gender.",
+    )
+    expect(checkbox).not.toBeChecked()
+    expect(post).not.toHaveBeenCalled()
+  })
+
   it("saves a shared room without a gender and closes after success", async () => {
     post.mockResolvedValue(undefined)
     const { user, onClose } = renderDialog({ ...event, roomMode: "SHARED" })
@@ -101,9 +205,6 @@ describe("room form", () => {
     await user.type(screen.getByLabelText("Capacity *"), "4")
     await user.click(screen.getByRole("checkbox", { name: "Individual (mixed) room" }))
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
-    expect(
-      screen.getByText("You can assign confirmed participants to this room regardless of gender."),
-    ).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Add room" }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms", {

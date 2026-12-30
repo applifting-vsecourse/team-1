@@ -9,7 +9,6 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 import { notify } from "@/lib/notify"
@@ -17,7 +16,7 @@ import { notify } from "@/lib/notify"
 import { boardKeys, deletePost, type OrganizerPostItem } from "@/features/board/api/board"
 
 /** Deleting a post: one confirmation; it is gone for every applicant at once. */
-// The confirmation itself is not drawn: copy and layout follow DeleteProgramBlockDialog.
+// Figma (Design system v2): #791 / Smazat příspěvek / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66692 (360 px: node-id=27824-66764)
 export function DeleteBoardPostDialog({
   eventId,
   post,
@@ -44,11 +43,9 @@ export function DeleteBoardPostDialog({
         if (!isOpen && !mutation.isPending) onClose()
       }}
     >
-      <DialogContent className="gap-4 p-6 sm:max-w-140">
-        <DialogHeader>
-          <DialogTitle className="text-lg tracking-tight">{t("deleteDialog.title")}</DialogTitle>
-          <DialogDescription>{t("deleteDialog.description")}</DialogDescription>
-        </DialogHeader>
+      <DialogContent className="sm:max-w-130">
+        <DialogTitle>{t("deleteDialog.title")}</DialogTitle>
+        <DialogDescription>{t("deleteDialog.description")}</DialogDescription>
         {mutation.isError ? (
           <ErrorState
             title={t("deleteDialog.failed")}

@@ -4,16 +4,21 @@ import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { PublicEventsRepository } from "@/modules/applications/repositories/public-events.repository"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
+import { RegistrationLaunchService } from "./registration-launch.service"
 
 @Injectable()
 export class PublicEventsService {
-  constructor(private readonly repository: PublicEventsRepository) {}
+  constructor(
+    private readonly repository: PublicEventsRepository,
+    private readonly registration: RegistrationLaunchService,
+  ) {}
 
   /** The event behind an application link; an unknown or not yet open link is a 404. */
   async getByPublicToken(publicToken: string): Promise<PublicEvent> {
+    await this.registration.launchDue({ publicToken })
     const found = await this.repository.findByPublicToken(publicToken)
     if (
-      !found ||
+      !found?.registrationLaunchedAt ||
       !isOpenForApplications({
         termCount: found.event.terms.length,
         termsWithoutRooms: found.termsWithoutRooms,

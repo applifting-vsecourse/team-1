@@ -23,8 +23,8 @@ describe("computeEventOccupancy", () => {
     const { terms } = computeEventOccupancy(source)
     expect(terms[0].roomCount).toBe(3)
     expect(terms[0].byGender).toEqual({
-      FEMALE: { capacity: 10, confirmed: 2, free: 8, waitlisted: 1 },
-      MALE: { capacity: 4, confirmed: 4, free: 0, waitlisted: 2 },
+      FEMALE: { capacity: 10, confirmed: 2, free: 8, team: 0, waitlisted: 1 },
+      MALE: { capacity: 4, confirmed: 4, free: 0, team: 0, waitlisted: 2 },
     })
     expect(terms[0]).toMatchObject({ capacity: 14, confirmed: 6, free: 8, waitlisted: 3 })
   })

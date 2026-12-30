@@ -71,19 +71,23 @@ for (const viewport of [
       await expect(page.getByRole("progressbar", { name: "Occupied" }).first()).toBeVisible()
 
       await page.goto(`${eventPath}/applications?q=${encodeURIComponent(participant)}`)
-      const trigger = page.getByRole("button", { name: participant, exact: true })
-      const row = page.getByRole(touch ? "listitem" : "row").filter({ has: trigger })
+      const row = page.getByRole("listitem").filter({
+        has: page.getByRole("link", { name: participant, exact: true }),
+      })
+      const trigger = row.getByRole("button", { name: /(?:Show|Hide) details/ })
       await expectFitsViewport(page, row, trigger)
       await expect(row.getByText("Confirmed", { exact: true }).first()).toBeVisible()
-      await expect(row.getByText(firstTermDates)).toBeVisible()
+      await expect(row.getByText(/1\. týden/)).toBeVisible()
       await expect(row.getByText(PARTICIPANT.email)).toBeHidden()
-      const action = row.getByRole("link", { name: /Record payment|Application detail/ })
-      // Behind the disclosure on desktop; the phone card shows the date received on its own line.
-      const received = row.getByText(touch ? /^Received \d/ : /^Received ·/)
-      if (touch) await expect(received).toBeVisible()
-      else await expect(received).toBeHidden()
+      const action = row.getByRole("link", { name: participant, exact: true })
+      const received = row.getByText(/received \d/)
+      await expect(received).toBeVisible()
       await expectFitsViewport(page, action)
-      await disclose(trigger, touch)
+      if (touch) await disclose(trigger, true)
+      else {
+        await trigger.press("Enter")
+        await expect(trigger).toHaveAttribute("aria-expanded", "true")
+      }
       const email = row.getByText(PARTICIPANT.email)
       await expectFitsViewport(page, received, email, action)
       await email.click()
@@ -140,7 +144,7 @@ for (const viewport of [
       const menu = page.getByRole("button", { name: `Room actions – ${room.name}`, exact: true })
       const row = page.getByRole(touch ? "listitem" : "row").filter({ has: menu })
       const trigger = row.getByRole("button", { name: /^Participants · / })
-      const actions = row.getByRole("button", { name: `Actions for ${participant}` })
+      const actions = row.getByRole("button", { name: `Actions for ${participant}`, exact: true })
       await expectFitsViewport(page, row, menu, trigger)
       if (touch) {
         const term = page.getByRole("combobox", { name: "Term" })
@@ -155,9 +159,10 @@ for (const viewport of [
       await expect(actions).toBeHidden()
       if (touch) await menu.tap()
       else await menu.press("Enter")
-      await expect(page.getByRole("menuitem", { name: "Edit room" })).toBeVisible()
-      await expect(page.getByRole("menuitem", { name: "Delete room" })).toBeVisible()
-      await page.getByRole("menuitem", { name: "Edit extra beds" }).click()
+      const roomActionRole = touch ? "button" : "menuitem"
+      await expect(page.getByRole(roomActionRole, { name: "Edit room" })).toBeVisible()
+      await expect(page.getByRole(roomActionRole, { name: "Delete room" })).toBeVisible()
+      await page.getByRole(roomActionRole, { name: "Edit extra beds" }).click()
       const assignmentDialog = page.getByRole("dialog", { name: `Extra beds in room ${room.name}` })
       await expectFitsViewport(page, assignmentDialog)
       await assignmentDialog.getByRole("button", { name: "Cancel" }).click()
@@ -177,7 +182,7 @@ for (const viewport of [
         has: page.getByRole("heading", { name: room.name, exact: true, level: 3 }),
       })
       const beds = card.getByRole("button", { name: `Beds · ${room.name} ·` })
-      const person = card.locator("ul").getByText(participant, { exact: true })
+      const person = card.locator("ul").getByRole("link", { name: participant, exact: true })
       await expectFitsViewport(page, beds)
       if (count > 1) await expect(beds).toContainText(`+${count - 1}`)
       else await expect(beds).toHaveText(participant)
@@ -189,14 +194,14 @@ for (const viewport of [
       await expectFitsViewport(
         page,
         person,
-        card.getByRole("button", { name: `Actions for ${participant}` }),
+        card.getByRole("button", { name: `Actions for ${participant}`, exact: true }),
       )
       await beds.click()
       await expect(person).toBeHidden()
       const roomMenu = card.getByRole("button", { name: `Room actions – ${room.name}` })
       if (touch) await roomMenu.tap()
       else await roomMenu.press("Enter")
-      await page.getByRole("menuitem", { name: "Edit extra beds" }).click()
+      await page.getByRole(roomActionRole, { name: "Edit extra beds" }).click()
       const dialog = page.getByRole("dialog", { name: `Extra beds in room ${room.name}` })
       const extraCount = room.extraBeds + 2
       await dialog
@@ -223,7 +228,7 @@ for (const viewport of [
       ).toBeOK()
     })
 
-    test("opens transport details and participant contact on demand", async ({ page, browser }) => {
+    test("shows the participant phone on the expanded ride", async ({ page, browser }) => {
       const { eventId, eventPath } = await openEvent(page)
       const endpoint = `${backend}/organizer/events/${eventId}/transport`
       const transportList = await page.request.get(endpoint)
@@ -327,37 +332,16 @@ for (const viewport of [
       const participantLink = row.getByRole("link", { name: participant, exact: true })
       await expect(participantLink).toBeHidden()
       await disclose(participantCount, touch)
-      const showParticipants = row.getByRole("link", { name: "Show participants", exact: true })
-      await expectFitsViewport(page, participantLink, showParticipants)
-      await expect(participantLink).toHaveAttribute("href", /\/applications\/[^/]+$/)
-      await expect(showParticipants).toHaveAttribute(
-        "href",
-        `${eventPath}/transport/${transportId}/participants`,
-      )
-      await showParticipants.click()
-      const table = page.getByRole("table")
-      await expectFitsViewport(
-        page,
-        table.getByRole("columnheader", { name: "Name", exact: true }),
-        table.getByRole("columnheader", { name: "Applicant contact" }),
-      )
-      const participantTrigger = table.getByRole("button", {
-        name: new RegExp(`^${participant} · (Show|Hide) contact$`),
-      })
-      await expectFitsViewport(page, participantTrigger)
-      await expect(page.getByText(PARTICIPANT.email)).toBeHidden()
-      await disclose(participantTrigger, touch)
-      await expectFitsViewport(page, page.getByText(PARTICIPANT.email))
-      const collapse = page.getByRole("button", { name: "Collapse all contacts" })
-      await expectFitsViewport(page, collapse)
-      if (touch) await collapse.tap()
-      else await collapse.press("Enter")
-      await expect(page.getByText(PARTICIPANT.email)).toBeHidden()
-      const expand = page.getByRole("button", { name: "Expand all contacts" })
-      await expectFitsViewport(page, expand)
-      if (touch) await expand.tap()
-      else await expand.press("Enter")
-      await expectFitsViewport(page, page.getByText(PARTICIPANT.email))
+      const contacts = await page.request.get(endpoint + "/" + transportId + "/participants")
+      const { participants } = (await contacts.json()) as {
+        participants: { phone: string | null }[]
+      }
+      const phone = row.getByText(participants[0]!.phone ?? "—", { exact: true }).first()
+      await expectFitsViewport(page, participantLink, phone)
+      await participantLink.click()
+      await expect(page.getByRole("heading", { name: participant, exact: true })).toBeVisible()
+      await page.getByRole("link", { name: "Back to transport" }).click()
+      await expect(participantCount).toBeVisible()
     })
   })
 }

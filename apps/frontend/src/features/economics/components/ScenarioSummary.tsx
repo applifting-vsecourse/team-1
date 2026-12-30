@@ -5,11 +5,11 @@ import { Card } from "@/components/ui/card"
 import { formatCzk } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
-import { Warning } from "@/features/economics/components/BreakEvenCard"
 import { amountClass, Metric, SignedAmount } from "@/features/economics/components/Metric"
 import type { evaluateScenario } from "@/features/economics/lib/scenario"
 
 // Figma (Design system v2): Co kdyby · souhrn · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-143017; ztráta 27782-143254, nezaplatí se 27782-143491
+// Nad kapacitou: „#1208 / Co kdyby · souhrn · nad kapacitou“ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-120823 (360 px: 28377-120856)
 export function ScenarioSummary({ outcome }: { outcome: ReturnType<typeof evaluateScenario> }) {
   const { t } = useTranslation("economics")
   const { result, breakEven, exceededCapacity, margin, isCovered, expected, difference } = outcome
@@ -42,7 +42,11 @@ export function ScenarioSummary({ outcome }: { outcome: ReturnType<typeof evalua
               <span className={amountClass}>
                 {t("scenarios.breakEvenParticipants", { total: breakEven })}
               </span>
-              {margin < 0 || isCovered ? (
+              {exceededCapacity !== null ? (
+                <span className="text-sm text-status-critical">
+                  {t("scenarios.overCapacity", { capacity: exceededCapacity })}
+                </span>
+              ) : margin < 0 || isCovered ? (
                 <span
                   className={cn(
                     "text-sm",
@@ -54,11 +58,6 @@ export function ScenarioSummary({ outcome }: { outcome: ReturnType<typeof evalua
                     : t("breakEven.reserve", { total: margin })}
                 </span>
               ) : null}
-              {exceededCapacity === null ? null : (
-                <Warning>
-                  {t("breakEven.overCapacity", { total: breakEven, capacity: exceededCapacity })}
-                </Warning>
-              )}
             </>
           )}
         </Metric>

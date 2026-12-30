@@ -6,12 +6,13 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LinkRow } from "@/components/molecules/LinkRow"
 import { PageSection } from "@/components/molecules/PageSection"
 import { RowList } from "@/components/molecules/RowList"
+import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 import type { EventModules } from "@/lib/event-modules"
 import { termLine } from "@/lib/term-label"
 
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { OnBehalfLinks } from "@/features/event-overview/components/OnBehalfLinks"
-import type { OrganizerMeals } from "@/features/meals/api/meals"
+import type { OrganizerMealState } from "@/features/meals/api/meals"
 import { OrganizerMealRow } from "@/features/meals/components/OrganizerMealDetails"
 import type { ApplicationTransport } from "@/features/transport/api/transport"
 
@@ -21,17 +22,18 @@ export function ApplicationLogistics({
   eventId,
   applicationId,
   meals,
+  isMealsOrigin,
   terms,
   transport,
-  isFromPayments,
   modules,
-}: {
+  ...returnSearch
+}: ApplicationReturnSearch & {
   eventId: string
   applicationId: string
-  meals: UseQueryResult<OrganizerMeals>
+  meals: UseQueryResult<OrganizerMealState>
+  isMealsOrigin?: boolean
   terms?: TermStatusDetail[]
   transport: UseQueryResult<ApplicationTransport>
-  isFromPayments: boolean
   modules: EventModules
 }) {
   const { t } = useTranslation(["eventOverview", "transport"])
@@ -43,10 +45,17 @@ export function ApplicationLogistics({
     >
       <RowList>
         {modules.documentsLogistics ? (
-          <OrganizerMealRow
-            eventId={eventId}
-            query={meals}
-          />
+          <div
+            id="meals"
+            className="scroll-mt-24"
+          >
+            <OrganizerMealRow
+              key={String(isMealsOrigin)}
+              eventId={eventId}
+              query={meals}
+              isInitiallyOpen={isMealsOrigin}
+            />
+          </div>
         ) : null}
         {modules.documentsLogistics ? (
           <LinkRow
@@ -54,7 +63,7 @@ export function ApplicationLogistics({
             link={{
               to: ROUTES.organizer.applicationHealth,
               params: { eventId, applicationId },
-              search: isFromPayments ? { from: "payments" } : undefined,
+              search: returnSearch,
             }}
           />
         ) : null}
@@ -97,7 +106,7 @@ export function ApplicationLogistics({
         />
       ) : null}
       <OnBehalfLinks
-        isFromPayments={isFromPayments}
+        {...returnSearch}
         eventId={eventId}
         applicationId={applicationId}
         hasTransport={modules.documentsLogistics}

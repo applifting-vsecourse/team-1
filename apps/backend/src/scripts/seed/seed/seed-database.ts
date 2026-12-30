@@ -463,6 +463,7 @@ export async function createEvent(prisma: PrismaService, params: CreateEventPara
       description: params.description,
       location: params.location,
       publicToken: params.publicToken,
+      registrationLaunchedAt: params.terms.length && params.rooms.length ? new Date() : null,
       evaluationMode: params.evaluationMode,
       costCategories: { create: defaultCostCategories(organizationId) },
       ...(params.contact && {

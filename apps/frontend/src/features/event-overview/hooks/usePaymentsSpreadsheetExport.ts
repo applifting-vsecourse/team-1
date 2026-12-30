@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 
 import { useSpreadsheetExport } from "@/components/molecules/SpreadsheetExportAction"
-import { formatDate } from "@/lib/date"
+import { spreadsheetDate } from "@/lib/spreadsheet-date"
 import { termLine } from "@/lib/term-label"
 
 import type { PaymentOverviewEntry } from "@/features/event-overview/api/paymentOverview"
@@ -39,9 +39,9 @@ export function usePaymentsSpreadsheetExport(entries: PaymentOverviewEntry[]) {
           entry.amountDueCzk,
           entry.amountPaidCzk,
           entry.payableCzk,
-          formatDate(entry.paymentDueAt),
+          spreadsheetDate(entry.paymentDueAt),
           entry.reminderCount,
-          entry.lastReminderDeliveredAt ? formatDate(entry.lastReminderDeliveredAt) : null,
+          entry.lastReminderDeliveredAt ? spreadsheetDate(entry.lastReminderDeliveredAt) : null,
           entry.email,
           entry.phone,
         ]

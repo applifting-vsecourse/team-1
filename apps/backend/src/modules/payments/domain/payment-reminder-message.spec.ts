@@ -1,4 +1,9 @@
-import { paymentOverdueMessage, ReminderTerm } from "./payment-reminder-message"
+import {
+  isDueForAutomaticReminder,
+  isSendableByHand,
+  paymentOverdueMessage,
+  ReminderTerm,
+} from "./payment-reminder-message"
 
 const context = {
   email: "jana@example.com",
@@ -33,11 +38,26 @@ function term(overrides: Partial<ReminderTerm>): ReminderTerm {
     paymentReminderSentAt: null,
     reminderDisabled: false,
     paymentsModuleEnabled: true,
-    paymentPeriodDays: 10,
+    paymentPeriod: { days: 10, changes: [] },
     payments: [],
     ...overrides,
   }
 }
+
+describe("fixed payment deadline for reminders", () => {
+  it("uses the term date for both manual and automatic reminders", () => {
+    const fixed = term({
+      fixedPaymentDate: {
+        paymentDueOn: new Date("2026-11-25"),
+        paymentDateChanges: [],
+      },
+    })
+    for (const isDue of [isSendableByHand, isDueForAutomaticReminder]) {
+      expect(isDue(fixed, new Date("2026-11-25T22:59:59Z"))).toBe(false)
+      expect(isDue(fixed, new Date("2026-11-25T23:00:00Z"))).toBe(true)
+    }
+  })
+})
 
 describe("paymentOverdueMessage", () => {
   it("names one term with its debt and variable symbol", () => {

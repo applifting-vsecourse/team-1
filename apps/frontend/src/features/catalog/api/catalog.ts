@@ -44,6 +44,7 @@ export const catalogEventDetailSchema = z.object({
   location: z.string().nullable(),
   contactEmail: z.string().nullable(),
   contactPhone: z.string().nullable(),
+  registrationPaused: z.boolean().default(false),
   terms: z.array(
     z.object({
       id: z.string(),

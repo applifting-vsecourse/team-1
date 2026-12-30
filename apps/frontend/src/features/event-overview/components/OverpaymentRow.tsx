@@ -1,11 +1,13 @@
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
+import { ChevronRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { ROUTES } from "@/app/routes"
 import { MoneyAmount } from "@/components/atoms/MoneyAmount"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { TableCell, TableRow } from "@/components/ui/table"
+import { applicationPaymentsLink } from "@/lib/application-detail-link"
+import { opensDetail } from "@/lib/row-click"
 import { termDates } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
@@ -23,16 +25,30 @@ export function OverpaymentRow({
   onRefund: () => void
 }) {
   const { t } = useTranslation("eventOverview")
+  const navigate = useNavigate()
   const name = `${entry.firstName} ${entry.lastName}`
+  const detail = applicationPaymentsLink(eventId, entry.applicationId, "overpayments")
   return (
     <TableRow
+      onClick={(event) => {
+        if (opensDetail(event)) void navigate(detail)
+      }}
       className={cn(
-        "grid gap-4 rounded-lg border bg-card p-4 max-md:last:border-b md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:p-0",
+        "relative grid cursor-pointer gap-4 rounded-lg border bg-card p-4 max-md:last:border-b md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:p-0",
         isRefunded && "bg-accent",
       )}
     >
-      <TableCell className="p-0 wrap-anywhere whitespace-normal md:py-4 md:pr-3 md:pl-6 xl:pr-4">
-        <span className="text-2xl font-bold md:text-sm md:font-semibold">{name}</span>
+      <TableCell className="p-0 wrap-anywhere whitespace-normal max-md:pr-8 md:py-4 md:pr-3 md:pl-6 xl:pr-4">
+        <Link
+          {...detail}
+          className="text-2xl font-bold hover:underline md:text-sm md:font-semibold"
+        >
+          {name}
+        </Link>
+        <ChevronRight
+          aria-hidden
+          className="absolute top-4 right-4 size-5 md:hidden"
+        />
         <span className="block text-sm text-muted-foreground">#{entry.applicationNumber}</span>
       </TableCell>
       <TableCell className="p-0 whitespace-normal md:px-3 md:py-4 md:text-muted-foreground xl:px-4">
@@ -68,30 +84,19 @@ export function OverpaymentRow({
         {t("overpayments.symbol", { symbol: entry.variableSymbol })}
       </TableCell>
       <TableCell className="p-0 md:py-2 md:pr-6 md:pl-3 xl:pl-4">
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button
-            asChild
-            size="sm"
-            variant="outline"
-            className="max-md:flex-1"
-          >
-            <Link
-              to={ROUTES.organizer.application}
-              params={{ eventId, applicationId: entry.applicationId }}
-              search={{ from: "payments" }}
-              aria-label={t("overpayments.detailFor", { name })}
-            >
-              {t("overpayments.detail")}
-            </Link>
-          </Button>
+        <div className="flex items-center justify-end gap-2">
           <Button
             variant="outline"
             size="sm"
-            className="max-md:flex-1"
+            className="max-md:min-h-control max-md:flex-1"
             onClick={onRefund}
           >
             {t("overpayments.refund")}
           </Button>
+          <ChevronRight
+            aria-hidden
+            className="size-5 shrink-0 max-md:hidden"
+          />
         </div>
       </TableCell>
     </TableRow>

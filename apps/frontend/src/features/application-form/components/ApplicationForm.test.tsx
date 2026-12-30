@@ -12,6 +12,7 @@ const event: PublicEvent = {
   name: "Summer camp 2027",
   description: null,
   location: null,
+  registrationPaused: false,
   terms: [
     { id: "t1", name: "Week 1", startsOn: "2027-07-04", endsOn: "2027-07-10", priceCzk: 4500 },
     { id: "t2", name: "Week 2", startsOn: "2027-07-11", endsOn: "2027-07-17", priceCzk: 4900 },
@@ -95,6 +96,29 @@ describe("ApplicationForm", () => {
     const participants = onSubmit.mock.lastCall?.[0].participants
     expect(participants?.[0]?.pronouns).toBe("she/her")
     expect(participants?.[1]?.pronouns).toBeUndefined()
+  })
+
+  it("links the policy inside the consent, without ticking it or changing its name", async () => {
+    render(
+      <ApplicationForm
+        event={event}
+        onSubmit={submitSpy()}
+      />,
+    )
+    const consent = screen.getByRole("checkbox", {
+      name: "I agree to the processing of personal data for the purpose of the application. *",
+    })
+    const link = screen.getByRole("link", { name: "processing of personal data" })
+    expect(link).toHaveAttribute("href", "/privacy-policy")
+    expect(link).toHaveAttribute("target", "_blank")
+    expect(link).toHaveAccessibleDescription("opens in a new tab")
+
+    // Not userEvent: it forwards a click on a link inside a label to the control, browsers don't.
+    fireEvent.click(link)
+    expect(consent).not.toBeChecked()
+    await userEvent.click(screen.getByText(/for the purpose of the application/))
+    expect(consent).toBeChecked()
+    expect(screen.getAllByRole("link")).toEqual([link])
   })
 
   it("supports typing a date and links the error when the date is out of range", async () => {
@@ -407,7 +431,7 @@ describe("ApplicationForm", () => {
   })
 
   describe("individual accommodation (US-38)", () => {
-    const note = () => screen.queryByLabelText("Note for the organizer (optional)")
+    const note = () => screen.queryByLabelText("Note for the organizer")
 
     it("asks for a note only after the box is ticked, with one hint saying who sees it", async () => {
       render(

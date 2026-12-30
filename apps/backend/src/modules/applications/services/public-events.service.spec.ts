@@ -1,9 +1,11 @@
 import { PublicEvent } from "@/modules/applications/domain/public-event"
 import { PublicEventsRepository } from "@/modules/applications/repositories/public-events.repository"
+import { RegistrationLaunchService } from "@/modules/applications/services/registration-launch.service"
 import { mock, MockProxy } from "jest-mock-extended"
 import { PublicEventsService } from "./public-events.service"
 
 const event: PublicEvent = {
+  registrationPaused: false,
   name: "Letní kemp 2027",
   description: null,
   location: null,
@@ -24,12 +26,13 @@ describe("PublicEventsService", () => {
 
   beforeEach(() => {
     repository = mock<PublicEventsRepository>()
-    service = new PublicEventsService(repository)
+    service = new PublicEventsService(repository, mock<RegistrationLaunchService>())
   })
 
   it("returns the event behind the link", async () => {
     repository.findByPublicToken.mockResolvedValue({
       event,
+      registrationLaunchedAt: new Date(),
       termsWithoutRooms: 0,
       evaluationModePending: false,
     })
@@ -50,6 +53,7 @@ describe("PublicEventsService", () => {
   it("answers an event with a term without rooms with 404", async () => {
     repository.findByPublicToken.mockResolvedValue({
       event,
+      registrationLaunchedAt: new Date(),
       termsWithoutRooms: 1,
       evaluationModePending: false,
     })
@@ -62,6 +66,7 @@ describe("PublicEventsService", () => {
   it("answers an event whose evaluation mode is not chosen yet with 404 (US-560)", async () => {
     repository.findByPublicToken.mockResolvedValue({
       event,
+      registrationLaunchedAt: new Date(),
       termsWithoutRooms: 0,
       evaluationModePending: true,
     })
@@ -72,6 +77,7 @@ describe("PublicEventsService", () => {
   it("answers an event without terms with 404", async () => {
     repository.findByPublicToken.mockResolvedValue({
       event: { ...event, terms: [] },
+      registrationLaunchedAt: new Date(),
       termsWithoutRooms: 0,
       evaluationModePending: false,
     })
@@ -83,9 +89,24 @@ describe("PublicEventsService", () => {
 
   it("answers every reason the link is closed exactly like an unknown link (#738)", async () => {
     const reasons = [
-      { event, termsWithoutRooms: 1, evaluationModePending: false },
-      { event, termsWithoutRooms: 0, evaluationModePending: true },
-      { event: { ...event, terms: [] }, termsWithoutRooms: 0, evaluationModePending: false },
+      {
+        event,
+        registrationLaunchedAt: new Date(),
+        termsWithoutRooms: 1,
+        evaluationModePending: false,
+      },
+      {
+        event,
+        registrationLaunchedAt: new Date(),
+        termsWithoutRooms: 0,
+        evaluationModePending: true,
+      },
+      {
+        event: { ...event, terms: [] },
+        registrationLaunchedAt: new Date(),
+        termsWithoutRooms: 0,
+        evaluationModePending: false,
+      },
     ]
     repository.findByPublicToken.mockResolvedValueOnce(null)
     const unknown = await service.getByPublicToken("nope").catch((error: unknown) => error)

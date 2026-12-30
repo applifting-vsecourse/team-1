@@ -2,6 +2,8 @@
 
 In this repository Codex reviews pull requests (Code review in ChatGPT Codex, triggered by `@codex review` or automatically). The rules for writing code are in `CLAUDE.md`; you don't need them for a review.
 
+When the task is to work in Figma instead of a review, read [`docs/FIGMA-REMAKE.md`](docs/FIGMA-REMAKE.md) before you draw, change or move anything.
+
 ## Code Review Rules
 
 ### Where the rules are

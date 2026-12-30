@@ -1,0 +1,35 @@
+import { ErrorCode } from "@/shared/errors/error-code"
+
+export type InvitationTimes = {
+  acceptedAt: Date | null
+  cancelledAt: Date | null
+  /** Null = no expiry. */
+  expiresAt: Date | null
+}
+
+/** Whether the invitation can still be accepted: not used, not cancelled, not expired. */
+export function isInvitationPending(invitation: InvitationTimes, now: Date): boolean {
+  const { acceptedAt, cancelledAt, expiresAt } = invitation
+  return !acceptedAt && !cancelledAt && (!expiresAt || expiresAt > now)
+}
+
+/** Why an e-mail can't be invited, or null when it can. */
+export function invitationRefusal(facts: {
+  /** An account of any type signs in with the e-mail. */
+  isRegistered: boolean
+  /** This organization's invitations of the e-mail. */
+  invitations: InvitationTimes[]
+  now: Date
+}): Extract<ErrorCode, "EMAIL_ALREADY_REGISTERED" | "INVITATION_ALREADY_SENT"> | null {
+  if (facts.isRegistered) return "EMAIL_ALREADY_REGISTERED"
+  const isPending = facts.invitations.some((item) => isInvitationPending(item, facts.now))
+  return isPending ? "INVITATION_ALREADY_SENT" : null
+}
+
+/**
+ * All members have the same rights (D-324): anyone removes anyone, except themselves — so an
+ * organization never loses its last organizer.
+ */
+export function canRemoveMember(actorId: string, memberId: string): boolean {
+  return actorId !== memberId
+}

@@ -1,13 +1,16 @@
 import {
+  applyFeeSnapshot,
   computeEventFee,
   countFeeParticipants,
   enabledFeeModules,
   FeeTerm,
   firstBilledCancelledTermStart,
-  firstEventId,
+  freeEventId,
   groupAdminFees,
   isFeeParticipant,
+  isNextEventFree,
   pricePerParticipantCzk,
+  sumEventFees,
 } from "@/modules/applications/domain/event-fee"
 import { NO_OPTIONAL_MODULES } from "@/modules/events/domain/event-modules"
 
@@ -251,7 +254,7 @@ describe("computeEventFee", () => {
     const fee = computeEventFee({
       modules: ALL,
       participants: 28,
-      isFirstEventOfOrganization: false,
+      isFree: false,
     })
     expect(fee).toMatchObject({ pricePerParticipantCzk: 80, feeCzk: 2240, isFree: false })
   })
@@ -260,30 +263,97 @@ describe("computeEventFee", () => {
     const fee = computeEventFee({
       modules: ALL,
       participants: 24,
-      isFirstEventOfOrganization: true,
+      isFree: true,
     })
     expect(fee).toMatchObject({ pricePerParticipantCzk: 80, feeCzk: 0, isFree: true })
     expect(fee.modules).toHaveLength(4)
   })
 
   it("is zero without participants", () => {
-    expect(
-      computeEventFee({ modules: ALL, participants: 0, isFirstEventOfOrganization: false }).feeCzk,
-    ).toBe(0)
+    expect(computeEventFee({ modules: ALL, participants: 0, isFree: false }).feeCzk).toBe(0)
   })
 })
 
-describe("firstEventId", () => {
+describe("freeEventId", () => {
+  const rollout = "2026-12-22T13:05:00Z"
+  const createdAt = new Date(rollout)
+  it("offers a free event only to an eligible organization without events", () => {
+    expect(isNextEventFree({ createdAt, events: [] }, rollout)).toBe(true)
+    expect(isNextEventFree({ createdAt: new Date(0), events: [] }, rollout)).toBe(false)
+    expect(isNextEventFree({ createdAt, events: [{ id: "first", createdAt }] }, rollout)).toBe(
+      false,
+    )
+  })
+
+  it("uses organization creation, including the rollout instant, even for later events", () => {
+    const events = [{ id: "event", createdAt: new Date(createdAt.getTime() + 1000) }]
+    expect(
+      freeEventId({ createdAt: new Date(createdAt.getTime() - 1), events }, rollout),
+    ).toBeNull()
+    expect(freeEventId({ createdAt, events }, rollout)).toBe("event")
+    expect(freeEventId({ createdAt: new Date(createdAt.getTime() + 1), events }, rollout)).toBe(
+      "event",
+    )
+  })
+
   it("is the event created first, and the id breaks a tie", () => {
     const at = new Date("2027-01-01T00:00:00Z")
     expect(
-      firstEventId([
-        { id: "b", createdAt: new Date("2027-02-01T00:00:00Z") },
-        { id: "z", createdAt: at },
-        { id: "a", createdAt: at },
-      ]),
+      freeEventId(
+        {
+          createdAt,
+          events: [
+            { id: "b", createdAt: new Date("2027-02-01T00:00:00Z") },
+            { id: "z", createdAt: at },
+            { id: "a", createdAt: at },
+          ],
+        },
+        rollout,
+      ),
     ).toBe("a")
-    expect(firstEventId([])).toBeNull()
+    expect(freeEventId({ createdAt, events: [] }, rollout)).toBeNull()
+  })
+})
+
+describe("issued fees", () => {
+  it("keeps a zero invoice even after participants are added", () => {
+    const current = computeEventFee({ modules: ALL, participants: 5, isFree: false })
+    const snapshot = { feeParticipants: 0, feePricePerParticipantCzk: 30, feeBaseCzk: 0 }
+    expect(applyFeeSnapshot(current, snapshot)).toEqual({
+      ...current,
+      participants: 0,
+      pricePerParticipantCzk: 30,
+      feeCzk: 0,
+    })
+  })
+
+  it("does not transfer the free offer past an invoiced oldest event", () => {
+    const createdAt = new Date("2027-01-01")
+    const events = [
+      { id: "oldest", createdAt, feeBaseCzk: 0 },
+      { id: "next", createdAt: new Date("2027-02-01"), feeBaseCzk: null },
+    ]
+    expect(freeEventId({ createdAt, events }, "2026-01-01")).toBeNull()
+  })
+})
+
+describe("sumEventFees", () => {
+  it("counts participants on free events and adds the individual fees", () => {
+    const free = computeEventFee({
+      modules: ALL,
+      participants: 5,
+      isFree: true,
+    })
+    const paid = computeEventFee({
+      modules: NO_OPTIONAL_MODULES,
+      participants: 3,
+      isFree: false,
+    })
+    expect(sumEventFees([free, paid])).toEqual({ participants: 8, feeCzk: 90 })
+  })
+
+  it("returns zero participants and zero fees without events", () => {
+    expect(sumEventFees([])).toEqual({ participants: 0, feeCzk: 0 })
   })
 })
 
@@ -301,7 +371,7 @@ describe("groupAdminFees", () => {
     eventId: name,
     name,
     firstTermStartsOn,
-    ...computeEventFee({ modules: ALL, participants, isFirstEventOfOrganization: isFree }),
+    ...computeEventFee({ modules: ALL, participants, isFree: isFree }),
   })
 
   it("sums per organization, sorts organizations by name and events by their start", () => {

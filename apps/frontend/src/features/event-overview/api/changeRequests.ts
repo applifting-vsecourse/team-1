@@ -46,14 +46,22 @@ export const eventChangeRequestsQueryOptions = (eventId: string) =>
         ),
   })
 
-export const eventChangeRequestQueryOptions = (eventId: string, requestId: string) =>
+export const eventChangeRequestQueryOptions = (
+  eventId: string,
+  requestId: string,
+  reviewId?: string,
+) =>
   queryOptions({
-    queryKey: overviewKeys.changeRequest(eventId, requestId),
-    queryFn: async () =>
+    queryKey: reviewId
+      ? overviewKeys.changeRequestReview(eventId, requestId, reviewId)
+      : overviewKeys.changeRequest(eventId, requestId),
+    ...(reviewId && { gcTime: 0, staleTime: "static" as const }),
+    queryFn: async ({ signal }) =>
       changeRequestSchema.parse(
         await api
           .get(
             `organizer/events/${encodeURIComponent(eventId)}/change-requests/${encodeURIComponent(requestId)}`,
+            { signal },
           )
           .json(),
       ),

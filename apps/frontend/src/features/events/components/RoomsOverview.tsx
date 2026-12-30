@@ -1,7 +1,7 @@
 import { useId, useRef, type ReactNode } from "react"
 import { useDraggable, useDroppable } from "@dnd-kit/core"
 import { useQuery } from "@tanstack/react-query"
-import { ChevronDown, GripVertical, MoreHorizontal } from "lucide-react"
+import { ChevronDown, MoreHorizontal } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { EmptyState } from "@/components/molecules/EmptyState"
@@ -31,7 +31,13 @@ import {
 } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
 import type { DragData } from "@/features/events/components/AssignmentParts"
+import { BulkRoomDeleteDialog } from "@/features/events/components/BulkRoomDeleteDialog"
 import {
+  focusHighlightedParticipant,
+  participantHighlightClass,
+} from "@/features/events/components/participant-highlight"
+import {
+  occupiedBeds,
   participantName,
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
@@ -41,15 +47,28 @@ import {
   overviewTotals,
   type OverviewBed,
 } from "@/features/events/components/room-overview"
+import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
 import { useRoomAssignmentActions } from "@/features/events/components/RoomAssignmentActions"
 import { RoomDndLayer, useRoomDnd } from "@/features/events/components/RoomDnd"
+import { RoomDragHandle } from "@/features/events/components/RoomDragHandle"
+import {
+  hasRoomRequirementsWarning,
+  RoomRequirementsWarning,
+} from "@/features/events/components/RoomRequirementsWarning"
+import { RoomStatusIcon } from "@/features/events/components/RoomStatusIcon"
 import {
   RoomWarningMark,
   RoomWarningStrip,
   warningsOfRoom,
 } from "@/features/events/components/RoomWarnings"
 import { UnassignedPanel } from "@/features/events/components/UnassignedPanel"
+import { useBulkRoomRemoval } from "@/features/events/hooks/useBulkRoomRemoval"
 import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomPaging"
+
+import { RoomRemovalResult } from "./RoomsOverview/RoomRemovalResult"
+import { RoomSelectionBar } from "./RoomsOverview/RoomSelectionBar"
+import { RoomSelectionCheckbox } from "./RoomsOverview/RoomSelectionCheckbox"
+import { SelectEmptyRooms } from "./RoomsOverview/SelectEmptyRooms"
 
 // Pokoje (dříve Přehled ubytování): who sleeps where in one term, printable on A4: the rooms as cards
 // like in the room assignment (name, gender, occupancy bar, extra beds) with their beds (people with
@@ -60,19 +79,25 @@ import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomP
 // Figma (Design system v2): #542 / Pokoje · výchozí s ovládáním · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-3956 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-4515)
 // Figma (Design system v2): #542 / Pokoje · nabídka účastníka v pokoji · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-5152 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-5584)
 // Figma (Design system v2): #632 · kapacita a akce řádku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-180998 (360 px: 27782-181211)
+// Figma (Design system v2): Pokoje · zvýrazněný účastník · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28227-47184 (360 px: 28227-47438)
+// Figma (Design system v2): Ubytování · Pokoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-24289 (360 px: 28222-24661)
 export function RoomsOverview({
   term,
-  onShowAssignment,
+  onAddRoom,
   roomActions,
   isPrintOnly = false,
   isInRoomList = false,
   openRoomIds,
   onToggleRoom,
   paging,
+  highlightedParticipant,
+  isReadOnly = false,
+  listHeader,
+  onRoomsDeleted,
 }: {
   term: TermRooms
-  /** To the room assignment (Rozřazování): from a term without rooms. */
-  onShowAssignment: () => void
+  /** From a term without rooms; the print-only sheet has no controls. */
+  onAddRoom?: (trigger: HTMLButtonElement) => void
   /** Room settings actions, owned by the rooms page. */
   roomActions?: (roomId: string) => ReactNode
   /** The sheet for the print button of the other view: invisible on screen, no controls. */
@@ -83,20 +108,28 @@ export function RoomsOverview({
   onToggleRoom?: (roomId: string) => void
   /** The page on screen; the paper always has every room. */
   paging?: RoomPaging
+  highlightedParticipant?: string
+  isReadOnly?: boolean
+  listHeader?: ReactNode
+  onRoomsDeleted?: () => Promise<void>
 }) {
   const { t } = useTranslation("events")
   const query = useQuery(roomAssignmentsQueryOptions(term.eventId, term.termId))
   const actions = useRoomAssignmentActions(term)
   const data = query.data
   const dnd = useRoomDnd(actions, data)
+  const canEdit = !isPrintOnly && !isReadOnly
   const listRef = useRef<HTMLUListElement>(null)
+  const deleteTrigger = useRef<HTMLButtonElement>(null)
+  const canSelect = canEdit && Boolean(onRoomsDeleted)
+  const bulk = useBulkRoomRemoval(term, data?.rooms ?? [], onRoomsDeleted)
   const pages = useRoomPaging({
     rooms: data?.rooms ?? [],
     total: query.isFetching ? undefined : data?.rooms.length,
     paging: isPrintOnly ? undefined : paging,
   })
   if (!data) {
-    return query.isError ? (
+    const state = query.isError ? (
       <ErrorState
         title={t("rooms.loadFailed")}
         error={query.error}
@@ -106,6 +139,14 @@ export function RoomsOverview({
       />
     ) : (
       <LoadingState />
+    )
+    return listHeader ? (
+      <Card className="gap-0 pt-0 print:contents">
+        {listHeader}
+        {state}
+      </Card>
+    ) : (
+      state
     )
   }
   const totals = overviewTotals(data.rooms)
@@ -135,7 +176,16 @@ export function RoomsOverview({
   ]
 
   const roomsOnScreen = new Set(pages.pageItems.map((room) => room.id))
-  const isNobodyAssigned = data.rooms.every((room) => room.participants.length === 0)
+  const isNobodyAssigned = data.rooms.every((room) => occupiedBeds(room) === 0)
+  const emptyRoomClass = cn(
+    "px-6 print:hidden",
+    isInRoomList
+      ? "border-t border-border"
+      : "rounded-lg border border-border-strong nested:border-border",
+  )
+  const selectableOnPage = bulk.selectable.filter((room) => roomsOnScreen.has(room.id))
+  const selectedOnPage = selectableOnPage.filter((room) => bulk.selectedIds.has(room.id)).length
+  const skipped = new Set(bulk.result?.skipped.map((room) => room.id))
   const body = (
     <section
       className={cn("flex flex-col gap-6 print:text-black", isPrintOnly && "hidden print:flex")}
@@ -166,6 +216,13 @@ export function RoomsOverview({
       </div>
       {hasRooms ? (
         <>
+          {canSelect && bulk.selectable.length > 0 ? (
+            <SelectEmptyRooms
+              count={bulk.selectable.length}
+              selectedCount={bulk.selected.length}
+              onChange={(isChecked) => bulk.update(bulk.selectable, isChecked)}
+            />
+          ) : null}
           {isInRoomList ? null : (
             <dl className="grid grid-cols-2 gap-4 md:grid-cols-4 print:hidden">
               {metrics.map((metric) => (
@@ -189,13 +246,24 @@ export function RoomsOverview({
                 ROOM_COLUMNS,
               )}
             >
-              <span>{t("roomAssignments.roomColumn")}</span>
+              <div className="flex items-center gap-3">
+                {canSelect ? (
+                  <SelectEmptyRooms
+                    isPage
+                    count={selectableOnPage.length}
+                    selectedCount={selectedOnPage}
+                    onChange={(isChecked) => bulk.update(selectableOnPage, isChecked)}
+                  />
+                ) : null}
+                <span>{t("roomAssignments.roomColumn")}</span>
+              </div>
               <span>{t("rooms.capacityColumn")}</span>
               <span>{t("roomAssignments.occupancyColumn")}</span>
             </div>
           ) : null}
           <ul
             ref={listRef}
+            tabIndex={-1}
             className={cn(
               "scroll-mt-32 md:scroll-mt-24 print:block print:columns-2 print:gap-4",
               isInRoomList
@@ -223,19 +291,26 @@ export function RoomsOverview({
                     isPrintOnly || !roomsOnScreen.has(room.id)
                       ? undefined
                       : {
+                          term,
+                          selection: canSelect
+                            ? {
+                                isSelected: bulk.selectedIds.has(room.id),
+                                isSkipped: skipped.has(room.id),
+                                onChange: (isChecked: boolean) => bulk.update([room], isChecked),
+                              }
+                            : undefined,
+                          highlightedParticipant,
+                          canEdit,
                           isEligible: dnd.isEligible(room),
                           isDragActive: dnd.dragged !== null,
                           isBedListOpen: openRoomIds?.has(room.id) ?? false,
                           onToggleBedList: () => onToggleRoom?.(room.id),
                           warnings: warningsOfRoom(data.warnings, room.id),
                           onAcknowledge: actions.acknowledge,
-                          actions: roomActions?.(room.id),
+                          actions: canEdit ? roomActions?.(room.id) : null,
                           onMove: (participant) => actions.openAssign(participant, room.id),
-                          onRemove: (participant) =>
-                            actions.removeFromRoom(
-                              participant.applicationTermId,
-                              participantName(participant),
-                            ),
+                          onRemove: (participant) => actions.removeFromRoom(participant, room),
+                          onToggleLock: (participant) => actions.toggleLock(participant, room),
                         }
                   }
                 />
@@ -247,6 +322,7 @@ export function RoomsOverview({
               <Pagination
                 // Compact: on a phone three page numbers fit one row.
                 isCompact
+                isCentered
                 page={pages.page}
                 pageCount={pages.pageCount}
                 pageSize={pages.pageSize}
@@ -258,47 +334,87 @@ export function RoomsOverview({
               />
             </div>
           )}
-          {isPrintOnly ? null : (
-            <UnassignedPanel
-              className={cn("print:hidden", isInRoomList && "rounded-none border-x-0 border-b-0")}
-              isFullWidth
-              unassigned={data.unassigned}
-              isAllDone={data.unassigned.length === 0 && !isNobodyAssigned}
-              isNobodyAssigned={isNobodyAssigned}
-              hasRooms={hasRooms}
-              isDragActive={dnd.dragged !== null && dnd.dragged.fromRoomId !== null}
-              onAssign={(person) => actions.openAssign(person, null)}
-            />
-          )}
-          {/* The paper lists the confirmed people without a room as before. */}
-          {withoutRoom.length > 0 ? <WithoutRoomCard people={withoutRoom} /> : null}
         </>
+      ) : isReadOnly ? (
+        <EmptyState
+          className={emptyRoomClass}
+          message={t("rooms.empty")}
+        />
       ) : (
-        <div
-          className={cn(
-            "px-6 print:hidden",
-            isInRoomList
-              ? "border-t border-border"
-              : "rounded-lg border border-border-strong nested:border-border",
-          )}
-        >
+        <div className={emptyRoomClass}>
           <EmptyState
             message={t("rooms.empty")}
             action={
               <Button
                 size="lg"
-                onClick={onShowAssignment}
+                onClick={(event) => onAddRoom?.(event.currentTarget)}
               >
-                {t("roomOverview.emptyAction")}
+                {t("rooms.add")}
               </Button>
             }
           />
         </div>
       )}
-      {isPrintOnly ? null : actions.dialogs(data.rooms)}
+      {isPrintOnly || (!hasRooms && data.unassigned.length === 0) ? null : (
+        <UnassignedPanel
+          eventId={term.eventId}
+          className={cn("print:hidden", isInRoomList && "rounded-none border-x-0 border-b-0")}
+          highlightedParticipant={highlightedParticipant}
+          isFullWidth
+          unassigned={data.unassigned}
+          isNobodyAssigned={isNobodyAssigned}
+          hasRooms={hasRooms}
+          isDragActive={dnd.dragged !== null && dnd.dragged.fromRoomId !== null}
+          onAssign={canEdit ? (person) => actions.openAssign(person, null) : undefined}
+        />
+      )}
+      {/* The paper lists the confirmed people without a room as before. */}
+      {hasRooms && withoutRoom.length > 0 ? <WithoutRoomCard people={withoutRoom} /> : null}
+      {canEdit ? actions.dialogs(data.rooms) : null}
     </section>
   )
-  return isPrintOnly ? body : <RoomDndLayer dnd={dnd}>{body}</RoomDndLayer>
+  const interactiveBody = canEdit ? <RoomDndLayer dnd={dnd}>{body}</RoomDndLayer> : body
+  if (!listHeader) return interactiveBody
+  return (
+    <div className="flex flex-col gap-6 print:contents">
+      {canSelect && bulk.result ? (
+        <RoomRemovalResult
+          result={bulk.result}
+          onClose={bulk.dismissResult}
+        />
+      ) : null}
+      {canSelect && bulk.selected.length > 0 ? (
+        <RoomSelectionBar
+          count={bulk.selected.length}
+          emptyCount={bulk.selectable.length}
+          otherPageCount={bulk.selected.length - selectedOnPage}
+          deleteTrigger={deleteTrigger}
+          onSelectAll={() => bulk.update(bulk.selectable, true)}
+          onClear={bulk.clear}
+          onDelete={bulk.open}
+        />
+      ) : null}
+      <Card className="gap-0 pt-0 print:contents">
+        {listHeader}
+        {interactiveBody}
+      </Card>
+      {canSelect && bulk.confirmation ? (
+        <BulkRoomDeleteDialog
+          term={term}
+          rooms={bulk.confirmation}
+          onConfirm={bulk.confirm}
+          onClose={bulk.close}
+          isPending={bulk.isPending}
+          error={bulk.error}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            const target = deleteTrigger.current ?? listRef.current
+            target?.focus({ preventScroll: true })
+          }}
+        />
+      ) : null}
+    </div>
+  )
 }
 
 /**
@@ -320,16 +436,21 @@ function chunkBeds(beds: OverviewBed[]): OverviewBed[][] {
 
 /** A room like in the room assignment: name and gender, occupancy with a bar, extra beds, people. */
 type RoomControls = {
+  canEdit: boolean
   /** Something is being dragged and this room can take them. */
   isEligible: boolean
   isDragActive: boolean
+  highlightedParticipant?: string
+  selection?: { isSelected: boolean; isSkipped: boolean; onChange: (isChecked: boolean) => void }
   isBedListOpen: boolean
   onToggleBedList: () => void
+  term: { eventId: string; termId: string }
   warnings: RoomWarning[]
   onAcknowledge: (warning: RoomWarning, room: AssignmentRoom) => void
   actions: ReactNode
   onMove: (participant: AssignmentParticipant) => void
   onRemove: (participant: AssignmentParticipant) => void
+  onToggleLock: (participant: AssignmentParticipant) => void
 }
 
 const ROOM_COLUMNS = "md:grid-cols-[minmax(0,1fr)_8rem_8rem_3rem]"
@@ -345,19 +466,20 @@ function RoomOverviewCard({
 }) {
   const { t } = useTranslation("events")
   const { roomGenderLabel, freeBedsLabel, roomCapacityLabel } = useAssignmentLabels()
-  const count = room.participants.length
+  const count = occupiedBeds(room)
   const isFull = count >= room.beds
   const share = Math.min(100, Math.round((count / Math.max(1, room.beds)) * 100))
   const beds = overviewBeds(room)
   const chunks = chunkBeds(beds)
   const first = beds[0]
   let summary = t("roomOverview.freeBedsSummary", { count: room.beds })
-  if (first?.kind === "taken") {
-    const name = participantName(first.participant)
+  if (first?.kind === "taken" || first?.kind === "team") {
+    const name = first.kind === "taken" ? participantName(first.participant) : first.member.name
     summary = count > 1 ? t("roomAssignments.listPreview", { first: name, count: count - 1 }) : name
   }
   const bedsId = useId()
   const isBedListOpen = controls?.isBedListOpen ?? false
+  const selection = controls?.selection
   return (
     <RoomShell
       roomId={room.id}
@@ -365,6 +487,9 @@ function RoomOverviewCard({
       className={cn(
         "flex flex-col overflow-hidden bg-card print:block print:h-auto print:overflow-visible print:rounded-none print:border-0",
         !isCompact && "rounded-xl border border-border",
+        selection &&
+          (selection.isSelected || selection.isSkipped) &&
+          "bg-accent print:bg-transparent",
       )}
     >
       {chunks.map((chunk, chunkIndex) => (
@@ -385,8 +510,18 @@ function RoomOverviewCard({
                 isCompact && ROOM_COLUMNS,
               )}
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <div className="flex min-w-0 items-center gap-2 md:gap-3">
+                {selection ? (
+                  <span className="shrink-0 print:hidden">
+                    <RoomSelectionCheckbox
+                      name={room.name}
+                      isOccupied={count > 0}
+                      isSelected={selection.isSelected}
+                      onChange={selection.onChange}
+                    />
+                  </span>
+                ) : null}
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                   <h3 className="font-semibold wrap-anywhere">{room.name}</h3>
                   <Badge
                     variant="secondary"
@@ -398,6 +533,13 @@ function RoomOverviewCard({
                         ? roomGenderLabel(room.gender)
                         : t("roomOverview.mixed")}
                   </Badge>
+                  {/* Figma: Pokoje · zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-26190 (mobile 28222-26313) */}
+                  {room.isLocked && controls ? (
+                    <RoomStatusIcon
+                      kind="room"
+                      name={room.name}
+                    />
+                  ) : null}
                   {controls?.warnings
                     .filter((warning) => warning.acknowledged)
                     .map((warning) => (
@@ -414,6 +556,7 @@ function RoomOverviewCard({
                   className={cn(
                     "text-sm print:hidden",
                     isCompact && "col-start-1 row-start-2 md:col-start-2 md:row-start-1",
+                    selection && "max-md:pl-8",
                   )}
                 >
                   {roomCapacityLabel(room)}
@@ -423,6 +566,7 @@ function RoomOverviewCard({
                 className={cn(
                   "flex items-center gap-3",
                   isCompact && "col-start-1 row-start-3 md:col-start-3 md:row-start-1",
+                  selection && "max-md:pl-8",
                 )}
               >
                 <span className="text-sm font-semibold whitespace-nowrap">
@@ -462,6 +606,11 @@ function RoomOverviewCard({
                   </Badge>
                 )}
               </div>
+              {selection && count > 0 ? (
+                <p className="col-span-2 pl-8 text-xs text-muted-foreground md:hidden print:hidden">
+                  {t("rooms.bulkRemove.occupied")}
+                </p>
+              ) : null}
               {isCompact ? (
                 <div className="col-start-2 row-start-1 md:col-start-4 print:hidden">
                   {controls?.actions}
@@ -512,7 +661,7 @@ function RoomOverviewCard({
                   <RoomWarningStrip
                     room={room}
                     warning={warning}
-                    onAcknowledge={controls.onAcknowledge}
+                    onAcknowledge={controls.canEdit ? controls.onAcknowledge : undefined}
                   />
                 </div>
               ))
@@ -533,7 +682,9 @@ function RoomOverviewCard({
                 key={
                   bed.kind === "taken"
                     ? bed.participant.applicationTermId
-                    : `free-${chunkIndex}-${index}`
+                    : bed.kind === "team"
+                      ? bed.member.teamMemberTermId
+                      : `free-${chunkIndex}-${index}`
                 }
                 bed={bed}
                 roomId={room.id}
@@ -541,6 +692,15 @@ function RoomOverviewCard({
               />
             ))}
           </ul>
+          {controls && chunkIndex === chunks.length - 1 && hasRoomRequirementsWarning(room) ? (
+            <div className="px-4 py-2 print:hidden">
+              <RoomRequirementsWarning
+                term={controls.term}
+                room={room}
+                canAcknowledge={controls.canEdit}
+              />
+            </div>
+          ) : null}
         </div>
       ))}
     </RoomShell>
@@ -583,9 +743,38 @@ function BedRow({
       </li>
     )
   }
+  if (bed.kind === "team") {
+    return (
+      <li className={rowClass}>
+        <span
+          aria-hidden
+          className="size-3 shrink-0 rounded-full bg-primary print:hidden"
+        />
+        <span className="min-w-0 flex-1 break-words">
+          {bed.member.name}
+          <span className="ml-2 text-muted-foreground print:text-black/70">
+            {bed.member.function}
+          </span>
+        </span>
+        <Badge
+          variant="secondary"
+          className="shrink-0 print:border print:border-black print:bg-transparent print:text-black"
+        >
+          {t("roomAssignments.teamBadge")}
+        </Badge>
+        {extra}
+      </li>
+    )
+  }
   const { participant } = bed
+  const isHighlighted = controls?.highlightedParticipant === participant.applicationTermId
   return (
-    <li className={rowClass}>
+    <li
+      ref={isHighlighted ? focusHighlightedParticipant : undefined}
+      tabIndex={isHighlighted ? -1 : undefined}
+      data-participant-highlighted={isHighlighted || undefined}
+      className={cn(rowClass, isHighlighted && participantHighlightClass)}
+    >
       <span
         aria-hidden
         className="size-3 shrink-0 rounded-full bg-primary print:hidden"
@@ -593,9 +782,23 @@ function BedRow({
       <NameCell
         participant={participant}
         roomId={roomId}
-        isDraggable={controls !== undefined}
+        onMove={controls?.canEdit ? () => controls.onMove(participant) : undefined}
       >
-        <span className="break-words">{participantName(participant)}</span>
+        {controls ? (
+          <RoomApplicationName
+            eventId={controls.term.eventId}
+            applicationId={participant.applicationId}
+            name={participantName(participant)}
+          />
+        ) : (
+          <span className="break-words">{participantName(participant)}</span>
+        )}
+        {participant.isLocked ? (
+          <RoomStatusIcon
+            kind="participant"
+            name={participantName(participant)}
+          />
+        ) : null}
         {participant.status === "TO_EVALUATE" ? (
           <Badge
             variant="secondary"
@@ -607,7 +810,7 @@ function BedRow({
       </NameCell>
       <BirthYear year={participant.birthYear} />
       {extra}
-      {controls ? (
+      {controls?.canEdit ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -634,6 +837,12 @@ function BedRow({
               onSelect={() => controls.onMove(participant)}
             >
               {t("roomAssignments.move")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="min-h-control px-3 whitespace-normal"
+              onSelect={() => controls.onToggleLock(participant)}
+            >
+              {t(participant.isLocked ? "roomAssignmentLock.unlock" : "roomAssignmentLock.lock")}
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
@@ -708,7 +917,7 @@ function RoomShell({
   className: string
   children: ReactNode
 }) {
-  return controls ? (
+  return controls?.canEdit ? (
     <DropShell
       roomId={roomId}
       controls={controls}
@@ -749,24 +958,25 @@ function DropShell({
   )
 }
 
-/** The name of a person in a room; on screen it is the handle to drag them to another room. */
+/** The participant cell surrounds the name with space for dragging to another room. */
 function NameCell({
   participant,
   roomId,
-  isDraggable,
+  onMove,
   children,
 }: {
   participant: AssignmentParticipant
   roomId: string
-  isDraggable: boolean
+  onMove?: () => void
   children: ReactNode
 }) {
   const className = "flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1"
-  return isDraggable ? (
+  return onMove ? (
     <DraggableName
       participant={participant}
       roomId={roomId}
       className={className}
+      onMove={onMove}
     >
       {children}
     </DraggableName>
@@ -779,11 +989,13 @@ function DraggableName({
   participant,
   roomId,
   className,
+  onMove,
   children,
 }: {
   participant: AssignmentParticipant
   roomId: string
   className: string
+  onMove: () => void
   children: ReactNode
 }) {
   const data: DragData = {
@@ -791,20 +1003,21 @@ function DraggableName({
     name: participantName(participant),
     fromRoomId: roomId,
   }
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, isDragging } = useDraggable({
     id: `bed:${participant.applicationTermId}`,
     data,
   })
   return (
     <span
-      {...attributes}
-      {...listeners}
       ref={setNodeRef}
-      className={cn(className, "cursor-grab touch-manipulation", isDragging && "opacity-40")}
+      className={cn(className, isDragging && "opacity-40")}
     >
-      <GripVertical
-        className="size-3.5 shrink-0 text-muted-foreground print:hidden"
-        aria-hidden
+      <RoomDragHandle
+        attributes={attributes}
+        listeners={listeners}
+        setActivatorNodeRef={setActivatorNodeRef}
+        name={data.name}
+        onClick={onMove}
       />
       {children}
     </span>

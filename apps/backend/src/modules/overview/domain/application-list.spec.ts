@@ -330,6 +330,24 @@ describe("waitlist filter FREE_BED (US-51)", () => {
   const ids = (rows: ListedApplication[]) =>
     applicationList(rows, { waitlist: "FREE_BED" }).map((entry) => entry.id)
 
+  it("reports waitlisted capacity by gender even when confirmed applicants are filtered out", () => {
+    const rows = [
+      application("m1", 1, "MALE", "CONFIRMED"),
+      application("f1", 2, "FEMALE", "CONFIRMED"),
+      application("w-male", 3, "MALE", "WAITLISTED"),
+      application("w-female", 4, "FEMALE", "WAITLISTED"),
+    ]
+
+    expect(
+      Object.fromEntries(
+        applicationList(rows, { status: "WAITLISTED" }).map((entry) => [
+          entry.id,
+          entry.terms[0]?.confirmationExceedsCapacity,
+        ]),
+      ),
+    ).toEqual({ "w-male": true, "w-female": false })
+  })
+
   it("lists waitlisted applicants whose gender has a free bed in a manual event", () => {
     const rows = [
       application("m1", 1, "MALE", "CONFIRMED"),

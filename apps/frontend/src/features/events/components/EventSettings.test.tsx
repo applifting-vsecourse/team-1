@@ -1,4 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterContextProvider,
+} from "@tanstack/react-router"
 import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -6,7 +12,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { notify } from "@/lib/notify"
 import { eventKeys } from "@/lib/queryKeys"
 
+import type { RegistrationPauseAction } from "@/features/events/api/registration-pause"
 import { EventSettings } from "@/features/events/components/EventSettings"
+import { EventSetup } from "@/features/events/components/EventSetup"
 
 // Radix's radio group measures things jsdom doesn't have.
 vi.stubGlobal(
@@ -32,6 +40,7 @@ const event = {
   photoFileName: null,
   publicToken: "tok123",
   createdAt: "2027-01-01T10:00:00.000Z",
+  isFree: false,
   termCount: 0,
   startsOn: null,
   endsOn: null,
@@ -41,6 +50,8 @@ const event = {
   evaluationModePending: false,
   cancellationStartsOn: null,
   cancellationTerms: null,
+  paymentPeriodDays: 10,
+  isPaymentDateFixed: false,
   automaticPaymentReminder: false,
   evaluationModeLocked: false,
   modules: { payments: true, documentsLogistics: true, economics: true },
@@ -54,6 +65,9 @@ vi.mock("@/lib/notify", async (importOriginal) => {
   const original = await importOriginal<{ notify: Record<string, unknown> }>()
   return { notify: { ...original.notify, success: vi.fn() } }
 })
+
+// The public details form guards navigation, which needs a router.
+const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory() })
 
 function renderSettings(current: object, patchResponse?: () => Response) {
   const json = { headers: { "Content-Type": "application/json" } }
@@ -72,7 +86,12 @@ function renderSettings(current: object, patchResponse?: () => Response) {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <EventSettings eventId="e1" />
+      <RouterContextProvider router={router}>
+        <EventSettings
+          eventId="e1"
+          shouldShowApplications
+        />
+      </RouterContextProvider>
     </QueryClientProvider>,
   )
   return patches
@@ -98,7 +117,12 @@ function renderCancellation(start: string | null = null, isHeld = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <EventSettings eventId="e1" />
+      <RouterContextProvider router={router}>
+        <EventSettings
+          eventId="e1"
+          shouldShowApplications
+        />
+      </RouterContextProvider>
     </QueryClientProvider>,
   )
   return {
@@ -122,6 +146,40 @@ afterEach(() => {
 })
 
 describe("EventSettings", () => {
+  it("keeps an edited mode across tabs and hides payments without the module", async () => {
+    renderSettings({ ...event, modules: { ...event.modules, payments: false } })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Manual" }))
+    expect(screen.queryByRole("tab", { name: "Payments" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("tab", { name: "General" }))
+    expect(screen.queryByRole("radio", { name: "Manual" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("tab", { name: "Applications" }))
+    expect(screen.getByRole("radio", { name: "Manual" })).toBeChecked()
+  })
+
+  it("shows a past registration time as a field error before sending any request", async () => {
+    renderSettings(event)
+    const user = userEvent.setup()
+    const date = await screen.findByLabelText(/Launch date/)
+    const time = screen.getByLabelText(/Launch time/)
+    expect(time).toHaveAttribute("placeholder", "hh:mm")
+    expect(time).toHaveValue("")
+    await user.type(date, "31/05/2027")
+    await user.type(time, "09:00")
+    await user.click(screen.getByRole("button", { name: "Schedule launch" }))
+    expect(screen.getByText("Enter a time in the future.")).toHaveAttribute("role", "alert")
+    expect(date).toHaveAttribute("aria-invalid", "true")
+    expect(time).toHaveAttribute("aria-invalid", "true")
+    await user.clear(date)
+    await user.type(date, "01/06/2099")
+    expect(screen.queryByText("Enter a time in the future.")).not.toBeInTheDocument()
+    expect(date).toHaveAttribute("aria-invalid", "false")
+    expect(time).toHaveAttribute("aria-invalid", "false")
+    expect(
+      vi.mocked(fetch).mock.calls.every(([input]) => (input as Request).method === "GET"),
+    ).toBe(true)
+  })
+
   it("offers both modes with automatic preselected", async () => {
     renderSettings(event)
 
@@ -448,5 +506,122 @@ describe("EventSettings", () => {
 
     await waitFor(() => expect(checkbox).toBeChecked())
     expect(screen.queryByRole("button", { name: "Save settings" })).not.toBeInTheDocument()
+  })
+})
+
+describe("Registration pause", () => {
+  function renderRegistration({ isPaused = false, isOverview = false } = {}) {
+    const pausedAt = "2027-06-14T08:30:00.000Z"
+    let current = {
+      ...event,
+      applicationsOpen: true,
+      missing: [],
+      registrationLaunchedAt: "2027-06-01T07:00:00.000Z",
+      registrationPaused: isPaused,
+      registrationPausedAt: isPaused ? pausedAt : null,
+      registrationPausedByName: isPaused ? "Eva Malá" : null,
+      registrationPauseNote: isPaused ? "Cabin unavailable" : null,
+    }
+    const writes: RegistrationPauseAction[] = []
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (request) => {
+      if (!(request instanceof Request)) throw new Error("Expected a request")
+      if (request.method === "PUT" && request.url.endsWith("/events/e1/registration-pause")) {
+        const action = (await request.json()) as RegistrationPauseAction
+        writes.push(action)
+        current = {
+          ...current,
+          registrationPaused: action.isPaused,
+          registrationPausedAt: action.isPaused ? pausedAt : null,
+          registrationPausedByName: action.isPaused ? "Eva Malá" : null,
+          registrationPauseNote: action.isPaused ? (action.note ?? null) : null,
+        }
+        return new Response(null, { status: 204 })
+      }
+      return Response.json(request.url.endsWith("/terms") ? [] : current)
+    })
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <RouterContextProvider router={router}>
+          {isOverview ? (
+            <EventSetup eventId="e1" />
+          ) : (
+            <EventSettings
+              eventId="e1"
+              shouldShowApplications
+            />
+          )}
+        </RouterContextProvider>
+      </QueryClientProvider>,
+    )
+    return writes
+  }
+
+  it("explains only the effect on new applications before pausing", async () => {
+    renderRegistration()
+    await userEvent.click(await screen.findByRole("button", { name: "Pause registration" }))
+    expect(screen.getByRole("dialog", { name: "Pause registration?" })).toHaveAccessibleDescription(
+      "New applications cannot be submitted, even if someone is already filling one out.",
+    )
+  })
+
+  it("only lets organizers pause after registration launches", async () => {
+    renderSettings(event)
+    expect(
+      await screen.findByRole("heading", { name: "Registration launch", level: 3 }),
+    ).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Pause registration" })).not.toBeInTheDocument()
+  })
+
+  it("pauses with a private note and resumes directly from settings", async () => {
+    const writes = renderRegistration()
+    const user = userEvent.setup()
+    const pause = { name: "Pause registration" }
+    await user.click(await screen.findByRole("button", pause))
+    let dialog = screen.getByRole("dialog", { name: "Pause registration?" })
+    await user.type(within(dialog).getByRole("textbox", { name: "Internal note" }), "Draft")
+    await user.click(within(dialog).getByRole("button", { name: "Back" }))
+    expect(writes).toEqual([])
+
+    await user.click(screen.getByRole("button", pause))
+    dialog = screen.getByRole("dialog", { name: "Pause registration?" })
+    const note = within(dialog).getByRole("textbox", { name: "Internal note" })
+    expect(note).toHaveValue("")
+    await user.type(note, "  Cabin unavailable  ")
+    await user.click(within(dialog).getByRole("button", pause))
+
+    const resume = await screen.findByRole("button", { name: "Resume registration" })
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(screen.getByText("Paused")).toBeInTheDocument()
+    expect(screen.getByText(/10:30 · Eva Malá/)).toBeInTheDocument()
+    expect(screen.getByText("Cabin unavailable")).toBeInTheDocument()
+    expect(notify.success).toHaveBeenCalledWith("Registration has been paused.")
+    expect(writes).toEqual([{ isPaused: true, note: "Cabin unavailable" }])
+
+    await user.click(resume)
+
+    expect(await screen.findByRole("button", pause)).toBeInTheDocument()
+    expect(screen.queryByText("Cabin unavailable")).not.toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(notify.success).toHaveBeenCalledWith("Registration has resumed.")
+    expect(writes).toEqual([{ isPaused: true, note: "Cabin unavailable" }, { isPaused: false }])
+  })
+
+  it("keeps the share link and lets organizers resume from the overview", async () => {
+    const writes = renderRegistration({ isPaused: true, isOverview: true })
+    const user = userEvent.setup()
+    expect(await screen.findByText("Registration is paused")).toBeInTheDocument()
+    expect(screen.getByText("Internal note: Cabin unavailable")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Application link" })).toBeVisible()
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Resume registration" }))
+
+    await waitFor(() =>
+      expect(screen.queryByText("Registration is paused")).not.toBeInTheDocument(),
+    )
+    expect(writes).toEqual([{ isPaused: false }])
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument()
   })
 })

@@ -98,8 +98,14 @@ export class OrganizerChangeRequestController {
   constructor(private readonly requests: ChangeRequestService) {}
 
   @Get()
-  list(@User() user: Identity, @Param("eventId") eventId: string): Promise<ChangeRequest[]> {
-    return this.requests.pendingForEvent(user, eventId)
+  async list(@User() user: Identity, @Param("eventId") eventId: string): Promise<ChangeRequest[]> {
+    const pending = await this.requests.pendingForEvent(user, eventId)
+    // The notes are shown, and their viewing logged, only by the detail of a request.
+    return pending.map((request) => ({
+      ...request,
+      currentHealthNote: null,
+      requestedHealthNote: null,
+    }))
   }
 
   @Get(":requestId")

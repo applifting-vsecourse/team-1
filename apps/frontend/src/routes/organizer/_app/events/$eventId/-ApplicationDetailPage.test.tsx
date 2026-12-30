@@ -9,6 +9,8 @@ import {
 import { render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
+
 import { ApplicationDetailPage } from "./-ApplicationDetailPage"
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
@@ -46,6 +48,8 @@ const paymentOf = (count: number) => {
     paidCzk: 0,
     owedCzk: item.status === "CONFIRMED" ? 1000 : 0,
     refundableCzk: 0,
+    retainedCzk: 0,
+    retainedOn: null,
     paymentStatus: item.status === "CONFIRMED" ? "UNPAID" : "NOTHING_DUE",
     paymentDueAt: null,
     paymentReminderSentAt: null,
@@ -109,6 +113,8 @@ const meals = {
   allergies: null,
   specialRequest: null,
   noRestrictions: false,
+  // The state of the row, which the page reads instead of the restrictions.
+  state: "missing",
   editable: true,
 }
 
@@ -163,12 +169,13 @@ function respond(count: number) {
   }))
 }
 
-function setup() {
+function setup(returnSearch: ApplicationReturnSearch = {}) {
   const root = createRootRoute({
     component: () => (
       <ApplicationDetailPage
         eventId="e1"
         applicationId="a1"
+        {...returnSearch}
       />
     ),
   })
@@ -229,6 +236,37 @@ describe("organizer application detail (one page in sections)", () => {
         .getAllByRole("link")
         .map((link) => link.getAttribute("href")),
     ).toEqual(["#terms", "#payments", "#logistics", "#participant"])
+  })
+
+  it("links back to the transport overview when there is no trip ID", async () => {
+    respond(1)
+    setup({ from: "transport" })
+
+    expect(await screen.findByRole("link", { name: "Back to transport" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/transport",
+    )
+  })
+
+  it("passes the transport list context to every organizer subpage", async () => {
+    respond(3)
+    const returnSearch = {
+      from: "transport",
+      listSearch: "?q=Adam+Test&page=3",
+    } as const
+    setup(returnSearch)
+
+    const logistics = within(await screen.findByRole("region", { name: "Logistics" }))
+    for (const [label, path] of [
+      ["Participant’s transport", "transport"],
+      ["Roommate wishes and stay", "arrangements"],
+      ["Health restriction", "health"],
+    ]) {
+      const link = logistics.getByRole<HTMLAnchorElement>("link", { name: label })
+      const url = new URL(link.href)
+      expect(url.pathname).toBe("/organizer/events/e1/applications/a1/" + path)
+      expect(Object.fromEntries(url.searchParams)).toEqual(returnSearch)
+    }
   })
 
   it("makes recording a payment the main action and shows the debt in the summary", async () => {

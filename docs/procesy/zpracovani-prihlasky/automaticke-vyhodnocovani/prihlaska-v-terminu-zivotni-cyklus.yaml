@@ -60,7 +60,7 @@ transitions:
   - {
       from: nahradnik,
       to: potvrzena_dluh,
-      reason: "Uvolní se lůžko ve skupině lůžek účastníka (uvolnění zrušením, odhláškou, přesunem mezi náhradníky nebo změnou termínu; nejvýš tolik náhradníků, kolik lůžek se uvolnilo) a je první v pořadí přijetí. Potvrzení v okně „začátek termínu minus lhůta“ je rovnou po splatnosti (D-099)",
+      reason: "Uvolní se lůžko ve skupině lůžek účastníka (uvolnění zrušením, odhláškou, přesunem mezi náhradníky nebo změnou termínu; nejvýš tolik náhradníků, kolik lůžek se uvolnilo) a je první v pořadí přijetí. Potvrzení den před začátkem termínu nebo později je rovnou po splatnosti (D-363)",
       op: confirm(),
     }
 

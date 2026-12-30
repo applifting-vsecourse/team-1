@@ -1,5 +1,5 @@
 import { PHONE_PATTERN } from "@/modules/events/domain/public-page"
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
+import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger"
 import {
   IsBoolean,
   IsEmail,
@@ -45,3 +45,7 @@ export class PublicPageRequestDto {
   @IsBoolean()
   publishedInCatalog!: boolean
 }
+
+export class PublicPagePatchDto extends PartialType(PublicPageRequestDto, {
+  skipNullProperties: false,
+}) {}

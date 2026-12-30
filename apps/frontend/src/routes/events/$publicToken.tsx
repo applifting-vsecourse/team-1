@@ -37,7 +37,7 @@ function CatalogEventRoute() {
         {...publicHeader}
         hasFullFooter
         headerContentClassName="max-w-275"
-        hasBottomBar
+        hasBottomBar={!event.registrationPaused}
       >
         <div className="mx-auto w-full max-w-299 px-4 pt-4 pb-8 md:px-12 md:pt-8 md:pb-12">
           <EventPage event={event} />

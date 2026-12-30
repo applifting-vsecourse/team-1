@@ -6,6 +6,14 @@ direction: TD
 # unsure: true -> uzel se vykreslí výrazným čárkovaným okrajem (nejistá část náčrtku)
 
 nodes:
+  - { id: e_spusteni, type: event, label: Organizátor chce otevřít přihlašování na akci }
+  - { id: spustit_prihlasky, type: task, label: Spustit přihlášky, role: organizátor }
+  - {
+      id: n_spusteni,
+      type: note,
+      label: "Organizátor spustí přihlášky ručně pro připravenou akci nebo předem zvolí čas (Europe/Prague). Pokud v daný čas nejsou požadavky splněné nebo už začaly všechny termíny, systém počká na splnění podmínek. Do spuštění lze plán změnit nebo zrušit (D-081, D-274, D-279, D-283).",
+    }
+  - { id: s_prijem, type: state, label: Akce přijímá přihlášky }
   - { id: prihlaska_zaregistrovana, type: event, label: Nová přihláška v termínu přijata }
   - { id: do_poradniku, type: task, label: Vložit přihlášku v termínu do pořadníku, role: systém }
   - { id: chce_vyhodnotit, type: event, label: Organizátor chce vyhodnotit přihlášky v termínu }
@@ -28,7 +36,7 @@ nodes:
   - {
       id: n_pridani,
       type: note,
-      label: "Od data schvalování požadavků účastníků přidá termín přihlašovatel žádostí (zadost-o-zmenu). Platby se při změně termínu nepřevádějí (D-051, D-088), vratka se nevytváří (D-134).",
+      label: "Od data schvalování požadavků účastníků přidá termín přihlašovatel žádostí (zadost-o-zmenu). Při změně termínu se celá zaplacená částka hned převede na nový termín bez ohledu na jeho stav, při víc nových termínech od nejstaršího do výše ceny, zbytek dostane poslední (D-361). Vratka se nevytváří. Pokryje-li převedená částka cenu, je potvrzená přihláška rovnou zaplacená.",
     }
 
   - { id: e_obnoveni, type: event, label: Organizátor obnoví zrušený termín přihlášky }
@@ -36,7 +44,7 @@ nodes:
   - {
       id: n_obnoveni,
       type: note,
-      label: "Jen nezrušený termín akce do jeho posledního dne (D-137, D-228), nad kapacitu jen vědomě (D-134). Dřívější platby u termínu zůstávají.",
+      label: "Jen nezrušený termín akce do jeho posledního dne (D-137, D-228), nad kapacitu jen vědomě (D-134). Platby, které u termínu zůstaly, platí dál; částka převedená změnou termínu zůstává u nového termínu (D-361).",
     }
 
   - { id: s_zrusena, type: end, label: "Přihláška v termínu: zrušená" }
@@ -103,7 +111,7 @@ nodes:
   - {
       id: n_zrusena,
       type: note,
-      label: "Zaplacené peníze zůstávají u termínu jako přeplatek, vrací organizátor vratkou nebo část zapíše jako ponechanou (D-051, D-088, D-103, D-266).",
+      label: "Při odhlášení a zamítnutí zůstávají zaplacené peníze u termínu jako přeplatek. Organizátor je vrátí vratkou, část zapíše jako ponechanou nebo je započte proti dluhu jiného termínu téže přihlášky (D-051, D-088, D-103, D-266, D-362). Při změně termínu se převedou na nový termín (D-361).",
     }
   - {
       id: n_zadost,
@@ -118,7 +126,7 @@ nodes:
   - {
       id: n_lhuta,
       type: note,
-      label: "Lhůta = Event.paymentPeriodDays (výchozí 10 dní, D-099). Když se místo uvolní v okně (začátek termínu minus lhůta), potvrzená přihláška je rovnou po splatnosti. Výzva odchází jen na požadavek organizátora (D-102).",
+      label: "Lhůta = Event.paymentPeriodDays (výchozí 10 dní, D-099). Splatnost je den potvrzení plus lhůta, nejpozději den před začátkem termínu. Potvrzená den před začátkem nebo později je rovnou po splatnosti (D-363). Výzva odchází jen na požadavek organizátora (D-102).",
     }
   - { id: n_oprava, type: note, label: Oprava platby spouští lhůtu znovu (D-101). }
   - { id: s_archivovana, type: end, label: "Přihláška v termínu: archivovaná" }
@@ -129,6 +137,10 @@ nodes:
     }
 
 flows:
+  - { from: e_spusteni, to: spustit_prihlasky }
+  - { from: n_spusteni, to: spustit_prihlasky, dashed: true }
+  - { from: spustit_prihlasky, to: s_prijem }
+  - { from: s_prijem, to: prihlaska_zaregistrovana }
   - { from: prihlaska_zaregistrovana, to: s_k_vyhodnoceni }
   - { from: s_k_vyhodnoceni, to: do_poradniku }
   - { from: e_zruseni_terminu_kv, to: s_zrusena }

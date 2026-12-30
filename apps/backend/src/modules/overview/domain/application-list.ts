@@ -1,4 +1,4 @@
-import { RoomCapacity } from "@/modules/applications/domain/capacity"
+import { computeAvailablePlaces, RoomCapacity } from "@/modules/applications/domain/capacity"
 import {
   ApplicationTermStatus,
   COUNTED_PARTICIPATION_STATUSES,
@@ -14,6 +14,7 @@ import {
   computeApplicationPaymentStatus,
   PaymentStatus,
 } from "@/modules/applications/domain/pricing"
+import { exceedsCapacityWhenConfirmed } from "@/modules/applications/domain/status-transition"
 import { eligibleSubstitutes } from "@/modules/applications/domain/substitutes"
 import { variableSymbol } from "@/modules/applications/domain/variable-symbol"
 import {
@@ -82,6 +83,8 @@ export type ListedApplication = {
     termNumber: number
     /** Non-cancelled payment rows of this application in this term. */
     payments: { amountCzk: number }[]
+    /** The amount the organizer kept of the term; absent or 0 without one. */
+    retainedCzk?: number
   }[]
 }
 
@@ -89,9 +92,13 @@ export type ApplicationListEntry = Omit<
   ListedApplication,
   "number" | "terms" | "evaluationMode"
 > & {
-  terms: (Omit<ListedApplication["terms"][number], "payments" | "termNumber" | "rooms"> & {
+  terms: (Omit<
+    ListedApplication["terms"][number],
+    "payments" | "termNumber" | "rooms" | "retainedCzk"
+  > & {
     /** 1-based place in the waitlist of the term and bed group; null unless waitlisted (US-30). */
     waitlistPosition: number | null
+    confirmationExceedsCapacity: boolean
   })[]
   variableSymbol: string
   amountDueCzk: number
@@ -144,6 +151,21 @@ export function applicationList(
   rows: ListedApplication[],
   filters: ApplicationFilters,
 ): ApplicationListEntry[] {
+  const capacityInputs = new Map<string, { rooms: RoomCapacity[]; confirmedGenders: Gender[] }>()
+  for (const row of rows) {
+    for (const term of row.terms) {
+      const inputs = capacityInputs.get(term.id) ?? { rooms: term.rooms, confirmedGenders: [] }
+      if (term.status === "CONFIRMED") inputs.confirmedGenders.push(row.gender)
+      capacityInputs.set(term.id, inputs)
+    }
+  }
+  const freePlaces = new Map(
+    Array.from(capacityInputs, ([id, { rooms, confirmedGenders }]) => [
+      id,
+      computeAvailablePlaces(rooms, confirmedGenders),
+    ]),
+  )
+
   // The place in the waitlist is counted before filtering, so a filter never renumbers the queue.
   const positions = waitlistPositions(
     rows.flatMap((row) =>
@@ -220,6 +242,10 @@ export function applicationList(
           status: term.status,
           priceCzk: term.priceCzk,
           waitlistPosition: positionOf(row, term.id),
+          confirmationExceedsCapacity: exceedsCapacityWhenConfirmed(
+            row.gender,
+            freePlaces.get(term.id)!,
+          ),
         })),
         amountDueCzk,
         amountPaidCzk,

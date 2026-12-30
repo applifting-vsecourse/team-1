@@ -3,13 +3,16 @@ import { useTranslation } from "react-i18next"
 import { DialogDescription } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { formatCzk } from "@/lib/money"
 
+import { PaymentDueDateField } from "@/features/events/components/PaymentDueDateField"
 import { TermDuplicationSummary } from "@/features/events/components/TermDuplicationSummary"
+import { TermPeriodField } from "@/features/events/components/TermPeriodField"
+import { MAX_TERM_PRICE_CZK } from "@/features/events/lib/term-price"
 
 import { BatchTermFieldError } from "./BatchTermFieldError"
-import { BatchTermPeriodField } from "./BatchTermPeriodField"
 import { TermSeriesCountField } from "./TermSeriesCountField"
-import type { BatchTermAction, BatchTermState } from "./useBatchTermDialog"
+import { type BatchTermAction, type BatchTermState } from "./useBatchTermDialog"
 
 // Figma: Série termínů · Nastavení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28354-5039
 export function BatchTermFields({
@@ -32,7 +35,7 @@ export function BatchTermFields({
     setName,
     price,
     setPrice,
-    hasPriceError,
+    priceError,
     shouldIncludeExtraBeds,
     setIncludeExtraBeds,
   } = state
@@ -45,9 +48,13 @@ export function BatchTermFields({
         </DialogDescription>
       ) : (
         <>
-          <BatchTermPeriodField
+          <TermPeriodField
             id={id}
-            state={state}
+            label={t(isSeries ? "terms.batch.firstPeriod" : "terms.form.rangeLabel")}
+            period={state.period}
+            onChange={state.setPeriod}
+            isPending={isPending}
+            error={state.hasPeriodError ? t("terms.form.fieldRequired") : undefined}
           />
           {isSeries ? (
             <TermSeriesCountField
@@ -80,8 +87,8 @@ export function BatchTermFields({
             value={price}
             onChange={(event) => setPrice(event.target.value)}
             disabled={isPending}
-            aria-invalid={hasPriceError}
-            aria-describedby={hasPriceError ? `${id}-price-error` : undefined}
+            aria-invalid={priceError !== null}
+            aria-describedby={priceError ? `${id}-price-error` : undefined}
             className="pr-16"
           />
           <span
@@ -91,12 +98,25 @@ export function BatchTermFields({
             {t("terms.batch.priceCurrency")}
           </span>
         </div>
-        {hasPriceError ? (
+        {priceError ? (
           <BatchTermFieldError id={`${id}-price-error`}>
-            {t("terms.form.priceRequired")}
+            {t(priceError, { price: formatCzk(MAX_TERM_PRICE_CZK) })}
           </BatchTermFieldError>
         ) : null}
       </div>
+      {state.isPaymentDateRequired ? (
+        <PaymentDueDateField
+          id={`${id}-payment-date`}
+          label={t("paymentPeriod.date")}
+          value={state.paymentDueOn}
+          isDisabled={isPending}
+          onChange={state.setPaymentDueOn}
+          max={state.latestPaymentDate}
+          error={
+            state.paymentDateError ? t(state.paymentDateError, state.paymentDateErrorParams) : null
+          }
+        />
+      ) : null}
       {source ? (
         <TermDuplicationSummary
           eventId={eventId}

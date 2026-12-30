@@ -14,7 +14,7 @@ function EventPaymentsPage() {
   return (
     <PaymentsOverviewPage
       eventId={eventId}
-      terms={event?.terms ?? []}
+      terms={event?.terms}
     />
   )
 }

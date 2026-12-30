@@ -1,10 +1,8 @@
-import type { ComponentProps, ReactNode } from "react"
-import { useCallback, useRef, useState } from "react"
+import { useCallback, type ComponentProps, type ReactNode } from "react"
 import { useDraggable, useDroppable } from "@dnd-kit/core"
-import { AlertTriangle, Ellipsis, GripVertical } from "lucide-react"
+import { AlertTriangle, GripVertical } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { HelpTooltipContent } from "@/components/atoms/HelpTooltipContent"
 import {
   Accordion,
   AccordionContent,
@@ -13,47 +11,45 @@ import {
 } from "@/components/ui/accordion"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
 import { TableCell, TableRow } from "@/components/ui/table"
-import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 import type {
   AssignmentParticipant,
   AssignmentRoom,
+  AssignmentTeamMember,
   RoomWarning,
   UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
 import {
+  focusHighlightedParticipant,
+  participantHighlightClass,
+} from "@/features/events/components/participant-highlight"
+import {
+  assignmentChipClass,
+  occupiedBeds,
   participantName,
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
+import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
+import {
+  hasRoomRequirementsWarning,
+  RoomRequirementsWarning,
+} from "@/features/events/components/RoomRequirementsWarning"
+import { RoomStatusIcon } from "@/features/events/components/RoomStatusIcon"
 import { RoomWarningMark, RoomWarningStrip } from "@/features/events/components/RoomWarnings"
+
+import { ParticipantChipMenu } from "./ParticipantChipMenu"
+import { RoomDragHandle } from "./RoomDragHandle"
+import { TeamChip } from "./TeamChip"
 
 /** What is being dragged: a participant of the unassigned list, or one taken out of a room. */
 export type DragData = { applicationTermId: string; name: string; fromRoomId: string | null }
 
-const chipClass =
-  "inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-border bg-secondary px-2 py-1 text-sm"
-
 /** The chip that follows the pointer while dragging. */
 export function ParticipantGhost({ name }: { name: string }) {
   return (
-    <span className={cn(chipClass, "cursor-grabbing border-border-strong bg-card")}>
+    <span className={cn(assignmentChipClass, "cursor-grabbing border-border-strong bg-card")}>
       <GripVertical
         className="size-3 text-muted-foreground"
         aria-hidden
@@ -63,13 +59,15 @@ export function ParticipantGhost({ name }: { name: string }) {
   )
 }
 
-/** A participant sitting in a room: click opens the actions (move, remove), the chip can be dragged. */
+/** The name opens the application and the grip starts a drag. */
+// Figma (Design system v2): Ubytování · Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-23431 (360 px: 28222-23905)
 export function ParticipantChip({
   participant,
   room,
   scope,
   onMove,
   onRemove,
+  onToggleLock,
 }: {
   participant: AssignmentParticipant
   room: AssignmentRoom
@@ -77,9 +75,8 @@ export function ParticipantChip({
   scope: "row" | "card"
   onMove: () => void
   onRemove: () => void
+  onToggleLock: () => void
 }) {
-  const { t } = useTranslation("events")
-  const { roomTitle } = useAssignmentLabels()
   const isBlock = scope === "card"
   const name = participantName(participant)
   const data: DragData = {
@@ -87,137 +84,73 @@ export function ParticipantChip({
     name,
     fromRoomId: room.id,
   }
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, isDragging } = useDraggable({
     id: `chip:${scope}:${participant.applicationTermId}`,
     data,
   })
-  // Radix opens its trigger on pointer down, which would fight the drag; so the chip opens the
-  // menu on click and the trigger is only an invisible anchor over it.
-  const [isOpen, setIsOpen] = useState(false)
-  const buttonRef = useRef<HTMLButtonElement | null>(null)
-  // A stable ref callback: a new one per render would detach the draggable mid-drag.
-  const setRefs = useCallback(
-    (node: HTMLButtonElement | null) => {
-      buttonRef.current = node
-      setNodeRef(node)
-    },
-    [setNodeRef],
-  )
-  const trigger = (
-    <button
-      {...attributes}
-      {...listeners}
-      ref={setRefs}
-      type="button"
-      aria-haspopup={isBlock ? "dialog" : "menu"}
-      {...(!isBlock && { "aria-expanded": isOpen })}
-      aria-label={t("roomAssignments.participantMenu", { name })}
-      onClick={isBlock ? undefined : () => setIsOpen((isShown) => !isShown)}
+  return (
+    <div
+      ref={setNodeRef}
       className={cn(
-        chipClass,
+        assignmentChipClass,
         isBlock && "min-h-control w-full justify-start",
-        "cursor-grab touch-manipulation outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         isDragging && "opacity-40",
       )}
     >
-      <GripVertical
-        className="size-3 shrink-0 text-muted-foreground"
-        aria-hidden
+      <RoomDragHandle
+        attributes={attributes}
+        listeners={listeners}
+        setActivatorNodeRef={setActivatorNodeRef}
+        name={name}
+        onClick={onMove}
       />
-      <span className="min-w-0 break-words">{name}</span>
-      {participant.individualAccommodation ? (
-        <IndividualBadge
-          note={participant.accommodationRequest}
-          className="ml-1 bg-card"
-        >
-          {t("roomAssignments.individualShort")}
-        </IndividualBadge>
-      ) : null}
-      {isBlock ? (
-        <Ellipsis
-          className="ml-auto size-4 shrink-0 text-muted-foreground"
-          aria-hidden
+      <RoomApplicationName
+        applicationId={participant.applicationId}
+        name={name}
+      />
+      {participant.isLocked && (
+        <RoomStatusIcon
+          kind="participant"
+          name={name}
         />
-      ) : null}
-    </button>
-  )
-  if (isBlock) {
-    return (
-      <Sheet>
-        <SheetTrigger asChild>{trigger}</SheetTrigger>
-        <SheetContent
-          side="bottom"
-          showCloseButton={false}
-          className="gap-0 rounded-t-xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
-        >
-          <SheetTitle className="text-sm font-medium">{name}</SheetTitle>
-          <SheetDescription className="mt-1 mb-2">{roomTitle(room)}</SheetDescription>
-          <div className="divide-y divide-border border-t border-border">
-            <SheetClose asChild>
-              <Button
-                variant="ghost"
-                className="min-h-14 w-full justify-start rounded-none px-0 text-base font-normal"
-                onClick={onMove}
-              >
-                {t("roomAssignments.move")}
-              </Button>
-            </SheetClose>
-            <SheetClose asChild>
-              <Button
-                variant="ghost"
-                className="min-h-14 w-full justify-start rounded-none px-0 text-base font-normal"
-                onClick={onRemove}
-              >
-                {t("roomAssignments.remove")}
-              </Button>
-            </SheetClose>
-          </div>
-        </SheetContent>
-      </Sheet>
-    )
-  }
-  return (
-    <DropdownMenu
-      open={isOpen}
-      onOpenChange={setIsOpen}
-    >
-      <span className="relative inline-flex">
-        {trigger}
-        <DropdownMenuTrigger asChild>
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0"
-          />
-        </DropdownMenuTrigger>
+      )}
+      {participant.individualAccommodation && (
+        <RoomStatusIcon
+          kind="individual"
+          name={name}
+          note={participant.accommodationRequest}
+        />
+      )}
+      <span className="ml-auto">
+        <ParticipantChipMenu
+          name={name}
+          room={room}
+          isBlock={isBlock}
+          isLocked={participant.isLocked}
+          onMove={onMove}
+          onToggleLock={onToggleLock}
+          onRemove={onRemove}
+        />
       </span>
-      <DropdownMenuContent
-        align="start"
-        onCloseAutoFocus={(event) => {
-          event.preventDefault()
-          buttonRef.current?.focus()
-        }}
-      >
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-          {name}
-        </DropdownMenuLabel>
-        <DropdownMenuItem onSelect={onMove}>{t("roomAssignments.move")}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={onRemove}>{t("roomAssignments.remove")}</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    </div>
   )
 }
 
 /** A confirmed / to-evaluate participant without a room: name, gender and status, and "Assign". */
 export function UnassignedRow({
+  eventId,
   participant,
+  isHighlighted = false,
   isFirst,
   isDisabled,
   onAssign,
 }: {
+  eventId: string
   participant: UnassignedParticipant
+  isHighlighted?: boolean
   isFirst: boolean
   isDisabled: boolean
-  onAssign: () => void
+  onAssign?: () => void
 }) {
   const { t } = useTranslation("events")
   const { genderLabel, statusLabel } = useAssignmentLabels()
@@ -227,39 +160,51 @@ export function UnassignedRow({
     name,
     fromRoomId: null,
   }
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, isDragging } = useDraggable({
     id: `row:${participant.applicationTermId}`,
     data,
-    disabled: isDisabled,
+    disabled: isDisabled || !onAssign,
   })
   return (
     <li
+      ref={isHighlighted ? focusHighlightedParticipant : undefined}
+      tabIndex={isHighlighted ? -1 : undefined}
+      data-participant-highlighted={isHighlighted || undefined}
       className={cn(
         "flex items-center gap-3 px-3 py-2",
+        isHighlighted && participantHighlightClass,
         !isFirst && "border-t border-border",
         isDragging && "opacity-40",
       )}
     >
       <div
-        {...attributes}
-        {...listeners}
         ref={setNodeRef}
-        className={cn("flex min-w-0 flex-1 items-center gap-2", !isDisabled && "cursor-grab")}
+        className="flex min-w-0 flex-1 items-center gap-2"
       >
-        <GripVertical
-          className="size-3.5 shrink-0 text-muted-foreground"
-          aria-hidden
-        />
+        {onAssign ? (
+          <RoomDragHandle
+            attributes={attributes}
+            listeners={listeners}
+            setActivatorNodeRef={setActivatorNodeRef}
+            name={name}
+            isDisabled={isDisabled}
+            onClick={onAssign}
+          />
+        ) : null}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-sm font-medium break-words">{name}</span>
+            <RoomApplicationName
+              eventId={eventId}
+              applicationId={participant.applicationId}
+              name={name}
+              className="text-sm font-medium"
+            />
             {participant.individualAccommodation ? (
-              <IndividualBadge
+              <RoomStatusIcon
+                kind="individual"
+                name={name}
                 note={participant.accommodationRequest}
-                className="max-w-full shrink whitespace-normal"
-              >
-                {t("roomAssignments.individual")}
-              </IndividualBadge>
+              />
             ) : null}
           </span>
           <span className="text-sm text-muted-foreground">
@@ -267,63 +212,26 @@ export function UnassignedRow({
           </span>
         </div>
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="shrink-0 max-lg:h-control"
-        disabled={isDisabled}
-        aria-label={t("roomAssignments.assignAria", { name })}
-        onClick={onAssign}
-      >
-        {t("roomAssignments.assign")}
-      </Button>
+      {onAssign ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="shrink-0 max-lg:h-control"
+          disabled={isDisabled}
+          aria-label={t("roomAssignments.assignAria", { name })}
+          onClick={onAssign}
+        >
+          {t("roomAssignments.assign")}
+        </Button>
+      ) : null}
     </li>
   )
 }
 
 /** Badge of an individual accommodation request; a tooltip shows the applicant's note on hover. */
-function IndividualBadge({
-  note,
-  className,
-  children,
-}: {
-  note: string | null
-  className?: string
-  children: ReactNode
-}) {
-  const text = note?.trim()
-  if (!text) {
-    return (
-      <Badge
-        variant="secondary"
-        className={className}
-      >
-        {children}
-      </Badge>
-    )
-  }
-  return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Badge
-            variant="secondary"
-            className={className}
-            tabIndex={0}
-          >
-            {children}
-          </Badge>
-        </TooltipTrigger>
-        <HelpTooltipContent isLong>
-          <p className="break-words whitespace-pre-line">{text}</p>
-        </HelpTooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  )
-}
-
 type RoomProps = {
+  term: { eventId: string; termId: string }
   placementSequence?: number
   room: AssignmentRoom
   isParticipantsOpen: boolean
@@ -337,6 +245,9 @@ type RoomProps = {
   actions: ReactNode
   onMoveParticipant: (participant: AssignmentParticipant) => void
   onRemoveParticipant: (participant: AssignmentParticipant) => void
+  onToggleLock: (participant: AssignmentParticipant) => void
+  onMoveTeam?: (member: AssignmentTeamMember) => void
+  onRemoveTeam?: (member: AssignmentTeamMember) => void
 }
 
 function Chips({
@@ -344,7 +255,18 @@ function Chips({
   scope,
   onMoveParticipant,
   onRemoveParticipant,
-}: Pick<RoomProps, "room" | "onMoveParticipant" | "onRemoveParticipant"> & {
+  onToggleLock,
+  onMoveTeam,
+  onRemoveTeam,
+}: Pick<
+  RoomProps,
+  | "room"
+  | "onMoveParticipant"
+  | "onRemoveParticipant"
+  | "onToggleLock"
+  | "onMoveTeam"
+  | "onRemoveTeam"
+> & {
   scope: "row" | "card"
 }) {
   return (
@@ -357,6 +279,19 @@ function Chips({
           scope={scope}
           onMove={() => onMoveParticipant(participant)}
           onRemove={() => onRemoveParticipant(participant)}
+          onToggleLock={() => onToggleLock(participant)}
+        />
+      ))}
+      {(room.team ?? []).map((member) => (
+        <TeamChip
+          key={member.teamMemberTermId}
+          member={member}
+          scope={scope}
+          actions={
+            onMoveTeam && onRemoveTeam
+              ? { onMove: () => onMoveTeam(member), onRemove: () => onRemoveTeam(member) }
+              : undefined
+          }
         />
       ))}
     </div>
@@ -368,18 +303,25 @@ function AssignedParticipants({
   scope,
   onMoveParticipant,
   onRemoveParticipant,
+  onToggleLock,
+  onMoveTeam,
+  onRemoveTeam,
   isParticipantsOpen,
   onToggleParticipants,
 }: ComponentProps<typeof Chips> & Pick<RoomProps, "isParticipantsOpen" | "onToggleParticipants">) {
   const { t } = useTranslation("events")
   const first = room.participants[0]
-  if (!first) return null
+  const firstTeam = room.team?.[0]
+  if (!first && !firstTeam) return null
 
-  const name = participantName(first)
-  const remaining = room.participants.length - 1
-  const summary = remaining
-    ? t("roomAssignments.listPreview", { first: name, count: remaining })
-    : name
+  const name = first ? participantName(first) : (firstTeam?.name ?? "")
+  const remaining = occupiedBeds(room) - 1
+  const teamCount = room.team?.length ?? 0
+  const summary = teamCount
+    ? t("roomAssignments.teamSummary", { participants: room.participants.length, team: teamCount })
+    : remaining
+      ? t("roomAssignments.listPreview", { first: name, count: remaining })
+      : name
   return (
     <Accordion
       type="single"
@@ -403,6 +345,9 @@ function AssignedParticipants({
             scope={scope}
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
+            onToggleLock={onToggleLock}
+            onMoveTeam={onMoveTeam}
+            onRemoveTeam={onRemoveTeam}
           />
         </AccordionContent>
       </AccordionItem>
@@ -445,7 +390,7 @@ function Occupancy({
     <div className="flex flex-col items-start gap-1 text-sm">
       <span className="relative px-2 py-1 font-medium tabular-nums">
         <PlacementMark sequence={placementSequence} />
-        {room.participants.length} / {room.beds}
+        {occupiedBeds(room)} / {room.beds}
       </span>
       {kinds.includes("OVERCROWDED") ? null : (
         <span className={cn("font-medium", isDropping ? "text-link" : "text-muted-foreground")}>
@@ -545,8 +490,10 @@ export function UnassignedDropZone({
   )
 }
 
+// Figma: Rozřazování · zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-25565 (mobile 28222-25675)
 /** Desktop row of a room: name with its gender, people as chips, occupancy and the room actions. */
 export function RoomTableRow({
+  term,
   room,
   isEligible,
   placementSequence,
@@ -556,6 +503,9 @@ export function RoomTableRow({
   actions,
   onMoveParticipant,
   onRemoveParticipant,
+  onToggleLock,
+  onMoveTeam,
+  onRemoveTeam,
   isParticipantsOpen,
   onToggleParticipants,
 }: RoomProps) {
@@ -567,6 +517,7 @@ export function RoomTableRow({
   })
   const isDropping = isEligible && isOver
   const isWarned = openKinds(warnings).length > 0
+  const hasRequirementsWarning = hasRoomRequirementsWarning(room)
   return (
     <>
       <TableRow
@@ -577,7 +528,7 @@ export function RoomTableRow({
             : isEligible && isDragActive
               ? "bg-muted"
               : isWarned && "bg-status-warning-bg hover:bg-status-warning-bg",
-          openKinds(warnings).length > 0 && "border-b-0",
+          (isWarned || hasRequirementsWarning) && "border-b-0",
         )}
       >
         <TableCell
@@ -588,11 +539,22 @@ export function RoomTableRow({
           )}
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="min-w-6 text-right font-bold wrap-anywhere tabular-nums">
-              {room.name}
-            </span>
-            {room.gender ? <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge> : null}
-            {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
+            {/* Name and gender stay side by side; a long name breaks inside its own width. */}
+            <div className="flex items-center gap-2">
+              <span className="max-w-40 min-w-6 text-right font-bold wrap-break-word tabular-nums">
+                {room.name}
+              </span>
+              {room.gender ? (
+                <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge>
+              ) : null}
+              {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
+              {room.isLocked ? (
+                <RoomStatusIcon
+                  kind="room"
+                  name={room.name}
+                />
+              ) : null}
+            </div>
             <WarningLabels warnings={warnings} />
           </div>
         </TableCell>
@@ -604,6 +566,9 @@ export function RoomTableRow({
             onToggleParticipants={onToggleParticipants}
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
+            onToggleLock={onToggleLock}
+            onMoveTeam={onMoveTeam}
+            onRemoveTeam={onRemoveTeam}
           />
         </TableCell>
         <TableCell className="w-40 whitespace-normal">{roomCapacityLabel(room)}</TableCell>
@@ -619,7 +584,7 @@ export function RoomTableRow({
           <div className="flex items-center justify-end gap-1">{actions}</div>
         </TableCell>
       </TableRow>
-      {openKinds(warnings).length > 0 ? (
+      {isWarned || hasRequirementsWarning ? (
         <TableRow className="hover:bg-transparent">
           <TableCell
             colSpan={5}
@@ -633,6 +598,14 @@ export function RoomTableRow({
               warnings={warnings}
               onAcknowledge={onAcknowledge}
             />
+            {hasRequirementsWarning ? (
+              <div className="px-4 pb-2 whitespace-normal">
+                <RoomRequirementsWarning
+                  term={term}
+                  room={room}
+                />
+              </div>
+            ) : null}
           </TableCell>
         </TableRow>
       ) : null}
@@ -642,6 +615,7 @@ export function RoomTableRow({
 
 /** Mobile card of a room: title, occupancy with a bar, the people stacked, then the room actions. */
 export function RoomCard({
+  term,
   room,
   isEligible,
   placementSequence,
@@ -651,6 +625,9 @@ export function RoomCard({
   actions,
   onMoveParticipant,
   onRemoveParticipant,
+  onToggleLock,
+  onMoveTeam,
+  onRemoveTeam,
   isParticipantsOpen,
   onToggleParticipants,
 }: RoomProps) {
@@ -661,9 +638,10 @@ export function RoomCard({
     data: { roomId: room.id },
   })
   const isDropping = isEligible && isOver
-  const isFull = room.participants.length >= room.beds
+  const occupied = occupiedBeds(room)
+  const isFull = occupied >= room.beds
   const kinds = openKinds(warnings)
-  const share = Math.min(100, Math.round((room.participants.length / Math.max(1, room.beds)) * 100))
+  const share = Math.min(100, Math.round((occupied / Math.max(1, room.beds)) * 100))
   return (
     <li
       ref={setNodeRef}
@@ -682,6 +660,12 @@ export function RoomCard({
             <span className="font-semibold wrap-anywhere">{room.name}</span>
             {room.gender ? <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge> : null}
             {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
+            {room.isLocked ? (
+              <RoomStatusIcon
+                kind="room"
+                name={room.name}
+              />
+            ) : null}
             <WarningLabels warnings={warnings} />
           </div>
           {actions}
@@ -692,7 +676,7 @@ export function RoomCard({
             <PlacementMark sequence={placementSequence} />
             <span className="font-normal">{t("roomAssignments.occupancyColumn")}: </span>
             <span>
-              {room.participants.length} / {room.beds}
+              {occupied} / {room.beds}
             </span>
           </span>
           <div
@@ -709,7 +693,7 @@ export function RoomCard({
           )}
         </div>
       </div>
-      {room.participants.length ? (
+      {occupied > 0 ? (
         <div className="border-t border-border px-3">
           <AssignedParticipants
             room={room}
@@ -718,6 +702,17 @@ export function RoomCard({
             onToggleParticipants={onToggleParticipants}
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
+            onToggleLock={onToggleLock}
+            onMoveTeam={onMoveTeam}
+            onRemoveTeam={onRemoveTeam}
+          />
+        </div>
+      ) : null}
+      {hasRoomRequirementsWarning(room) ? (
+        <div className="px-3 pb-3">
+          <RoomRequirementsWarning
+            term={term}
+            room={room}
           />
         </div>
       ) : null}

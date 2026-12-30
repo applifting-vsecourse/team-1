@@ -1,4 +1,26 @@
 {
+  "applicationDecision": {
+    "actions": "Actions for {{name}}",
+    "amountDue": "Amount due: {{amount}}",
+    "approveCapacity": "I knowingly confirm the application beyond capacity.",
+    "confirm": "Confirm",
+    "confirmDescription": "The applicant will receive an email.",
+    "confirmTitle": "Confirm attendance: {{name}}",
+    "freeWaitlist": "Waitlisted, free bed available",
+    "hideDetails": "Hide details · {{name}}",
+    "noTerms": "There are no longer any terms available for this action.",
+    "occupancy": "Occupancy: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
+    "received": "received {{date}}",
+    "reject": "Reject",
+    "rejectOneDescription": "The application will be rejected for this term and the applicant will receive an email.",
+    "rejectSeveralDescription": "The application will be rejected for the selected terms and the applicant will receive an email.",
+    "rejectSubmit": "Reject application",
+    "rejectTitle": "Reject application: {{name}}",
+    "showDetails": "Show details · {{name}}",
+    "waitlist": "Put on the waitlist",
+    "waitlistDescription": "The application will be put on the waitlist for the selected terms and the applicant will receive an email.",
+    "waitlistTitle": "Put on the waitlist: {{name}}"
+  },
   "applications": {
     "accommodation": "Accommodation",
     "accommodationIndividual": "Individual",
@@ -41,6 +63,7 @@
     "paid": "Paid",
     "partial": "Partly paid",
     "participant": "Participant",
+    "participantInfo": "Participant information · {{name}}",
     "payment": "Payment",
     "paymentFilter": "Payment",
     "receivedOn": "Received {{date}}",
@@ -100,8 +123,8 @@
       "title": "Everything is up to date"
     },
     "debt": {
-      "body": "{{overdue}} overdue · Total debt {{total}}",
-      "title": "Participants with a debt · {{count}}"
+      "body": "Overdue: {{overdue}} · Total debt: {{total}}",
+      "title": "Participants with a debt: {{count}}"
     },
     "emailDeliveryIssues": {
       "body": "Not sent: {{failed}} · Unconfirmed: {{uncertain}}",
@@ -109,17 +132,21 @@
     },
     "heading": "Needs your attention",
     "loadFailed": "Could not load what needs your attention",
+    "overCapacity": {
+      "body": "Rides chosen by more participants than their capacity",
+      "title": "Transport over capacity: {{count}}"
+    },
     "requests": {
       "body": "Requested changes and withdrawals",
-      "title": "Requests awaiting approval · {{count}}"
+      "title": "Requests awaiting approval: {{count}}"
     },
     "substitutes": {
       "body": "Freed beds in the matching group",
-      "title": "Substitutes to resolve · {{count}}"
+      "title": "Substitutes to resolve: {{count}}"
     },
     "toEvaluate": {
       "body": "Applications awaiting a decision",
-      "title": "Awaiting evaluation · {{count}}"
+      "title": "Awaiting evaluation: {{count}}"
     }
   },
   "autoConfirmed": {
@@ -279,7 +306,6 @@
     "addRoom": "Add room",
     "addTerm": "Add term and price",
     "backToTerms": "All terms",
-    "confirmedColumn": "Confirmed / capacity",
     "confirmedOnly": "Free places are counted from confirmed applications only.",
     "freeColumn": "Free places",
     "freePlaces_few": "{{count}} free places",
@@ -303,6 +329,7 @@
     "missingBeds_many": "{{count}} beds missing",
     "missingBeds_one": "{{count}} bed missing",
     "missingBeds_other": "{{count}} beds missing",
+    "occupiedColumn": "Occupied / capacity",
     "openApplications": "View applications",
     "overCapacity": "{{gender}} · Confirmed: {{confirmed}} / {{capacity}} · Over capacity: {{excess}}",
     "overCapacityTitle": "Term capacity exceeded",
@@ -314,16 +341,13 @@
     "remainingWomen_many": "{{count}} places left in total, all for women.",
     "remainingWomen_one": "{{count}} place left in total, for women.",
     "remainingWomen_other": "{{count}} places left in total, all for women.",
-    "roomsGroup": "Rooms: {{rooms}} (beds per room: {{beds}})",
     "tableHint": "Click a row to open the capacity detail of that term.",
     "tableTitle": "Occupancy of all terms",
+    "teamMembers": "Organizing team: {{count}}",
+    "teamParticipants": "Participants: {{count}}",
     "termColumn": "Term",
     "title": "Capacity",
     "totalCapacity": "Total term capacity",
-    "totalCapacityBreakdown_few": "{{count}} beds for women · {{men}} for men",
-    "totalCapacityBreakdown_many": "{{count}} beds for women · {{men}} for men",
-    "totalCapacityBreakdown_one": "{{count}} bed for women · {{men}} for men",
-    "totalCapacityBreakdown_other": "{{count}} beds for women · {{men}} for men",
     "unfinishedNoBoth": "It has no term with a price and no rooms, so there is nothing to show yet.",
     "unfinishedNoRoom": "It has no rooms, so it has no capacity yet.",
     "unfinishedNoTerm": "It has no term with a price, so there is nothing to show yet.",
@@ -342,12 +366,10 @@
     "cancelNote": "Review the cancellation terms and the final refund before approving. The applicant will be informed of the result.",
     "cancelSummary": "Cancellation from {{current}}",
     "cancelType": "Withdrawal",
-    "cancelValue": "Withdraw from {{current}}",
     "capacity": "Free beds in {{term}}",
     "changeNote": "Approval releases the original term. Payments stay with their original term until corrected separately. The applicant will be informed of the result.",
     "changeSummary": "Term change {{current}} → {{requested}}",
     "changeType": "Term change",
-    "changeValue": "{{current}} → {{requested}}",
     "checkAtApproval": "Checked again on approval",
     "createdDate": "Submitted {{date}}",
     "current": "Current participation",
@@ -360,13 +382,13 @@
     "freeBeds_other": "{{count}} free beds",
     "goToPayments": "Go to application payments",
     "healthCurrent": "Current health restriction",
+    "healthLoadFailed": "Could not load the request details",
     "healthNote": "Approval replaces the stored health restriction with the requested one. The applicant is informed in the app.",
     "healthRemoved": "Remove the health restriction",
     "healthRequested": "Requested health restriction",
     "healthSummary": "Health restriction change",
     "loadError": "Couldn't load change requests",
     "newTerms": "New term",
-    "participant": "Participant",
     "paymentNotice": "Approval does not move recorded payments between terms. Settle the balance separately in Payments.",
     "pending": "Awaiting approval",
     "previousTerms": "Original term",
@@ -380,8 +402,9 @@
     "rejected": "Request declined",
     "requested": "Request",
     "review": "Review request",
+    "reviewTitle": "Review request: {{name}}",
     "reviewedDate": "Reviewed {{date}}",
-    "submitted": "Submitted {{date}} · participation unchanged so far"
+    "submittedCompact": "submitted {{date}}"
   },
   "detail": {
     "anchors": "On this page",
@@ -464,7 +487,35 @@
     "proposalMale": "{{name}} is the first suitable substitute for the {{bed}}.",
     "title": "A bed was freed or added in the term {{range}}"
   },
+  "healthAccess": {
+    "count": "Entries: {{count}}",
+    "empty": "Nobody has entered or viewed a health or meal restriction yet.",
+    "entry": "{{kind}}: {{subject}}",
+    "errorTitle": "Could not load the access records",
+    "kind": {
+      "CHANGED": "Changed",
+      "ENTERED": "Entered",
+      "EXPORTED": "Exported",
+      "PRINTED": "Printed",
+      "VIEWED": "Viewed"
+    },
+    "more": "Show more",
+    "remaining": "({{count}} more)",
+    "subject": {
+      "HEALTH": "health restriction",
+      "KITCHEN_SUMMARY": "Kitchen summary",
+      "KITCHEN_SUMMARY_TERM": "Kitchen summary ({{term}})",
+      "MEALS": "meal restriction"
+    },
+    "title": "Access to health data"
+  },
   "history": {
+    "cancellationFee": {
+      "DELETED": "Kept amount deleted · {{term}}",
+      "EDITED": "Kept amount changed to {{amount}} · {{term}}",
+      "REFUNDED": "Refund −{{amount}} · {{term}} · Kept: {{from}} → {{to}}",
+      "WRITTEN": "Kept amount {{amount}} · {{term}}"
+    },
     "change": "{{field}}: {{from}} → {{to}}",
     "count": "Entries: {{count}}",
     "created": "Application created",
@@ -555,8 +606,6 @@
     "allTerms": "All terms",
     "amount": "Overpayment",
     "clear": "Clear filters",
-    "detail": "Details",
-    "detailFor": "Application details: {{name}}",
     "emptyDescription": "Overpayments on cancelled or paid applications appear here until you record the refund.",
     "emptyTitle": "No outstanding overpayments",
     "error": "Could not load overpayments",
@@ -603,7 +652,27 @@
     "applicationCode": "application {{code}}",
     "arrangementsLink": "Roommate wishes and stay",
     "back": "Back to applications",
+    "backToMeals": "Back to meals",
+    "backToOverpayments": "Back to overpayments",
     "backToPayments": "Back to payments",
+    "backToRequests": "Back to requests for approval",
+    "backToRooms": "Back to accommodation",
+    "backToSubstitutes": "Back to substitutes",
+    "backToTransport": "Back to transport",
+    "backToUnmatched": "Back to unmatched payments",
+    "bankMatch": {
+      "close": "Mark as resolved",
+      "details": "Variable symbol: {{variableSymbol}} · Difference: {{difference}}",
+      "lookupFailed": "Matching bank statement payments could not be loaded. You can still save the manual payment.",
+      "multipleHint": "Choose the payment covered by this record. It will be marked as resolved so it is not assigned again.",
+      "multipleTitle": "Matching bank statement payments",
+      "none": "Do not resolve any payment",
+      "recorded": "Payment recorded",
+      "recordedDescription": "The bank statement payment of {{amount}} was marked as resolved.",
+      "singleHint": "If this is the same payment, mark it as resolved so it is not assigned again.",
+      "singleTitle": "Matching bank statement payment",
+      "summarySymbol": "{{variableSymbol}} (application total)"
+    },
     "cancelAllAllocations": "If the receipt is split across several terms, all its rows are cancelled.",
     "cancelCorrection": "Cancel",
     "cancelKeepsHistory": "The original record remains visible in the history.",
@@ -665,7 +734,9 @@
     "onBehalf": "Entries for the participant",
     "originalValue": "Original record",
     "overpaid": "Overpayment",
+    "overpaidIncreasePreview": "Overpayment increase",
     "overpaidPreview": "After saving, overpayment",
+    "overpaymentIncreaseWarningDescription": "Overpayment increase: {{amount}}. Check the amount entered.",
     "overpaymentWarning": "Payment exceeds the remaining balance",
     "overpaymentWarningDescription": "After this payment, the overpayment will be {{amount}}. Check the amount entered.",
     "paid": "Paid",
@@ -683,14 +754,16 @@
     "preview": "After saving, debt",
     "receiptTotal": "Total {{amount}}",
     "record": "Record payment",
+    "recordFor": "Record payment: {{name}}",
     "recordForTerm": "Record payment for the term",
-    "recordRefundAction": "Record overpayment refund",
+    "recordRefundAction": "Record refund",
     "recordedBy": "Recorded by {{name}} · {{date}}",
     "recordedToast": "Payment recorded: {{amount}}",
     "refreshHistory": "Refresh history",
     "refreshOverview": "Refresh overview",
     "refund": "Record refund",
     "refundFailed": "The refund could not be recorded",
+    "refundFor": "Record refund: {{name}}",
     "refundHint": "Enter a positive amount. Recording a refund does not send money.",
     "refundMethod": "Refund",
     "refundOverLimit": "The refunded amount must not exceed the overpayment of {{amount}}.",
@@ -766,12 +839,11 @@
     "cancellationTerms": "Cancellation terms",
     "clearFilters": "Clear filters",
     "debt": "Debt",
+    "debtAmount": "Debt: {{amount}}",
     "debtors_few": "{{count}} participants with debt · all terms",
     "debtors_many": "{{count}} participants with debt · all terms",
     "debtors_one": "{{count}} participant with debt · all terms",
     "debtors_other": "{{count}} participants with debt · all terms",
-    "detail": "Detail",
-    "dueAndReminders": "Due / reminder",
     "dueOn": "Due",
     "empty": "No applications match the filters",
     "error": "Payments could not be loaded",
@@ -781,7 +853,7 @@
     "overdueCount_many": "{{count}} applications in a term",
     "overdueCount_one": "{{count}} application in a term",
     "overdueCount_other": "{{count}} applications in a term",
-    "overpayment": "Overpayment",
+    "overpayment": "Overpayment: {{amount}}",
     "overview": "Debts overview",
     "participant": "Participant",
     "paymentDetail": "Payment detail",
@@ -817,7 +889,6 @@
     "symbol": "VS {{value}}",
     "term": "Term",
     "title": "Payments",
-    "toPay": "To pay",
     "totalDebt": "Debt across the event",
     "uploadStatement": "Upload bank statement",
     "views": "Payment views"
@@ -846,9 +917,7 @@
     "views": "Application views"
   },
   "substituteRecord": {
-    "detail": "Detail",
     "history": "Filled beds history",
-    "openDetail": "Open detail: {{name}}",
     "skippedAmong_few": "Skipped substitutes",
     "skippedAmong_many": "Skipped substitutes",
     "skippedAmong_one": "Skipped substitute",
@@ -1016,13 +1085,11 @@
       "TO_EVALUATE": "Awaiting evaluation",
       "WAITLISTED": "Waitlisted"
     },
-    "summary": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}} · Debt: {{debt}}",
+    "summary": "Price: {{price}} · Debt: {{debt}}",
     "summaryCancelled": "Price: {{price}} · Paid: {{paid}}",
-    "summaryNoPayments": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}}",
-    "summaryOccupancy": "Occupancy: {{occupied}} / {{capacity}}",
     "summaryPriceOnly": "Price: {{price}}",
-    "summaryWithPaid": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}} · Paid: {{paid}} · Balance due: {{debt}}",
-    "summaryWithoutPrice": "Occupancy: {{occupied}} / {{capacity}} · Debt: {{debt}}",
+    "summaryWithPaid": "Price: {{price}} · Paid: {{paid}} · Balance due: {{debt}}",
+    "summaryWithoutPrice": "Debt: {{debt}}",
     "system": "System",
     "title": "Terms",
     "waitlistImpact": "Nothing is payable for this term yet.",

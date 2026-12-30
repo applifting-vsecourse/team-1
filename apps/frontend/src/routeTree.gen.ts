@@ -20,7 +20,9 @@ import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as EventsPublicTokenRouteImport } from './routes/events/$publicToken'
 import { Route as OrganizerAppRouteImport } from './routes/organizer/_app'
 import { Route as OrganizerForgotPasswordRouteImport } from './routes/organizer/forgot-password'
+import { Route as OrganizerInvitationRouteImport } from './routes/organizer/invitation'
 import { Route as OrganizerLoginRouteImport } from './routes/organizer/login'
+import { Route as OrganizerNoOrganizationRouteImport } from './routes/organizer/no-organization'
 import { Route as OrganizerOnboardingRouteImport } from './routes/organizer/onboarding'
 import { Route as OrganizerRegisterRouteImport } from './routes/organizer/register'
 import { Route as OrganizerVerifyEmailRouteImport } from './routes/organizer/verify-email'
@@ -32,9 +34,13 @@ import { Route as AdminAppFeesRouteImport } from './routes/admin/_app/fees'
 import { Route as ApplyConfirmationAccessTokenRouteImport } from './routes/apply/confirmation/$accessToken'
 import { Route as OrganizerAppIndexRouteImport } from './routes/organizer/_app/index'
 import { Route as OrganizerAppAccountRouteImport } from './routes/organizer/_app/account'
+import { Route as OrganizerAppOrganizationRouteImport } from './routes/organizer/_app/organization'
+import { Route as OrganizerAppOrganizersRouteImport } from './routes/organizer/_app/organizers'
 import { Route as ParticipantAppIndexRouteImport } from './routes/participant/_app/index'
 import { Route as ParticipantAppAccountRouteImport } from './routes/participant/_app/account'
 import { Route as ParticipantAppBoardRouteImport } from './routes/participant/_app/board'
+import { Route as AdminAppOrganizationsIndexRouteImport } from './routes/admin/_app/organizations/index'
+import { Route as AdminAppOrganizationsOrganizationIdRouteImport } from './routes/admin/_app/organizations/$organizationId'
 import { Route as OrganizerAppEventsIndexRouteImport } from './routes/organizer/_app/events/index'
 import { Route as OrganizerAppEventsEventIdRouteRouteImport } from './routes/organizer/_app/events/$eventId/route'
 import { Route as OrganizerAppEventsNewRouteImport } from './routes/organizer/_app/events/new'
@@ -50,6 +56,7 @@ import { Route as OrganizerAppEventsEventIdPaymentsRouteImport } from './routes/
 import { Route as OrganizerAppEventsEventIdProgramRouteImport } from './routes/organizer/_app/events/$eventId/program'
 import { Route as OrganizerAppEventsEventIdRoomsRouteImport } from './routes/organizer/_app/events/$eventId/rooms'
 import { Route as OrganizerAppEventsEventIdSettingsRouteImport } from './routes/organizer/_app/events/$eventId/settings'
+import { Route as OrganizerAppEventsEventIdTeamRouteImport } from './routes/organizer/_app/events/$eventId/team'
 import { Route as OrganizerAppEventsEventIdTermsRouteImport } from './routes/organizer/_app/events/$eventId/terms'
 import { Route as OrganizerAppEventsEventIdTransportRouteImport } from './routes/organizer/_app/events/$eventId/transport'
 import { Route as ParticipantAppApplicationsApplicationIdHealthRouteImport } from './routes/participant/_app/applications.$applicationId_.health'
@@ -61,6 +68,7 @@ import { Route as OrganizerAppEventsEventIdApplicationsApplicationIdRouteImport 
 import { Route as OrganizerAppEventsEventIdApplicationsNewRouteImport } from './routes/organizer/_app/events/$eventId/applications_.new'
 import { Route as OrganizerAppEventsEventIdEconomicsIndexRouteImport } from './routes/organizer/_app/events/$eventId/economics/index'
 import { Route as OrganizerAppEventsEventIdEconomicsCostsRouteImport } from './routes/organizer/_app/events/$eventId/economics/costs'
+import { Route as OrganizerAppEventsEventIdEconomicsIncomesRouteImport } from './routes/organizer/_app/events/$eventId/economics/incomes'
 import { Route as OrganizerAppEventsEventIdEconomicsScenariosRouteImport } from './routes/organizer/_app/events/$eventId/economics/scenarios'
 import { Route as OrganizerAppEventsEventIdMealsOptionsRouteImport } from './routes/organizer/_app/events/$eventId/meals_.options'
 import { Route as OrganizerAppEventsEventIdPaymentsCancellationRouteImport } from './routes/organizer/_app/events/$eventId/payments_.cancellation'
@@ -69,7 +77,6 @@ import { Route as OrganizerAppEventsEventIdPaymentsOverpaymentsRouteImport } fro
 import { Route as OrganizerAppEventsEventIdApplicationsApplicationIdArrangementsRouteImport } from './routes/organizer/_app/events/$eventId/applications_.$applicationId_.arrangements'
 import { Route as OrganizerAppEventsEventIdApplicationsApplicationIdHealthRouteImport } from './routes/organizer/_app/events/$eventId/applications_.$applicationId_.health'
 import { Route as OrganizerAppEventsEventIdApplicationsApplicationIdTransportRouteImport } from './routes/organizer/_app/events/$eventId/applications_.$applicationId_.transport'
-import { Route as OrganizerAppEventsEventIdTransportTransportIdParticipantsRouteImport } from './routes/organizer/_app/events/$eventId/transport_.$transportId_.participants'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -126,9 +133,19 @@ const OrganizerForgotPasswordRoute = OrganizerForgotPasswordRouteImport.update({
   path: '/organizer/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrganizerInvitationRoute = OrganizerInvitationRouteImport.update({
+  id: '/organizer/invitation',
+  path: '/organizer/invitation',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrganizerLoginRoute = OrganizerLoginRouteImport.update({
   id: '/organizer/login',
   path: '/organizer/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizerNoOrganizationRoute = OrganizerNoOrganizationRouteImport.update({
+  id: '/organizer/no-organization',
+  path: '/organizer/no-organization',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrganizerOnboardingRoute = OrganizerOnboardingRouteImport.update({
@@ -187,6 +204,17 @@ const OrganizerAppAccountRoute = OrganizerAppAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => OrganizerAppRoute,
 } as any)
+const OrganizerAppOrganizationRoute =
+  OrganizerAppOrganizationRouteImport.update({
+    id: '/organization',
+    path: '/organization',
+    getParentRoute: () => OrganizerAppRoute,
+  } as any)
+const OrganizerAppOrganizersRoute = OrganizerAppOrganizersRouteImport.update({
+  id: '/organizers',
+  path: '/organizers',
+  getParentRoute: () => OrganizerAppRoute,
+} as any)
 const ParticipantAppIndexRoute = ParticipantAppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -202,6 +230,18 @@ const ParticipantAppBoardRoute = ParticipantAppBoardRouteImport.update({
   path: '/board',
   getParentRoute: () => ParticipantAppRoute,
 } as any)
+const AdminAppOrganizationsIndexRoute =
+  AdminAppOrganizationsIndexRouteImport.update({
+    id: '/organizations/',
+    path: '/organizations/',
+    getParentRoute: () => AdminAppRoute,
+  } as any)
+const AdminAppOrganizationsOrganizationIdRoute =
+  AdminAppOrganizationsOrganizationIdRouteImport.update({
+    id: '/organizations/$organizationId',
+    path: '/organizations/$organizationId',
+    getParentRoute: () => AdminAppRoute,
+  } as any)
 const OrganizerAppEventsIndexRoute = OrganizerAppEventsIndexRouteImport.update({
   id: '/events/',
   path: '/events/',
@@ -290,6 +330,12 @@ const OrganizerAppEventsEventIdSettingsRoute =
     path: '/settings',
     getParentRoute: () => OrganizerAppEventsEventIdRouteRoute,
   } as any)
+const OrganizerAppEventsEventIdTeamRoute =
+  OrganizerAppEventsEventIdTeamRouteImport.update({
+    id: '/team',
+    path: '/team',
+    getParentRoute: () => OrganizerAppEventsEventIdRouteRoute,
+  } as any)
 const OrganizerAppEventsEventIdTermsRoute =
   OrganizerAppEventsEventIdTermsRouteImport.update({
     id: '/terms',
@@ -356,6 +402,12 @@ const OrganizerAppEventsEventIdEconomicsCostsRoute =
     path: '/economics/costs',
     getParentRoute: () => OrganizerAppEventsEventIdRouteRoute,
   } as any)
+const OrganizerAppEventsEventIdEconomicsIncomesRoute =
+  OrganizerAppEventsEventIdEconomicsIncomesRouteImport.update({
+    id: '/economics/incomes',
+    path: '/economics/incomes',
+    getParentRoute: () => OrganizerAppEventsEventIdRouteRoute,
+  } as any)
 const OrganizerAppEventsEventIdEconomicsScenariosRoute =
   OrganizerAppEventsEventIdEconomicsScenariosRouteImport.update({
     id: '/economics/scenarios',
@@ -408,12 +460,6 @@ const OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute =
       getParentRoute: () => OrganizerAppEventsEventIdRouteRoute,
     } as any,
   )
-const OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute =
-  OrganizerAppEventsEventIdTransportTransportIdParticipantsRouteImport.update({
-    id: '/transport_/$transportId_/participants',
-    path: '/transport/$transportId/participants',
-    getParentRoute: () => OrganizerAppEventsEventIdRouteRoute,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -426,7 +472,9 @@ export interface FileRoutesByFullPath {
   '/events/$publicToken': typeof EventsPublicTokenRoute
   '/organizer': typeof OrganizerAppRouteWithChildren
   '/organizer/forgot-password': typeof OrganizerForgotPasswordRoute
+  '/organizer/invitation': typeof OrganizerInvitationRoute
   '/organizer/login': typeof OrganizerLoginRoute
+  '/organizer/no-organization': typeof OrganizerNoOrganizationRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizer/register': typeof OrganizerRegisterRoute
   '/organizer/verify-email': typeof OrganizerVerifyEmailRoute
@@ -438,14 +486,18 @@ export interface FileRoutesByFullPath {
   '/admin/fees': typeof AdminAppFeesRoute
   '/apply/confirmation/$accessToken': typeof ApplyConfirmationAccessTokenRoute
   '/organizer/account': typeof OrganizerAppAccountRoute
+  '/organizer/organization': typeof OrganizerAppOrganizationRoute
+  '/organizer/organizers': typeof OrganizerAppOrganizersRoute
   '/participant/account': typeof ParticipantAppAccountRoute
   '/participant/board': typeof ParticipantAppBoardRoute
   '/organizer/': typeof OrganizerAppIndexRoute
   '/participant/': typeof ParticipantAppIndexRoute
   '/organizer/events/$eventId': typeof OrganizerAppEventsEventIdRouteRouteWithChildren
+  '/admin/organizations/$organizationId': typeof AdminAppOrganizationsOrganizationIdRoute
   '/organizer/events/new': typeof OrganizerAppEventsNewRoute
   '/participant/applications/$applicationId': typeof ParticipantAppApplicationsApplicationIdRoute
   '/participant/board/$postId': typeof ParticipantAppBoardPostIdRoute
+  '/admin/organizations/': typeof AdminAppOrganizationsIndexRoute
   '/organizer/events/': typeof OrganizerAppEventsIndexRoute
   '/organizer/events/$eventId/applications': typeof OrganizerAppEventsEventIdApplicationsRoute
   '/organizer/events/$eventId/board': typeof OrganizerAppEventsEventIdBoardRoute
@@ -456,6 +508,7 @@ export interface FileRoutesByFullPath {
   '/organizer/events/$eventId/program': typeof OrganizerAppEventsEventIdProgramRoute
   '/organizer/events/$eventId/rooms': typeof OrganizerAppEventsEventIdRoomsRoute
   '/organizer/events/$eventId/settings': typeof OrganizerAppEventsEventIdSettingsRoute
+  '/organizer/events/$eventId/team': typeof OrganizerAppEventsEventIdTeamRoute
   '/organizer/events/$eventId/terms': typeof OrganizerAppEventsEventIdTermsRoute
   '/organizer/events/$eventId/transport': typeof OrganizerAppEventsEventIdTransportRoute
   '/participant/applications/$applicationId/health': typeof ParticipantAppApplicationsApplicationIdHealthRoute
@@ -467,6 +520,7 @@ export interface FileRoutesByFullPath {
   '/organizer/events/$eventId/applications/$applicationId': typeof OrganizerAppEventsEventIdApplicationsApplicationIdRoute
   '/organizer/events/$eventId/applications/new': typeof OrganizerAppEventsEventIdApplicationsNewRoute
   '/organizer/events/$eventId/economics/costs': typeof OrganizerAppEventsEventIdEconomicsCostsRoute
+  '/organizer/events/$eventId/economics/incomes': typeof OrganizerAppEventsEventIdEconomicsIncomesRoute
   '/organizer/events/$eventId/economics/scenarios': typeof OrganizerAppEventsEventIdEconomicsScenariosRoute
   '/organizer/events/$eventId/meals/options': typeof OrganizerAppEventsEventIdMealsOptionsRoute
   '/organizer/events/$eventId/payments/cancellation': typeof OrganizerAppEventsEventIdPaymentsCancellationRoute
@@ -476,7 +530,6 @@ export interface FileRoutesByFullPath {
   '/organizer/events/$eventId/applications/$applicationId/arrangements': typeof OrganizerAppEventsEventIdApplicationsApplicationIdArrangementsRoute
   '/organizer/events/$eventId/applications/$applicationId/health': typeof OrganizerAppEventsEventIdApplicationsApplicationIdHealthRoute
   '/organizer/events/$eventId/applications/$applicationId/transport': typeof OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute
-  '/organizer/events/$eventId/transport/$transportId/participants': typeof OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -488,7 +541,9 @@ export interface FileRoutesByTo {
   '/apply/$token': typeof ApplyTokenRoute
   '/events/$publicToken': typeof EventsPublicTokenRoute
   '/organizer/forgot-password': typeof OrganizerForgotPasswordRoute
+  '/organizer/invitation': typeof OrganizerInvitationRoute
   '/organizer/login': typeof OrganizerLoginRoute
+  '/organizer/no-organization': typeof OrganizerNoOrganizationRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizer/register': typeof OrganizerRegisterRoute
   '/organizer/verify-email': typeof OrganizerVerifyEmailRoute
@@ -499,13 +554,17 @@ export interface FileRoutesByTo {
   '/admin/fees': typeof AdminAppFeesRoute
   '/apply/confirmation/$accessToken': typeof ApplyConfirmationAccessTokenRoute
   '/organizer/account': typeof OrganizerAppAccountRoute
+  '/organizer/organization': typeof OrganizerAppOrganizationRoute
+  '/organizer/organizers': typeof OrganizerAppOrganizersRoute
   '/participant/account': typeof ParticipantAppAccountRoute
   '/participant/board': typeof ParticipantAppBoardRoute
   '/organizer': typeof OrganizerAppIndexRoute
   '/participant': typeof ParticipantAppIndexRoute
+  '/admin/organizations/$organizationId': typeof AdminAppOrganizationsOrganizationIdRoute
   '/organizer/events/new': typeof OrganizerAppEventsNewRoute
   '/participant/applications/$applicationId': typeof ParticipantAppApplicationsApplicationIdRoute
   '/participant/board/$postId': typeof ParticipantAppBoardPostIdRoute
+  '/admin/organizations': typeof AdminAppOrganizationsIndexRoute
   '/organizer/events': typeof OrganizerAppEventsIndexRoute
   '/organizer/events/$eventId/applications': typeof OrganizerAppEventsEventIdApplicationsRoute
   '/organizer/events/$eventId/board': typeof OrganizerAppEventsEventIdBoardRoute
@@ -516,6 +575,7 @@ export interface FileRoutesByTo {
   '/organizer/events/$eventId/program': typeof OrganizerAppEventsEventIdProgramRoute
   '/organizer/events/$eventId/rooms': typeof OrganizerAppEventsEventIdRoomsRoute
   '/organizer/events/$eventId/settings': typeof OrganizerAppEventsEventIdSettingsRoute
+  '/organizer/events/$eventId/team': typeof OrganizerAppEventsEventIdTeamRoute
   '/organizer/events/$eventId/terms': typeof OrganizerAppEventsEventIdTermsRoute
   '/organizer/events/$eventId/transport': typeof OrganizerAppEventsEventIdTransportRoute
   '/participant/applications/$applicationId/health': typeof ParticipantAppApplicationsApplicationIdHealthRoute
@@ -527,6 +587,7 @@ export interface FileRoutesByTo {
   '/organizer/events/$eventId/applications/$applicationId': typeof OrganizerAppEventsEventIdApplicationsApplicationIdRoute
   '/organizer/events/$eventId/applications/new': typeof OrganizerAppEventsEventIdApplicationsNewRoute
   '/organizer/events/$eventId/economics/costs': typeof OrganizerAppEventsEventIdEconomicsCostsRoute
+  '/organizer/events/$eventId/economics/incomes': typeof OrganizerAppEventsEventIdEconomicsIncomesRoute
   '/organizer/events/$eventId/economics/scenarios': typeof OrganizerAppEventsEventIdEconomicsScenariosRoute
   '/organizer/events/$eventId/meals/options': typeof OrganizerAppEventsEventIdMealsOptionsRoute
   '/organizer/events/$eventId/payments/cancellation': typeof OrganizerAppEventsEventIdPaymentsCancellationRoute
@@ -536,7 +597,6 @@ export interface FileRoutesByTo {
   '/organizer/events/$eventId/applications/$applicationId/arrangements': typeof OrganizerAppEventsEventIdApplicationsApplicationIdArrangementsRoute
   '/organizer/events/$eventId/applications/$applicationId/health': typeof OrganizerAppEventsEventIdApplicationsApplicationIdHealthRoute
   '/organizer/events/$eventId/applications/$applicationId/transport': typeof OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute
-  '/organizer/events/$eventId/transport/$transportId/participants': typeof OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -550,7 +610,9 @@ export interface FileRoutesById {
   '/events/$publicToken': typeof EventsPublicTokenRoute
   '/organizer/_app': typeof OrganizerAppRouteWithChildren
   '/organizer/forgot-password': typeof OrganizerForgotPasswordRoute
+  '/organizer/invitation': typeof OrganizerInvitationRoute
   '/organizer/login': typeof OrganizerLoginRoute
+  '/organizer/no-organization': typeof OrganizerNoOrganizationRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizer/register': typeof OrganizerRegisterRoute
   '/organizer/verify-email': typeof OrganizerVerifyEmailRoute
@@ -562,14 +624,18 @@ export interface FileRoutesById {
   '/admin/_app/fees': typeof AdminAppFeesRoute
   '/apply/confirmation/$accessToken': typeof ApplyConfirmationAccessTokenRoute
   '/organizer/_app/account': typeof OrganizerAppAccountRoute
+  '/organizer/_app/organization': typeof OrganizerAppOrganizationRoute
+  '/organizer/_app/organizers': typeof OrganizerAppOrganizersRoute
   '/participant/_app/account': typeof ParticipantAppAccountRoute
   '/participant/_app/board': typeof ParticipantAppBoardRoute
   '/organizer/_app/': typeof OrganizerAppIndexRoute
   '/participant/_app/': typeof ParticipantAppIndexRoute
   '/organizer/_app/events/$eventId': typeof OrganizerAppEventsEventIdRouteRouteWithChildren
+  '/admin/_app/organizations/$organizationId': typeof AdminAppOrganizationsOrganizationIdRoute
   '/organizer/_app/events/new': typeof OrganizerAppEventsNewRoute
   '/participant/_app/applications/$applicationId': typeof ParticipantAppApplicationsApplicationIdRoute
   '/participant/_app/board_/$postId': typeof ParticipantAppBoardPostIdRoute
+  '/admin/_app/organizations/': typeof AdminAppOrganizationsIndexRoute
   '/organizer/_app/events/': typeof OrganizerAppEventsIndexRoute
   '/organizer/_app/events/$eventId/applications': typeof OrganizerAppEventsEventIdApplicationsRoute
   '/organizer/_app/events/$eventId/board': typeof OrganizerAppEventsEventIdBoardRoute
@@ -580,6 +646,7 @@ export interface FileRoutesById {
   '/organizer/_app/events/$eventId/program': typeof OrganizerAppEventsEventIdProgramRoute
   '/organizer/_app/events/$eventId/rooms': typeof OrganizerAppEventsEventIdRoomsRoute
   '/organizer/_app/events/$eventId/settings': typeof OrganizerAppEventsEventIdSettingsRoute
+  '/organizer/_app/events/$eventId/team': typeof OrganizerAppEventsEventIdTeamRoute
   '/organizer/_app/events/$eventId/terms': typeof OrganizerAppEventsEventIdTermsRoute
   '/organizer/_app/events/$eventId/transport': typeof OrganizerAppEventsEventIdTransportRoute
   '/participant/_app/applications/$applicationId_/health': typeof ParticipantAppApplicationsApplicationIdHealthRoute
@@ -591,6 +658,7 @@ export interface FileRoutesById {
   '/organizer/_app/events/$eventId/applications_/$applicationId': typeof OrganizerAppEventsEventIdApplicationsApplicationIdRoute
   '/organizer/_app/events/$eventId/applications_/new': typeof OrganizerAppEventsEventIdApplicationsNewRoute
   '/organizer/_app/events/$eventId/economics/costs': typeof OrganizerAppEventsEventIdEconomicsCostsRoute
+  '/organizer/_app/events/$eventId/economics/incomes': typeof OrganizerAppEventsEventIdEconomicsIncomesRoute
   '/organizer/_app/events/$eventId/economics/scenarios': typeof OrganizerAppEventsEventIdEconomicsScenariosRoute
   '/organizer/_app/events/$eventId/meals_/options': typeof OrganizerAppEventsEventIdMealsOptionsRoute
   '/organizer/_app/events/$eventId/payments_/cancellation': typeof OrganizerAppEventsEventIdPaymentsCancellationRoute
@@ -600,7 +668,6 @@ export interface FileRoutesById {
   '/organizer/_app/events/$eventId/applications_/$applicationId_/arrangements': typeof OrganizerAppEventsEventIdApplicationsApplicationIdArrangementsRoute
   '/organizer/_app/events/$eventId/applications_/$applicationId_/health': typeof OrganizerAppEventsEventIdApplicationsApplicationIdHealthRoute
   '/organizer/_app/events/$eventId/applications_/$applicationId_/transport': typeof OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute
-  '/organizer/_app/events/$eventId/transport_/$transportId_/participants': typeof OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -615,7 +682,9 @@ export interface FileRouteTypes {
     | '/events/$publicToken'
     | '/organizer'
     | '/organizer/forgot-password'
+    | '/organizer/invitation'
     | '/organizer/login'
+    | '/organizer/no-organization'
     | '/organizer/onboarding'
     | '/organizer/register'
     | '/organizer/verify-email'
@@ -627,14 +696,18 @@ export interface FileRouteTypes {
     | '/admin/fees'
     | '/apply/confirmation/$accessToken'
     | '/organizer/account'
+    | '/organizer/organization'
+    | '/organizer/organizers'
     | '/participant/account'
     | '/participant/board'
     | '/organizer/'
     | '/participant/'
     | '/organizer/events/$eventId'
+    | '/admin/organizations/$organizationId'
     | '/organizer/events/new'
     | '/participant/applications/$applicationId'
     | '/participant/board/$postId'
+    | '/admin/organizations/'
     | '/organizer/events/'
     | '/organizer/events/$eventId/applications'
     | '/organizer/events/$eventId/board'
@@ -645,6 +718,7 @@ export interface FileRouteTypes {
     | '/organizer/events/$eventId/program'
     | '/organizer/events/$eventId/rooms'
     | '/organizer/events/$eventId/settings'
+    | '/organizer/events/$eventId/team'
     | '/organizer/events/$eventId/terms'
     | '/organizer/events/$eventId/transport'
     | '/participant/applications/$applicationId/health'
@@ -656,6 +730,7 @@ export interface FileRouteTypes {
     | '/organizer/events/$eventId/applications/$applicationId'
     | '/organizer/events/$eventId/applications/new'
     | '/organizer/events/$eventId/economics/costs'
+    | '/organizer/events/$eventId/economics/incomes'
     | '/organizer/events/$eventId/economics/scenarios'
     | '/organizer/events/$eventId/meals/options'
     | '/organizer/events/$eventId/payments/cancellation'
@@ -665,7 +740,6 @@ export interface FileRouteTypes {
     | '/organizer/events/$eventId/applications/$applicationId/arrangements'
     | '/organizer/events/$eventId/applications/$applicationId/health'
     | '/organizer/events/$eventId/applications/$applicationId/transport'
-    | '/organizer/events/$eventId/transport/$transportId/participants'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -677,7 +751,9 @@ export interface FileRouteTypes {
     | '/apply/$token'
     | '/events/$publicToken'
     | '/organizer/forgot-password'
+    | '/organizer/invitation'
     | '/organizer/login'
+    | '/organizer/no-organization'
     | '/organizer/onboarding'
     | '/organizer/register'
     | '/organizer/verify-email'
@@ -688,13 +764,17 @@ export interface FileRouteTypes {
     | '/admin/fees'
     | '/apply/confirmation/$accessToken'
     | '/organizer/account'
+    | '/organizer/organization'
+    | '/organizer/organizers'
     | '/participant/account'
     | '/participant/board'
     | '/organizer'
     | '/participant'
+    | '/admin/organizations/$organizationId'
     | '/organizer/events/new'
     | '/participant/applications/$applicationId'
     | '/participant/board/$postId'
+    | '/admin/organizations'
     | '/organizer/events'
     | '/organizer/events/$eventId/applications'
     | '/organizer/events/$eventId/board'
@@ -705,6 +785,7 @@ export interface FileRouteTypes {
     | '/organizer/events/$eventId/program'
     | '/organizer/events/$eventId/rooms'
     | '/organizer/events/$eventId/settings'
+    | '/organizer/events/$eventId/team'
     | '/organizer/events/$eventId/terms'
     | '/organizer/events/$eventId/transport'
     | '/participant/applications/$applicationId/health'
@@ -716,6 +797,7 @@ export interface FileRouteTypes {
     | '/organizer/events/$eventId/applications/$applicationId'
     | '/organizer/events/$eventId/applications/new'
     | '/organizer/events/$eventId/economics/costs'
+    | '/organizer/events/$eventId/economics/incomes'
     | '/organizer/events/$eventId/economics/scenarios'
     | '/organizer/events/$eventId/meals/options'
     | '/organizer/events/$eventId/payments/cancellation'
@@ -725,7 +807,6 @@ export interface FileRouteTypes {
     | '/organizer/events/$eventId/applications/$applicationId/arrangements'
     | '/organizer/events/$eventId/applications/$applicationId/health'
     | '/organizer/events/$eventId/applications/$applicationId/transport'
-    | '/organizer/events/$eventId/transport/$transportId/participants'
   id:
     | '__root__'
     | '/'
@@ -738,7 +819,9 @@ export interface FileRouteTypes {
     | '/events/$publicToken'
     | '/organizer/_app'
     | '/organizer/forgot-password'
+    | '/organizer/invitation'
     | '/organizer/login'
+    | '/organizer/no-organization'
     | '/organizer/onboarding'
     | '/organizer/register'
     | '/organizer/verify-email'
@@ -750,14 +833,18 @@ export interface FileRouteTypes {
     | '/admin/_app/fees'
     | '/apply/confirmation/$accessToken'
     | '/organizer/_app/account'
+    | '/organizer/_app/organization'
+    | '/organizer/_app/organizers'
     | '/participant/_app/account'
     | '/participant/_app/board'
     | '/organizer/_app/'
     | '/participant/_app/'
     | '/organizer/_app/events/$eventId'
+    | '/admin/_app/organizations/$organizationId'
     | '/organizer/_app/events/new'
     | '/participant/_app/applications/$applicationId'
     | '/participant/_app/board_/$postId'
+    | '/admin/_app/organizations/'
     | '/organizer/_app/events/'
     | '/organizer/_app/events/$eventId/applications'
     | '/organizer/_app/events/$eventId/board'
@@ -768,6 +855,7 @@ export interface FileRouteTypes {
     | '/organizer/_app/events/$eventId/program'
     | '/organizer/_app/events/$eventId/rooms'
     | '/organizer/_app/events/$eventId/settings'
+    | '/organizer/_app/events/$eventId/team'
     | '/organizer/_app/events/$eventId/terms'
     | '/organizer/_app/events/$eventId/transport'
     | '/participant/_app/applications/$applicationId_/health'
@@ -779,6 +867,7 @@ export interface FileRouteTypes {
     | '/organizer/_app/events/$eventId/applications_/$applicationId'
     | '/organizer/_app/events/$eventId/applications_/new'
     | '/organizer/_app/events/$eventId/economics/costs'
+    | '/organizer/_app/events/$eventId/economics/incomes'
     | '/organizer/_app/events/$eventId/economics/scenarios'
     | '/organizer/_app/events/$eventId/meals_/options'
     | '/organizer/_app/events/$eventId/payments_/cancellation'
@@ -788,7 +877,6 @@ export interface FileRouteTypes {
     | '/organizer/_app/events/$eventId/applications_/$applicationId_/arrangements'
     | '/organizer/_app/events/$eventId/applications_/$applicationId_/health'
     | '/organizer/_app/events/$eventId/applications_/$applicationId_/transport'
-    | '/organizer/_app/events/$eventId/transport_/$transportId_/participants'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -802,7 +890,9 @@ export interface RootRouteChildren {
   EventsPublicTokenRoute: typeof EventsPublicTokenRoute
   OrganizerAppRoute: typeof OrganizerAppRouteWithChildren
   OrganizerForgotPasswordRoute: typeof OrganizerForgotPasswordRoute
+  OrganizerInvitationRoute: typeof OrganizerInvitationRoute
   OrganizerLoginRoute: typeof OrganizerLoginRoute
+  OrganizerNoOrganizationRoute: typeof OrganizerNoOrganizationRoute
   OrganizerOnboardingRoute: typeof OrganizerOnboardingRoute
   OrganizerRegisterRoute: typeof OrganizerRegisterRoute
   OrganizerVerifyEmailRoute: typeof OrganizerVerifyEmailRoute
@@ -893,11 +983,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/organizer/invitation': {
+      id: '/organizer/invitation'
+      path: '/organizer/invitation'
+      fullPath: '/organizer/invitation'
+      preLoaderRoute: typeof OrganizerInvitationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/organizer/login': {
       id: '/organizer/login'
       path: '/organizer/login'
       fullPath: '/organizer/login'
       preLoaderRoute: typeof OrganizerLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organizer/no-organization': {
+      id: '/organizer/no-organization'
+      path: '/organizer/no-organization'
+      fullPath: '/organizer/no-organization'
+      preLoaderRoute: typeof OrganizerNoOrganizationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/organizer/onboarding': {
@@ -977,6 +1081,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerAppAccountRouteImport
       parentRoute: typeof OrganizerAppRoute
     }
+    '/organizer/_app/organization': {
+      id: '/organizer/_app/organization'
+      path: '/organization'
+      fullPath: '/organizer/organization'
+      preLoaderRoute: typeof OrganizerAppOrganizationRouteImport
+      parentRoute: typeof OrganizerAppRoute
+    }
+    '/organizer/_app/organizers': {
+      id: '/organizer/_app/organizers'
+      path: '/organizers'
+      fullPath: '/organizer/organizers'
+      preLoaderRoute: typeof OrganizerAppOrganizersRouteImport
+      parentRoute: typeof OrganizerAppRoute
+    }
     '/participant/_app/': {
       id: '/participant/_app/'
       path: '/'
@@ -997,6 +1115,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/participant/board'
       preLoaderRoute: typeof ParticipantAppBoardRouteImport
       parentRoute: typeof ParticipantAppRoute
+    }
+    '/admin/_app/organizations/': {
+      id: '/admin/_app/organizations/'
+      path: '/organizations'
+      fullPath: '/admin/organizations/'
+      preLoaderRoute: typeof AdminAppOrganizationsIndexRouteImport
+      parentRoute: typeof AdminAppRoute
+    }
+    '/admin/_app/organizations/$organizationId': {
+      id: '/admin/_app/organizations/$organizationId'
+      path: '/organizations/$organizationId'
+      fullPath: '/admin/organizations/$organizationId'
+      preLoaderRoute: typeof AdminAppOrganizationsOrganizationIdRouteImport
+      parentRoute: typeof AdminAppRoute
     }
     '/organizer/_app/events/': {
       id: '/organizer/_app/events/'
@@ -1103,6 +1235,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerAppEventsEventIdSettingsRouteImport
       parentRoute: typeof OrganizerAppEventsEventIdRouteRoute
     }
+    '/organizer/_app/events/$eventId/team': {
+      id: '/organizer/_app/events/$eventId/team'
+      path: '/team'
+      fullPath: '/organizer/events/$eventId/team'
+      preLoaderRoute: typeof OrganizerAppEventsEventIdTeamRouteImport
+      parentRoute: typeof OrganizerAppEventsEventIdRouteRoute
+    }
     '/organizer/_app/events/$eventId/terms': {
       id: '/organizer/_app/events/$eventId/terms'
       path: '/terms'
@@ -1180,6 +1319,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerAppEventsEventIdEconomicsCostsRouteImport
       parentRoute: typeof OrganizerAppEventsEventIdRouteRoute
     }
+    '/organizer/_app/events/$eventId/economics/incomes': {
+      id: '/organizer/_app/events/$eventId/economics/incomes'
+      path: '/economics/incomes'
+      fullPath: '/organizer/events/$eventId/economics/incomes'
+      preLoaderRoute: typeof OrganizerAppEventsEventIdEconomicsIncomesRouteImport
+      parentRoute: typeof OrganizerAppEventsEventIdRouteRoute
+    }
     '/organizer/_app/events/$eventId/economics/scenarios': {
       id: '/organizer/_app/events/$eventId/economics/scenarios'
       path: '/economics/scenarios'
@@ -1236,22 +1382,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerAppEventsEventIdApplicationsApplicationIdTransportRouteImport
       parentRoute: typeof OrganizerAppEventsEventIdRouteRoute
     }
-    '/organizer/_app/events/$eventId/transport_/$transportId_/participants': {
-      id: '/organizer/_app/events/$eventId/transport_/$transportId_/participants'
-      path: '/transport/$transportId/participants'
-      fullPath: '/organizer/events/$eventId/transport/$transportId/participants'
-      preLoaderRoute: typeof OrganizerAppEventsEventIdTransportTransportIdParticipantsRouteImport
-      parentRoute: typeof OrganizerAppEventsEventIdRouteRoute
-    }
   }
 }
 
 interface AdminAppRouteChildren {
   AdminAppFeesRoute: typeof AdminAppFeesRoute
+  AdminAppOrganizationsOrganizationIdRoute: typeof AdminAppOrganizationsOrganizationIdRoute
+  AdminAppOrganizationsIndexRoute: typeof AdminAppOrganizationsIndexRoute
 }
 
 const AdminAppRouteChildren: AdminAppRouteChildren = {
   AdminAppFeesRoute: AdminAppFeesRoute,
+  AdminAppOrganizationsOrganizationIdRoute:
+    AdminAppOrganizationsOrganizationIdRoute,
+  AdminAppOrganizationsIndexRoute: AdminAppOrganizationsIndexRoute,
 }
 
 const AdminAppRouteWithChildren = AdminAppRoute._addFileChildren(
@@ -1268,12 +1412,14 @@ interface OrganizerAppEventsEventIdRouteRouteChildren {
   OrganizerAppEventsEventIdProgramRoute: typeof OrganizerAppEventsEventIdProgramRoute
   OrganizerAppEventsEventIdRoomsRoute: typeof OrganizerAppEventsEventIdRoomsRoute
   OrganizerAppEventsEventIdSettingsRoute: typeof OrganizerAppEventsEventIdSettingsRoute
+  OrganizerAppEventsEventIdTeamRoute: typeof OrganizerAppEventsEventIdTeamRoute
   OrganizerAppEventsEventIdTermsRoute: typeof OrganizerAppEventsEventIdTermsRoute
   OrganizerAppEventsEventIdTransportRoute: typeof OrganizerAppEventsEventIdTransportRoute
   OrganizerAppEventsEventIdIndexRoute: typeof OrganizerAppEventsEventIdIndexRoute
   OrganizerAppEventsEventIdApplicationsApplicationIdRoute: typeof OrganizerAppEventsEventIdApplicationsApplicationIdRoute
   OrganizerAppEventsEventIdApplicationsNewRoute: typeof OrganizerAppEventsEventIdApplicationsNewRoute
   OrganizerAppEventsEventIdEconomicsCostsRoute: typeof OrganizerAppEventsEventIdEconomicsCostsRoute
+  OrganizerAppEventsEventIdEconomicsIncomesRoute: typeof OrganizerAppEventsEventIdEconomicsIncomesRoute
   OrganizerAppEventsEventIdEconomicsScenariosRoute: typeof OrganizerAppEventsEventIdEconomicsScenariosRoute
   OrganizerAppEventsEventIdMealsOptionsRoute: typeof OrganizerAppEventsEventIdMealsOptionsRoute
   OrganizerAppEventsEventIdPaymentsCancellationRoute: typeof OrganizerAppEventsEventIdPaymentsCancellationRoute
@@ -1283,7 +1429,6 @@ interface OrganizerAppEventsEventIdRouteRouteChildren {
   OrganizerAppEventsEventIdApplicationsApplicationIdArrangementsRoute: typeof OrganizerAppEventsEventIdApplicationsApplicationIdArrangementsRoute
   OrganizerAppEventsEventIdApplicationsApplicationIdHealthRoute: typeof OrganizerAppEventsEventIdApplicationsApplicationIdHealthRoute
   OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute: typeof OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute
-  OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute: typeof OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute
 }
 
 const OrganizerAppEventsEventIdRouteRouteChildren: OrganizerAppEventsEventIdRouteRouteChildren =
@@ -1303,6 +1448,7 @@ const OrganizerAppEventsEventIdRouteRouteChildren: OrganizerAppEventsEventIdRout
     OrganizerAppEventsEventIdRoomsRoute: OrganizerAppEventsEventIdRoomsRoute,
     OrganizerAppEventsEventIdSettingsRoute:
       OrganizerAppEventsEventIdSettingsRoute,
+    OrganizerAppEventsEventIdTeamRoute: OrganizerAppEventsEventIdTeamRoute,
     OrganizerAppEventsEventIdTermsRoute: OrganizerAppEventsEventIdTermsRoute,
     OrganizerAppEventsEventIdTransportRoute:
       OrganizerAppEventsEventIdTransportRoute,
@@ -1313,6 +1459,8 @@ const OrganizerAppEventsEventIdRouteRouteChildren: OrganizerAppEventsEventIdRout
       OrganizerAppEventsEventIdApplicationsNewRoute,
     OrganizerAppEventsEventIdEconomicsCostsRoute:
       OrganizerAppEventsEventIdEconomicsCostsRoute,
+    OrganizerAppEventsEventIdEconomicsIncomesRoute:
+      OrganizerAppEventsEventIdEconomicsIncomesRoute,
     OrganizerAppEventsEventIdEconomicsScenariosRoute:
       OrganizerAppEventsEventIdEconomicsScenariosRoute,
     OrganizerAppEventsEventIdMealsOptionsRoute:
@@ -1331,8 +1479,6 @@ const OrganizerAppEventsEventIdRouteRouteChildren: OrganizerAppEventsEventIdRout
       OrganizerAppEventsEventIdApplicationsApplicationIdHealthRoute,
     OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute:
       OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute,
-    OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute:
-      OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute,
   }
 
 const OrganizerAppEventsEventIdRouteRouteWithChildren =
@@ -1342,6 +1488,8 @@ const OrganizerAppEventsEventIdRouteRouteWithChildren =
 
 interface OrganizerAppRouteChildren {
   OrganizerAppAccountRoute: typeof OrganizerAppAccountRoute
+  OrganizerAppOrganizationRoute: typeof OrganizerAppOrganizationRoute
+  OrganizerAppOrganizersRoute: typeof OrganizerAppOrganizersRoute
   OrganizerAppIndexRoute: typeof OrganizerAppIndexRoute
   OrganizerAppEventsEventIdRouteRoute: typeof OrganizerAppEventsEventIdRouteRouteWithChildren
   OrganizerAppEventsNewRoute: typeof OrganizerAppEventsNewRoute
@@ -1350,6 +1498,8 @@ interface OrganizerAppRouteChildren {
 
 const OrganizerAppRouteChildren: OrganizerAppRouteChildren = {
   OrganizerAppAccountRoute: OrganizerAppAccountRoute,
+  OrganizerAppOrganizationRoute: OrganizerAppOrganizationRoute,
+  OrganizerAppOrganizersRoute: OrganizerAppOrganizersRoute,
   OrganizerAppIndexRoute: OrganizerAppIndexRoute,
   OrganizerAppEventsEventIdRouteRoute:
     OrganizerAppEventsEventIdRouteRouteWithChildren,
@@ -1408,7 +1558,9 @@ const rootRouteChildren: RootRouteChildren = {
   EventsPublicTokenRoute: EventsPublicTokenRoute,
   OrganizerAppRoute: OrganizerAppRouteWithChildren,
   OrganizerForgotPasswordRoute: OrganizerForgotPasswordRoute,
+  OrganizerInvitationRoute: OrganizerInvitationRoute,
   OrganizerLoginRoute: OrganizerLoginRoute,
+  OrganizerNoOrganizationRoute: OrganizerNoOrganizationRoute,
   OrganizerOnboardingRoute: OrganizerOnboardingRoute,
   OrganizerRegisterRoute: OrganizerRegisterRoute,
   OrganizerVerifyEmailRoute: OrganizerVerifyEmailRoute,

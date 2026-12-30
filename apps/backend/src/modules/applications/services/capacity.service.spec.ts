@@ -51,6 +51,7 @@ describe("CapacityService", () => {
         roomMode: "SHARED",
         capacity: { FEMALE: 5000, MALE: 5000 },
         freePlaces: { FEMALE: 4999, MALE: 4999 },
+        teamBeds: 0,
       },
     ])
   })

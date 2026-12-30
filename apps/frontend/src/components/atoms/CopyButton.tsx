@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useRef, useState, type ComponentProps } from "react"
 import { Copy } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -15,15 +15,19 @@ export function CopyButton({
   onCopyResult,
   showLabel: shouldShowLabel = false,
   shouldHideLabelBelowMd = false,
+  showIcon: shouldShowIcon = true,
+  variant = "ghost",
+  size = shouldShowLabel ? "default" : "icon-lg",
 }: {
   value: string
   label: string
   showLabel?: boolean
+  showIcon?: boolean
   shouldHideLabelBelowMd?: boolean
   successMessage?: string
   errorMessage?: string
   onCopyResult?: (didCopy: boolean) => void
-}) {
+} & Pick<ComponentProps<typeof Button>, "variant" | "size">) {
   const [isFallbackOpen, setIsFallbackOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const field = useRef<HTMLInputElement>(null)
@@ -48,8 +52,8 @@ export function CopyButton({
       <Button
         ref={trigger}
         type="button"
-        variant="ghost"
-        size={shouldShowLabel ? "default" : "icon-lg"}
+        variant={variant}
+        size={size}
         className="relative"
         aria-label={label}
         tooltip={!shouldShowLabel || shouldHideLabelBelowMd}
@@ -63,10 +67,12 @@ export function CopyButton({
             className="copy-confirmation"
           />
         )}
-        <Copy
-          className="size-5"
-          aria-hidden="true"
-        />
+        {shouldShowIcon && (
+          <Copy
+            className="size-5"
+            aria-hidden="true"
+          />
+        )}
         {shouldShowLabel ? (
           <span className={shouldHideLabelBelowMd ? "max-md:sr-only" : undefined}>{label}</span>
         ) : null}

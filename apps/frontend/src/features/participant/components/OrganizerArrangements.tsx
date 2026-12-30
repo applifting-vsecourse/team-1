@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Card } from "@/components/ui/card"
+import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 
 import { organizerArrangementsQueryOptions } from "@/features/participant/api/organizerArrangements"
 import { RoomWishesSection } from "@/features/participant/components/RoomWishes"
@@ -23,11 +24,10 @@ import { TermStaySection } from "@/features/participant/components/TermStay"
 export function OrganizerArrangements({
   eventId,
   applicationId,
-  from,
-}: {
+  ...returnSearch
+}: ApplicationReturnSearch & {
   eventId: string
   applicationId: string
-  from?: "payments"
 }) {
   const { t } = useTranslation("participant")
   const { data, isPending, error, refetch } = useQuery(
@@ -54,7 +54,7 @@ export function OrganizerArrangements({
         <BackLink
           to={ROUTES.organizer.application}
           params={{ eventId, applicationId }}
-          search={{ from }}
+          search={returnSearch}
         >
           {t("organizerArrangements.back")}
         </BackLink>

@@ -29,6 +29,9 @@ export class PublicTermDto {
 }
 
 export class PublicEventResponseDto {
+  @ApiProperty()
+  registrationPaused!: boolean
+
   @ApiProperty({ example: "Letní kemp 2027" })
   name!: string
 
@@ -43,6 +46,7 @@ export class PublicEventResponseDto {
 
   static fromDomain(event: PublicEvent): PublicEventResponseDto {
     return {
+      registrationPaused: event.registrationPaused,
       name: event.name,
       description: event.description,
       location: event.location,

@@ -28,38 +28,15 @@ import {
 import { UnfinishedEvent } from "@/features/event-overview/components/UnfinishedEvent"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
-type Gender = "FEMALE" | "MALE"
-type Room = { gender: Gender | null; beds: number }
-
 const GENDERS = ["FEMALE", "MALE"] as const
-
-/** Rooms of one gender grouped by their beds with the extra beds (přistýlky), largest first: `[{ beds: 5, rooms: 10 }]`. */
-function roomGroups(rooms: readonly Room[], gender: Gender) {
-  const groups = new Map<number, number>()
-  for (const room of rooms) {
-    if (room.gender !== gender) continue
-    groups.set(room.beds, (groups.get(room.beds) ?? 0) + 1)
-  }
-  return [...groups].sort(([a], [b]) => b - a).map(([beds, rooms]) => ({ beds, rooms }))
-}
 
 /**
  * Capacity of an event: the list of all terms (women / men side by side in
  * gendered rooms, one bar in shared rooms) and, with `termId`, the detail of
  * one term. A whole row or card is the link; the numbers are plain text.
- * `rooms` only feeds the room summary of the detail, so the route passes it in.
  */
-// Figma v2: US-26 Kapacita · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=18770-24198 (mobile 18770-24345). The all-terms list and
-// the term detail behind `?termId=` stay as approved in N3 / N4 (docs/FIGMA-REMAKE.md, 25. 10.).
-export function CapacityPage({
-  eventId,
-  termId,
-  rooms = [],
-}: {
-  eventId: string
-  termId?: string
-  rooms?: readonly Room[]
-}) {
+// Figma v2: Kapacita · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=18770-24198 (mobile 18770-24345).
+export function CapacityPage({ eventId, termId }: { eventId: string; termId?: string }) {
   const { t } = useTranslation("eventOverview")
   const query = useQuery(occupancyQueryOptions(eventId))
   const occupancy = query.data
@@ -92,7 +69,6 @@ export function CapacityPage({
         <TermDetail
           eventId={eventId}
           term={selected}
-          rooms={rooms}
         />
       ) : (
         <TermList
@@ -104,7 +80,15 @@ export function CapacityPage({
   )
 }
 
-function ManageRoomsButton({ eventId, termId }: { eventId: string; termId?: string }) {
+function ManageRoomsButton({
+  eventId,
+  termId,
+  className,
+}: {
+  eventId: string
+  termId?: string
+  className?: string
+}) {
   const { t } = useTranslation("eventOverview")
 
   return (
@@ -112,6 +96,7 @@ function ManageRoomsButton({ eventId, termId }: { eventId: string; termId?: stri
       asChild
       variant="outline"
       size="lg"
+      className={className}
     >
       <Link
         to={ROUTES.organizer.eventRooms}
@@ -129,15 +114,19 @@ function Filled({
   label,
   confirmed,
   capacity,
+  team = 0,
 }: {
   label: string
   confirmed: number
   capacity: number
+  /** Beds of the organizing team, drawn in their own colour. */
+  team?: number
 }) {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2">
       <CapacityProgress
         confirmed={confirmed}
+        team={team}
         capacity={capacity}
         label={label}
         className="min-w-0 flex-1 lg:max-w-30"
@@ -145,10 +134,10 @@ function Filled({
       <span
         className={cn(
           "shrink-0 text-sm font-medium whitespace-nowrap tabular-nums",
-          confirmed > capacity && "text-destructive",
+          confirmed + team > capacity && "text-destructive",
         )}
       >
-        {confirmed} / {capacity}
+        {confirmed + team} / {capacity}
       </span>
     </span>
   )
@@ -187,7 +176,7 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
             </>
           ) : (
             <>
-              <span>{t("capacity.confirmedColumn")}</span>
+              <span>{t("capacity.occupiedColumn")}</span>
               <span className="text-right">{t("capacity.freeColumn")}</span>
             </>
           )}
@@ -221,27 +210,30 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
                       <Filled
                         label={t(gender === "FEMALE" ? "capacity.women" : "capacity.men")}
                         confirmed={term.byGender![gender].confirmed}
+                        team={term.byGender![gender].team ?? 0}
                         capacity={term.byGender![gender].capacity}
                       />
                     </Cell>
                   ))
                 ) : isGendered ? (
                   <Cell
-                    label={t("capacity.confirmedColumn")}
+                    label={t("capacity.occupiedColumn")}
                     className="lg:col-span-2"
                   >
                     <Filled
-                      label={t("capacity.confirmedColumn")}
+                      label={t("capacity.occupiedColumn")}
                       confirmed={term.confirmed}
+                      team={term.team ?? 0}
                       capacity={term.capacity}
                     />
                   </Cell>
                 ) : (
                   <>
-                    <Cell label={t("capacity.confirmedColumn")}>
+                    <Cell label={t("capacity.occupiedColumn")}>
                       <Filled
-                        label={t("capacity.confirmedColumn")}
+                        label={t("capacity.occupiedColumn")}
                         confirmed={term.confirmed}
+                        team={term.team ?? 0}
                         capacity={term.capacity}
                       />
                     </Cell>
@@ -297,15 +289,10 @@ function Cell({
   )
 }
 
-function TermDetail({
-  eventId,
-  term,
-  rooms,
-}: {
-  eventId: string
-  term: TermOccupancy
-  rooms: readonly Room[]
-}) {
+// Figma: Kapacita · organizační tým · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28321-151833 (mobile 28321-152640)
+// Figma (Design system v2): Kapacita · detail termínu / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-290322
+// Kapacita · detail termínu / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-290616
+function TermDetail({ eventId, term }: { eventId: string; term: TermOccupancy }) {
   const { t } = useTranslation(["eventOverview", "events"])
   const byGender = term.byGender
   const storedIncrease = useQueryClient().getQueryData<RoomCapacityIncrease>(
@@ -318,14 +305,13 @@ function TermDetail({
       ? storedIncrease
       : undefined
   const changedFigures = increase && byGender?.[increase.gender]
-  const isGendered = byGender !== null
   const overCapacity = byGender ? GENDERS.filter((gender) => byGender[gender].free < 0) : []
   const isWomenOnly = byGender !== null && byGender.FEMALE.free > 0 && byGender.MALE.free <= 0
   const isMenOnly = byGender !== null && byGender.MALE.free > 0 && byGender.FEMALE.free <= 0
 
   return (
     <>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col gap-2">
         <BackLink
           to={ROUTES.organizer.eventCapacity}
           params={{ eventId }}
@@ -333,20 +319,21 @@ function TermDetail({
         >
           {t("capacity.backToTerms")}
         </BackLink>
-        <div className="ml-auto">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h3 className="text-xl font-semibold wrap-anywhere">{termTitle(term)}</h3>
+            {termName(term) ? (
+              <p className="text-sm">
+                {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
+              </p>
+            ) : null}
+          </div>
           <ManageRoomsButton
             eventId={eventId}
             termId={term.id}
+            className="sm:min-w-37.5"
           />
         </div>
-      </div>
-      <div className="flex flex-col gap-1">
-        <h3 className="text-xl font-semibold tracking-tight">{termTitle(term)}</h3>
-        {termName(term) ? (
-          <p className="text-sm">
-            {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
-          </p>
-        ) : null}
       </div>
       <div className="grid gap-4 md:grid-cols-3 md:gap-6">
         <MetricCard
@@ -354,14 +341,7 @@ function TermDetail({
           search={{ term: term.id, status: "CONFIRMED" }}
           label={t("capacity.totalCapacity")}
           figures={term}
-          helper={
-            byGender
-              ? t("capacity.totalCapacityBreakdown", {
-                  count: byGender.FEMALE.capacity,
-                  men: byGender.MALE.capacity,
-                })
-              : freeText(term, t)
-          }
+          helper={byGender ? undefined : freeText(term, t)}
         />
         {byGender
           ? GENDERS.map((gender) => (
@@ -374,10 +354,6 @@ function TermDetail({
                   count: byGender[gender].capacity,
                 })}
                 figures={byGender[gender]}
-                helper={[
-                  freeText(byGender[gender], t),
-                  ...roomGroups(rooms, gender).map((group) => t("capacity.roomsGroup", group)),
-                ].join(" · ")}
               />
             ))
           : null}
@@ -428,7 +404,7 @@ function TermDetail({
           </AlertDescription>
         </Alert>
       ) : null}
-      {isGendered && (isWomenOnly || isMenOnly) ? (
+      {byGender && (isWomenOnly || isMenOnly) ? (
         <Alert
           role="status"
           className="border-status-info bg-status-info-bg text-status-info"
@@ -470,10 +446,12 @@ function MetricCard({
   search: ApplicationsSearch
   label: string
   figures: OccupancyFigures
-  helper: string
+  helper?: string
 }) {
   const { t } = useTranslation("eventOverview")
-  const isOver = figures.confirmed > figures.capacity
+  const team = figures.team ?? 0
+  const occupied = figures.confirmed + team
+  const isOver = occupied > figures.capacity
 
   return (
     <Card className={cn("gap-2 px-6", isOver && "border-destructive bg-destructive/8")}>
@@ -484,14 +462,29 @@ function MetricCard({
           isOver && "text-destructive",
         )}
       >
-        {figures.confirmed} / {figures.capacity}
+        {occupied} / {figures.capacity}
       </p>
       <CapacityProgress
         confirmed={figures.confirmed}
+        team={team}
         capacity={figures.capacity}
         label={label}
       />
-      <p className="text-sm text-muted-foreground">{helper}</p>
+      {helper ? <p className="text-sm text-muted-foreground">{helper}</p> : null}
+      {team > 0 ? (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span
+            aria-hidden
+            className="size-2.5 shrink-0 rounded-full bg-primary"
+          />
+          {t("capacity.teamParticipants", { count: figures.confirmed })}
+          <span
+            aria-hidden
+            className="size-2.5 shrink-0 rounded-full bg-status-attention"
+          />
+          {t("capacity.teamMembers", { count: team })}
+        </p>
+      ) : null}
       <div className="mt-auto flex flex-wrap gap-2">
         <Button
           asChild

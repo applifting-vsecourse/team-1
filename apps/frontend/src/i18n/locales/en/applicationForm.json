@@ -46,7 +46,7 @@
     "title": "We've received your application"
   },
   "form": {
-    "accommodationRequest": "Note for the organizer (optional)",
+    "accommodationRequest": "Note for the organizer",
     "addParticipant": "Add another participant",
     "birthDate": "Date of birth *",
     "clear": "Start over",
@@ -54,7 +54,7 @@
     "clearConfirm": "Start over",
     "clearDescription": "All participants and selected terms will be deleted. This can't be undone.",
     "clearTitle": "Start over?",
-    "consent": "I agree to the processing of personal data for the purpose of the application. *",
+    "consent": "I agree to the <policy>processing of personal data</policy> for the purpose of the application. *",
     "consentPolicy": "Privacy policy",
     "consentPolicyNewTab": "opens in a new tab",
     "contactHeading": "Contact for the whole application",

@@ -34,7 +34,7 @@ nodes:
   - {
       id: provest,
       type: task,
-      label: "Provést změnu jako rozhodnutí organizátora: odhláška stejným přechodem jako okamžitá, přidaný termín rovnou Potvrzená s dluhem v obou režimech, bez dalšího vyhodnocení (D-134)",
+      label: "Provést změnu jako rozhodnutí organizátora: odhláška stejným přechodem jako okamžitá, přidaný termín rovnou Potvrzená s dluhem v obou režimech, bez dalšího vyhodnocení (D-134); zaplacená částka se převede na nový termín (D-361)",
       role: systém,
     }
   - { id: email_zmena, type: task, label: Poslat běžný e-mail o změně přihlášky, role: systém }

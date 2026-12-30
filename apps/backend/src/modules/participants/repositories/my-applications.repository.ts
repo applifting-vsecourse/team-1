@@ -1,6 +1,12 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
 import { computeVisibleRoomBeds } from "@/modules/applications/domain/capacity"
+import {
+  FIXED_PAYMENT_DATE_SELECT,
+  LATEST_CONFIRMATION_SELECT,
+  PAYMENT_PERIOD_SELECT,
+  toPaymentPeriod,
+} from "@/modules/applications/repositories/payment-period.select"
 import { MyApplicationRecord, RoomOccupancy } from "@/modules/participants/domain/my-application"
 import { toPragueWallTime } from "@/shared/domain/prague-wall-time"
 import { Injectable } from "@nestjs/common"
@@ -13,7 +19,7 @@ const include = {
       name: true,
       contactEmail: true,
       contactPhone: true,
-      paymentPeriodDays: true,
+      ...PAYMENT_PERIOD_SELECT,
       paymentsEnabled: true,
       documentsLogisticsEnabled: true,
       economicsEnabled: true,
@@ -22,18 +28,18 @@ const include = {
   organization: { select: { name: true, bankAccount: true } },
   terms: {
     include: {
-      term: { include: { _count: { select: { transports: true } } } },
+      term: {
+        include: {
+          paymentDateChanges: FIXED_PAYMENT_DATE_SELECT.paymentDateChanges,
+          _count: { select: { transports: true } },
+        },
+      },
       roomAssignment: { select: { room: { select: { name: true } } } },
       payments: {
         where: { cancelledAt: null },
         select: { amountCzk: true, source: true, createdAt: true },
       },
-      statusChanges: {
-        where: { toStatus: "CONFIRMED" },
-        orderBy: { createdAt: "desc" },
-        take: 1,
-        select: { createdAt: true },
-      },
+      statusChanges: LATEST_CONFIRMATION_SELECT,
     },
   },
 } as const
@@ -79,18 +85,19 @@ type DetailRow = Prisma.ApplicationGetPayload<{ include: ReturnType<typeof detai
 type DetailRoom = Prisma.RoomGetPayload<{ select: ReturnType<typeof roomDetailSelect> }>
 
 function roomOccupancy(room: DetailRoom, ownApplicationTermId: string): RoomOccupancy {
+  // The organizing team is never listed (D-372); its beds are only not free, via the count below.
   const occupants = room.assignments
-    .map(
-      ({
-        applicationTermId,
-        applicationTerm: {
-          application: { firstName, lastName },
-        },
-      }) => ({
-        firstName,
-        initials: `${Array.from(firstName)[0] ?? ""}${Array.from(lastName)[0] ?? ""}`.toUpperCase(),
-        isSelf: applicationTermId === ownApplicationTermId,
-      }),
+    .flatMap(({ applicationTermId, applicationTerm }) =>
+      applicationTerm
+        ? [
+            {
+              firstName: applicationTerm.application.firstName,
+              initials:
+                `${Array.from(applicationTerm.application.firstName)[0] ?? ""}${Array.from(applicationTerm.application.lastName)[0] ?? ""}`.toUpperCase(),
+              isSelf: applicationTermId === ownApplicationTermId,
+            },
+          ]
+        : [],
     )
     .sort((a, b) => Number(b.isSelf) - Number(a.isSelf))
   return {
@@ -99,6 +106,12 @@ function roomOccupancy(room: DetailRoom, ownApplicationTermId: string): RoomOccu
   }
 }
 
+/**
+ * One snapshot: relations are read by separate queries, so a payment period read before a change
+ * would misdate a confirmation read after it.
+ */
+const SNAPSHOT = { isolationLevel: "RepeatableRead" } as const
+
 /** The only place of the participant's application overview that touches the database. */
 @Injectable()
 export class MyApplicationsRepository {
@@ -106,25 +119,29 @@ export class MyApplicationsRepository {
 
   /** Newest first. Only applications attached to this account. */
   async findAllOfUser(userId: string): Promise<MyApplicationRecord[]> {
-    const rows = await this.prisma.application.findMany({
-      where: { userId },
-      include,
-      orderBy: { submittedAt: "desc" },
-    })
+    const rows = await this.prisma.$transaction(
+      (tx) =>
+        tx.application.findMany({
+          where: { userId },
+          include,
+          orderBy: { submittedAt: "desc" },
+        }),
+      SNAPSHOT,
+    )
     return rows.map(toRecord)
   }
 
   /** `null` when the application does not exist or belongs to someone else. */
   async findOneOfUser(userId: string, applicationId: string): Promise<MyApplicationRecord | null> {
-    const row = await this.findRow(userId, applicationId)
+    const row = await this.prisma.$transaction(
+      (tx) =>
+        tx.application.findFirst({
+          where: { id: applicationId, userId },
+          include: detailInclude(applicationId),
+        }),
+      SNAPSHOT,
+    )
     return row ? toRecord(row) : null
-  }
-
-  private findRow(userId: string, applicationId: string): Promise<DetailRow | null> {
-    return this.prisma.application.findFirst({
-      where: { id: applicationId, userId },
-      include: detailInclude(applicationId),
-    })
   }
 }
 
@@ -142,7 +159,7 @@ function toRecord(row: Row | DetailRow): MyApplicationRecord {
     birthDate: row.birthDate.toISOString().slice(0, 10),
     gender: row.gender,
     bankAccount: row.organization.bankAccount,
-    paymentPeriodDays: row.event.paymentPeriodDays,
+    paymentPeriod: toPaymentPeriod(row.event),
     modules: {
       payments: row.event.paymentsEnabled,
       documentsLogistics: row.event.documentsLogisticsEnabled,
@@ -186,6 +203,7 @@ function toRecord(row: Row | DetailRow): MyApplicationRecord {
         // A term confirmed without a recorded change (older data) counts from its evaluation.
         confirmedAt: statusChanges[0]?.createdAt ?? evaluatedAt,
         paymentPeriodStartedAt,
+        fixedPaymentDate: term,
         // A cancelled term keeps the status of its applications, but nothing is arranged for it.
         transportOffered: term.cancelledAt === null && term._count.transports > 0,
         transportDecided: transportId !== null,

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 
 import { useSpreadsheetExport } from "@/components/molecules/SpreadsheetExportAction"
-import { formatDate, formatDateTime } from "@/lib/date"
+import { spreadsheetDate, spreadsheetDateTime } from "@/lib/spreadsheet-date"
 import { termLine } from "@/lib/term-label"
 
 import type { ListedApplication } from "@/features/event-overview/api/applications"
@@ -41,7 +41,7 @@ export function useApplicationsSpreadsheetExport(
         ],
         rows: (orderedRows ?? []).map((row) => [
           `${row.firstName} ${row.lastName}`,
-          formatDate(row.birthDate),
+          spreadsheetDate(row.birthDate),
           { value: row.terms.map(termLine).join("\n"), wrap: true },
           {
             value: row.terms
@@ -56,7 +56,7 @@ export function useApplicationsSpreadsheetExport(
                 row.amountOwedCzk,
               ]
             : []),
-          formatDateTime(row.submittedAt),
+          spreadsheetDateTime(row.submittedAt),
           ...(hasPayments ? [row.variableSymbol] : []),
           row.email,
           row.phone,

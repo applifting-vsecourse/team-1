@@ -2,9 +2,8 @@ import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
-import { ROUTES } from "@/app/routes"
-import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { useApplicationListLink } from "@/lib/application-detail-link"
 import { formatDateTime } from "@/lib/date"
 
 import {
@@ -18,6 +17,7 @@ import {
 // nothing is shown.
 export function SubstituteHistory({ eventId, term }: { eventId: string; term: { id: string } }) {
   const { t } = useTranslation("eventOverview")
+  const detailLink = useApplicationListLink(eventId, "substitutes")
   const { data } = useQuery(substituteHistoryQueryOptions(eventId, term.id))
   if (!data || data.length === 0) return null
   return (
@@ -34,7 +34,12 @@ export function SubstituteHistory({ eventId, term }: { eventId: string; term: { 
             className="flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex min-w-0 flex-col gap-1">
-              <p className="font-semibold break-words">{record.confirmed.name}</p>
+              <Link
+                {...detailLink(record.confirmed.applicationId)}
+                className="self-start font-semibold wrap-anywhere text-link underline"
+              >
+                {record.confirmed.name}
+              </Link>
               <p className="text-sm text-muted-foreground">
                 {formatDateTime(record.changedAt)} ·{" "}
                 {record.changedByName ?? t("termStatus.system")}
@@ -47,20 +52,6 @@ export function SubstituteHistory({ eventId, term }: { eventId: string; term: { 
                 </p>
               )}
             </div>
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-              className="max-w-full self-start whitespace-normal sm:self-center"
-            >
-              <Link
-                to={ROUTES.organizer.application}
-                params={{ eventId, applicationId: record.confirmed.applicationId }}
-                aria-label={t("substituteRecord.openDetail", { name: record.confirmed.name })}
-              >
-                {t("substituteRecord.detail")}
-              </Link>
-            </Button>
           </Card>
         )
       })}

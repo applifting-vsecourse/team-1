@@ -98,7 +98,10 @@ describe("BankStatementImportPage", () => {
     // Cents (1,443.50) and EUR: no button, and no extra "cannot assign" text next to the reason.
     expect(screen.queryByRole("button", { name: /^Assign/ })).toBeNull()
     expect(screen.queryByText(/Cannot assign/i)).toBeNull()
-    expect(screen.queryByRole("link", { name: /Detail/ })).toBeNull()
+    expect(screen.getByRole("link", { name: "Jana Nováková" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/applications/a1?from=import#payments",
+    )
   })
 
   it("shows an accessible mobile label and a dash when the payer and message are missing", async () => {
@@ -108,6 +111,10 @@ describe("BankStatementImportPage", () => {
     const cell = label.closest("td")!
     expect(label).not.toHaveAttribute("aria-hidden")
     expect(within(cell).getByText("–")).toHaveClass("md:hidden")
+    // The name from the application is not the payer: it sits in its own labelled column.
+    const link = within(row).getByRole("link", { name: "Jana Nováková" })
+    expect(link.closest("td")).not.toBe(cell)
+    expect(within(link.closest("td")!).getByText("Application")).toHaveClass("md:hidden")
   })
 
   it("shows the summary after the upload: matched, unmatched, overpayments, skipped duplicates", async () => {

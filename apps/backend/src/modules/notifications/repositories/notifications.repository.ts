@@ -24,11 +24,17 @@ const toDomain = (row: Row): Notification => ({
   readAt: row.readAt,
 })
 
+// Contextual notifications are read where they appear, independently of the bell.
+const bellOnly = {
+  kind: { not: { startsWith: "CONTEXT_" } },
+} satisfies Prisma.NotificationWhereInput
+
 /**
  * What the user sees of the bell. A board post notification goes away from it once the account no
  * longer sees the post (its application was cancelled), so it never leads to a missing page.
  */
 const shownTo = (userId: string): Prisma.NotificationWhereInput => ({
+  ...bellOnly,
   userId,
   OR: [
     { type: { not: "BOARD" } },
@@ -50,7 +56,7 @@ const shownTo = (userId: string): Prisma.NotificationWhereInput => ({
 })
 
 /**
- * The only place that touches the notification table. `create` and `notifyPayment` take the
+ * Access to notifications for the bell. `create` and `notifyPayment` take the
  * transaction client of the change they describe, so the notification exists only if the change
  * does: the callers (status change, payments, the participant's own cancellation) share them
  * instead of each writing their own rows.
@@ -179,16 +185,16 @@ export class NotificationsRepository {
   /** Marks one of the user's notifications as read; false when it is not theirs or does not exist. */
   async markRead(userId: string, id: string): Promise<boolean> {
     const result = await this.prisma.notification.updateMany({
-      where: { id, userId, readAt: null },
+      where: { ...bellOnly, id, userId, readAt: null },
       data: { readAt: new Date() },
     })
     if (result.count > 0) return true
-    return (await this.prisma.notification.count({ where: { id, userId } })) > 0
+    return (await this.prisma.notification.count({ where: { ...bellOnly, id, userId } })) > 0
   }
 
   async markAllRead(userId: string): Promise<void> {
     await this.prisma.notification.updateMany({
-      where: { userId, readAt: null },
+      where: { ...bellOnly, userId, readAt: null },
       data: { readAt: new Date() },
     })
   }

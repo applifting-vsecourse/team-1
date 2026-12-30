@@ -1,6 +1,10 @@
 import { isApplicationEditable } from "@/modules/applications/domain/application-editable"
 import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
-import { computePaymentDeadline } from "@/modules/applications/domain/payment-deadline"
+import {
+  computePaymentDeadline,
+  type FixedPaymentDate,
+  type PaymentPeriod,
+} from "@/modules/applications/domain/payment-deadline"
 import {
   computeApplicationDue,
   computeApplicationPaid,
@@ -38,9 +42,14 @@ export type PaymentTerm = {
   termName: string | null
   status: ApplicationTermStatus
   priceCzk: number
+  /** The amount the organizer kept of this cancelled term (D-266); 0 without one. */
+  retainedCzk?: number
+  /** The day of that income; null without one. */
+  retainedOn?: Date | null
   startsOn: Date
   endsOn: Date
   paymentPeriodStartedAt: Date | null
+  fixedPaymentDate?: FixedPaymentDate
   paymentReminderSentAt: Date | null
   paymentReminderDeliveredAt: Date | null
   /** Who sent the reminder by hand; null with a sent time means the scheduler did. */
@@ -53,7 +62,7 @@ export type PaymentApplication = {
   id: string
   eventId: string
   eventName: string
-  paymentPeriodDays: number
+  paymentPeriod: PaymentPeriod
   /** Account the organization receives payments to; shown next to each term's variable symbol. */
   bankAccount: string
   number: number
@@ -177,12 +186,12 @@ export function paymentSummary(
         variableSymbol: variableSymbol(application.number, term.termNumber),
         dueCzk,
         paidCzk,
-        owedCzk: computeTermOwed(term, payments),
-        paymentStatus: computeTermPaymentStatus(term, payments),
-        refundableCzk: computeRefundableAmount(dueCzk, paidCzk),
+        owedCzk: computeTermOwed(term, payments, term.retainedCzk ?? 0),
+        paymentStatus: computeTermPaymentStatus(term, payments, term.retainedCzk ?? 0),
+        refundableCzk: computeRefundableAmount(dueCzk, paidCzk, term.retainedCzk ?? 0),
         paymentDueAt:
-          computeTermOwed(term, payments) > 0 && term.status === "CONFIRMED"
-            ? computePaymentDeadline({ ...term, paymentPeriodDays: application.paymentPeriodDays })
+          computeTermOwed(term, payments, term.retainedCzk ?? 0) > 0 && term.status === "CONFIRMED"
+            ? computePaymentDeadline({ ...term, paymentPeriod: application.paymentPeriod })
             : null,
       }
     })
@@ -195,7 +204,11 @@ export function paymentSummary(
     variableSymbol: variableSymbol(application.number),
     amountDueCzk,
     amountPaidCzk,
-    amountOwedCzk: computeAmountOwed(amountDueCzk, amountPaidCzk),
+    // The amount kept of a cancelled term is not money owed back (D-266).
+    amountOwedCzk: computeAmountOwed(
+      amountDueCzk,
+      amountPaidCzk - terms.reduce((sum, term) => sum + (term.retainedCzk ?? 0), 0),
+    ),
     payableCzk: computeSummaryPayableAmount(terms),
     isEditable: isApplicationEditable(application.terms, todayInPrague(now)),
     refundableTermId:

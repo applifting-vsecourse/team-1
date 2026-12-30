@@ -15,6 +15,7 @@ function EventScenariosPage() {
   return (
     <ScenariosPage
       eventId={eventId}
+      onShowIncome={() => void navigate({ to: ROUTES.organizer.eventIncomes, params: { eventId } })}
       onShowResult={() =>
         void navigate({ to: ROUTES.organizer.eventEconomics, params: { eventId } })
       }

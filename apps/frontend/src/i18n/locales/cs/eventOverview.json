@@ -1,4 +1,26 @@
 {
+  "applicationDecision": {
+    "actions": "Akce pro {{name}}",
+    "amountDue": "K úhradě: {{amount}}",
+    "approveCapacity": "Vědomě potvrzuji přihlášku nad kapacitu.",
+    "confirm": "Potvrdit",
+    "confirmDescription": "Přihlašovateli odejde e-mail.",
+    "confirmTitle": "Potvrdit účast: {{name}}",
+    "freeWaitlist": "Náhradník, volné lůžko",
+    "hideDetails": "Skrýt údaje · {{name}}",
+    "noTerms": "U přihlášky už není žádný termín pro tuto akci.",
+    "occupancy": "Obsazenost: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
+    "received": "přijato {{date}}",
+    "reject": "Zamítnout",
+    "rejectOneDescription": "Přihláška bude v tomto termínu zamítnuta a přihlašovatel dostane e-mail.",
+    "rejectSeveralDescription": "Přihláška bude ve vybraných termínech zamítnuta a přihlašovatel dostane e-mail.",
+    "rejectSubmit": "Zamítnout přihlášku",
+    "rejectTitle": "Zamítnout přihlášku: {{name}}",
+    "showDetails": "Zobrazit údaje · {{name}}",
+    "waitlist": "Zařadit mezi náhradníky",
+    "waitlistDescription": "Přihláška bude ve vybraných termínech zařazena mezi náhradníky a přihlašovatel dostane e-mail.",
+    "waitlistTitle": "Zařadit mezi náhradníky: {{name}}"
+  },
   "applications": {
     "accommodation": "Ubytování",
     "accommodationIndividual": "Individuální",
@@ -41,6 +63,7 @@
     "paid": "Zaplaceno",
     "partial": "Částečně zaplaceno",
     "participant": "Účastník",
+    "participantInfo": "Údaje účastníka · {{name}}",
     "payment": "Platba",
     "paymentFilter": "Úhrada",
     "receivedOn": "Přijato {{date}}",
@@ -100,8 +123,8 @@
       "title": "Teď nic nevyžaduje pozornost"
     },
     "debt": {
-      "body": "Z toho {{overdue}} po lhůtě · Dluh celkem {{total}}",
-      "title": "Účastníci s dluhem · {{count}}"
+      "body": "Po lhůtě: {{overdue}} · Dluh celkem: {{total}}",
+      "title": "Účastníci s dluhem: {{count}}"
     },
     "emailDeliveryIssues": {
       "body": "Neodeslané: {{failed}} · Nepotvrzené: {{uncertain}}",
@@ -109,17 +132,21 @@
     },
     "heading": "Co vyžaduje pozornost",
     "loadFailed": "Nepodařilo se načíst, co vyžaduje pozornost",
+    "overCapacity": {
+      "body": "Spoje, které si vybralo víc účastníků, než je kapacita",
+      "title": "Překročená kapacita dopravy: {{count}}"
+    },
     "requests": {
       "body": "Požadované změny a odhlášení",
-      "title": "Žádosti ke schválení · {{count}}"
+      "title": "Žádosti ke schválení: {{count}}"
     },
     "substitutes": {
       "body": "Uvolněná lůžka v odpovídající skupině",
-      "title": "Náhradníci k vyřešení · {{count}}"
+      "title": "Náhradníci k vyřešení: {{count}}"
     },
     "toEvaluate": {
       "body": "Přihlášky čekající na rozhodnutí",
-      "title": "Čeká na vyhodnocení · {{count}}"
+      "title": "Čeká na vyhodnocení: {{count}}"
     }
   },
   "autoConfirmed": {
@@ -279,7 +306,6 @@
     "addRoom": "Přidat pokoj",
     "addTerm": "Přidat termín a cenu",
     "backToTerms": "Všechny termíny",
-    "confirmedColumn": "Potvrzeno / kapacita",
     "confirmedOnly": "Volno se počítá pouze z potvrzených přihlášek.",
     "freeColumn": "Volná místa",
     "freePlaces_few": "{{count}} volná místa",
@@ -303,6 +329,7 @@
     "missingBeds_many": "Chybí {{count}} lůžka",
     "missingBeds_one": "Chybí {{count}} lůžko",
     "missingBeds_other": "Chybí {{count}} lůžek",
+    "occupiedColumn": "Obsazeno / kapacita",
     "openApplications": "Zobrazit přihlášky",
     "overCapacity": "{{gender}} · Potvrzeno: {{confirmed}} / {{capacity}} · Nad kapacitu: {{excess}}",
     "overCapacityTitle": "Kapacita termínu je překročena",
@@ -314,16 +341,13 @@
     "remainingWomen_many": "Celkem zbývá {{count}} místa, všechna pro ženy.",
     "remainingWomen_one": "Celkem zbývá {{count}} místo, pouze pro ženy.",
     "remainingWomen_other": "Celkem zbývá {{count}} míst, všechna pro ženy.",
-    "roomsGroup": "Pokoje: {{rooms}} (lůžka na pokoj: {{beds}})",
     "tableHint": "Kliknutím na řádek otevřete detail kapacity daného termínu.",
     "tableTitle": "Obsazenost všech termínů",
+    "teamMembers": "Organizační tým: {{count}}",
+    "teamParticipants": "Účastníci: {{count}}",
     "termColumn": "Termín",
     "title": "Kapacita",
     "totalCapacity": "Celková kapacita termínu",
-    "totalCapacityBreakdown_few": "{{count}} lůžka pro ženy · {{men}} pro muže",
-    "totalCapacityBreakdown_many": "{{count}} lůžka pro ženy · {{men}} pro muže",
-    "totalCapacityBreakdown_one": "{{count}} lůžko pro ženy · {{men}} pro muže",
-    "totalCapacityBreakdown_other": "{{count}} lůžek pro ženy · {{men}} pro muže",
     "unfinishedNoBoth": "Chybí termín s cenou a pokoje, takže zatím není co zobrazit.",
     "unfinishedNoRoom": "Chybí pokoje, takže akce zatím nemá žádnou kapacitu.",
     "unfinishedNoTerm": "Chybí termín s cenou, takže zatím není co zobrazit.",
@@ -342,12 +366,10 @@
     "cancelNote": "Před schválením zkontrolujte storno a výslednou vratku. Výsledek odešleme přihlašovateli.",
     "cancelSummary": "Odhlášení z termínu {{current}}",
     "cancelType": "Odhlášení",
-    "cancelValue": "Odhlásit z {{current}}",
     "capacity": "Kapacita nového termínu {{term}}",
     "changeNote": "Po schválení se původní termín uvolní. Platby zůstávají u původního termínu, dokud neprovedete jejich opravu. Výsledek odešleme přihlašovateli.",
     "changeSummary": "Změna termínu {{current}} → {{requested}}",
     "changeType": "Změna termínu",
-    "changeValue": "{{current}} → {{requested}}",
     "checkAtApproval": "ověření při schválení",
     "createdDate": "Podáno {{date}}",
     "current": "Aktuální účast",
@@ -360,13 +382,13 @@
     "freeBeds_other": "{{count}} volných míst",
     "goToPayments": "Přejít na platby přihlášky",
     "healthCurrent": "Současné zdravotní omezení",
+    "healthLoadFailed": "Podrobnosti žádosti se nepodařilo načíst",
     "healthNote": "Schválením se uložené zdravotní omezení nahradí požadovaným. Žadatel se o výsledku dozví v aplikaci.",
     "healthRemoved": "Odstranit zdravotní omezení",
     "healthRequested": "Požadované zdravotní omezení",
     "healthSummary": "Změna zdravotního omezení",
     "loadError": "Žádosti se nepodařilo načíst",
     "newTerms": "Nový termín",
-    "participant": "Účastník",
     "paymentNotice": "Schválení nepřesouvá evidované platby mezi termíny. Finanční vypořádání provedete samostatně v Platbách.",
     "pending": "Čeká na schválení",
     "previousTerms": "Původní termín",
@@ -380,8 +402,9 @@
     "rejected": "Žádost byla zamítnuta",
     "requested": "Požadavek",
     "review": "Posoudit žádost",
+    "reviewTitle": "Posoudit žádost: {{name}}",
     "reviewedDate": "Vyřízeno {{date}}",
-    "submitted": "Podáno {{date}} · účast zatím beze změny"
+    "submittedCompact": "podáno {{date}}"
   },
   "detail": {
     "anchors": "Na této stránce",
@@ -464,7 +487,35 @@
     "proposalMale": "{{name}} je první vhodný náhradník na {{bed}}.",
     "title": "Uvolnilo se nebo přibylo lůžko v termínu {{range}}"
   },
+  "healthAccess": {
+    "count": "Záznamy: {{count}}",
+    "empty": "Zdravotní ani stravovací omezení zatím nikdo nezadal ani nezobrazil.",
+    "entry": "{{kind}}: {{subject}}",
+    "errorTitle": "Přístupy se nepodařilo načíst",
+    "kind": {
+      "CHANGED": "Změněno",
+      "ENTERED": "Zadáno",
+      "EXPORTED": "Export",
+      "PRINTED": "Tisk",
+      "VIEWED": "Zobrazeno"
+    },
+    "more": "Zobrazit další",
+    "remaining": "(zbývá {{count}})",
+    "subject": {
+      "HEALTH": "zdravotní omezení",
+      "KITCHEN_SUMMARY": "Souhrn pro kuchyni",
+      "KITCHEN_SUMMARY_TERM": "Souhrn pro kuchyni ({{term}})",
+      "MEALS": "stravovací omezení"
+    },
+    "title": "Přístupy ke zdravotním údajům"
+  },
   "history": {
+    "cancellationFee": {
+      "DELETED": "Ponechaná částka smazána · {{term}}",
+      "EDITED": "Ponechaná částka změněna na {{amount}} · {{term}}",
+      "REFUNDED": "Vratka −{{amount}} · {{term}} · Ponecháno: {{from}} → {{to}}",
+      "WRITTEN": "Ponechaná částka {{amount}} · {{term}}"
+    },
     "change": "{{field}}: {{from}} → {{to}}",
     "count": "Záznamy: {{count}}",
     "created": "Přihláška vytvořena",
@@ -555,8 +606,6 @@
     "allTerms": "Všechny termíny",
     "amount": "Přeplatek",
     "clear": "Vymazat filtry",
-    "detail": "Detail",
-    "detailFor": "Detail přihlášky: {{name}}",
     "emptyDescription": "Přeplatek zrušené nebo uhrazené přihlášky se zobrazí zde, dokud ho nezapíšete jako vrácený.",
     "emptyTitle": "Žádné nevrácené přeplatky",
     "error": "Přeplatky se nepodařilo načíst",
@@ -603,7 +652,27 @@
     "applicationCode": "přihláška {{code}}",
     "arrangementsLink": "Přání spolubydlení a pobyt",
     "back": "Zpět na přihlášky",
+    "backToMeals": "Zpět na stravování",
+    "backToOverpayments": "Zpět na přeplatky",
     "backToPayments": "Zpět na platby",
+    "backToRequests": "Zpět na žádosti ke schválení",
+    "backToRooms": "Zpět na ubytování",
+    "backToSubstitutes": "Zpět na náhradníky",
+    "backToTransport": "Zpět na dopravu",
+    "backToUnmatched": "Zpět na nespárované platby",
+    "bankMatch": {
+      "close": "Uzavřít ji jako vyřízenou",
+      "details": "VS: {{variableSymbol}} · Rozdíl: {{difference}}",
+      "lookupFailed": "Odpovídající platby z výpisu se nepodařilo načíst. Ruční zápis můžete uložit.",
+      "multipleHint": "Vyberte tu, kterou tento zápis pokrývá. Uzavře se, aby ji nikdo nepřiřadil podruhé.",
+      "multipleTitle": "Odpovídající platby z výpisu",
+      "none": "Žádnou neuzavírat",
+      "recorded": "Platba zapsána",
+      "recordedDescription": "Platba z výpisu {{amount}} je uzavřená jako vyřízená.",
+      "singleHint": "Pokud jde o tutéž platbu, uzavřete ji, aby ji nikdo nepřiřadil podruhé.",
+      "singleTitle": "Odpovídající platba z výpisu",
+      "summarySymbol": "{{variableSymbol}} (souhrn přihlášky)"
+    },
     "cancelAllAllocations": "Pokud je příjem rozdělený mezi více termínů, zruší se všechny jeho řádky.",
     "cancelCorrection": "Zrušit",
     "cancelKeepsHistory": "Původní zápis zůstane viditelný v historii.",
@@ -665,7 +734,9 @@
     "onBehalf": "Zápis za účastníka",
     "originalValue": "Původní zápis",
     "overpaid": "Přeplatek",
+    "overpaidIncreasePreview": "Zvýšení přeplatku",
     "overpaidPreview": "Po uložení vznikne přeplatek",
+    "overpaymentIncreaseWarningDescription": "Zvýšení přeplatku: {{amount}}. Zkontrolujte zadanou částku.",
     "overpaymentWarning": "Platba přesahuje zbývající dluh",
     "overpaymentWarningDescription": "Po této platbě bude přeplatek {{amount}}. Zkontrolujte zadanou částku.",
     "paid": "Zaplaceno",
@@ -683,14 +754,16 @@
     "preview": "Po uložení bude dlužit",
     "receiptTotal": "Celkem {{amount}}",
     "record": "Zapsat platbu",
+    "recordFor": "Zapsat platbu: {{name}}",
     "recordForTerm": "Zapsat platbu k termínu",
-    "recordRefundAction": "Zapsat vrácení přeplatku",
+    "recordRefundAction": "Zapsat vratku",
     "recordedBy": "Zapsal(a) {{name}} · {{date}}",
     "recordedToast": "Platba zapsána: {{amount}}",
     "refreshHistory": "Obnovit historii",
     "refreshOverview": "Obnovit přehled",
     "refund": "Zapsat vratku",
     "refundFailed": "Vratku se nepodařilo zapsat",
+    "refundFor": "Zapsat vratku: {{name}}",
     "refundHint": "Zadejte kladnou částku. Zápis vratky neodesílá peníze.",
     "refundMethod": "Vratka",
     "refundOverLimit": "Vrácená částka nesmí být vyšší než přeplatek {{amount}}.",
@@ -766,12 +839,11 @@
     "cancellationTerms": "Storno podmínky",
     "clearFilters": "Vymazat filtry",
     "debt": "Dluh",
+    "debtAmount": "Dluh: {{amount}}",
     "debtors_few": "{{count}} účastníci s dluhem · všechny termíny",
     "debtors_many": "{{count}} účastníků s dluhem · všechny termíny",
     "debtors_one": "{{count}} účastník s dluhem · všechny termíny",
     "debtors_other": "{{count}} účastníků s dluhem · všechny termíny",
-    "detail": "Detail",
-    "dueAndReminders": "Splatnost / výzva",
     "dueOn": "Splatnost",
     "empty": "Žádné přihlášky neodpovídají filtru",
     "error": "Platby se nepodařilo načíst",
@@ -781,7 +853,7 @@
     "overdueCount_many": "{{count}} přihlášek v termínu",
     "overdueCount_one": "{{count}} přihláška v termínu",
     "overdueCount_other": "{{count}} přihlášek v termínu",
-    "overpayment": "Přeplatek",
+    "overpayment": "Přeplatek: {{amount}}",
     "overview": "Přehled dluhů",
     "participant": "Účastník",
     "paymentDetail": "Detail plateb",
@@ -811,13 +883,12 @@
       "DEBT": "S dluhem",
       "OVERDUE": "Po lhůtě",
       "PAID": "Zaplaceno",
-      "PARTIALLY_PAID": "Částečně",
+      "PARTIALLY_PAID": "Částečně zaplaceno",
       "UNPAID": "Nezaplaceno"
     },
     "symbol": "VS {{value}}",
     "term": "Termín",
     "title": "Platby",
-    "toPay": "K úhradě",
     "totalDebt": "Dluhy celé akce",
     "uploadStatement": "Nahrát výpis",
     "views": "Pohled plateb"
@@ -846,9 +917,7 @@
     "views": "Pohledy přihlášek"
   },
   "substituteRecord": {
-    "detail": "Detail",
     "history": "Historie obsazení",
-    "openDetail": "Otevřít detail: {{name}}",
     "skippedAmong_few": "Přeskočení náhradníci",
     "skippedAmong_many": "Přeskočených náhradníků",
     "skippedAmong_one": "Přeskočený náhradník",
@@ -1016,13 +1085,11 @@
       "TO_EVALUATE": "Čeká na vyhodnocení",
       "WAITLISTED": "Náhradník"
     },
-    "summary": "Obsazenost: {{occupied}} / {{capacity}} · Cena: {{price}} · Dluh: {{debt}}",
+    "summary": "Cena: {{price}} · Dluh: {{debt}}",
     "summaryCancelled": "Cena: {{price}} · Zaplaceno: {{paid}}",
-    "summaryNoPayments": "Obsazenost: {{occupied}} / {{capacity}} · Cena: {{price}}",
-    "summaryOccupancy": "Obsazenost: {{occupied}} / {{capacity}}",
     "summaryPriceOnly": "Cena: {{price}}",
-    "summaryWithPaid": "Obsazenost: {{occupied}} / {{capacity}} · Cena: {{price}} · Zaplaceno: {{paid}} · Dluh: {{debt}}",
-    "summaryWithoutPrice": "Obsazenost: {{occupied}} / {{capacity}} · Dluh: {{debt}}",
+    "summaryWithPaid": "Cena: {{price}} · Zaplaceno: {{paid}} · Dluh: {{debt}}",
+    "summaryWithoutPrice": "Dluh: {{debt}}",
     "system": "Systém",
     "title": "Termíny",
     "waitlistImpact": "Za tento termín se zatím neplatí.",

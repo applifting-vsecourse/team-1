@@ -1,10 +1,14 @@
 import { useState } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { AssignmentParticipant, RoomAssignments } from "@/features/events/api/room-assignments"
+import type {
+  AssignmentParticipant,
+  RoomProposal as Proposal,
+  RoomAssignments,
+} from "@/features/events/api/room-assignments"
 import type { RoomDraft } from "@/features/events/components/room-proposal"
 import { RoomProposal } from "@/features/events/components/RoomProposal"
 
@@ -12,7 +16,10 @@ Element.prototype.hasPointerCapture = () => false
 Element.prototype.scrollIntoView = vi.fn()
 
 const { get, post, success } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), success: vi.fn() }))
-vi.mock("@/lib/api-client", () => ({ api: { get, post }, apiErrorCode: () => undefined }))
+vi.mock("@/lib/api-client", () => ({
+  api: { get, post },
+  apiErrorCode: (error?: { code: string }) => error?.code,
+}))
 vi.mock("@/lib/notify", () => ({ notify: { success, error: vi.fn() } }))
 
 const person = (id: string, firstName: string, lastName: string, isIndividual = false) => ({
@@ -53,7 +60,7 @@ const base = (): RoomAssignments => ({
   warnings: [],
   summary: { violations: 0, acknowledged: 0, confirmedWithoutBed: 3 },
 })
-const proposal = {
+const proposal: Proposal = {
   placements: [
     { applicationTermId: "p1", roomId: "r1" },
     { applicationTermId: "p2", roomId: "r1" },
@@ -65,10 +72,10 @@ const proposal = {
 let data = base()
 const term = { eventId: "e1", termId: "t1", startsOn: "2027-07-12", endsOn: "2027-07-18" }
 
-function renderProposal() {
+function renderProposal(result: Proposal = proposal) {
   get.mockImplementation(() => ({ json: () => Promise.resolve(data) }))
   post.mockImplementation((url: string) =>
-    url.endsWith("/proposal") ? { json: () => Promise.resolve(proposal) } : Promise.resolve(),
+    url.endsWith("/proposal") ? { json: () => Promise.resolve(result) } : Promise.resolve(),
   )
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   function TestProposal() {
@@ -173,6 +180,89 @@ describe("room proposal (US-147)", () => {
     expect(await screen.findByText("Regular assignment")).toBeInTheDocument()
   })
 
+  it("previews a move and saves only the changes when confirmed", async () => {
+    data = {
+      ...base(),
+      unassigned: [],
+      rooms: [
+        room("r1", "Room A", 2, [{ ...person("p1", "Jana", "Nováková"), isLocked: true }]),
+        room("r2", "Room B", 2, [person("p2", "Eva", "Horká")]),
+      ],
+    }
+    const placements = [{ applicationTermId: "p2", previousRoomId: "r2", roomId: "r1" }]
+    const user = renderProposal({ placements, unplaced: [], wishes: [] })
+    await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+    const repeat = await screen.findByRole("dialog", { name: "Propose distribution?" })
+    expect(within(repeat).getByText("Locked: 1", { exact: false })).toBeVisible()
+    expect(post).not.toHaveBeenCalled()
+    await user.click(within(repeat).getByRole("button", { name: "Propose distribution" }))
+
+    expect(await screen.findByText("Eva Horká: Room B → Room A")).toBeVisible()
+    expect(screen.getByText("Eva Horká (from Room B)")).toBeVisible()
+    expect(screen.getByText("Locked")).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Edit assignment: Jana Nováková" })).toBeNull()
+    await user.click(screen.getByRole("button", { name: "Save distribution" }))
+    const save = await screen.findByRole("dialog", { name: "Save the distribution?" })
+    expect(within(save).getByText("Moves")).toBeVisible()
+    expect(post).toHaveBeenCalledTimes(1)
+    await user.click(within(save).getByRole("button", { name: "Save distribution" }))
+    await waitFor(() =>
+      expect(post).toHaveBeenLastCalledWith(expect.stringContaining("/bulk"), {
+        json: { assignments: placements },
+      }),
+    )
+  })
+
+  it("keeps the draft and asks again when another organizer publishes during editing", async () => {
+    const user = renderProposal()
+    await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+    const saveButton = { name: "Save distribution" }
+    await user.click(await screen.findByRole("button", saveButton))
+    const dialog = within(await screen.findByRole("dialog"))
+    expect(dialog.queryByRole("alert")).toBeNull()
+    post.mockRejectedValueOnce({ code: "ROOM_PROPOSAL_PUBLISHED_CONFIRMATION_REQUIRED" })
+    await user.click(dialog.getByRole("button", saveButton))
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "The distribution is already published",
+    )
+    expect(post).toHaveBeenLastCalledWith(expect.stringContaining("/bulk"), {
+      json: { assignments: proposal.placements },
+    })
+    await user.click(dialog.getByRole("button", saveButton))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(post).toHaveBeenLastCalledWith(expect.stringContaining("/bulk"), {
+      json: { assignments: proposal.placements, confirmPublished: true },
+    })
+  })
+
+  it("warns before saving a move in a published distribution", async () => {
+    data = {
+      ...base(),
+      roomsPublished: true,
+      unassigned: [],
+      rooms: [room("r1", "Room A", 2), room("r2", "Room B", 2, [person("p2", "Eva", "Horká")])],
+    }
+    const placements = [{ applicationTermId: "p2", previousRoomId: "r2", roomId: "r1" }]
+    const user = renderProposal({ placements, unplaced: [], wishes: [] })
+    const proposeButton = { name: "Propose distribution" }
+    await user.click(await screen.findByRole("button", proposeButton))
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", proposeButton))
+    const saveButton = { name: "Save distribution" }
+    await user.click(await screen.findByRole("button", saveButton))
+    const saveDialog = within(await screen.findByRole("dialog"))
+    expect(saveDialog.getByRole("alert")).toHaveTextContent("The distribution is already published")
+    expect(saveDialog.getByText("New assignments: 0 · Moves: 1 · Without a bed: 0")).toBeVisible()
+    await user.click(saveDialog.getByRole("button", { name: "Back" }))
+    expect(post).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole("button", saveButton))
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", saveButton))
+    await waitFor(() =>
+      expect(post).toHaveBeenLastCalledWith(expect.stringContaining("/bulk"), {
+        json: { assignments: placements, confirmPublished: true },
+      }),
+    )
+  })
+
   it.each([false, true])(
     "shows the individual request for an occupied room (mobile: %s)",
     async (isMobile) => {
@@ -192,24 +282,57 @@ describe("room proposal (US-147)", () => {
       )
       const user = renderProposal()
       await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+      await user.click(
+        within(await screen.findByRole("dialog", { name: "Propose distribution?" })).getByRole(
+          "button",
+          { name: "Propose distribution" },
+        ),
+      )
       const trigger = await screen.findByRole("button", { name: "Individual · Marie Kolářová" })
+      expect(trigger).toHaveAttribute("data-size", "sm")
+      expect(trigger).toHaveAttribute("data-variant", "accent")
       expect(screen.queryByText("A room to myself, please.")).not.toBeInTheDocument()
       expect(
         screen.queryByRole("button", { name: /Martin Beneš|Lucie Veselá/ }),
       ).not.toBeInTheDocument()
       expect(screen.getAllByText("Individual")).toHaveLength(3)
 
-      await user.click(trigger)
-      const dialog = await screen.findByRole("dialog", {
-        name: isMobile ? "Marie Kolářová · individual accommodation" : "Individual accommodation",
-      })
-      expect(dialog).toHaveAttribute("data-slot", isMobile ? "sheet-content" : "popover-content")
-      expect(within(dialog).getByText("A room to myself, please.")).toBeInTheDocument()
-      expect(within(dialog).queryByText(/handled manually/)).not.toBeInTheDocument()
+      if (isMobile) {
+        await user.click(trigger)
+        const dialog = await screen.findByRole("dialog", {
+          name: "Marie Kolářová · individual accommodation",
+        })
+        expect(within(dialog).getByText("A room to myself, please.")).toBeInTheDocument()
+        expect(within(dialog).queryByText(/handled manually/)).not.toBeInTheDocument()
+        const close = within(dialog).getByRole("button", { name: "Close" })
+        expect(close).toBeVisible()
+        await user.click(close)
+        await waitFor(() => expect(dialog).not.toBeInTheDocument())
+        expect(trigger).toHaveFocus()
+      } else {
+        await user.hover(trigger)
+        const tooltip = await screen.findByRole("tooltip")
+        expect(tooltip).toHaveTextContent("A room to myself, please.")
+        expect(tooltip).not.toHaveTextContent(/handled manually/)
+        await user.keyboard("{Escape}")
+        expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
 
-      await user.keyboard("{Escape}")
-      await waitFor(() => expect(dialog).not.toBeInTheDocument())
-      expect(trigger).toHaveFocus()
+        act(() => trigger.focus())
+        expect(await screen.findByRole("tooltip")).toHaveTextContent("A room to myself, please.")
+        const scrollableNote = screen.getByText("A room to myself, please.", { selector: "p" })
+        Object.defineProperties(scrollableNote, {
+          scrollHeight: { value: 500 },
+          clientHeight: { value: 200 },
+        })
+        await user.keyboard("{PageDown}")
+        expect(scrollableNote.scrollTop).toBe(200)
+        expect(trigger).toHaveFocus()
+        await user.keyboard("{PageUp}")
+        expect(scrollableNote.scrollTop).toBe(0)
+        await user.keyboard("{Escape}")
+        expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+        expect(trigger).toHaveFocus()
+      }
       expect(post).toHaveBeenCalledTimes(1)
     },
   )
@@ -220,10 +343,8 @@ describe("room proposal (US-147)", () => {
     participant.accommodationRequest = "Please arrange a family room."
     const user = renderProposal()
     await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
-    await user.click(await screen.findByRole("button", { name: "Individual · Lucie Veselá" }))
-    expect(
-      within(await screen.findByRole("dialog")).getByText("Please arrange a family room."),
-    ).toBeInTheDocument()
+    await user.hover(await screen.findByRole("button", { name: "Individual · Lucie Veselá" }))
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Please arrange a family room.")
   })
 
   it("discards the draft after confirming without saving", async () => {

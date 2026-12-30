@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react"
+import { useRef } from "react"
 
 import { LogoSymbol } from "@/components/atoms/Logo"
 import { Button } from "@/components/ui/button"
+import { useBlockStrayFileDrop } from "@/hooks/useBlockStrayFileDrop"
 
 type UploadFieldProps = {
   title: string
@@ -46,23 +47,7 @@ export function UploadField({
 }: UploadFieldProps) {
   const input = useRef<HTMLInputElement>(null)
 
-  // A file missed by the picker must not replace the page and its unsaved form.
-  useEffect(() => {
-    const preventDragOver = (event: DragEvent) => {
-      if (event.defaultPrevented || !event.dataTransfer?.types.includes("Files")) return
-      event.preventDefault()
-      event.dataTransfer.dropEffect = "none"
-    }
-    const preventDrop = (event: DragEvent) => {
-      if (event.dataTransfer?.files.length) event.preventDefault()
-    }
-    document.addEventListener("dragover", preventDragOver)
-    document.addEventListener("drop", preventDrop)
-    return () => {
-      document.removeEventListener("dragover", preventDragOver)
-      document.removeEventListener("drop", preventDrop)
-    }
-  }, [])
+  useBlockStrayFileDrop()
 
   return (
     <div className="flex flex-col gap-2">

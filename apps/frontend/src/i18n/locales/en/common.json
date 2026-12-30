@@ -9,6 +9,14 @@
     "organizer": "Organizer",
     "participant": "My application"
   },
+  "billing": {
+    "status": {
+      "BILLED": "Billed",
+      "PAID": "Paid",
+      "UNBILLED": "Not billed"
+    },
+    "statusOn": "{{status}} {{date}}"
+  },
   "calendar": {
     "back": "Back to day selection",
     "boundaries": "The corners mark the start and end of the selection.",
@@ -88,9 +96,11 @@
     "program": "Program",
     "rooms": "Accommodation",
     "settings": "Settings",
+    "team": "Organizing team",
     "terms": "Terms",
     "transport": "Transport"
   },
+  "feeParticipantsHint": "Each participant confirmed for at least one term counts once per event.",
   "language": {
     "cs": "Čeština",
     "en": "English",
@@ -106,8 +116,13 @@
     "eventSectionsTitle": "Event sections",
     "events": "Events",
     "fees": "Fees",
+    "hasNewSections": "There are new sections",
     "main": "Main navigation",
     "myApplications": "My applications",
+    "newSection": "New",
+    "organization": "Organization",
+    "organizations": "Organizations",
+    "organizers": "Organizers",
     "overview": "Overview"
   },
   "navigationPreferences": "Language and appearance",
@@ -148,6 +163,7 @@
     "login": "Sign in",
     "organizers": "For organizers",
     "participants": "For participants",
+    "privacyPolicy": "Privacy policy",
     "register": "Create an account",
     "signature": "Togena · Managing multi-term events",
     "tagline": "Managing multi-term events"

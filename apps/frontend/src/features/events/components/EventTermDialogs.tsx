@@ -12,6 +12,7 @@ export type EventTermDialog =
 export function EventTermDialogs({
   dialog,
   eventId,
+  isPaymentDateFixed,
   onClose,
   onFinishEditing,
   onCancelTerm,
@@ -21,6 +22,7 @@ export function EventTermDialogs({
 }: {
   dialog: EventTermDialog | null
   eventId: string
+  isPaymentDateFixed: boolean
   onClose: () => void
   onFinishEditing: () => void
   onCancelTerm: (term: EventTerm) => void
@@ -37,6 +39,7 @@ export function EventTermDialogs({
         <BatchTermDialog
           action={dialog}
           eventId={eventId}
+          isPaymentDateFixed={isPaymentDateFixed}
           onClose={onClose}
           onSaved={(ids, count) => {
             onBatchSaved(dialog.kind, ids, count)
@@ -51,6 +54,7 @@ export function EventTermDialogs({
       return (
         <TermFormDialog
           eventId={eventId}
+          isPaymentDateFixed={isPaymentDateFixed}
           term={term}
           onClose={onClose}
           onSaved={(kind, saved) => {

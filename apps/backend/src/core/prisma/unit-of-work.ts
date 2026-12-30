@@ -27,6 +27,11 @@ export function prismaTransaction(tx: Transaction): Prisma.TransactionClient {
 export class UnitOfWork {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Runs work whose repositories take their own row locks in a prescribed order. */
+  run<T>(work: (tx: Transaction) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction((tx) => work(tx as unknown as Transaction))
+  }
+
   /**
    * Runs `work` in one transaction that first takes the event lock — the same
    * `SELECT … FOR UPDATE` on the event row as the submission and every capacity change
@@ -35,6 +40,17 @@ export class UnitOfWork {
   forEvent<T>(eventId: string, work: (tx: Transaction) => Promise<T>): Promise<T> {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM event WHERE id = ${eventId} FOR UPDATE`
+      return work(tx as unknown as Transaction)
+    })
+  }
+
+  /**
+   * The same for a decision about the organization as a whole, such as which event is its first.
+   * `NO KEY`, so inserting rows that only reference the organization is not held up.
+   */
+  forOrganization<T>(organizationId: string, work: (tx: Transaction) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM organization WHERE id = ${organizationId} FOR NO KEY UPDATE`
       return work(tx as unknown as Transaction)
     })
   }

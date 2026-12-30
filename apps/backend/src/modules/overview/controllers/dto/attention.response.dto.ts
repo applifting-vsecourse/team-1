@@ -12,6 +12,11 @@ class EmailDeliveryIssueCountsDto {
   @ApiProperty() uncertain!: number
 }
 
+class TransportOverCapacityDto {
+  @ApiProperty() count!: number
+  @ApiProperty({ type: String, nullable: true }) termId!: string | null
+}
+
 export class AttentionResponseDto {
   @ApiProperty() toEvaluateCount!: number
   @ApiProperty() substituteCount!: number
@@ -21,8 +26,14 @@ export class AttentionResponseDto {
   @ApiProperty({ type: EmailDeliveryIssueCountsDto })
   emailDeliveryIssues!: EmailDeliveryIssueCountsDto
 
+  @ApiProperty({ type: TransportOverCapacityDto })
+  transportOverCapacity!: TransportOverCapacityDto
+
   static fromDomain(
-    data: Attention & { emailDeliveryIssues: EmailDeliveryIssueCountsDto },
+    data: Attention & {
+      emailDeliveryIssues: EmailDeliveryIssueCountsDto
+      transportOverCapacity: TransportOverCapacityDto
+    },
   ): AttentionResponseDto {
     return { ...data }
   }

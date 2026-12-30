@@ -65,13 +65,30 @@ export type HistoryFieldChange =
     }
   | { field: "accommodationRequest"; from?: undefined; to?: undefined }
 
+export type HistoryCancellationFee = {
+  id: string
+  /** What happened to the amount the organizer kept of a cancelled term (D-266). */
+  change: "WRITTEN" | "EDITED" | "DELETED" | "REFUNDED"
+  amountCzk: number
+  /** The kept amount after this step. */
+  balanceCzk: number
+  termName: string | null
+  startsOn: Date
+  endsOn: Date
+  createdByName: string | null
+  createdAt: Date
+}
+
 export type ApplicationHistorySource = {
   /** E-mail of the applicant who submitted the application. */
   applicantEmail: string
+  /** Name on the applicant's account; null while the application has none. */
+  applicantName: string | null
   createdAt: Date
   statusChanges: HistoryStatusChange[]
   paymentRows: HistoryPaymentRow[]
   edits: HistoryEdit[]
+  cancellationFees: HistoryCancellationFee[]
   /** The terms of the application, to name the one a logged value belongs to. */
   terms: { id: string; name: string | null; startsOn: Date; endsOn: Date }[]
 }
@@ -109,6 +126,15 @@ export type HistoryEntry =
       isCorrection: boolean
       isCancelled: boolean
     })
+  | (EntryBase & {
+      kind: "CANCELLATION_FEE"
+      change: HistoryCancellationFee["change"]
+      amountCzk: number
+      balanceCzk: number
+      termName: string | null
+      startsOn: Date
+      endsOn: Date
+    })
 
 const asText = (value: string | boolean | null | undefined): string | null =>
   value === undefined || value === null || value === "" ? null : String(value)
@@ -128,7 +154,9 @@ export function buildApplicationHistory(source: ApplicationHistorySource): Histo
       kind: "APPLICATION_CREATED",
       id: "created",
       at: manualCreation?.changedAt ?? source.createdAt,
-      author: manualCreation ? manualCreation.changedByName : source.applicantEmail,
+      author: manualCreation
+        ? manualCreation.changedByName
+        : (source.applicantName ?? source.applicantEmail),
       ...(manualCreation && { createdByOrganizer: true }),
     },
   ]
@@ -162,6 +190,21 @@ export function buildApplicationHistory(source: ApplicationHistorySource): Histo
       amountCzk: rows.reduce((sum, row) => sum + row.amountCzk, 0),
       isCorrection: first.correctsReceiptId !== null,
       isCancelled: first.cancelledAt !== null,
+    })
+  }
+
+  for (const fee of source.cancellationFees) {
+    entries.push({
+      kind: "CANCELLATION_FEE",
+      id: `cancellation-fee-${fee.id}`,
+      at: fee.createdAt,
+      author: fee.createdByName,
+      change: fee.change,
+      amountCzk: fee.amountCzk,
+      balanceCzk: fee.balanceCzk,
+      termName: fee.termName,
+      startsOn: fee.startsOn,
+      endsOn: fee.endsOn,
     })
   }
 

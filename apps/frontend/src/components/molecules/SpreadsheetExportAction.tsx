@@ -31,7 +31,7 @@ export function useSpreadsheetExport(
       await writeXlsxFile(
         sheets.map(({ sheet, headers, rows }) => ({
           sheet,
-          columns: headers.map((header) => ({ width: Math.max(16, header.length + 2) })),
+          columns: headers.map((header) => ({ width: Math.max(18, header.length + 2) })),
           data: [headers.map((value) => ({ value, fontWeight: "bold" as const })), ...rows],
         })),
       ).toFile(`${fileName}.xlsx`)

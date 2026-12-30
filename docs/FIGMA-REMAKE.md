@@ -61,12 +61,21 @@ Schválil uživatel 27. 11. 2026 ([porovnání](https://www.figma.com/design/6Mu
 
 **Obsah stránek:** jedna primární akce na pohled (vpravo v záhlaví sekce nebo karty), další akce Secondary / Quiet. Souhrny jako řada DS / Metric. Tabulky: záhlaví sloupců `bg/subtle` 40 px, řádky min. 56 px s hairline, částky vpravo, akce v řádku jako ikonová tlačítka (DS / Icon button: pencil, trash, ⋯ pro DropdownMenu, chevron pro detail). Filtry jsou toolbar nad tabulkou (hledání + Selecty). Potvrzení úspěchu je toast (Sonner, vpravo dole; na mobilu dole přes šířku), ne alert v obsahu; změněný řádek se zvýrazní `bg/selected`.
 
-**Dialogy:** karta se stínem, radius 12, nadpis H3 s popisem a zavíracím křížkem, souhrn v boxu `bg/subtle`, výsledek („Po uložení …“) oddělený hairline, patička vpravo: Secondary + Primary / Destructive; destruktivní akce uvnitř editačního dialogu (Zrušit termín, Smazat pokoj) je červený Quiet vlevo. Ve Figmě se kreslí nad ztmavenou stránkou, ze které se otevírají.
+**Dialogy:** karta s ink hranou, radius 20 (`rounded-xl`) a tvrdým ink stínem 6 px, padding 24, desktop obvykle 520 px (na 360 px celá šířka s okrajem 16). Nadpis 24 px Bold v jednom řádku se zavíracím křížkem (44 px), pod ním popis; souhrn v boxu `bg/subtle`, výsledek („Po uložení …“) oddělený hairline. Patička: dvě stejně široká tlačítka (Figma 48 px, v aplikaci 44 px: `Button size="lg"`, DESIGN.md „Forms“), Secondary (Zrušit) vlevo a Primary / Destructive vpravo; na 360 px pod sebou, hlavní akce nahoře. Destruktivní akce uvnitř editačního dialogu (Zrušit termín, Smazat pokoj) je červený Quiet vlevo. Ve Figmě se kreslí nad ztmavenou stránkou, ze které se otevírají.
 
 Příklady z nástěnky akce v Design system v2
 
-- **Upravit příspěvek** má předvyplněný nadpis a text, výběr termínů a tlačítka Zrušit a Uložit. [Desktop](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66319) · [Mobil 360 px](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66514)
+- **Upravit příspěvek** má předvyplněný nadpis a text, „Vybrat všechny termíny“, rolovací seznam termínů a tlačítka Zrušit a Uložit. [Desktop](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66319) · [Mobil 360 px](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66514)
 - **Smazat příspěvek?** vysvětluje, komu příspěvek zmizí, a nabízí tlačítka Zrušit a Smazat. [Desktop](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66692) · [Mobil 360 px](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66764)
+
+## Umístění sekcí na plátně
+
+Sekce daleko od počátku plátna (0, 0) rozbíjí navigaci: po otevření odkazu na rámec pohled při posunu nebo zoomu odskočí jinam. Stalo se to u #1206 a #1207 na Y kolem 500 000 a u #186 na Y = 689 000; přesun k počátku pomohl.
+
+- **Nová sekce** patří do 100 000 px od počátku na ose X i Y (opatrná hranice, přesný limit Figmy neznáme). Polohu počítej ze sekcí na téže stránce: vedle nich nebo pod ně s mezerou aspoň 2 000 px. Neodvozuj ji z čísla ticketu ani z pořadí návrhu.
+- **Stránka je plná?** Založ novou a začni u počátku.
+- **Vzdálenou sekci přesuň celou** v rámci její stránky: změň jen její X / Y, nic nekopíruj ani nevytvářej znovu. ID rámců zůstanou stejná a odkazy v ticketech a PR fungují dál.
+- **Před předáním odkazů** přečti X / Y a velikost sekce a ověř, že je v limitu a s ničím se nepřekrývá.
 
 ## Postup práce
 

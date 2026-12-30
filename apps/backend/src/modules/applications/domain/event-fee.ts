@@ -61,7 +61,7 @@ const cancellationsFromPaid = (term: FeeTerm) =>
  * Whether the term was ever confirmed for the participant. Automatic evaluation confirms on
  * arrival, so no change leads into CONFIRMED; leaving a confirmed state proves it as well.
  */
-const wasConfirmed = (term: FeeTerm) =>
+export const wasConfirmed = (term: FeeTerm): boolean =>
   isPaidStatus(term.status) ||
   term.history.some((change) => change.toStatus === "CONFIRMED" || isPaidStatus(change.fromStatus))
 
@@ -149,32 +149,69 @@ export type EventFee = {
   participants: number
   pricePerParticipantCzk: number
   feeCzk: number
-  /** The first event of an organization is free (D-322); price and modules stay visible. */
+  /** Eligible organizations get their first event free (D-365). Price and modules stay visible. */
   isFree: boolean
   modules: FeeModuleLine[]
+}
+
+export type FeeSnapshot = {
+  feeParticipants: number | null
+  feePricePerParticipantCzk: number | null
+  feeBaseCzk: number | null
+}
+
+/** Even a zero-value invoice freezes the fee and the participant count. */
+export function applyFeeSnapshot(fee: EventFee, snapshot: FeeSnapshot): EventFee {
+  const { feeParticipants, feePricePerParticipantCzk, feeBaseCzk } = snapshot
+  if (feeBaseCzk == null || feeParticipants == null || feePricePerParticipantCzk == null) return fee
+  return {
+    ...fee,
+    isFree: false,
+    participants: feeParticipants,
+    pricePerParticipantCzk: feePricePerParticipantCzk,
+    feeCzk: feeBaseCzk,
+  }
 }
 
 export function computeEventFee(input: {
   modules: EventModules
   participants: number
-  isFirstEventOfOrganization: boolean
+  isFree: boolean
 }): EventFee {
   const price = pricePerParticipantCzk(input.modules)
   return {
     participants: input.participants,
     pricePerParticipantCzk: price,
-    feeCzk: input.isFirstEventOfOrganization ? 0 : input.participants * price,
-    isFree: input.isFirstEventOfOrganization,
+    feeCzk: input.isFree ? 0 : input.participants * price,
+    isFree: input.isFree,
     modules: enabledFeeModules(input.modules),
   }
 }
 
-/** The first event an organization created, by `createdAt`; the id breaks a tie (D-322). */
-export function firstEventId(events: { id: string; createdAt: Date }[]): string | null {
+export function qualifiesForFreeEvent(organizationCreatedAt: Date, rollout: string): boolean {
+  return organizationCreatedAt.getTime() >= Date.parse(rollout)
+}
+
+export type OrganizationEvents = {
+  createdAt: Date
+  events: { id: string; createdAt: Date; feeBaseCzk?: number | null }[]
+}
+
+export function isNextEventFree(organization: OrganizationEvents, rollout: string): boolean {
+  return organization.events.length === 0 && qualifiesForFreeEvent(organization.createdAt, rollout)
+}
+
+/** The offer follows the oldest remaining event, with the id breaking ties (D-349, D-365). */
+export function freeEventId(
+  { createdAt, events }: OrganizationEvents,
+  rollout: string,
+): string | null {
+  if (!qualifiesForFreeEvent(createdAt, rollout)) return null
   const [first] = [...events].sort(
     (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id),
   )
-  return first?.id ?? null
+  // Transferring the offer must not change an issued invoice or unlock its modules.
+  return first?.feeBaseCzk != null ? null : (first?.id ?? null)
 }
 
 export type AdminFeeEvent = EventFee & {
@@ -201,21 +238,29 @@ export type AdminFees = {
   organizations: AdminFeeOrganization[]
 }
 
+type FeeTotals = Pick<EventFee, "participants" | "feeCzk">
+
+/** Adds the billable participant counts and fees already calculated for each event. */
+export function sumEventFees(events: readonly FeeTotals[]): FeeTotals {
+  const totals = { participants: 0, feeCzk: 0 }
+  for (const event of events) {
+    totals.participants += event.participants
+    totals.feeCzk += event.feeCzk
+  }
+  return totals
+}
+
 /** Groups events by organization (by name) and events by the start of their first term. */
 export function groupAdminFees(
   events: (AdminFeeEvent & { organizationId: string; organizationName: string })[],
 ): AdminFees {
-  const byOrganization = new Map<string, AdminFeeOrganization>()
+  const byOrganization = new Map<string, Omit<AdminFeeOrganization, keyof FeeTotals>>()
   for (const { organizationId, organizationName, ...event } of events) {
     const group = byOrganization.get(organizationId) ?? {
       organizationId,
       name: organizationName,
-      participants: 0,
-      feeCzk: 0,
       events: [],
     }
-    group.participants += event.participants
-    group.feeCzk += event.feeCzk
     group.events.push(event)
     byOrganization.set(organizationId, group)
   }
@@ -223,6 +268,7 @@ export function groupAdminFees(
   const organizations = [...byOrganization.values()]
     .map((group) => ({
       ...group,
+      ...sumEventFees(group.events),
       events: [...group.events].sort(
         (a, b) =>
           a.firstTermStartsOn.localeCompare(b.firstTermStartsOn) || a.name.localeCompare(b.name),
@@ -234,8 +280,7 @@ export function groupAdminFees(
     organizationCount: organizations.length,
     eventCount: events.length,
     freeEventCount: events.filter((event) => event.isFree).length,
-    participants: organizations.reduce((sum, group) => sum + group.participants, 0),
-    feeCzk: organizations.reduce((sum, group) => sum + group.feeCzk, 0),
+    ...sumEventFees(events),
     organizations,
   }
 }

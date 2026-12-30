@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link, useNavigate } from "@tanstack/react-router"
-import { ArrowRight } from "lucide-react"
+import { Link, useBlocker } from "@tanstack/react-router"
+import { ArrowRight, Globe } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { DiscardChangesDialog } from "@/components/molecules/DiscardChangesDialog"
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { SETTINGS_CARD_CLASS } from "@/components/molecules/SettingsCard"
+import { SETTINGS_CARD_CLASS, SettingsCardHeader } from "@/components/molecules/SettingsCard"
 import { UploadField } from "@/components/molecules/UploadField"
 import {
   Accordion,
@@ -52,12 +52,13 @@ const valuesOf = (event: OrganizerEvent): PublicPageInput => ({
   name: event.name,
   description: event.description ?? "",
   location: event.location ?? "",
-  // Until the event has its own address, the organization's one is offered (the organizer may
-  // overwrite it) — unless it is longer than the API accepts, which would block every save.
-  contactEmail: event.contactEmail ?? offeredOrganizationEmail(event.organizationContactEmail),
+  contactEmail: event.contactEmail ?? "",
   contactPhone: event.contactPhone ?? "",
   publishedInCatalog: event.publishedInCatalog,
 })
+
+const isSame = (a: PublicPageInput, b: PublicPageInput): boolean =>
+  (Object.keys(a) as (keyof PublicPageInput)[]).every((key) => a[key] === b[key])
 
 const isAcceptedType = (file: File): boolean =>
   (EVENT_PHOTO.types as readonly string[]).includes(file.type)
@@ -71,16 +72,32 @@ const isAcceptedType = (file: File): boolean =>
 // Figma v2: US-122 Úprava · katalog vypnutý · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19395-33879; uloženo · katalog zapnutý 19395-34774; chyba fotografie 19395-35250
 // Figma (Design system v2): Veřejné údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28354-37761 (360 px: 28354-38048)
 // Figma: #911 Veřejné údaje akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28039-12872
+// Figma (Design system v2): Nastavení akce · Veřejné údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-98307 (360 px: 28384-98796)
 export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation(["events", "common"])
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
   const [openSection, setOpenSection] = useState("")
   const [values, setValues] = useState<PublicPageInput>(() => valuesOf(event))
+  // What `values` started from and is compared with. The save sets it from its own response, not
+  // from the refetched event, which arrives later and would leave the form dirty until then.
+  const [baseline, setBaseline] = useState<PublicPageInput>(values)
+  const [seen, setSeen] = useState(baseline)
+  // The event changed while something was typed here, and that change is not taken over yet.
+  const [isBehind, setIsBehind] = useState(false)
+  const eventValues = valuesOf(event)
+  // The event changed (edited elsewhere, refetched): take it over once nothing is typed here, which
+  // is never overwritten. Set during render so `values` never lags behind the baseline.
+  if (!isSame(eventValues, seen)) {
+    setSeen(eventValues)
+    setIsBehind(true)
+  } else if (isBehind && isSame(values, baseline)) {
+    setValues(eventValues)
+    setBaseline(eventValues)
+    setIsBehind(false)
+  }
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const [uploadFraction, setUploadFraction] = useState<number | undefined>(undefined)
   const [photoError, setPhotoError] = useState<string | null>(null)
-  const [isDiscardOpen, setDiscardOpen] = useState(false)
   const { data: photo } = useQuery(eventPhotoQueryOptions(event.id, event.photoFileName !== null))
   const photoUrl = event.photoFileName ? (photo ?? null) : null
   // The catalog lists a published event only while its registration works.
@@ -104,7 +121,15 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
     ])
 
   const save = useMutation({
-    mutationFn: () => savePublicPage(event.id, values),
+    mutationFn: () =>
+      savePublicPage(
+        event.id,
+        Object.fromEntries(
+          (Object.keys(values) as (keyof PublicPageInput)[])
+            .filter((key) => values[key] !== baseline[key])
+            .map((key) => [key, values[key]]),
+        ),
+      ),
     onSuccess: async (saved) => {
       // Started terms outrank every other reason the event is not in the catalog (D-284).
       if (saved.allTermsStarted) {
@@ -115,6 +140,9 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
         notify.success(t("publicPage.saved"))
       }
       setValues(valuesOf(saved))
+      setBaseline(valuesOf(saved))
+      // The save is newer than anything that arrived while typing.
+      setIsBehind(false)
       setHasSubmitted(false)
       setOpenSection("")
       await refresh()
@@ -144,10 +172,17 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const change = (patch: Partial<PublicPageInput>) =>
     setValues((current) => ({ ...current, ...patch }))
 
-  const field = (name: PublicPageField, id: string) => ({
+  const emailSuggestion =
+    event.contactEmail === null
+      ? offeredOrganizationEmail(event.organizationContactEmail)
+      : undefined
+  const shouldShowEmailHint = Boolean(emailSuggestion) && !values.contactEmail
+
+  const field = (name: PublicPageField, id: string, hintId?: string) => ({
     id,
     "aria-invalid": errors[name] ? true : undefined,
-    "aria-describedby": errors[name] ? `${id}-error` : undefined,
+    "aria-describedby":
+      [errors[name] && `${id}-error`, hintId].filter(Boolean).join(" ") || undefined,
   })
   const fieldError = (name: PublicPageField, id: string) => (
     <FieldError
@@ -156,10 +191,13 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
     />
   )
 
-  const termsLocation = { to: ROUTES.organizer.eventTerms, params: { eventId: event.id } } as const
-  const isDirty = Object.entries(valuesOf(event)).some(
-    ([fieldName, savedValue]) => values[fieldName as keyof PublicPageInput] !== savedValue,
-  )
+  const isDirty = !isSame(values, baseline)
+  // A search or hash change keeps the form mounted, so only leaving the page asks.
+  const blocker = useBlocker({
+    shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname,
+    disabled: !isDirty,
+    withResolver: true,
+  })
 
   return (
     <Accordion
@@ -177,31 +215,32 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
           aria-describedby={
             isListed ? "public-page-summary" : "public-page-summary public-page-catalog-reason"
           }
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-2 rounded-md hover:no-underline [&>svg]:col-start-2 [&>svg]:row-start-1 [&>svg]:size-5 [&>svg]:translate-y-0"
+          className="gap-3 hover:no-underline sm:py-6 [&>svg]:size-5"
         >
-          <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span className="text-lg font-semibold tracking-tight">{t("publicPage.title")}</span>
-            <Badge
-              variant={isListed ? "success" : "default"}
-              className={isListed ? undefined : "bg-wash"}
-            >
-              {t(isListed ? "publicPage.listed" : "publicPage.notListed")}
-            </Badge>
-          </span>
-          <span
-            id="public-page-summary"
-            className="col-span-2 font-normal text-muted-foreground"
+          <SettingsCardHeader
+            as="span"
+            icon={Globe}
+            title={t("publicPage.title")}
+            description={t("publicPage.sectionDescription")}
+            descriptionId="public-page-summary"
+            aside={
+              <Badge
+                variant={isListed ? "success" : "default"}
+                className={isListed ? undefined : "bg-wash"}
+              >
+                {t(isListed ? "publicPage.listed" : "publicPage.notListed")}
+              </Badge>
+            }
           >
-            {t("publicPage.sectionDescription")}
-          </span>
-          {!isListed && (
-            <span
-              id="public-page-catalog-reason"
-              className="col-span-2 text-foreground"
-            >
-              {t(catalogReason)}
-            </span>
-          )}
+            {!isListed ? (
+              <span
+                id="public-page-catalog-reason"
+                className="text-sm font-medium text-foreground"
+              >
+                {t(catalogReason)}
+              </span>
+            ) : null}
+          </SettingsCardHeader>
         </AccordionTrigger>
         {/* The padding keeps the focus ring of the fields from being cut off by the collapsing box. */}
         <AccordionContent className="px-1 pt-1 pb-4 sm:pb-6">
@@ -215,7 +254,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
             }}
           >
             <section className="flex flex-col gap-4">
-              <h4 className="text-lg font-semibold tracking-tight">
+              <h4 className="text-base font-semibold tracking-tight">
                 {t("publicPage.contentTitle")}
               </h4>
               <div className="flex flex-col gap-2">
@@ -251,7 +290,9 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
             </section>
 
             <section className="flex flex-col gap-4 border-t border-border pt-6">
-              <h4 className="text-lg font-semibold tracking-tight">{t("publicPage.photoTitle")}</h4>
+              <h4 className="text-base font-semibold tracking-tight">
+                {t("publicPage.photoTitle")}
+              </h4>
               <UploadField
                 title={t(
                   event.photoFileName
@@ -282,19 +323,32 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
             </section>
 
             <section className="flex flex-col gap-4 border-t border-border pt-6">
-              <h4 className="text-lg font-semibold tracking-tight">
+              <h4 className="text-base font-semibold tracking-tight">
                 {t("publicPage.contactTitle")}
               </h4>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="public-page-email">{t("publicPage.contactEmail")}</Label>
                   <Input
-                    {...field("contactEmail", "public-page-email")}
+                    {...field(
+                      "contactEmail",
+                      "public-page-email",
+                      shouldShowEmailHint ? "public-page-email-hint" : undefined,
+                    )}
                     type="email"
                     value={values.contactEmail}
-                    maxLength={200}
+                    placeholder={emailSuggestion}
+                    maxLength={MAX_EMAIL_LENGTH}
                     onChange={(e) => change({ contactEmail: e.target.value })}
                   />
+                  {shouldShowEmailHint && (
+                    <p
+                      id="public-page-email-hint"
+                      className="text-sm text-muted-foreground"
+                    >
+                      {t("publicPage.contactEmailHint")}
+                    </p>
+                  )}
                   {fieldError("contactEmail", "public-page-email")}
                 </div>
                 <div className="flex flex-col gap-2">
@@ -313,7 +367,9 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
             </section>
 
             <section className="grid items-center gap-3 border-t border-border pt-6 sm:grid-cols-[minmax(0,1fr)_auto]">
-              <h4 className="font-semibold tracking-tight">{t("publicPage.termsTitle")}</h4>
+              <h4 className="text-base font-semibold tracking-tight">
+                {t("publicPage.termsTitle")}
+              </h4>
               <PublicPageTerms eventId={event.id} />
               <Button
                 asChild
@@ -321,20 +377,8 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
                 className="w-fit px-0 text-link underline sm:col-start-2 sm:row-start-1"
               >
                 <Link
-                  {...termsLocation}
-                  onClick={(event) => {
-                    if (
-                      isDirty &&
-                      event.button === 0 &&
-                      !event.metaKey &&
-                      !event.altKey &&
-                      !event.ctrlKey &&
-                      !event.shiftKey
-                    ) {
-                      event.preventDefault()
-                      setDiscardOpen(true)
-                    }
-                  }}
+                  to={ROUTES.organizer.eventTerms}
+                  params={{ eventId: event.id }}
                 >
                   {t("publicPage.editTerms")}
                   <ArrowRight
@@ -346,7 +390,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
             </section>
 
             <section className="flex flex-col gap-4 border-t border-border pt-6">
-              <h4 className="text-lg font-semibold tracking-tight">
+              <h4 className="text-base font-semibold tracking-tight">
                 {t("publicPage.catalogTitle")}
               </h4>
               <div className="flex items-center gap-3">
@@ -403,7 +447,9 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
                 size="lg"
                 className="md:flex-1"
                 onClick={() => {
-                  setValues(valuesOf(event))
+                  // The event as it is now, not the baseline, which is older when it changed while typing.
+                  setValues(eventValues)
+                  setBaseline(eventValues)
                   setHasSubmitted(false)
                   setPhotoError(null)
                   save.reset()
@@ -414,17 +460,14 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
               </Button>
             </div>
           </form>
-          {isDiscardOpen ? (
-            <DiscardChangesDialog
-              onKeepEditing={() => setDiscardOpen(false)}
-              onDiscard={() => {
-                setDiscardOpen(false)
-                void navigate(termsLocation)
-              }}
-            />
-          ) : null}
         </AccordionContent>
       </AccordionItem>
+      {blocker.status === "blocked" ? (
+        <DiscardChangesDialog
+          onKeepEditing={blocker.reset}
+          onDiscard={blocker.proceed}
+        />
+      ) : null}
     </Accordion>
   )
 }

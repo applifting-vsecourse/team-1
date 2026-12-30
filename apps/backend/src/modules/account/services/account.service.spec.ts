@@ -1,6 +1,7 @@
 // Example unit test — the pattern to copy: mock the repository, test the service in isolation.
 import { AccountRepository } from "@/modules/account/repositories/account.repository"
 import { Identity } from "@/shared/auth/domain/identity"
+import { Config } from "@/shared/config/config.service"
 import { mock, MockProxy } from "jest-mock-extended"
 import { AccountService } from "./account.service"
 
@@ -10,12 +11,15 @@ describe("AccountService", () => {
 
   beforeEach(() => {
     repository = mock<AccountRepository>()
-    service = new AccountService(repository)
+    service = new AccountService(
+      repository,
+      mock<Config>({ freeFirstEventFrom: "2026-12-21T00:00:00Z" }),
+    )
   })
 
   it("returns an organizer with their organizations", async () => {
     repository.findOrganizationsOfMember.mockResolvedValue([
-      { id: "org-a", name: "Letní kemp z. s." },
+      { id: "org-a", name: "Letní kemp z. s.", createdAt: new Date("2020-01-01") },
     ])
     const organizer = new Identity("u1", "o@example.com", "Olga", "ORGANIZER", false)
 
@@ -23,7 +27,7 @@ describe("AccountService", () => {
 
     expect(account).toMatchObject({
       accountType: "ORGANIZER",
-      organizations: [{ id: "org-a", name: "Letní kemp z. s." }],
+      organizations: [{ id: "org-a", name: "Letní kemp z. s.", firstEventEligible: false }],
     })
     expect(repository.findOrganizationsOfMember).toHaveBeenCalledWith("u1")
   })

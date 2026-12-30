@@ -1,9 +1,11 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { OrganizerEditor } from "@/modules/applications/domain/application-scope"
 import { isMealsEditable } from "@/modules/applications/domain/edit-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { logOrganizerEdit } from "@/modules/applications/repositories/application-edit-log"
+import { recordHealthAccess } from "@/modules/health-access/repositories/health-access-log"
 import { HealthRecord } from "@/modules/health/domain/health"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
@@ -60,7 +62,8 @@ export class HealthRepository {
     applicationId: string,
     note: string,
     consentAt: Date,
-    editor?: OrganizerEditor,
+    actor: OrganizerEditor,
+    isOrganizer: boolean,
   ): Promise<void> {
     // The unique `applicationId` makes the first fill atomic: a concurrent second write fails
     // instead of overwriting data that is already filled in. The application row is locked first,
@@ -76,7 +79,11 @@ export class HealthRepository {
           where: { id: applicationId },
           data: { noHealthRestriction: false },
         })
-        if (editor) await this.logWritten(tx, organizationId, applicationId, editor, HEALTH_WRITTEN)
+        // The history shows only what an organizer wrote for the participant; the access log shows every writer.
+        if (isOrganizer) {
+          await this.logWritten(tx, organizationId, applicationId, actor, HEALTH_WRITTEN)
+        }
+        await recordHealth(tx, organizationId, applicationId, actor, "ENTERED")
       })
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -84,23 +91,6 @@ export class HealthRepository {
       }
       throw error
     }
-  }
-
-  /**
-   * The participant withdraws the "no restriction" confirmation, only while no note exists: under
-   * the application row lock, so a note saved meanwhile by the organizer survives (D-122).
-   */
-  async clearOwnConfirmation(applicationId: string): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      await lockApplication(tx, applicationId)
-      if ((await tx.applicationHealth.count({ where: { applicationId } })) > 0) {
-        throw new AppException(HttpStatus.CONFLICT, "HEALTH_CHANGE_REQUEST_REQUIRED")
-      }
-      await tx.application.update({
-        where: { id: applicationId },
-        data: { noHealthRestriction: false },
-      })
-    })
   }
 
   /** D-227: withdraws the confirmation while the last open term still allows editing. */
@@ -138,48 +128,53 @@ export class HealthRepository {
         from: HEALTH_NO_RESTRICTION,
         to: HEALTH_UNSET,
       })
+      await recordHealth(tx, organizationId, applicationId, editor, "CHANGED")
     })
   }
 
-  /**
-   * Confirms "no restriction" (US-150) only while no note exists. Under the application row lock,
-   * so a note saved meanwhile (another tab) wins and the confirmation is refused, never kept
-   * next to a note.
-   */
-  async confirmNoRestriction(
+  /** Changes the confirmation under the application lock while no note exists (D-122). */
+  async setConfirmation(
+    tx: Transaction,
+    organizationId: string,
     applicationId: string,
-    editor?: { organizationId: string; editor: OrganizerEditor },
-  ): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      await lockApplication(tx, applicationId)
-      if ((await tx.applicationHealth.count({ where: { applicationId } })) > 0) {
-        throw new AppException(HttpStatus.CONFLICT, "HEALTH_CHANGE_REQUEST_REQUIRED")
-      }
-      await tx.application.update({
-        where: { id: applicationId },
-        data: { noHealthRestriction: true },
-      })
-      if (editor) {
-        await this.logWritten(
-          tx,
-          editor.organizationId,
-          applicationId,
-          editor.editor,
-          HEALTH_NO_RESTRICTION,
-        )
-      }
+    isConfirmed: boolean,
+  ): Promise<boolean> {
+    const client = prismaTransaction(tx)
+    await lockApplication(client, applicationId)
+    if ((await client.applicationHealth.count({ where: { applicationId, organizationId } })) > 0) {
+      throw new AppException(HttpStatus.CONFLICT, "HEALTH_CHANGE_REQUEST_REQUIRED")
+    }
+    const changed = await client.application.updateMany({
+      where: { id: applicationId, organizationId, noHealthRestriction: !isConfirmed },
+      data: { noHealthRestriction: isConfirmed },
     })
+    return changed.count > 0
+  }
+
+  async recordOrganizerConfirmation(
+    tx: Transaction,
+    organizationId: string,
+    applicationId: string,
+    editor: OrganizerEditor,
+  ): Promise<void> {
+    await this.logWritten(
+      prismaTransaction(tx),
+      organizationId,
+      applicationId,
+      editor,
+      HEALTH_NO_RESTRICTION,
+    )
   }
 
   /** The history says that the organizer wrote it, never what (the note is sensitive, D-122). */
-  private logWritten(
+  private async logWritten(
     tx: Prisma.TransactionClient,
     organizationId: string,
     applicationId: string,
     editor: OrganizerEditor,
     to: string,
-  ) {
-    return logOrganizerEdit(tx, {
+  ): Promise<void> {
+    await logOrganizerEdit(tx, {
       organizationId,
       applicationId,
       editor,
@@ -197,6 +192,19 @@ export class HealthRepository {
     })
     return row?.organizationId ?? null
   }
+}
+
+/** The access log of the health restriction, in the transaction of the write it records. */
+function recordHealth(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  applicationId: string,
+  actor: OrganizerEditor,
+  kind: "ENTERED" | "CHANGED",
+): Promise<void> {
+  return recordHealthAccess(tx, [
+    { organizationId, applicationId, actor, kind, subject: "HEALTH", termId: null },
+  ])
 }
 
 /** `SELECT … FOR UPDATE` on the application row: concurrent health writes of it queue up. */

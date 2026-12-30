@@ -4,11 +4,18 @@ import { CreateEventDto } from "@/modules/events/controllers/dto/create-event.dt
 import { EvaluationModeRequestDto } from "@/modules/events/controllers/dto/evaluation-mode.request.dto"
 import { EventModulesDto } from "@/modules/events/controllers/dto/event-modules.dto"
 import { OrganizerEventResponseDto } from "@/modules/events/controllers/dto/organizer-event.response.dto"
-import { PublicPageRequestDto } from "@/modules/events/controllers/dto/public-page.request.dto"
+import { PaymentPeriodRequestDto } from "@/modules/events/controllers/dto/payment-period.request.dto"
+import {
+  PublicPagePatchDto,
+  PublicPageRequestDto,
+} from "@/modules/events/controllers/dto/public-page.request.dto"
+import { RegistrationPauseDto } from "@/modules/events/controllers/dto/registration-pause.dto"
+import { RegistrationScheduleDto } from "@/modules/events/controllers/dto/registration-schedule.dto"
 import { EventsService } from "@/modules/events/services/events.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { AppException } from "@/shared/errors/app.exception"
 import {
   Body,
   Controller,
@@ -16,6 +23,7 @@ import {
   Get,
   Headers,
   HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -73,6 +81,69 @@ export class OrganizerEventsController {
     return OrganizerEventResponseDto.fromDomain(await this.events.get(user, eventId))
   }
 
+  @Post(":eventId/registration-launch")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Launch registration now when the event meets all requirements" })
+  @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  @ApiResponse({
+    status: 409,
+    description: "Registration already launched or the event is not ready.",
+  })
+  async launchRegistration(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+  ): Promise<OrganizerEventResponseDto> {
+    return OrganizerEventResponseDto.fromDomain(
+      await this.events.changeRegistration(user, eventId, { launchNow: true }),
+    )
+  }
+
+  @Put(":eventId/registration-schedule")
+  @ApiOperation({ summary: "Set a launch time in Europe/Prague, or cancel the schedule with null" })
+  @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
+  @ApiResponse({ status: 400, description: "Invalid or past time." })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  @ApiResponse({ status: 409, description: "Registration already launched." })
+  async setRegistrationSchedule(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() { scheduledFor }: RegistrationScheduleDto,
+  ): Promise<OrganizerEventResponseDto> {
+    return OrganizerEventResponseDto.fromDomain(
+      await this.events.changeRegistration(user, eventId, { scheduledFor }),
+    )
+  }
+
+  @Put(":eventId/registration-pause")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Pause or resume registration for a launched event" })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 400, description: "Invalid pause state or note." })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  @ApiResponse({ status: 409, description: "Registration has not launched." })
+  async setRegistrationPause(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() { isPaused, note }: RegistrationPauseDto,
+  ): Promise<void> {
+    await this.events.setRegistrationPause(user, eventId, isPaused, note)
+  }
+
+  @Post(":eventId/sections/:section/read")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Mark an enabled event section as visited by this organizer" })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 400, description: "Unknown or disabled section." })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  async readSection(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("section") section: string,
+  ): Promise<void> {
+    await this.events.readSection(user, eventId, section)
+  }
+
   @Put(":eventId/public-page")
   @ApiOperation({ summary: "Content of the event's public page and catalog listing (US-122)" })
   @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
@@ -91,6 +162,21 @@ export class OrganizerEventsController {
         contactEmail: dto.contactEmail ?? null,
         contactPhone: dto.contactPhone ?? null,
       }),
+    )
+  }
+
+  @Patch(":eventId/public-page")
+  @ApiOperation({ summary: "Update selected public page fields and retain omitted values" })
+  @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
+  @ApiResponse({ status: 400, description: "PUBLIC_PAGE_INCOMPLETE or invalid input." })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  async patchPublicPage(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() dto: PublicPagePatchDto,
+  ): Promise<OrganizerEventResponseDto> {
+    return OrganizerEventResponseDto.fromDomain(
+      await this.events.updatePublicPage(user, eventId, dto),
     )
   }
 
@@ -173,7 +259,7 @@ export class OrganizerEventsController {
   @ApiResponse({
     status: 409,
     description:
-      "The event has an application, so a module cannot be switched off (EVENT_MODULE_LOCKED).",
+      "A module cannot be switched off: the event has an application (EVENT_MODULE_LOCKED) or is the free one (FREE_EVENT_MODULE_LOCKED).",
   })
   async setModules(
     @User() user: Identity,
@@ -203,6 +289,31 @@ export class OrganizerEventsController {
   ): Promise<OrganizerEventResponseDto> {
     return OrganizerEventResponseDto.fromDomain(
       await this.events.setCancellationStart(user, eventId, dto.cancellationStartsOn),
+    )
+  }
+
+  @Put(":eventId/payment-period")
+  @ApiOperation({ summary: "Set a payment period in days or fixed term payment dates" })
+  @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
+  @ApiResponse({
+    status: 400,
+    description: "Invalid payment period, incomplete term dates or a changed date in the past.",
+  })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  async setPaymentPeriod(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() dto: PaymentPeriodRequestDto,
+  ): Promise<OrganizerEventResponseDto> {
+    if (dto.paymentDates !== undefined && dto.paymentPeriodDays !== undefined) {
+      throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+    }
+    const input =
+      dto.paymentDates === undefined
+        ? { paymentPeriodDays: dto.paymentPeriodDays! }
+        : { paymentDates: dto.paymentDates }
+    return OrganizerEventResponseDto.fromDomain(
+      await this.events.setPaymentPeriod(user, eventId, input),
     )
   }
 

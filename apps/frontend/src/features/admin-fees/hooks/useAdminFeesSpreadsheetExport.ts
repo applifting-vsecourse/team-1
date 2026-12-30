@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 
 import { useSpreadsheetExport } from "@/components/molecules/SpreadsheetExportAction"
-import { formatDate } from "@/lib/date"
+import { spreadsheetDate } from "@/lib/spreadsheet-date"
 
 import type { AdminFees } from "@/features/admin-fees/api/adminFees"
 
@@ -32,7 +32,7 @@ export function useAdminFeesSpreadsheetExport(
           organization.events.map((event) => [
             organization.name,
             event.name,
-            formatDate(event.firstTermStartsOn),
+            spreadsheetDate(event.firstTermStartsOn),
             event.modules.map((line) => t(`module.${line.module}`)).join(", "),
             event.participants,
             event.pricePerParticipantCzk,

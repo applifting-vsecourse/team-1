@@ -1,46 +1,27 @@
-import { useState } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
-import { PendingButton } from "@/components/atoms/PendingButton"
-import { DetailItem } from "@/components/molecules/DetailItem"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { formatCzk } from "@/lib/money"
-import { notify } from "@/lib/notify"
-import { participantKeys } from "@/lib/queryKeys"
-import { termDates, termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
-import {
-  recordPayment,
-  recordRefund,
-  type PaymentApplication,
-  type PaymentTerm,
-} from "@/features/event-overview/api/payments"
-import { overviewKeys } from "@/features/event-overview/api/queryKeys"
-import {
-  hasUncertainOutcome,
-  RefreshAfterWrite,
-} from "@/features/event-overview/components/RefreshAfterWrite"
+import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import { PaymentBankMatches } from "@/features/event-overview/components/PaymentBankMatches"
+import { usePaymentEditor } from "@/features/event-overview/components/PaymentEditor/hooks/usePaymentEditor"
+import type { RecordType } from "@/features/event-overview/components/PaymentEditor/lib/payment-editor"
+import { PaymentAmountFields } from "@/features/event-overview/components/PaymentEditor/PaymentAmountFields"
+import { PaymentEditorActions } from "@/features/event-overview/components/PaymentEditor/PaymentEditorActions"
+import { PaymentEditorPreview } from "@/features/event-overview/components/PaymentEditor/PaymentEditorPreview"
+import { PaymentScopeSummary } from "@/features/event-overview/components/PaymentEditor/PaymentScopeSummary"
+import { PaymentTermChoice } from "@/features/event-overview/components/PaymentEditor/PaymentTermChoice"
+import { PaymentTypeChoice } from "@/features/event-overview/components/PaymentEditor/PaymentTypeChoice"
+
+export type { RecordType } from "@/features/event-overview/components/PaymentEditor/lib/payment-editor"
 
 type Props = {
   application: PaymentApplication
@@ -50,10 +31,11 @@ type Props = {
   term?: PaymentTerm
   /** Opens the dialog on the refund of the overpayment instead of on a payment. */
   initialType?: RecordType
+  /** Opened from a Payments row: the row decides the type and the title names the person. */
+  isFromPayments?: boolean
+  /** Where focus goes after the dialog closes; the dialog has no trigger of its own to return to. */
+  onCloseAutoFocus?: (event: Event) => void
 }
-
-export type RecordType = "payment" | "refund"
-const WHOLE_APPLICATION = "all"
 
 /**
  * Record a payment or a refund: a Payment / Refund switch, the term, the amount, the
@@ -68,104 +50,17 @@ export function PaymentEditor({
   onRecorded,
   term: initialTerm,
   initialType = "payment",
+  isFromPayments = false,
+  onCloseAutoFocus,
 }: Props) {
   const { t } = useTranslation("eventOverview")
-  const client = useQueryClient()
-  const [requestId] = useState(() => crypto.randomUUID())
-  // Opened on a refund: the preselected term, else the one the backend names, is chosen.
-  const initialRefundTerm =
-    initialType === "refund"
-      ? (initialTerm ??
-        application.terms.find((candidate) => candidate.termId === application.refundableTermId))
-      : undefined
-  const [type, setType] = useState<RecordType>(initialRefundTerm ? "refund" : "payment")
-  const isRefund = type === "refund"
-  const isRefundUnavailable = isRefund && application.refundableTermId === null
-  const [termChoice, setTermChoice] = useState(
-    initialRefundTerm?.termId ?? initialTerm?.termId ?? WHOLE_APPLICATION,
-  )
-  // The chosen term; without one the dialog works with the whole application.
-  const term = application.terms.find((candidate) => candidate.termId === termChoice)
-  const refundTerms = application.terms.filter((candidate) => candidate.refundableCzk > 0)
-  // The limit of a refund is the overpayment of the chosen term, computed by the backend.
-  const overpayment = isRefund ? (term?.refundableCzk ?? 0) : 0
-  // What the dialog settles: one term, or — for a summary payment — the whole application.
-  const scope = term
-    ? {
-        due: term.dueCzk,
-        paid: term.paidCzk,
-        owed: term.owedCzk,
-        payable: Math.max(0, term.owedCzk),
-      }
-    : {
-        due: application.amountDueCzk,
-        paid: application.amountPaidCzk,
-        owed: application.amountOwedCzk,
-        payable: application.payableCzk,
-      }
-  const [amount, setAmount] = useState(String(initialRefundTerm?.refundableCzk ?? ""))
-  const [amountMode, setAmountMode] = useState(scope.payable > 0 ? "remaining" : "custom")
-  const [isInvalid, setIsInvalid] = useState(false)
-  const unspaced = amount.replace(/\s/g, "")
-  const normalized = /^\d{1,3}(,\d{3})+$/.test(unspaced) ? unspaced.replace(/,/g, "") : unspaced
-  const parsed = normalized === "" ? undefined : Number(normalized)
-  // What a summary payment settles: an overpayment of another term does not reduce it.
-  const remaining = Math.max(0, scope.payable)
-  const isCustomAmount = isRefund || amountMode === "custom" || remaining === 0
-  const receipt = isCustomAmount ? parsed : remaining
-  const isValid =
-    (!isCustomAmount || /^\d+$/.test(normalized)) &&
-    receipt !== undefined &&
-    Number.isInteger(receipt) &&
-    receipt > 0 &&
-    receipt <= 2147483647 &&
-    (!isRefund || receipt <= overpayment)
-  // The text under an invalid amount: over the limit of a refund, or not a positive whole number.
-  const isOverLimit =
-    isRefund && receipt !== undefined && Number.isInteger(receipt) && receipt > overpayment
-  const invalidMessage = t(
-    isOverLimit
-      ? "payment.refundOverLimit"
-      : isRefund
-        ? "payment.invalidRefund"
-        : "payment.invalidAmount",
-    { amount: formatCzk(overpayment) },
-  )
-  const projectedBalance = isValid && receipt !== undefined ? scope.owed - receipt : undefined
-  const hasOverpayment = !isRefund && projectedBalance !== undefined && projectedBalance < 0
-  const preview = isRefund
-    ? isValid && receipt !== undefined
-      ? formatCzk(overpayment - receipt)
-      : "—"
-    : projectedBalance !== undefined
-      ? formatCzk(Math.abs(projectedBalance))
-      : "—"
-  const mutation = useMutation({
-    // The amount is a variable so that the toast names what was sent, even after a refetch.
-    mutationFn: (amountCzk: number) =>
-      isRefund
-        ? recordRefund(application.id, requestId, amountCzk, term!.termId)
-        : term
-          ? recordPayment(application.id, requestId, amountCzk, term.termId)
-          : recordPayment(application.id, requestId, amountCzk),
-    onSuccess: async (_, amountCzk) => {
-      await Promise.all([
-        client.invalidateQueries({ queryKey: overviewKeys.all() }),
-        client.invalidateQueries({ queryKey: participantKeys.applications() }),
-      ])
-      notify.success(
-        t(isRefund ? "payment.refundRecordedToast" : "payment.recordedToast", {
-          amount: formatCzk(amountCzk),
-        }),
-      )
-      onRecorded?.(type, term?.termId)
-      onClose()
-    },
-  })
-
-  const isUncertain = hasUncertainOutcome(mutation.error)
-  const shouldShowRefundUnavailable =
-    isRefundUnavailable && !mutation.isPending && !mutation.isSuccess && !isUncertain
+  const editor = usePaymentEditor({ application, initialTerm, initialType, onRecorded, onClose })
+  const { bankMatches, mutation, isRefund, isRefundUnavailable, shouldShowRefundUnavailable } =
+    editor
+  const name = `${application.firstName} ${application.lastName}`
+  const title = isFromPayments
+    ? t(isRefund ? "payment.refundFor" : "payment.recordFor", { name })
+    : t(isRefund ? "payment.refundTitle" : "payment.record")
   return (
     <Dialog
       open
@@ -177,69 +72,38 @@ export function PaymentEditor({
         className={cn(
           "max-h-[calc(100dvh-2rem)] grid-cols-1 gap-4 overflow-y-auto p-6 sm:max-w-160",
           shouldShowRefundUnavailable && "sm:gap-6",
+          isFromPayments && "gap-5",
         )}
+        onCloseAutoFocus={onCloseAutoFocus}
+        {...(isFromPayments && { "aria-describedby": undefined })}
       >
         <DialogHeader>
-          <DialogTitle className="text-lg tracking-tight">
-            {t(isRefund ? "payment.refundTitle" : "payment.record")}
+          <DialogTitle
+            className={cn("tracking-tight", isFromPayments ? "text-2xl font-bold" : "text-lg")}
+          >
+            {title}
           </DialogTitle>
-          <DialogDescription>
-            {application.firstName} {application.lastName} ·{" "}
-            {t("payment.applicationCode", { code: application.code })}
-          </DialogDescription>
+          {isFromPayments ? null : (
+            <DialogDescription>
+              {name} · {t("payment.applicationCode", { code: application.code })}
+            </DialogDescription>
+          )}
         </DialogHeader>
         <form
           className="flex flex-col gap-4"
           noValidate
           onSubmit={(event) => {
             event.preventDefault()
-            if (isRefundUnavailable || isUncertain || mutation.isPending) return
-            if (!isValid) {
-              setIsInvalid(true)
-              return
-            }
-            mutation.mutate(receipt)
+            editor.submit()
           }}
         >
-          <RadioGroup
-            value={type}
-            disabled={mutation.isPending}
-            aria-label={t("payment.typeChoice")}
-            className="grid grid-cols-2 gap-4"
-            onValueChange={(value) => {
-              const next = value as RecordType
-              setType(next)
-              setIsInvalid(false)
-              if (next === "refund") {
-                const first = application.terms.find(
-                  (candidate) => candidate.termId === application.refundableTermId,
-                )
-                setTermChoice(first?.termId ?? WHOLE_APPLICATION)
-                setAmount(String(first?.refundableCzk ?? ""))
-              } else {
-                setTermChoice(initialTerm?.termId ?? WHOLE_APPLICATION)
-                setAmount("")
-                setAmountMode(scope.payable > 0 ? "remaining" : "custom")
-              }
-            }}
-          >
-            <div className="flex min-h-control items-center gap-2 p-2">
-              <RadioGroupItem
-                value="payment"
-                id="payment-type-payment"
-                className="size-5"
-              />
-              <Label htmlFor="payment-type-payment">{t("payment.typePayment")}</Label>
-            </div>
-            <div className="flex min-h-control items-center gap-2 p-2">
-              <RadioGroupItem
-                value="refund"
-                id="payment-type-refund"
-                className="size-5"
-              />
-              <Label htmlFor="payment-type-refund">{t("payment.typeRefund")}</Label>
-            </div>
-          </RadioGroup>
+          {!isFromPayments && (
+            <PaymentTypeChoice
+              type={editor.type}
+              isPending={mutation.isPending}
+              onChange={editor.changeType}
+            />
+          )}
           {shouldShowRefundUnavailable && (
             <p
               role="status"
@@ -248,248 +112,69 @@ export function PaymentEditor({
               {t("payment.refundUnavailable")}
             </p>
           )}
-          <div
-            hidden={isRefundUnavailable}
-            className="flex flex-col gap-2"
-          >
-            <Label htmlFor="payment-term">
-              {t(isRefund ? "payment.termRequired" : "payment.termLabel")}
-            </Label>
-            <Select
-              value={termChoice}
-              disabled={mutation.isPending}
-              onValueChange={(value) => {
-                setTermChoice(value)
-                setIsInvalid(false)
-                const chosen = application.terms.find((candidate) => candidate.termId === value)
-                if (isRefund) {
-                  setAmount(String(chosen?.refundableCzk ?? ""))
-                } else {
-                  setAmountMode(
-                    (chosen ? Math.max(0, chosen.owedCzk) : application.payableCzk) > 0
-                      ? "remaining"
-                      : "custom",
-                  )
-                }
-              }}
-            >
-              <SelectTrigger
-                id="payment-term"
-                className="w-full"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {isRefund ? null : (
-                  <SelectItem value={WHOLE_APPLICATION}>{t("payment.wholeApplication")}</SelectItem>
-                )}
-                {(isRefund ? refundTerms : application.terms).map((candidate) => (
-                  <SelectItem
-                    key={candidate.termId}
-                    value={candidate.termId}
-                  >
-                    {isRefund
-                      ? `${termTitle(candidate)} · ${formatCzk(candidate.refundableCzk)}`
-                      : termLine(candidate)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {isRefund ? (
-            term ? (
-              <p className="-mt-2 text-sm text-muted-foreground">
-                {termDates(term)} ·{" "}
-                {t("payment.refundTermLimit", { amount: formatCzk(overpayment) })}
-              </p>
-            ) : null
-          ) : (
-            <SummaryBox
-              rows={[
-                [t("payment.editorDue"), formatCzk(scope.due)],
-                [t("payment.paidSoFar"), formatCzk(scope.paid)],
-                [
-                  t(scope.owed < 0 ? "payment.overpaid" : "payment.remainingToPay"),
-                  formatCzk(Math.abs(scope.owed)),
-                ],
-              ]}
+          <PaymentTermChoice
+            terms={isRefund ? editor.refundTerms : application.terms}
+            termChoice={editor.termChoice}
+            isRefund={isRefund}
+            isRefundUnavailable={isRefundUnavailable}
+            isPending={mutation.isPending}
+            onChange={editor.changeTerm}
+          />
+          <PaymentScopeSummary
+            scope={editor.scope}
+            term={editor.term}
+            isRefund={isRefund}
+            isFromPayments={isFromPayments}
+            overpayment={editor.overpayment}
+          />
+          <PaymentAmountFields
+            amount={editor.amount}
+            remaining={editor.remaining}
+            isRefund={isRefund}
+            isFromPayments={isFromPayments}
+            isCustomAmount={editor.isCustomAmount}
+            isRefundUnavailable={isRefundUnavailable}
+            isPending={mutation.isPending}
+            isAmountInvalid={editor.isAmountInvalid}
+            isOverLimit={editor.isOverLimit}
+            overpayment={editor.overpayment}
+            onModeChange={editor.changeAmountMode}
+            onAmountChange={editor.changeAmount}
+          />
+          <PaymentEditorPreview
+            applicationId={application.id}
+            termId={editor.term?.termId}
+            paid={editor.scope.paid}
+            overpayment={editor.overpayment}
+            receipt={editor.receipt}
+            isRefund={isRefund}
+            isFromPayments={isFromPayments}
+            isPending={mutation.isPending}
+          />
+          {bankMatches.candidates.length > 0 && (
+            <PaymentBankMatches
+              candidates={bankMatches.candidates}
+              selectedId={bankMatches.selected?.id}
+              onSelect={bankMatches.select}
+              isDisabled={mutation.isPending || bankMatches.isChecking}
             />
           )}
-          {!isRefund ? (
-            <RadioGroup
-              value={isCustomAmount ? "custom" : "remaining"}
-              disabled={mutation.isPending}
-              aria-label={t("payment.amountChoice")}
-              className="gap-1"
-              onValueChange={(value) => {
-                setAmountMode(value)
-                setIsInvalid(false)
-              }}
-            >
-              {remaining > 0 ? (
-                <div className="flex min-h-control items-center gap-2 p-2">
-                  <RadioGroupItem
-                    value="remaining"
-                    id="payment-remaining"
-                    className="size-5"
-                  />
-                  <Label htmlFor="payment-remaining">
-                    {t("payment.payRemaining", { amount: formatCzk(remaining) })}
-                  </Label>
-                </div>
-              ) : null}
-              <div className="flex min-h-control items-center gap-2 p-2">
-                <RadioGroupItem
-                  value="custom"
-                  id="payment-custom"
-                  className="size-5"
-                />
-                <Label htmlFor="payment-custom">{t("payment.customAmount")}</Label>
-              </div>
-            </RadioGroup>
-          ) : null}
-          {isCustomAmount && !isRefundUnavailable ? (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="payment-amount">{t("payment.amountRequired")}</Label>
-              <div className="relative">
-                <Input
-                  id="payment-amount"
-                  type="text"
-                  inputMode="numeric"
-                  value={amount}
-                  disabled={mutation.isPending}
-                  placeholder={t("payment.placeholder")}
-                  className="pr-12"
-                  aria-invalid={isInvalid && !isValid}
-                  aria-describedby={
-                    isInvalid && !isValid
-                      ? "payment-amount-hint payment-amount-error"
-                      : "payment-amount-hint"
-                  }
-                  onChange={(event) => {
-                    setAmount(event.target.value)
-                    setIsInvalid(false)
-                  }}
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm font-medium text-muted-foreground"
-                >
-                  {t("payment.currency")}
-                </span>
-              </div>
-              <p
-                id="payment-amount-hint"
-                className="text-sm text-muted-foreground"
-              >
-                {t(isRefund ? "payment.refundHint" : "payment.paymentHint")}
-              </p>
-              {isInvalid && !isValid ? (
-                <p
-                  id="payment-amount-error"
-                  role="alert"
-                  className="text-sm text-destructive"
-                >
-                  {invalidMessage}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-          {hasOverpayment ? (
-            <Alert className="border-status-warning bg-status-warning-bg">
-              <AlertTitle className="line-clamp-none">{t("payment.overpaymentWarning")}</AlertTitle>
-              <AlertDescription className="text-base">
-                {t("payment.overpaymentWarningDescription", { amount: preview })}
-              </AlertDescription>
+          {bankMatches.isError && (
+            <Alert variant="warning">
+              <AlertDescription>{t("payment.bankMatch.lookupFailed")}</AlertDescription>
             </Alert>
-          ) : null}
-          <div aria-live="polite">
-            {isValid && isRefund && receipt !== undefined ? (
-              <DetailItem label={t("payment.afterCorrection")}>
-                {t("payment.refundResult", {
-                  paid: formatCzk(scope.paid),
-                  newPaid: formatCzk(scope.paid - receipt),
-                  overpayment: preview,
-                })}
-              </DetailItem>
-            ) : isValid && term && receipt !== undefined && !hasOverpayment ? (
-              <DetailItem label={t("payment.afterCorrection")}>
-                {t("payment.paymentResult", {
-                  paid: formatCzk(scope.paid),
-                  newPaid: formatCzk(scope.paid + receipt),
-                  owed: preview,
-                })}
-              </DetailItem>
-            ) : isValid ? (
-              <div className="flex flex-col gap-1 border-t pt-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                <span className="text-sm text-muted-foreground">
-                  {t(hasOverpayment ? "payment.overpaidPreview" : "payment.preview")}
-                </span>
-                <span className="text-lg font-semibold tabular-nums">{preview}</span>
-              </div>
-            ) : null}
-          </div>
-          {mutation.error ? (
-            <Alert variant="destructive">
-              {isRefund && !isUncertain ? (
-                <AlertTitle className="line-clamp-none">{t("payment.refundFailed")}</AlertTitle>
-              ) : null}
-              <AlertDescription>
-                {isUncertain ? t("payment.uncertainRecord") : mutation.error.message}
-              </AlertDescription>
-            </Alert>
-          ) : null}
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="sm:flex-1"
-              disabled={mutation.isPending}
-              onClick={onClose}
-            >
-              {t("payment.dialogCancel")}
-            </Button>
-            {isUncertain ? (
-              <RefreshAfterWrite
-                label={t("payment.refreshOverview")}
-                onRefreshed={onClose}
-              />
-            ) : (
-              <PendingButton
-                type="submit"
-                size="lg"
-                className="sm:flex-1"
-                isPending={mutation.isPending}
-                disabled={isRefundUnavailable || mutation.isPending}
-              >
-                {mutation.isPending
-                  ? t("payment.saving")
-                  : isRefund
-                    ? t(isRefundUnavailable ? "payment.confirm" : "payment.refund")
-                    : t("payment.record")}
-              </PendingButton>
-            )}
-          </DialogFooter>
+          )}
+          <PaymentEditorActions
+            error={mutation.error}
+            isRefund={isRefund}
+            isUncertain={editor.isUncertain}
+            isRefundUnavailable={isRefundUnavailable}
+            isPending={mutation.isPending}
+            isCheckingBank={bankMatches.isChecking}
+            onClose={onClose}
+          />
         </form>
       </DialogContent>
     </Dialog>
-  )
-}
-
-/** The amounts the dialog works with, as label – value rows on the subtle surface. */
-export function SummaryBox({ rows }: { rows: [string, string][] }) {
-  return (
-    <dl className="flex flex-col gap-1.5 rounded-lg bg-muted px-4 py-3 text-sm">
-      {rows.map(([label, value]) => (
-        <div
-          key={label}
-          className="flex justify-between gap-4"
-        >
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="font-medium tabular-nums">{value}</dd>
-        </div>
-      ))}
-    </dl>
   )
 }

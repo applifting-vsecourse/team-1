@@ -12,6 +12,7 @@ import TermCancelled, { termCancelledSubject } from "./templates/application-ter
 import ChangeEmail, { changeEmailSubject } from "./templates/change-email"
 import ChangeEmailNotice, { changeEmailNoticeSubject } from "./templates/change-email-notice"
 import MagicLink, { magicLinkSubject } from "./templates/magic-link"
+import OrganizerInvite, { organizerInviteSubject } from "./templates/organizer-invite"
 import PaymentCorrectionEmail, { paymentCorrectionSubject } from "./templates/payment-correction"
 import PaymentOverdue, { paymentOverdueSubject } from "./templates/payment-overdue"
 import PaymentReceivedEmail, { paymentReceivedSubject } from "./templates/payment-received"
@@ -79,6 +80,10 @@ const templates: Record<
       url: "https://example.com/r",
       locale,
     }),
+  }),
+  "organizer-invite": (locale) => ({
+    subject: organizerInviteSubject(locale, "Camp"),
+    element: React.createElement(OrganizerInvite, { ...OrganizerInvite.PreviewProps, locale }),
   }),
   "change-email": (locale) => ({
     subject: changeEmailSubject(locale),

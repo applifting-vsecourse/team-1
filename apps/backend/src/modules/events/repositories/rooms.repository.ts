@@ -6,6 +6,7 @@ import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-c
 import { BulkRoomsPlan, BulkRoomsResult, planBulkRooms } from "@/modules/events/domain/bulk-rooms"
 import { NightlyOccupancyInputs } from "@/modules/events/domain/nightly-occupancy"
 import { RoomCopyPlan, RoomCopyTerm } from "@/modules/events/domain/room-copy"
+import { RoomForRemoval } from "@/modules/events/domain/room-removal"
 import { RoomGenderAssignment, RoomInput, RoomMode, TermRooms } from "@/modules/events/domain/rooms"
 import { pruneAcknowledgements } from "@/modules/events/repositories/room-warnings.queries"
 import { AppException } from "@/shared/errors/app.exception"
@@ -41,7 +42,7 @@ export class RoomsRepository {
       roomMode: term.roomMode,
       roomsPublished: term.roomsPublishedAt !== null,
       rooms: term.rooms.map(
-        ({ id, name, capacity, extraBeds, gender, individual, assignments }) => ({
+        ({ id, name, capacity, extraBeds, gender, individual, isLocked, assignments }) => ({
           id,
           name,
           capacity,
@@ -49,9 +50,12 @@ export class RoomsRepository {
           beds: computeRoomBeds({ capacity, extraBeds }),
           gender,
           individual,
+          isLocked,
           assignments,
           occupiedBy: countByGender(
-            assignments.map((row) => ({ gender: row.applicationTerm.application.gender })),
+            assignments.flatMap((row) =>
+              row.applicationTerm ? [{ gender: row.applicationTerm.application.gender }] : [],
+            ),
           ),
         }),
       ),
@@ -70,13 +74,38 @@ export class RoomsRepository {
         endsOn: true,
         rooms: {
           where: { organizationId },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           select: {
+            id: true,
+            name: true,
+            gender: true,
             capacity: true,
             extraBeds: true,
             assignments: {
-              where: { organizationId, applicationTerm: { organizationId, termId } },
+              where: {
+                organizationId,
+                OR: [
+                  { applicationTerm: { organizationId, termId } },
+                  {
+                    teamMemberTerm: {
+                      organizationId,
+                      termId,
+                      teamMember: { organizationId, eventId },
+                    },
+                  },
+                ],
+              },
+              orderBy: { id: "asc" },
               select: {
-                applicationTerm: { select: { lateArrivalAt: true, earlyDepartureAt: true } },
+                id: true,
+                teamMemberTermId: true,
+                applicationTerm: {
+                  select: {
+                    lateArrivalAt: true,
+                    earlyDepartureAt: true,
+                    application: { select: { firstName: true, lastName: true } },
+                  },
+                },
               },
             },
           },
@@ -87,13 +116,22 @@ export class RoomsRepository {
     return {
       startsOn: term.startsOn,
       endsOn: term.endsOn,
-      rooms: term.rooms.map(({ capacity, extraBeds, assignments }) => ({
-        capacity,
-        extraBeds,
-        stays: assignments.map(({ applicationTerm }) => ({
-          lateArrivalAt: applicationTerm.lateArrivalAt,
-          earlyDepartureAt: applicationTerm.earlyDepartureAt,
-        })),
+      rooms: term.rooms.map(({ assignments, ...room }) => ({
+        ...room,
+        teamOccupants: assignments.filter(({ teamMemberTermId }) => teamMemberTermId !== null)
+          .length,
+        stays: assignments.flatMap(({ id, applicationTerm }) =>
+          applicationTerm
+            ? [
+                {
+                  id,
+                  ...applicationTerm.application,
+                  lateArrivalAt: applicationTerm.lateArrivalAt,
+                  earlyDepartureAt: applicationTerm.earlyDepartureAt,
+                },
+              ]
+            : [],
+        ),
       })),
     }
   }
@@ -148,19 +186,24 @@ export class RoomsRepository {
     })
   }
 
-  /** Publishes the room assignment of the term or takes it back; publishing again keeps the first time. */
-  async setPublished(
+  async findPublication(
+    tx: Transaction,
     { eventId, termId, organizationId }: TermScope,
-    published: boolean,
-  ): Promise<void> {
-    const term = await this.prisma.term.findFirst({
+  ): Promise<{ roomsPublishedAt: Date | null } | null> {
+    return prismaTransaction(tx).term.findFirst({
       where: { id: termId, eventId, organizationId },
+      select: { roomsPublishedAt: true },
     })
-    if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    if ((term.roomsPublishedAt !== null) === published) return
-    await this.prisma.term.update({
-      where: { id: termId },
-      data: { roomsPublishedAt: published ? new Date() : null },
+  }
+
+  async setPublished(
+    tx: Transaction,
+    { eventId, termId, organizationId }: TermScope,
+    roomsPublishedAt: Date | null,
+  ): Promise<void> {
+    await prismaTransaction(tx).term.update({
+      where: { id: termId, eventId, organizationId },
+      data: { roomsPublishedAt },
     })
   }
 
@@ -228,16 +271,29 @@ export class RoomsRepository {
     })
   }
 
+  async updateLock(
+    transaction: Transaction,
+    { eventId, termId, organizationId }: TermScope,
+    id: string,
+    isLocked: boolean,
+  ): Promise<boolean> {
+    const { count } = await prismaTransaction(transaction).room.updateMany({
+      where: { id, termId, organizationId, term: { eventId, organizationId } },
+      data: { isLocked },
+    })
+    return count > 0
+  }
+
   async findRoomForRemoval(
     transaction: Transaction,
     { eventId, termId, organizationId }: TermScope,
     id: string,
-  ): Promise<{ assignmentCount: number } | null> {
+  ): Promise<{ assignmentCount: number; isLocked: boolean } | null> {
     const room = await prismaTransaction(transaction).room.findFirst({
       where: { id, termId, organizationId, term: { eventId, organizationId } },
-      select: { _count: { select: { assignments: true } } },
+      select: { isLocked: true, _count: { select: { assignments: true } } },
     })
-    return room ? { assignmentCount: room._count.assignments } : null
+    return room ? { assignmentCount: room._count.assignments, isLocked: room.isLocked } : null
   }
 
   async remove(
@@ -247,6 +303,46 @@ export class RoomsRepository {
   ): Promise<void> {
     const tx = prismaTransaction(transaction)
     await tx.room.delete({ where: { id, termId, organizationId } })
+    await pruneAcknowledgements(tx, { termId, organizationId })
+  }
+
+  async findRoomsForRemoval(
+    transaction: Transaction,
+    { eventId, termId, organizationId }: TermScope,
+    roomIds: string[],
+  ): Promise<RoomForRemoval[] | null> {
+    const term = await prismaTransaction(transaction).term.findFirst({
+      where: { id: termId, eventId, organizationId },
+      select: {
+        rooms: {
+          where: { id: { in: roomIds }, organizationId },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          select: {
+            id: true,
+            name: true,
+            capacity: true,
+            extraBeds: true,
+            isLocked: true,
+            _count: { select: { assignments: true } },
+          },
+        },
+      },
+    })
+    return (
+      term?.rooms.map(({ _count, ...room }) => ({
+        ...room,
+        assignmentCount: _count.assignments,
+      })) ?? null
+    )
+  }
+
+  async removeMany(
+    transaction: Transaction,
+    { termId, organizationId }: TermScope,
+    ids: string[],
+  ): Promise<void> {
+    const tx = prismaTransaction(transaction)
+    await tx.room.deleteMany({ where: { id: { in: ids }, termId, organizationId } })
     await pruneAcknowledgements(tx, { termId, organizationId })
   }
 

@@ -18,15 +18,16 @@ export const Route = createFileRoute(
 function OrganizerHealthPage() {
   const { t } = useTranslation("health")
   const { eventId, applicationId } = Route.useParams()
-  const { from } = Route.useSearch()
+  const returnSearch = Route.useSearch()
 
   return (
     <>
       <Seo title={t("title")} />
       <OrganizerHealth
+        key={applicationId}
         eventId={eventId}
         applicationId={applicationId}
-        from={from}
+        {...returnSearch}
       />
     </>
   )

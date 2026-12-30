@@ -31,19 +31,18 @@ export function TransportTypeFields({
   const { t } = useTranslation("transport")
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <Label id="transport-type-label">{t("typeLabel")}</Label>
-        <RadioGroup
-          className="gap-2"
-          aria-labelledby="transport-type-label"
-          value={kind}
-          onValueChange={(value) => {
-            setKind(value === "OWN" ? "OWN" : "SCHEDULED")
-          }}
-        >
-          {(["SCHEDULED", "OWN"] as const)
-            .filter((value) => value !== "OWN" || canAddOwn)
-            .map((value) => (
+      {canAddOwn ? (
+        <div className="flex flex-col gap-2">
+          <Label id="transport-type-label">{t("typeLabel")}</Label>
+          <RadioGroup
+            className="gap-2"
+            aria-labelledby="transport-type-label"
+            value={kind}
+            onValueChange={(value) => {
+              setKind(value === "OWN" ? "OWN" : "SCHEDULED")
+            }}
+          >
+            {(["SCHEDULED", "OWN"] as const).map((value) => (
               <div
                 key={value}
                 className="flex items-start gap-3"
@@ -66,8 +65,9 @@ export function TransportTypeFields({
                 </div>
               </div>
             ))}
-        </RadioGroup>
-      </div>
+          </RadioGroup>
+        </div>
+      ) : null}
       {kind === "SCHEDULED" && copyable.length > 0 ? (
         <div className="flex flex-col gap-2">
           <Label htmlFor="transport-copy">{t("copyLabel")}</Label>
