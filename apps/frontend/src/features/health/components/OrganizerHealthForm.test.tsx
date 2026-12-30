@@ -82,7 +82,7 @@ describe("OrganizerHealthForm (#789)", () => {
   it.each<ApplicationReturnSearch>([
     {},
     { from: "payments" },
-    { from: "transport", transportId: "ride-1", listSearch: "?q=Jana&page=2" },
+    { from: "transport", listSearch: "?q=Jana&page=2" },
   ])("returns to the application with search %j once saved", async (returnSearch) => {
     setup(false, false, returnSearch)
     await userEvent.click(screen.getByRole("checkbox", { name: "I have no health restriction" }))
