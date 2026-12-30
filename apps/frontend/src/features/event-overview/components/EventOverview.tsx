@@ -164,6 +164,7 @@ function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryRe
   )
 }
 
+// Figma (Design system v2): #62 Přehled akce · Chybějící dokumenty · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28437-187480 (360 px: 28437-188980)
 function attentionCards(data: Attention, t: Translate) {
   return [
     {

@@ -21,8 +21,8 @@ import { ReturnDocumentDialog } from "@/features/event-overview/components/Retur
  * One required document in „Logistika“ of an application: its deadline, what was handed in and
  * the organizer's actions — record or cancel paper, open the uploaded file, accept or return it.
  */
-// Figma (Design system v2): #62 Detail přihlášky · dokumenty · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28437-64593 (360 px: 28437-64905)
-// Figma (Design system v2): #63 Detail přihlášky · nahraný dokument · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-58630 (360 px: 28352-58954)
+// Figma (Design system v2): #62 Detail přihlášky · odevzdáno na papíře · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28437-64593 (360 px: 28437-65008)
+// Figma (Design system v2): #63 Detail přihlášky · dokumenty ke kontrole, dokument přijat · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-38163 (360 px: 28352-38608)
 export function ApplicationDocumentRow({
   applicationId,
   document,

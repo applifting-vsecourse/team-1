@@ -22,7 +22,7 @@ import { returnDocument } from "@/features/event-overview/api/documents"
 const MAX_REASON_LENGTH = 1000
 
 /** „Vrátit dokument“: the reason is required; the applicant reads it in the application, never in the e-mail. */
-// Figma (Design system v2): #63 Vrátit dokument · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-38163 (360 px: 28352-38487)
+// Figma (Design system v2): #63 Detail přihlášky · Vrátit dokument s důvodem · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-58630 (360 px: 28352-59102)
 export function ReturnDocumentDialog({
   applicationId,
   documentId,
