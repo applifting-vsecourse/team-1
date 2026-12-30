@@ -222,10 +222,7 @@ export function ApplicationForm({
       >
         {isRateLimited || isRegistrationPausedError ? <TriangleAlert aria-hidden /> : null}
         {isRegistrationPausedError ? (
-          <>
-            <AlertTitle className="text-field-error">{errorMessage}</AlertTitle>
-            <AlertDescription>{t("review.registrationPausedDescription")}</AlertDescription>
-          </>
+          <AlertTitle className="text-field-error">{t("errors:REGISTRATION_PAUSED")}</AlertTitle>
         ) : (
           <AlertDescription>{errorMessage}</AlertDescription>
         )}
@@ -341,10 +338,7 @@ export function ApplicationForm({
                   className="border-status-warning/30"
                 >
                   <TriangleAlert aria-hidden />
-                  <AlertTitle>{t("form.registrationPaused.title")}</AlertTitle>
-                  <AlertDescription className="text-foreground">
-                    {t("form.registrationPaused.description")}
-                  </AlertDescription>
+                  <AlertTitle>{t("errors:REGISTRATION_PAUSED")}</AlertTitle>
                 </Alert>
               ) : null}
               <EventSummary event={event} />

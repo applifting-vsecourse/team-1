@@ -7,7 +7,7 @@ import { ROUTES } from "@/app/routes"
 import { CopyButton } from "@/components/atoms/CopyButton"
 import { DateTile } from "@/components/atoms/DateTile"
 import { BackLink } from "@/components/molecules/BackLink"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -192,10 +192,7 @@ export function EventPage({ event }: { event: CatalogEventDetail }) {
               className="border-status-warning/30"
             >
               <TriangleAlert aria-hidden />
-              <AlertTitle>{t("event.registrationPaused.title")}</AlertTitle>
-              <AlertDescription className="text-foreground">
-                {t("event.registrationPaused.description")}
-              </AlertDescription>
+              <AlertTitle>{t("errors:REGISTRATION_PAUSED")}</AlertTitle>
             </Alert>
           ) : (
             <>
