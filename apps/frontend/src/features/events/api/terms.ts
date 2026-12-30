@@ -10,6 +10,7 @@ export const termSchema = z.object({
   eventId: z.string(),
   name: z.string().nullable(),
   /** ISO dates, `2027-07-12`. */
+  paymentDueOn: z.iso.date().nullish(),
   startsOn: z.string(),
   endsOn: z.string(),
   priceCzk: z.number().int(),
