@@ -87,6 +87,18 @@ const warning = (over: Partial<RoomWarning> = {}): RoomWarning => ({
   acknowledgedBy: null,
   ...over,
 })
+const member = {
+  teamMemberTermId: "stay",
+  teamMemberId: "member",
+  name: "Marie Veselá",
+  function: "Garant",
+  gender: "FEMALE" as const,
+}
+const bedPath = "organizer/events/e1/team/terms/t1/stays/stay/bed"
+const teamDrag = (fromRoomId: string | null) => ({
+  active: { data: { current: { member, name: member.name, fromRoomId } } },
+})
+
 const base = (): RoomAssignments => ({
   eventId: "e1",
   termId: "t1",
@@ -452,10 +464,36 @@ describe("RoomsOverview (US-36)", () => {
     const dragFrom = (applicationTermId: string, name: string, fromRoomId: string | null) => ({
       active: { data: { current: { applicationTermId, name, fromRoomId } } },
     })
-    const dropOnRoom = (from: ReturnType<typeof dragFrom>, roomId: string) => {
+    const dropOnRoom = (from: ReturnType<typeof dragFrom | typeof teamDrag>, roomId: string) => {
       act(() => dnd.props?.onDragStart(from))
       act(() => dnd.props?.onDragEnd({ ...from, over: { data: { current: { roomId } } } }))
     }
+
+    it("accepts a team member from the unassigned panel", async () => {
+      data.unassignedTeam = [member]
+      renderOverview()
+      expect(
+        await screen.findByRole("button", { name: "Drag team member Marie Veselá" }),
+      ).toBeVisible()
+      dropOnRoom(teamDrag(null), "r1")
+      await waitFor(() => expect(put).toHaveBeenCalledWith(bedPath, { json: { roomId: "r1" } }))
+    })
+
+    it("shows a team handle inside the room and accepts a drop back to unassigned", async () => {
+      data.rooms[0]!.team = [member]
+      const user = renderOverview()
+      const card = within(await roomCard("Room A"))
+      await user.click(card.getByRole("button", { name: /Beds · Room A/ }))
+      expect(card.getByRole("button", { name: "Drag team member Marie Veselá" })).toBeVisible()
+      expect(card.getByText("Team")).toBeVisible()
+      act(() =>
+        dnd.props?.onDragEnd({
+          ...teamDrag("r1"),
+          over: { data: { current: { isUnassigned: true } } },
+        }),
+      )
+      await waitFor(() => expect(put).toHaveBeenLastCalledWith(bedPath, { json: { roomId: null } }))
+    })
 
     it("lets a person be dragged from one room to another like in the assignment", async () => {
       renderOverview()

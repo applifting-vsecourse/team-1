@@ -593,6 +593,7 @@
     "teamBadge": "Team",
     "teamConfirm": "Assign anyway",
     "teamDescription": "Choose a room for {{name}}.",
+    "teamDragAria": "Drag team member {{name}}",
     "teamGroup": "Organizing team",
     "teamMenu": "Actions for team member {{name}}",
     "teamMoveTitle": "Move a team member",
