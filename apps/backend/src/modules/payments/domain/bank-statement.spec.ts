@@ -339,16 +339,17 @@ describe("mapped statements", () => {
     expect(automatic.incoming[0].currency).toBe("EUR")
   })
 
-  it("finds currency codes beyond the preview even when another currency column is empty", () => {
+  it("uses the populated currency column on each row, including rows beyond the preview", () => {
     const csv = readStatement(
       [
         "Datum;Částka;VS;Měna;Měna platby",
-        ...Array<string>(3).fill("15.05.2026;100;42;;"),
+        ...Array<string>(3).fill("15.05.2026;100;42;CZK;"),
         "16.05.2026;200;42;;EUR",
       ].join("\n"),
     )
     if (csv.kind !== "generic") throw new Error("Expected generic statement")
     const result = parseMappedStatement(csv, { date: 0, amount: 1, variableSymbol: 2 })
+    expect(result.incoming[0].currency).toBe("CZK")
     expect(result.incoming[3].currency).toBe("EUR")
   })
 
@@ -363,13 +364,14 @@ describe("mapped statements", () => {
     },
   )
 
-  it.each(["Účet;Od;Do\n123/0100;01.05.2026;31.05.2026", "Účet;123456;;"])(
-    "skips account metadata %s",
-    (metadata) => {
-      const csv = readStatement(`${metadata}\nDatum;Částka;VS;ID\n15.05.2026;100;42;A`)
-      expect(csv).toMatchObject({ headers: ["Datum", "Částka", "VS", "ID"] })
-    },
-  )
+  it.each([
+    "Účet;Od;Do\n123/0100;01.05.2026;31.05.2026",
+    "Účet;Měna;Zůstatek\n123/0100;CZK;500",
+    "Účet;123456;;",
+  ])("skips account metadata %s", (metadata) => {
+    const csv = readStatement(`${metadata}\nDatum;Částka;VS;ID\n15.05.2026;100;42;A`)
+    expect(csv).toMatchObject({ headers: ["Datum", "Částka", "VS", "ID"] })
+  })
 
   it("keeps a completely malformed first transaction below an account header", () => {
     const csv = readStatement("Datum;Částka;VS;Účet\nneplatné;chyba;?;A\n15.05.2026;100;42;B")
