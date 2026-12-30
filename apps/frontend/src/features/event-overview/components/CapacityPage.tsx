@@ -28,37 +28,15 @@ import {
 import { UnfinishedEvent } from "@/features/event-overview/components/UnfinishedEvent"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
-type Gender = "FEMALE" | "MALE"
-type Room = { gender: Gender | null; beds: number }
-
 const GENDERS = ["FEMALE", "MALE"] as const
-
-/** Rooms of one gender grouped by their beds with the extra beds (přistýlky), largest first: `[{ beds: 5, rooms: 10 }]`. */
-function roomGroups(rooms: readonly Room[], gender: Gender) {
-  const groups = new Map<number, number>()
-  for (const room of rooms) {
-    if (room.gender !== gender) continue
-    groups.set(room.beds, (groups.get(room.beds) ?? 0) + 1)
-  }
-  return [...groups].sort(([a], [b]) => b - a).map(([beds, rooms]) => ({ beds, rooms }))
-}
 
 /**
  * Capacity of an event: the list of all terms (women / men side by side in
  * gendered rooms, one bar in shared rooms) and, with `termId`, the detail of
  * one term. A whole row or card is the link; the numbers are plain text.
- * `rooms` only feeds the room summary of the detail, so the route passes it in.
  */
 // Figma v2: Kapacita · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=18770-24198 (mobile 18770-24345).
-export function CapacityPage({
-  eventId,
-  termId,
-  rooms = [],
-}: {
-  eventId: string
-  termId?: string
-  rooms?: readonly Room[]
-}) {
+export function CapacityPage({ eventId, termId }: { eventId: string; termId?: string }) {
   const { t } = useTranslation("eventOverview")
   const query = useQuery(occupancyQueryOptions(eventId))
   const occupancy = query.data
@@ -91,7 +69,6 @@ export function CapacityPage({
         <TermDetail
           eventId={eventId}
           term={selected}
-          rooms={rooms}
         />
       ) : (
         <TermList
@@ -315,15 +292,7 @@ function Cell({
 // Figma: Kapacita · organizační tým · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28321-151833 (mobile 28321-152640)
 // Figma (Design system v2): Kapacita · detail termínu / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-290322
 // Kapacita · detail termínu / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-290616
-function TermDetail({
-  eventId,
-  term,
-  rooms,
-}: {
-  eventId: string
-  term: TermOccupancy
-  rooms: readonly Room[]
-}) {
+function TermDetail({ eventId, term }: { eventId: string; term: TermOccupancy }) {
   const { t } = useTranslation(["eventOverview", "events"])
   const byGender = term.byGender
   const storedIncrease = useQueryClient().getQueryData<RoomCapacityIncrease>(
@@ -372,14 +341,7 @@ function TermDetail({
           search={{ term: term.id, status: "CONFIRMED" }}
           label={t("capacity.totalCapacity")}
           figures={term}
-          helper={
-            byGender
-              ? t("capacity.totalCapacityBreakdown", {
-                  count: byGender.FEMALE.capacity,
-                  men: byGender.MALE.capacity,
-                })
-              : freeText(term, t)
-          }
+          helper={byGender ? undefined : freeText(term, t)}
         />
         {byGender
           ? GENDERS.map((gender) => (
@@ -392,10 +354,6 @@ function TermDetail({
                   count: byGender[gender].capacity,
                 })}
                 figures={byGender[gender]}
-                helper={[
-                  freeText(byGender[gender], t),
-                  ...roomGroups(rooms, gender).map((group) => t("capacity.roomsGroup", group)),
-                ].join(" · ")}
               />
             ))
           : null}
@@ -488,7 +446,7 @@ function MetricCard({
   search: ApplicationsSearch
   label: string
   figures: OccupancyFigures
-  helper: string
+  helper?: string
 }) {
   const { t } = useTranslation("eventOverview")
   const team = figures.team ?? 0
@@ -512,7 +470,7 @@ function MetricCard({
         capacity={figures.capacity}
         label={label}
       />
-      <p className="text-sm text-muted-foreground">{helper}</p>
+      {helper ? <p className="text-sm text-muted-foreground">{helper}</p> : null}
       {team > 0 ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <span

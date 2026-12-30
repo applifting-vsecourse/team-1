@@ -174,6 +174,7 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
                         <Link
                           className="text-link hover:underline"
                           to={to}
+                          hash="applications"
                           params={{ eventId: event.id }}
                         >
                           {t("registration.changeMode")}
@@ -195,6 +196,7 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
                     className="w-full self-end sm:w-auto"
                   >
                     <Link
+                      hash={step === "EVALUATION_MODE" ? "applications" : undefined}
                       to={to}
                       params={{ eventId: event.id }}
                     >
