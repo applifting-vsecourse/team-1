@@ -59,13 +59,24 @@ const itemOf = (items: ListedCostItem[], draw: ReserveExpense) =>
   items.find(({ id }) => id === draw.costItemId) ?? null
 
 /** „Zbývá: X“ under the bar, or in red how much the draws exceed the reserve. */
-function Remaining({ reserve, id }: { reserve: Reserve; id?: string }) {
+function Remaining({
+  reserve,
+  id,
+  className,
+}: {
+  reserve: Reserve
+  id?: string
+  className?: string
+}) {
   const { t } = useTranslation("economics")
   if (reserve.overdrawn > 0 && !reserve.closed) {
     return (
       <span
         id={id}
-        className="flex items-center gap-1 text-xs/4.5 font-medium text-field-error"
+        className={cn(
+          "flex items-center gap-1 text-xs/4.5 font-medium text-field-error",
+          className,
+        )}
       >
         <TriangleAlert
           aria-hidden
@@ -79,7 +90,7 @@ function Remaining({ reserve, id }: { reserve: Reserve; id?: string }) {
   return (
     <span
       id={id}
-      className="block text-xs/4.5 font-medium text-muted-foreground"
+      className={cn("block text-xs/4.5 font-medium text-muted-foreground", className)}
     >
       {t("reserve.remaining", { amount: formatCzk(reserve.remaining) })}
     </span>
@@ -211,7 +222,10 @@ export function ReserveTableBody({
           <span className="flex flex-col gap-1">
             <span>{formatCzk(reserve.paid)}</span>
             <CostConsumption item={reserve} />
-            <Remaining reserve={reserve} />
+            <Remaining
+              reserve={reserve}
+              className="justify-end"
+            />
           </span>
         </TableCell>
         <TableCell />
@@ -268,21 +282,19 @@ export function ReserveTableBody({
                   aria-label={t("reserve.draws")}
                   className="border-b-0 hover:bg-accent"
                 >
-                  <TableCell
-                    colSpan={3}
-                    className="p-0 whitespace-normal"
-                  >
+                  <TableCell className="p-0 whitespace-normal">
                     <div className={`${line} ml-6 flex items-center gap-4 py-1.5 pr-2 pl-10`}>
                       <DateTile date={draw.date} />
                       <span className="sr-only">{formatDate(draw.date)}</span>
-                      <span className="flex min-w-0 flex-col">
-                        <span className="wrap-anywhere">{draw.description}</span>
-                        <span className="text-sm wrap-anywhere text-muted-foreground">
-                          {item ? t("reserve.forItem", { name: item.name }) : t("expense.noItem")}
-                        </span>
-                      </span>
+                      {draw.description ? (
+                        <span className="min-w-0 wrap-anywhere">{draw.description}</span>
+                      ) : null}
                     </div>
                   </TableCell>
+                  <TableCell className="px-2 wrap-anywhere whitespace-normal text-muted-foreground">
+                    {item ? t("reserve.forItem", { name: item.name }) : t("expense.noItem")}
+                  </TableCell>
+                  <TableCell />
                   <TableCell className="px-2 text-right tabular-nums">
                     {formatCzk(draw.amount)}
                   </TableCell>
