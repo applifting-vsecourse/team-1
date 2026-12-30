@@ -50,7 +50,7 @@ describe("NightlyOccupancyCards", () => {
     const totalToggle = total.getByRole("button", { name: "Show all nights (14)" })
 
     expect(room.getByText("Beds: 4")).toBeVisible()
-    expect(room.getByText("Women's")).toBeVisible()
+    expect(room.getByRole("img", { name: "Women's" })).toBeVisible()
     expect(room.getAllByRole("listitem")).toHaveLength(2)
     expect(room.getAllByRole("listitem")[1]).toHaveTextContent("Tue 13 Jul – Fri 23 Jul")
     expect(room.getByText("Eva Horáková")).toBeVisible()

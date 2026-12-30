@@ -431,7 +431,7 @@ describe("ApplicationForm", () => {
   })
 
   describe("individual accommodation (US-38)", () => {
-    const note = () => screen.queryByLabelText("Note for the organizer (optional)")
+    const note = () => screen.queryByLabelText("Note for the organizer")
 
     it("asks for a note only after the box is ticked, with one hint saying who sees it", async () => {
       render(

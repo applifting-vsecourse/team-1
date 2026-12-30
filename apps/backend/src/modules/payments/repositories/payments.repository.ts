@@ -22,6 +22,7 @@ import {
 } from "@/modules/applications/domain/pricing"
 import {
   FIXED_PAYMENT_DATE_SELECT,
+  LATEST_CONFIRMATION_SELECT,
   PAYMENT_PERIOD_SELECT,
   toPaymentPeriod,
 } from "@/modules/applications/repositories/payment-period.select"
@@ -44,6 +45,7 @@ const include = {
   paymentReminderDisabledBy: { select: { name: true } },
   terms: {
     include: {
+      statusChanges: LATEST_CONFIRMATION_SELECT,
       paymentReminderSentBy: { select: { name: true } },
       term: {
         select: {
@@ -94,6 +96,7 @@ const toDomain = (row: Row): PaymentApplication => ({
     retainedOn: applicationTerm.cancellationFee?.date ?? null,
     startsOn: applicationTerm.term.startsOn,
     endsOn: applicationTerm.term.endsOn,
+    confirmedAt: applicationTerm.statusChanges[0]?.createdAt ?? applicationTerm.evaluatedAt,
     paymentPeriodStartedAt: applicationTerm.paymentPeriodStartedAt,
     fixedPaymentDate: applicationTerm.term,
     paymentReminderSentAt: applicationTerm.paymentReminderSentAt,

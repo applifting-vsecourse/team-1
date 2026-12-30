@@ -19,9 +19,13 @@ describe("PricingContent", () => {
     })
     render(<RouterProvider router={router} />)
 
+    expect(await screen.findByText(/first event of a new organization/i)).toBeInTheDocument()
+    const trial = screen.getByRole("heading", { name: "First event free" })
     expect(
-      await screen.findByText(/new organizations get all modules with no limits/i),
-    ).toBeInTheDocument()
+      trial.compareDocumentPosition(screen.getByText("CZK 80")) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(screen.getByText("CZK 0")).toBeInTheDocument()
+    expect(screen.getByText("All four modules")).toBeInTheDocument()
     expect(screen.getByText(/Prices exclude VAT./)).toBeInTheDocument()
 
     for (const [module, price] of [
