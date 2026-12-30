@@ -511,7 +511,15 @@ describe("CostsPage · expenses of an item", () => {
     await user.click(table.getByRole("button", { name: "Edit expense: Deposit" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
     expect(dialog.getByText("receipt.png")).toBeVisible()
-    await user.click(dialog.getByRole("button", { name: "Remove: receipt.png" }))
+    const remove = dialog.getByRole("button", { name: "Remove: receipt.png" })
+    await user.click(remove)
+    const confirmation = screen.getByRole("dialog", { name: "Remove receipt?" })
+    expect(confirmation).toHaveAccessibleDescription(/receipt\.png/)
+    await user.click(within(confirmation).getByRole("button", { name: "Cancel" }))
+    expect(dialog.getByText("receipt.png")).toBeVisible()
+    expect(writes).toEqual([])
+    await user.click(remove)
+    await user.click(screen.getByRole("button", { name: "Remove" }))
     expect(dialog.queryByText("receipt.png")).not.toBeInTheDocument()
     expect(dialog.getByText("photo.jpg")).toBeVisible()
     await user.click(dialog.getByRole("button", { name: "Save" }))
@@ -551,6 +559,7 @@ describe("CostsPage · expenses of an item", () => {
     const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
     for (const file of initial.receipts) {
       await user.click(dialog.getByRole("button", { name: "Remove: " + file.fileName }))
+      await user.click(screen.getByRole("button", { name: "Remove" }))
     }
     await user.upload(
       dialog.getByLabelText("Receipts", { selector: "input" }),
@@ -636,6 +645,7 @@ describe("CostsPage · expenses of an item", () => {
     const picker = dialog.getByLabelText("Receipts", { selector: "input" })
 
     await user.click(dialog.getByRole("button", { name: "Remove: old.png" }))
+    await user.click(screen.getByRole("button", { name: "Remove" }))
     await user.upload(picker, [
       new File(["invalid bytes"], "invalid.png", { type: "image/png" }),
       new File(["photo"], "keep.png", { type: "image/png" }),

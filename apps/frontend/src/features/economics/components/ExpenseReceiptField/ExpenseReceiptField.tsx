@@ -45,6 +45,7 @@ export function ExpenseReceiptField({
           {draft.visibleStored.map(({ id, fileName, contentType }) => (
             <ExpenseReceiptFile
               key={`stored-${id}`}
+              isStored
               fileName={fileName}
               contentType={contentType}
               isDisabled={isDisabled}
