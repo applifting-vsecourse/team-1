@@ -1,10 +1,14 @@
 import { Link } from "@tanstack/react-router"
-import { Users } from "lucide-react"
+import { TriangleAlert, Users } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
+
+import type {} from "@/features/auth/lib/password-reset-history-state"
+
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { PasswordInput } from "@/components/molecules/PasswordInput"
+import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { translatedErrorMessage } from "@/lib/api-client"
@@ -28,8 +32,9 @@ export function ReturningOrganizer({
   onInvalid: () => void
 }) {
   const { t } = useTranslation("auth")
-  const { password, setPassword, isSignedIn, hasInvalidCredentials, isSubmitting, submit, error } =
+  const { password, setPassword, isSignedIn, signInError, isSubmitting, submit, error } =
     useReturningOrganizer({ token, email, onInvalid })
+  const isUnverified = signInError === "unverified"
   return (
     <>
       <StatusIcon
@@ -76,21 +81,15 @@ export function ReturningOrganizer({
             />
           </div>
         )}
-        {hasInvalidCredentials && (
-          <p
-            role="alert"
-            className="text-sm text-destructive"
-          >
-            {t("form.errors.invalidCredentials")}
-          </p>
-        )}
-        {error && (
-          <p
-            role="alert"
-            className="text-sm text-destructive"
-          >
-            {translatedErrorMessage(error) ?? t("invitation.failed")}
-          </p>
+        {(signInError || error) && (
+          <Alert variant="destructive">
+            <TriangleAlert aria-hidden />
+            <AlertTitle>
+              {error
+                ? (translatedErrorMessage(error) ?? t("invitation.failed"))
+                : t(isUnverified ? "invitation.verifyEmail" : "form.errors.invalidCredentials")}
+            </AlertTitle>
+          </Alert>
         )}
         <PendingButton
           type="submit"
@@ -103,9 +102,10 @@ export function ReturningOrganizer({
         {!isSignedIn && (
           <Link
             to={ROUTES.organizer.forgotPassword}
+            state={{ recoveryEmail: email }}
             className="self-center py-1 text-link underline underline-offset-2"
           >
-            {t("passwordReset.forgot")}
+            {t(isUnverified ? "passwordReset.requestTitle" : "passwordReset.forgot")}
           </Link>
         )}
       </form>

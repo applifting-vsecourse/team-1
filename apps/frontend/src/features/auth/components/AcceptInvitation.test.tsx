@@ -162,6 +162,35 @@ describe("accepting an invitation", () => {
     expect(post).not.toHaveBeenCalled()
   })
 
+  it("offers recovery for an unverified e-mail and accepts only after a successful retry", async () => {
+    lookup.mockResolvedValueOnce({
+      existingAccount: true,
+      email: "petr@example.com",
+      organizationName: "Alpine Collective",
+      inviterName: "Eva Malá",
+    })
+    signIn.mockResolvedValueOnce({ error: { status: 403, code: "EMAIL_NOT_VERIFIED" } })
+    renderPage()
+    await userEvent.type(await screen.findByLabelText("Password *"), "current-pass")
+    const accept = screen.getByRole("button", { name: "Sign in and accept" })
+    await userEvent.click(accept)
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Verify your e-mail using the registration link or reset your password.",
+    )
+    expect(screen.getByRole("link", { name: "Reset password" })).toHaveAttribute(
+      "href",
+      "/organizer/forgot-password",
+    )
+    expect(post).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+
+    await userEvent.click(accept)
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/organizer/events" }))
+    expect(post).toHaveBeenCalledWith("public/invitations/join", { json: { token: "secret" } })
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
   it("keeps an empty name and a short password on the form", async () => {
     renderPage()
     await userEvent.type(await screen.findByLabelText("Password *"), "short")

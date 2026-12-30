@@ -23,17 +23,14 @@ export function useReturningOrganizer({
   const { user, isPending } = useSession()
   const isSignedIn = user?.email.toLowerCase() === email
   const [password, setPassword] = useState("")
-  const [hasInvalidCredentials, setHasInvalidCredentials] = useState(false)
   const client = useQueryClient()
   const navigate = useNavigate()
   const mutation = useMutation({
-    mutationFn: async () => {
-      setHasInvalidCredentials(false)
+    mutationFn: async (): Promise<"unverified" | "invalidCredentials" | null> => {
       if (!isSignedIn) {
         const { error } = await authClient.signIn.email({ email, password, rememberMe: true })
         if (error) {
-          setHasInvalidCredentials(true)
-          return false
+          return error.code === "EMAIL_NOT_VERIFIED" ? "unverified" : "invalidCredentials"
         }
         // The cookie has changed even when the invitation was cancelled during sign-in.
         // Keep the public lookup mounted so it can still show the invalid invitation.
@@ -45,10 +42,10 @@ export function useReturningOrganizer({
         await client.resetQueries({ queryKey: authKeys.session(), exact: true })
       }
       await joinOrganization(token)
-      return true
+      return null
     },
-    onSuccess: async (isAccepted) => {
-      if (!isAccepted) return
+    onSuccess: async (signInError) => {
+      if (signInError) return
       client.clear()
       await navigate({ to: ROUTES.organizer.events })
     },
@@ -66,7 +63,7 @@ export function useReturningOrganizer({
     password,
     setPassword,
     isSignedIn,
-    hasInvalidCredentials,
+    signInError: mutation.data,
     isSubmitting,
     submit,
     error: mutation.error,
