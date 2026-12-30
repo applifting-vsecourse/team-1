@@ -544,7 +544,9 @@ describe("Registration pause", () => {
 
   it("only lets organizers pause after registration launches", async () => {
     renderSettings(event)
-    await screen.findByText("Registration launch")
+    expect(
+      await screen.findByRole("heading", { name: "Registration launch", level: 3 }),
+    ).toBeVisible()
     expect(screen.queryByRole("button", { name: "Pause registration" })).not.toBeInTheDocument()
   })
 
