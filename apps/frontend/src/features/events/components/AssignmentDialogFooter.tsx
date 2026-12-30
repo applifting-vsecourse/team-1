@@ -17,6 +17,8 @@ import {
 } from "@/features/events/components/room-assignment-terms"
 
 export function AssignmentDialogFooter({
+  isRoomStep,
+  onBack,
   selected,
   checked,
   isMove,
@@ -25,6 +27,8 @@ export function AssignmentDialogFooter({
   isLoadingOptions,
   error,
 }: {
+  isRoomStep: boolean
+  onBack?: () => void
   selected: AssignmentRoom | undefined
   checked: OtherTermOffer[]
   isMove: boolean
@@ -33,7 +37,7 @@ export function AssignmentDialogFooter({
   isLoadingOptions: boolean
   error: Error | null
 }) {
-  const { t } = useTranslation("events")
+  const { t } = useTranslation(["events", "common"])
   const { freeBedsLabel } = useAssignmentLabels()
   const full = checked.filter(({ state }) => state === "full")
   const locked = isMove ? checked.filter(hasOfferLock) : []
@@ -63,14 +67,19 @@ export function AssignmentDialogFooter({
           className={cn(
             "flex flex-col gap-1 rounded-lg bg-accent p-3 text-sm text-accent-foreground",
             isMove && "rounded-md",
-            !full.length && !lockNote && "max-sm:hidden",
+            !isMove && !full.length && !lockNote && "max-sm:hidden",
           )}
         >
-          <p className="hidden font-semibold sm:block">
-            {t("roomAssignments.pickedRoom", {
-              room: selected.name,
-              free: freeBedsLabel(selected),
-            })}
+          <p className={cn("font-semibold", !isMove && "hidden sm:block")}>
+            {onBack
+              ? t("roomGroup.moveSummary", {
+                  room: selected.name,
+                  terms: t("roomGroup.termContext", { count: checked.length + 1 }),
+                })
+              : t("roomAssignments.pickedRoom", {
+                  room: selected.name,
+                  free: freeBedsLabel(selected),
+                })}
           </p>
           {full.length > 0 ? (
             <p className="font-medium">
@@ -91,16 +100,28 @@ export function AssignmentDialogFooter({
       <DialogFooter
         className={isMove ? "[&>button[data-size=lg]]:min-h-12" : "flex-row justify-end gap-2"}
       >
-        <DialogClose asChild>
+        {onBack ? (
           <Button
             type="button"
-            variant={isMove ? "outline" : "ghost"}
             size="lg"
+            variant="outline"
+            onClick={onBack}
             disabled={isPending}
           >
-            {t("roomAssignments.cancel")}
+            {t("common:dialogStep.back")}
           </Button>
-        </DialogClose>
+        ) : (
+          <DialogClose asChild>
+            <Button
+              type="button"
+              variant={isMove ? "outline" : "ghost"}
+              size="lg"
+              disabled={isPending}
+            >
+              {t("roomAssignments.cancel")}
+            </Button>
+          </DialogClose>
+        )}
         <PendingButton
           isPending={isPending}
           type="submit"
@@ -109,7 +130,7 @@ export function AssignmentDialogFooter({
           disabled={isPending || !selected || isLoadingOptions}
         >
           {t(
-            isExtraBedNeeded || lockNote
+            isRoomStep || isExtraBedNeeded || lockNote
               ? "roomAssignments.continue"
               : isMove
                 ? "roomAssignments.moveSave"

@@ -1,6 +1,8 @@
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
+import { DialogStep } from "@/components/molecules/DialogStep"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -24,10 +26,12 @@ export type GroupPickerProps = {
 }
 
 // Figma: Výchozí a vlastní výběr · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-68319
+// Figma: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28425-61416 (61731 mobile, 61956 / 62255 step two)
 export function RoomGroupPicker({
   roomName,
   roomSummary,
-  sourceTerm,
+
+  isInitialPeopleStep,
   participantNames,
   terms,
   destinations,
@@ -41,6 +45,7 @@ export function RoomGroupPicker({
   error,
   reloadLabel,
 }: GroupPickerProps & {
+  isInitialPeopleStep: boolean
   participantNames: string
   terms: GroupTerm[]
   destinations: GroupDestination[]
@@ -52,7 +57,19 @@ export function RoomGroupPicker({
   error: React.ReactNode
   reloadLabel?: string
 }) {
-  const { t } = useTranslation("events")
+  const { t } = useTranslation(["events", "common"])
+  const [selectedTerms, setSelectedTerms] = useState(
+    () =>
+      new Set(
+        terms
+          .filter((term) => term.room && term.people.some((person) => checked.has(person.id)))
+          .map((term) => term.termId),
+      ),
+  )
+  const [isChoosingPeople, setChoosingPeople] = useState(isInitialPeopleStep)
+  const shownTerms = isChoosingPeople
+    ? terms.filter((term) => selectedTerms.has(term.termId))
+    : terms
   const total = destinations.reduce((sum, { people }) => sum + people.length, 0)
   return (
     <Dialog
@@ -70,8 +87,15 @@ export function RoomGroupPicker({
           <DialogTitle>{t("roomGroup.title", { room: roomName })}</DialogTitle>
         </DialogHeader>
         <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain">
+          <DialogStep
+            step={isChoosingPeople ? 2 : 1}
+            total={2}
+            title={t(isChoosingPeople ? "roomGroup.peopleStep" : "roomGroup.termsStep")}
+          />
           <DialogDescription className="text-muted-foreground">
-            {t("roomGroup.description", { term: termLine(sourceTerm) })}
+            {isChoosingPeople
+              ? t("roomGroup.peopleInstructions", { room: roomName })
+              : t("roomGroup.termsInstructions")}
           </DialogDescription>
           <div className="rounded-md border border-border p-3 text-sm">
             <p className="font-medium">{roomSummary}</p>
@@ -83,16 +107,26 @@ export function RoomGroupPicker({
               className="space-y-3"
             >
               <h3 className="text-sm font-medium">{t("roomGroup.terms")}</h3>
-              {terms.map((term) => (
+              {shownTerms.map((term) => (
                 <RoomGroupTerm
                   key={term.termId}
                   term={term}
                   roomName={roomName}
+                  isTermStep={!isChoosingPeople}
                   checked={checked}
+                  isTermSelected={selectedTerms.has(term.termId)}
+                  onToggle={onToggle}
+                  onToggleTerm={(isSelected) =>
+                    setSelectedTerms((previous) => {
+                      const next = new Set(previous)
+                      if (isSelected) next.add(term.termId)
+                      else next.delete(term.termId)
+                      return next
+                    })
+                  }
                   extraBeds={
                     destinations.find(({ termId }) => termId === term.termId)?.extraBeds ?? 0
                   }
-                  onToggle={onToggle}
                 />
               ))}
             </section>
@@ -101,49 +135,75 @@ export function RoomGroupPicker({
           )}
         </div>
         <div className="shrink-0 space-y-3 border-t border-border pt-3">
-          {error}
+          {isChoosingPeople && error}
           <div
             className="space-y-1 rounded-md bg-accent p-3 text-sm"
             role="status"
           >
-            <p className="font-semibold">
-              {t("roomGroup.selected", {
-                assignments: t("roomGroup.assignments", { count: total }),
-                terms: t("roomGroup.termContext", { count: destinations.length }),
-              })}
-            </p>
-            {destinations
-              .filter(({ extraBeds }) => extraBeds > 0)
-              .map((term) => (
-                <p key={term.termId}>
-                  {t("roomGroup.bedsSummary", {
-                    term: termLine(term),
-                    beds: t("roomGroup.beds", { count: term.extraBeds }),
+            {!isChoosingPeople ? (
+              <p className="font-semibold">
+                {t("roomGroup.selectedTerms", { count: selectedTerms.size })}
+              </p>
+            ) : (
+              <>
+                <p className="font-semibold">
+                  {t("roomGroup.selected", {
+                    assignments: t("roomGroup.assignments", { count: total }),
+                    terms: t("roomGroup.termContext", { count: destinations.length }),
                   })}
                 </p>
-              ))}
-            {destinations.some(
-              ({ lockedRooms, people }) =>
-                lockedRooms.size || people.some(({ roomAssignment }) => roomAssignment?.isLocked),
-            ) && <p>{t("roomGroup.lockSummary")}</p>}
+                {destinations
+                  .filter(({ extraBeds }) => extraBeds > 0)
+                  .map((term) => (
+                    <p key={term.termId}>
+                      {t("roomGroup.bedsSummary", {
+                        term: termLine(term),
+                        beds: t("roomGroup.beds", { count: term.extraBeds }),
+                      })}
+                    </p>
+                  ))}
+                {destinations.some(
+                  ({ lockedRooms, people }) =>
+                    lockedRooms.size ||
+                    people.some(({ roomAssignment }) => roomAssignment?.isLocked),
+                ) && <p>{t("roomGroup.lockSummary")}</p>}
+              </>
+            )}
           </div>
           <DialogFooter>
             <Button
               size="lg"
               variant="outline"
               disabled={isPending}
-              onClick={onClose}
+              onClick={isChoosingPeople ? () => setChoosingPeople(false) : onClose}
             >
-              {t("roomAssignments.cancel")}
+              {isChoosingPeople ? t("common:dialogStep.back") : t("roomAssignments.cancel")}
             </Button>
             <PendingButton
               size="lg"
               isPending={isPending}
-              disabled={(!total && !reloadLabel) || isPending}
-              onClick={onSubmit}
+              disabled={
+                isPending || (isChoosingPeople ? !total && !reloadLabel : !selectedTerms.size)
+              }
+              onClick={() => {
+                if (isChoosingPeople) {
+                  onSubmit()
+                  return
+                }
+                for (const term of terms) {
+                  if (!selectedTerms.has(term.termId)) {
+                    for (const person of term.people) {
+                      if (checked.has(person.id)) onToggle(person.id, false)
+                    }
+                  }
+                }
+                setChoosingPeople(true)
+              }}
             >
-              {reloadLabel ??
-                t(isConfirmationNeeded ? "roomAssignments.continue" : "roomAssignments.save")}
+              {!isChoosingPeople
+                ? t("roomAssignments.continue")
+                : (reloadLabel ??
+                  t(isConfirmationNeeded ? "roomAssignments.continue" : "roomAssignments.save"))}
             </PendingButton>
           </DialogFooter>
         </div>

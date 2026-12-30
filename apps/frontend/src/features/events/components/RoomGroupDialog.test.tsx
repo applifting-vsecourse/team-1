@@ -78,18 +78,26 @@ it("offers only eligible defaults and confirms a locked room before adding beds 
   const full = within(screen.getByRole("group", { name: /Full/ }))
   const locked = within(screen.getByRole("group", { name: /Locked/ }))
   const missing = within(screen.getByRole("group", { name: /Missing/ }))
+  expect(missing.getByRole("checkbox")).toBeDisabled()
+  expect(screen.queryByRole("checkbox", { name: "Jana Test" })).toBeNull()
+  await user.click(full.getByRole("checkbox"))
+  await user.click(locked.getByRole("checkbox"))
+  await user.click(screen.getByRole("button", { name: "Continue" }))
   expect(free.getByRole("checkbox", { name: "Jana Test" })).toBeChecked()
   expect(free.getByRole("checkbox", { name: "Eva Test" })).not.toBeChecked()
   const move = full.getByRole("checkbox", { name: "Eva Test" })
   expect(move).not.toBeChecked()
   expect(move).toHaveAccessibleDescription("Current room: Room 14 · select to move")
-  expect(missing.getByRole("checkbox", { name: "Eva Test" })).toBeDisabled()
-  expect(missing.getByText(/There is no room with the same name/)).toBeVisible()
+
   const addToLocked = locked.getByRole("checkbox", { name: "Jana Test" })
   expect(addToLocked).not.toBeChecked()
 
   await user.click(move)
-  await user.click(addToLocked)
+  await user.click(screen.getByRole("button", { name: "Back" }))
+  expect(full.getByRole("checkbox")).toBeChecked()
+  await user.click(screen.getByRole("button", { name: "Continue" }))
+  expect(full.getByRole("checkbox", { name: "Eva Test" })).toBeChecked()
+  await user.click(locked.getByRole("checkbox", { name: "Jana Test" }))
   await user.click(screen.getByRole("button", { name: "Continue" }))
   expect(await screen.findByRole("heading", { name: "Room 12 is locked" })).toBeVisible()
   expect(post).not.toHaveBeenCalled()
@@ -164,6 +172,9 @@ it.each(["ROOM_FULL", "ROOM_MOVE_OUTDATED"])("reloads room options after %s", as
       />
     </QueryClientProvider>,
   )
+  const termChoice = await screen.findByRole("checkbox")
+  if (termChoice.getAttribute("aria-checked") !== "true") await user.click(termChoice)
+  await user.click(screen.getByRole("button", { name: "Continue" }))
   if (code === "ROOM_FULL") {
     await user.click(await screen.findByRole("checkbox", { name: "Jana Test" }))
     await user.click(screen.getByRole("button", { name: "Continue" }))
@@ -173,6 +184,7 @@ it.each(["ROOM_FULL", "ROOM_MOVE_OUTDATED"])("reloads room options after %s", as
   }
   await user.click(await screen.findByRole("button", { name: "Reload options" }))
 
+  await user.click(await screen.findByRole("button", { name: "Continue" }))
   expect(await screen.findByRole("checkbox", { name: "Eva Test" })).toBeChecked()
   expect(get).toHaveBeenCalledTimes(2)
   expect(post).toHaveBeenCalledOnce()

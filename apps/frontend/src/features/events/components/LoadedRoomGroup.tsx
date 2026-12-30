@@ -31,6 +31,7 @@ export function LoadedRoomGroup({
   const [options] = useState(loadedOptions)
   const terms = groupTerms(options)
   const [checked, setChecked] = useState(() => new Set(defaultGroupSelection(terms)))
+  const [hasReviewed, setReviewed] = useState(false)
   const [step, setStep] = useState<"pick" | "lock" | "beds">("pick")
   const isClosing = useRef(false)
   const destinations = selectedDestinations(terms, checked)
@@ -136,7 +137,11 @@ export function LoadedRoomGroup({
           return next
         })
       }}
-      onSubmit={advance}
+      isInitialPeopleStep={hasReviewed}
+      onSubmit={() => {
+        setReviewed(true)
+        advance()
+      }}
     />
   )
 }

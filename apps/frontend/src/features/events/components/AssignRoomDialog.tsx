@@ -1,5 +1,7 @@
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { DialogStep } from "@/components/molecules/DialogStep"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
@@ -15,6 +17,7 @@ import { useAssignRoomDialog, type AssignTarget } from "@/features/events/hooks/
 import { type RoomSelectionResult } from "@/features/events/hooks/useSaveRoomSelection"
 
 // Figma: Přesunout účastníka · další termíny · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-242684 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-242958
+// Figma: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28425-59898 (60317 mobile, 60661 / 61078 step two)
 export function AssignRoomDialog({
   eventId,
   term,
@@ -47,8 +50,15 @@ export function AssignRoomDialog({
     })
   const isPending = mutation.isPending
   const isLoadingOptions = isMove && !options.data
+  const [isChoosingTerms, setChoosingTerms] = useState(false)
+  const hasSteps = isMove && selection.alsoInTerms.length > 0
+  const isRoomStep = hasSteps && !isChoosingTerms
   const submit = () => {
     if (isPending || !selected || isLoadingOptions) return
+    if (isRoomStep) {
+      setChoosingTerms(true)
+      return
+    }
     if (selection.isSelectedFull || selection.isExtraBedNeeded) {
       onNeedsExtraBed({
         applicationTermId: target.applicationTermId,
@@ -88,12 +98,21 @@ export function AssignRoomDialog({
         <DialogTitle className={cn("pr-10", isMove && "min-h-control shrink-0 content-center")}>
           {t(isMove ? "roomAssignments.moveTitle" : "roomAssignments.assignTitle")}
         </DialogTitle>
+        {hasSteps && (
+          <DialogStep
+            step={isRoomStep ? 1 : 2}
+            total={2}
+            title={t(isRoomStep ? "roomGroup.roomStep" : "roomGroup.otherStep")}
+          />
+        )}
         <DialogDescription className={cn("text-base", isMove && "text-muted-foreground")}>
-          {t(isMove ? "roomAssignments.moveDescription" : "roomAssignments.assignDescription", {
-            term: isMove
-              ? termLine(term).replaceAll(" ", "\u00a0").replace("–", "–\u2060")
-              : termLine(term),
-          })}
+          {isChoosingTerms
+            ? t("roomGroup.otherInstructions")
+            : t(isMove ? "roomAssignments.moveDescription" : "roomAssignments.assignDescription", {
+                term: isMove
+                  ? termLine(term).replaceAll(" ", "\u00a0").replace("–", "–\u2060")
+                  : termLine(term),
+              })}
         </DialogDescription>
         <form
           noValidate
@@ -111,26 +130,36 @@ export function AssignRoomDialog({
           >
             <span className="text-sm font-medium break-words">{target.name}</span>
             <span className="text-sm text-muted-foreground">
-              {genderLabel(target.gender)} · {statusLabel(target.status)}
-              {current ? ` · ${t("roomAssignments.nowIn", { room: roomTitle(current) })}` : ""}
+              {isChoosingTerms ? (
+                termLine(term) + " · " + current?.name + " → " + selected?.name
+              ) : (
+                <>
+                  {genderLabel(target.gender)} · {statusLabel(target.status)}
+                  {current ? ` · ${t("roomAssignments.nowIn", { room: roomTitle(current) })}` : ""}
+                </>
+              )}
             </span>
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain">
-            <AssignmentRoomChoices
-              rooms={rooms}
-              gender={target.gender}
-              currentRoomId={target.currentRoomId}
-              selectedRoomId={selected?.id ?? ""}
-              isMove={isMove}
-              onSelect={selection.selectRoom}
-            />
-            <AssignmentOtherTerms
-              roomName={selected?.name ?? ""}
-              offers={selection.offers}
-              checked={selection.checked}
-              isMove={isMove}
-              onChange={selection.toggleTerm}
-            />
+            {!isChoosingTerms && (
+              <AssignmentRoomChoices
+                rooms={rooms}
+                gender={target.gender}
+                currentRoomId={target.currentRoomId}
+                selectedRoomId={selected?.id ?? ""}
+                isMove={isMove}
+                onSelect={selection.selectRoom}
+              />
+            )}
+            {!isRoomStep && (
+              <AssignmentOtherTerms
+                roomName={selected?.name ?? ""}
+                offers={selection.offers}
+                checked={selection.checked}
+                isMove={isMove}
+                onChange={selection.toggleTerm}
+              />
+            )}
             {isMove && options.isError && !options.data ? (
               <ErrorState
                 title={t("roomAssignments.loadFailed")}
@@ -143,7 +172,9 @@ export function AssignRoomDialog({
           </div>
           <AssignmentDialogFooter
             selected={selected}
-            checked={selection.checked}
+            checked={isRoomStep ? [] : selection.checked}
+            onBack={isChoosingTerms ? () => setChoosingTerms(false) : undefined}
+            isRoomStep={isRoomStep}
             isMove={isMove}
             isExtraBedNeeded={selection.isExtraBedNeeded}
             isPending={isPending}
