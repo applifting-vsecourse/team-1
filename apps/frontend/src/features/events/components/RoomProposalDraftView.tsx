@@ -5,7 +5,15 @@ import { useTranslation } from "react-i18next"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 
 import type { RoomAssignments } from "@/features/events/api/room-assignments"
 import { participantName } from "@/features/events/components/room-assignment-labels"
@@ -29,7 +37,7 @@ function subscribeToProposalViewport(onChange: () => void) {
 
 const isCompactProposal = () => compactProposal()?.matches ?? false
 
-// Figma: Návrh rozdělení s přesuny · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28116-23504 (mobile 28116-24142)
+// Figma: Návrh rozdělení s přesuny · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28423-57462 (mobile 28423-57836)
 // Figma (Design system v2): Neuložený návrh rozdělení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-7903 (mobile 24910-8356)
 /** The unsaved proposal: rooms with the proposed people, who stays without a bed and which wishes fail. */
 export function RoomProposalDraftView({
@@ -181,23 +189,36 @@ export function RoomProposalDraftView({
         </Card>
       ) : null}
       {moves.length > 0 ? (
-        <Card className="gap-2 py-4">
-          <CardHeader>
-            <CardTitle>{t("roomProposal.movesCount", { count: moves.length })}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="text-sm text-muted-foreground">
+        <Card className="gap-3 p-4">
+          <h4
+            id="proposal-moves"
+            className="text-xl font-semibold"
+          >
+            {t("roomProposal.movesCount", { count: moves.length })}
+          </h4>
+          <Table
+            aria-labelledby="proposal-moves"
+            className="table-fixed [&_td]:wrap-anywhere [&_td]:whitespace-normal [&_th]:wrap-anywhere [&_th]:whitespace-normal"
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("roomProposal.moveParticipant")}</TableHead>
+                <TableHead>{t("roomProposal.moveSource")}</TableHead>
+                <TableHead>{t("roomProposal.moveTo")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {moves.map(({ applicationTermId, roomId, previousRoomId }) => (
-                <li key={applicationTermId}>
-                  {t("roomProposal.moveLine", {
-                    name: nameOf(applicationTermId),
-                    from: previousRoomId ? roomName(previousRoomId) : "",
-                    to: roomName(roomId),
-                  })}
-                </li>
+                <TableRow key={applicationTermId}>
+                  <TableCell className="font-medium">{nameOf(applicationTermId)}</TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {previousRoomId ? roomName(previousRoomId) : ""}
+                  </TableCell>
+                  <TableCell>{roomName(roomId)}</TableCell>
+                </TableRow>
               ))}
-            </ul>
-          </CardContent>
+            </TableBody>
+          </Table>
         </Card>
       ) : null}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-4">
