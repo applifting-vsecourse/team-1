@@ -29,7 +29,7 @@ const STICKY_TERMS = 3
 // Figma (Design system v2): Stránka akce · kontakt rozbalený · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-27854 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-28005
 // Figma (Design system v2): Stránka akce · pozastaveno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-233281 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-233366
 export function EventPage({ event }: { event: CatalogEventDetail }) {
-  const { t } = useTranslation("catalog")
+  const { t } = useTranslation(["catalog", "errors"])
   const [isContactOpen, setIsContactOpen] = useState(false)
   const paragraphs = event.description?.split(/\n{2,}/).filter(Boolean) ?? []
   const hasContact = Boolean(event.contactEmail) || Boolean(event.contactPhone)

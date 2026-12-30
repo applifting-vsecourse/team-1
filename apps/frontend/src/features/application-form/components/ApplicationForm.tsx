@@ -116,7 +116,7 @@ export function ApplicationForm({
   onReview,
   isDone,
 }: ApplicationFormProps) {
-  const { t } = useTranslation("applicationForm")
+  const { t } = useTranslation(["applicationForm", "errors"])
   const schema = useMemo(() => createApplicationFormSchema(t), [t])
   // Read once: what was typed before a reload comes back, the consent never does.
   const [restoredDraft] = useState(() =>
