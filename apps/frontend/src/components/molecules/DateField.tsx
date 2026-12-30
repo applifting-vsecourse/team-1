@@ -108,7 +108,7 @@ export function DateField({
   const minDate = min ? isoToLocalDate(min) : undefined
   const from = unavailablePeriod && isoToLocalDate(unavailablePeriod.startsOn)
   const to = unavailablePeriod && isoToLocalDate(unavailablePeriod.endsOn)
-  const period = from && to && from <= to ? {from,to} : undefined
+  const period = from && to && from <= to ? { from, to } : undefined
   const maxDate = max ? isoToLocalDate(max) : undefined
   const today = new Date()
   const thisYear = today.getFullYear()

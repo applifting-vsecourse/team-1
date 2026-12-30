@@ -95,11 +95,19 @@ describe("DateField", () => {
     expect(value()).toBe("")
   })
 
-  it("marks the term and disables every day outside the payment window",async()=>{
-    render(<DateField value="2027-07-11" onChange={vi.fn()} min="2027-07-09" max="2027-07-11" unavailablePeriod={{startsOn:"2027-07-12",endsOn:"2027-07-18"}}/>)
+  it("marks the term and disables every day outside the payment window", async () => {
+    render(
+      <DateField
+        value="2027-07-11"
+        onChange={vi.fn()}
+        min="2027-07-09"
+        max="2027-07-11"
+        unavailablePeriod={{ startsOn: "2027-07-12", endsOn: "2027-07-18" }}
+      />,
+    )
     await userEvent.click(screen.getByRole("button", { name: "Choose a date in the calendar" }))
     expect(screen.getByText("Term 12–18 Jul 2027")).toBeVisible()
-    for(const day of ["8","12","18","19"])expect(screen.getByText(day)).toBeDisabled()
+    for (const day of ["8", "12", "18", "19"]) expect(screen.getByText(day)).toBeDisabled()
     expect(screen.getByText("9")).toBeEnabled()
     expect(screen.getByText("11")).toBeEnabled()
   })

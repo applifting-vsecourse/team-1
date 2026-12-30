@@ -18,8 +18,6 @@
     "statusOn": "{{status}} {{date}}"
   },
   "calendar": {
-    "termRange": "Term {{range}}",
-    "latestDue": "Payment is due by {{date}}, the day before the term starts.",
     "back": "Back to day selection",
     "boundaries": "The corners mark the start and end of the selection.",
     "chooseDay": "Choose a day.",
@@ -30,6 +28,7 @@
     "emptyDay": "Choose a date.",
     "emptyRange": "Select the start and end dates.",
     "lastDay": "Now select the last day.",
+    "latestDue": "Payment is due by {{date}}, the day before the term starts.",
     "monthHint": "Choose a month. Your date selection is preserved.",
     "months": {
       "next": "Next year",
@@ -37,6 +36,7 @@
     },
     "saveRange": "The range is set when you select the last day.",
     "selectEnd": "{{date}} · now select the end.",
+    "termRange": "Term {{range}}",
     "yearHint": "Choose a year, then a month.",
     "years": {
       "next": "Next 12 years",

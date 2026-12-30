@@ -20,7 +20,7 @@ export function PaymentDueDateField({
   onChange: (value: string) => void
   error?: string | null
   /** The latest selectable day: the day before the term starts. */
-  period?: { startsOn:string;endsOn:string }
+  period?: { startsOn: string; endsOn: string }
   max?: string
   isDisabled: boolean
 }) {
@@ -36,6 +36,7 @@ export function PaymentDueDateField({
         min={todayIsoInAppZone()}
         max={max}
         unavailablePeriod={period}
+        openOn={max}
         placeholder={t("paymentPeriod.selectDate")}
         required
         aria-invalid={Boolean(error)}

@@ -19,7 +19,7 @@ import { BackButton } from "@/components/atoms/BackLink"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { currentLanguage, INTL_LOCALES } from "@/i18n"
-import { formatDate,formatDateRange } from "@/lib/date"
+import { formatDate, formatDateRange } from "@/lib/date"
 import { localDateToIso } from "@/lib/date-input"
 import { cn } from "@/lib/utils"
 
@@ -36,7 +36,7 @@ type Props = (PropsRangeRequired | PropsSingleRequired) & {
   isCompact?: boolean
   className?: string
   min?: Date
-  unavailablePeriod?: {from:Date;to:Date}
+  unavailablePeriod?: { from: Date; to: Date }
   max?: Date
 }
 type View = "days" | "months" | "years"
@@ -237,8 +237,8 @@ export function DateCalendar({
             {status}
           </p>
           <Calendar
-            modifiers={{term:unavailablePeriod}}
-            modifiersClassNames={{term:"rounded-md bg-disabled"}}
+            modifiers={{ term: unavailablePeriod }}
+            modifiersClassNames={{ term: "rounded-md bg-disabled" }}
             {...selection}
             className="bg-transparent p-0"
             components={{ DayButton }}
@@ -280,10 +280,21 @@ export function DateCalendar({
           />
           {unavailablePeriod && max ? (
             <div className="flex flex-col gap-2 text-sm">
-              <p className="flex items-center gap-2"><span className="h-3 w-5 rounded bg-disabled" />{t("calendar.termRange",{range:formatDateRange(unavailablePeriod.from,unavailablePeriod.to,{shouldShowYear:true})})}</p>
-              <p className="max-w-64 text-muted-foreground">{t("calendar.latestDue",{date:formatDate(max)})}</p>
+              <p className="flex items-center gap-2">
+                <span className="h-3 w-5 rounded bg-disabled" />
+                {t("calendar.termRange", {
+                  range: formatDateRange(unavailablePeriod.from, unavailablePeriod.to, {
+                    shouldShowYear: true,
+                  }),
+                })}
+              </p>
+              <p className="max-w-64 text-muted-foreground">
+                {t("calendar.latestDue", { date: formatDate(max) })}
+              </p>
             </div>
-          ) : isCompact ? null : <p className="text-sm text-muted-foreground">{t(hint)}</p>}
+          ) : isCompact ? null : (
+            <p className="text-sm text-muted-foreground">{t(hint)}</p>
+          )}
           <img
             ref={first}
             src={startCorner}
