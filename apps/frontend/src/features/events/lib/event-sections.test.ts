@@ -38,7 +38,6 @@ describe("moduleOfEventPath", () => {
     ["/organizer/events/e1/payments", "payments"],
     ["/organizer/events/e1/payments/import", "payments"],
     ["/organizer/events/e1/economics/costs", "economics"],
-    ["/organizer/events/e1/transport/t1/participants", "documentsLogistics"],
     ["/organizer/events/e1/applications/a1/transport", "documentsLogistics"],
     ["/organizer/events/e1/applications/a1/health", "documentsLogistics"],
     ["/organizer/events/e1/meals", "documentsLogistics"],

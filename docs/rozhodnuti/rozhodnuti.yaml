@@ -8005,3 +8005,28 @@ rozhodnuti:
   - soubor: docs/LEGAL.md
     popis: 'záznam otevření nahraných dokumentů'
     stav: ceka
+- id: D-395
+  nazev: 'Opakování údajů z předchozí obrazovky v dialozích a podstránkách'
+  text: 'Údaj z předchozí obrazovky se opakuje jednou a jen tehdy, když pomáhá určit, čeho se akce týká (mazání, rušení, změna stavu, odeslání e-mailu, výběr zdroje a cíle). U běžné úpravy z jasně vybraného místa se neopakuje. Ze stávajících míst se údaj vynechá v dialozích „Upravit pokoj“ (datum termínu), „Upravit vlastní dopravu“ (termín) a „Přidat termín“ v detailu přihlášky (jméno účastníka); na ostatních místech z auditu zůstává.'
+  typ: design
+  oblast: design
+  datum: '2026-12-30'
+  zdroj:
+  - popis: 'rozhodnutí PM 30. 12. 2026 v #1349'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1349
+  - popis: 'audit opakovaných údajů'
+    soubor: docs/AUDIT-OPAKOVANI-KONTEXTU.md
+  us:
+  - label: '#1349'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1349
+  - label: '#1459'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1459
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace:
+  - soubor: DESIGN.md
+    popis: 'pravidlo pro opakování údajů v oddílu Copy'
+    stav: ceka
+  poznamka: 'U „Přidat termín“ se rozhodnutí liší od návrhu v auditu: dialog se otevírá jen z detailu jedné přihlášky.'

@@ -123,7 +123,7 @@ const rosterParticipants = [
 
 function renderList(
   data: object = listing,
-  preview = ownParticipants,
+  preview: object = ownParticipants,
   isRosterEditable = true,
   initialTermId?: string,
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
@@ -486,7 +486,7 @@ describe("TransportList", () => {
     expect(screen.getAllByRole("button", { name: "Add transport" })).toHaveLength(1)
   })
 
-  it("opens the preview and allows keyboard access to the applications and full list", async () => {
+  it("opens the ride and allows keyboard access to applications", async () => {
     const fetchTransport = renderList()
     const user = userEvent.setup()
     const details = await screen.findByRole("button", { name: /^Participants: 2.*Own transport/ })
@@ -496,10 +496,9 @@ describe("TransportList", () => {
     expect(details).toHaveAttribute("aria-expanded", "true")
     expect(fetchTransport).toHaveBeenCalledTimes(2)
     const jana = await screen.findByRole("link", { name: "Jana Nováková" })
-    expect(jana).toHaveAttribute("href", "/organizer/events/e1/applications/a1")
+    expect(jana).toHaveAttribute("href", "/organizer/events/e1/applications/a1?from=transport")
     const petr = screen.getByRole("link", { name: "Petr Dvořák" })
-    const link = screen.getByRole("link", { name: /^Show participants/ })
-    expect(link).toHaveAttribute("href", "/organizer/events/e1/transport/own1/participants")
+    expect(screen.getAllByText("Phone")[0]).toBeVisible()
     expect(screen.queryByText("jana@example.com")).not.toBeInTheDocument()
     await user.tab()
     expect(
@@ -509,12 +508,6 @@ describe("TransportList", () => {
     expect(jana).toHaveFocus()
     await user.tab()
     expect(petr).toHaveFocus()
-    await user.tab()
-    expect(link).toHaveFocus()
-    const activated = vi.fn((event: MouseEvent) => event.preventDefault())
-    link.addEventListener("click", activated)
-    await user.keyboard("{Enter}")
-    expect(activated).toHaveBeenCalledOnce()
     expect(details).toHaveAttribute("aria-expanded", "true")
     details.focus()
     await user.keyboard(" ")
@@ -542,24 +535,23 @@ describe("TransportList", () => {
     }
   })
 
-  it("shows eight preview participants on desktop and hides the last four on mobile", async () => {
+  it("lists every participant and phone without a second disclosure", async () => {
     renderList(listing, {
       ...ownParticipants,
       participants: Array.from({ length: 10 }, (_, index) => ({
         applicationId: `preview-${index}`,
         name: `Preview ${index}`,
         email: `preview-${index}@example.test`,
-        phone: null,
+        phone: index === 9 ? "+420 123 456 789" : null,
       })),
     })
     await userEvent.click(
       await screen.findByRole("button", { name: /^Participants: 2.*Own transport/ }),
     )
     const names = await screen.findAllByRole("link", { name: /^Preview / })
-    expect(names).toHaveLength(8)
-    expect(
-      names.filter((link) => !link.closest("li")?.classList.contains("max-lg:hidden")),
-    ).toHaveLength(4)
+    expect(names).toHaveLength(10)
+    expect(screen.getByText("+420 123 456 789")).toBeVisible()
+    expect(screen.getAllByRole("cell", { name: "—" })).toHaveLength(9)
   })
 
   it("names the ride in its menu and separates printing from editing", async () => {

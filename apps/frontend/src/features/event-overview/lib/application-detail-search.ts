@@ -9,9 +9,5 @@ export function applicationDetailSearch(search: Record<string, unknown>): Applic
       typeof search.listSearch === "string" && search.listSearch.startsWith("?")
         ? search.listSearch
         : undefined,
-    transportId:
-      from === "transport" && typeof search.transportId === "string"
-        ? search.transportId
-        : undefined,
   }
 }
