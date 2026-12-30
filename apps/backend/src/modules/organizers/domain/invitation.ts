@@ -13,15 +13,38 @@ export function isInvitationPending(invitation: InvitationTimes, now: Date): boo
   return !acceptedAt && !cancelledAt && (!expiresAt || expiresAt > now)
 }
 
+export type InvitationAccount = { id: string; accountType: string; hasMembership: boolean }
+
+/** An organizer may return with the same account only after their previous membership ended. */
+export function canInviteAccount(account: InvitationAccount | null): boolean {
+  return !account || (account.accountType === "ORGANIZER" && !account.hasMembership)
+}
+
+export type RestoredMembership = {
+  userId: string
+  organizationId: string
+  accessRemovedAt: null
+  isEmailVerified: true
+}
+
+/** The invitation proves ownership of its address, but only its signed-in owner can join. */
+export function returningMembership(
+  account: InvitationAccount | null,
+  userId: string,
+  organizationId: string,
+): RestoredMembership | null {
+  if (account?.id !== userId || !canInviteAccount(account)) return null
+  return { userId, organizationId, accessRemovedAt: null, isEmailVerified: true }
+}
+
 /** Why an e-mail can't be invited, or null when it can. */
 export function invitationRefusal(facts: {
-  /** An account of any type signs in with the e-mail. */
-  isRegistered: boolean
+  account: InvitationAccount | null
   /** This organization's invitations of the e-mail. */
   invitations: InvitationTimes[]
   now: Date
 }): Extract<ErrorCode, "EMAIL_ALREADY_REGISTERED" | "INVITATION_ALREADY_SENT"> | null {
-  if (facts.isRegistered) return "EMAIL_ALREADY_REGISTERED"
+  if (!canInviteAccount(facts.account)) return "EMAIL_ALREADY_REGISTERED"
   const isPending = facts.invitations.some((item) => isInvitationPending(item, facts.now))
   return isPending ? "INVITATION_ALREADY_SENT" : null
 }
