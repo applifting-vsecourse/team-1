@@ -24,11 +24,6 @@ export function PricingHero({ className }: { className: string }) {
           <span className="brand-highlight">{t("titleAccent")}</span>
         </h1>
         <p className="text-muted-foreground lg:text-lg">{t("description")}</p>
-        <div className="flex flex-col gap-4">
-          <div className="space-y-1">
-            <p className="font-semibold">{t("firstEvent")}</p>
-            <p className="text-sm text-muted-foreground">{t("firstEventDetails")}</p>
-          </div>
           <Button
             asChild
             size="xl"
@@ -36,7 +31,6 @@ export function PricingHero({ className }: { className: string }) {
           >
             <Link to={ROUTES.organizer.register}>{t("register")}</Link>
           </Button>
-        </div>
       </div>
       <div
         aria-hidden
