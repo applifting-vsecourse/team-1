@@ -38,7 +38,6 @@ export class InvalidStatementError extends Error {}
 const FIELD_ALIASES: Record<string, string> = {
   id: "id operace",
   date: "datum",
-  currency: "měna",
   amount: "objem",
   variableSymbol: "vs",
   name: "název protiúčtu",
@@ -82,6 +81,15 @@ export function splitCsv(text: string, delimiter: string): string[][] {
   return rows
 }
 
+function currencyColumn(headers: string[]): number | undefined {
+  const exact = headers.findIndex((name) => /^(měna|mena|currency)$/i.test(name.trim()))
+  if (exact >= 0) return exact
+  const index = headers.findIndex((name) =>
+    /(?:^|[^\p{L}])(?:měna|měny|mena|meny|currency)(?:$|[^\p{L}])/iu.test(name),
+  )
+  return index < 0 ? undefined : index
+}
+
 /** The row with the required columns, found below the preamble of the Fio export. */
 function findHeader(rows: string[][]): { index: number; columns: Record<string, number> } | null {
   for (let i = 0; i < rows.length; i++) {
@@ -96,8 +104,11 @@ function findHeader(rows: string[][]): { index: number; columns: Record<string, 
       columns.date !== undefined &&
       columns.amount !== undefined &&
       columns.variableSymbol !== undefined
-    )
+    ) {
+      const currency = currencyColumn(names)
+      if (currency !== undefined) columns.currency = currency
       return { index: i, columns }
+    }
   }
   return null
 }
@@ -193,15 +204,19 @@ export function readStatement(input: string): AutomaticCsv | GenericCsv {
   }
   for (const delimiter of [";", ",", "\t", "|"]) {
     const records = delimiter === ";" ? rows : splitCsv(text, delimiter)
-    // Skip metadata until the heading and a transaction have the same number of fields.
-    let index = records.findIndex(
-      (row, i) =>
+    // A malformed first payment still belongs to the statement. A date alone
+    // can also be the reporting period in an account summary.
+    let index = records.findIndex((row, i) => {
+      const next = records[i + 1]
+      return (
         row.length >= 3 &&
-        row.length === records[i + 1]?.length &&
-        row.some((value) => value.trim()) &&
-        !row.some((value) => parseStatementDate(value)) &&
-        records[i + 1].some((value) => parseStatementDate(value)),
-    )
+        row.length === next?.length &&
+        row.filter((value) => value.trim()).length >= 3 &&
+        !row.some((value) => parseStatementDate(value) || parseAmountCents(value) !== null) &&
+        !row.some((value) => /^(účet|číslo účtu|account|account number)$/i.test(value.trim())) &&
+        next.some((value) => parseAmountCents(value) !== null || parseStatementDate(value))
+      )
+    })
     if (index < 0)
       index = records.findIndex((row) => row.length >= 3 && row.some((value) => value.trim()))
     const headers = records[index]?.map((value) => value.trim())
@@ -233,19 +248,6 @@ export function parseBankStatement(input: string | AutomaticCsv): ParsedStatemen
 
 export function parseMappedStatement(csv: GenericCsv, mapping: StatementColumns): ParsedStatement {
   const { date, amount, variableSymbol, payer, message, paymentId } = mapping
-  const currency = csv.headers.findIndex((name) =>
-    [
-      "měna",
-      "mena",
-      "měna účtu",
-      "mena uctu",
-      "měna transakce",
-      "currency",
-      "currency code",
-      "account currency",
-      "transaction currency",
-    ].includes(normalize(name)),
-  )
   return parseStatementRows(
     csv.rows,
     csv.index,
@@ -256,7 +258,7 @@ export function parseMappedStatement(csv: GenericCsv, mapping: StatementColumns)
       name: payer,
       message,
       id: paymentId,
-      currency: currency >= 0 ? currency : undefined,
+      currency: currencyColumn(csv.headers),
     },
     true,
   )
@@ -301,8 +303,7 @@ function parseStatementRows(
     const counterpartyName = cell("name") || null
     const message = cell("message") || null
     let externalId = cell("id")
-    if (!externalId && columns.id !== undefined)
-      throw new InvalidStatementError("Missing payment ID")
+    if (!externalId && !mapped) throw new InvalidStatementError("Missing payment ID")
     if (!externalId) {
       // Only payments without a bank ID need an occurrence number.
       const identity = [

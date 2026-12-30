@@ -941,7 +941,7 @@ describe("bank statement import (US-42)", () => {
     },
   )
 
-  it("decodes Windows-1250 and offers remapping when the saved ID is missing", async () => {
+  it("decodes Windows-1250 and keeps bank IDs when another row has no ID", async () => {
     const header = "Date;Amount;Reference;Identifier;Měna účtu"
     // Windows-1250 encodes ě, ú and č as EC, FA and E8.
     const bytes = Buffer.concat([
@@ -955,9 +955,47 @@ describe("bank statement import (US-42)", () => {
     expect(await (await upload(bytes, cookie, eventId, columns)).json()).toMatchObject({
       unmatchedCount: 1,
     })
-    const missing = header + "\n2026-03-15;100;42;;EUR"
-    expect(await (await upload(missing)).json()).toMatchObject({ needsMapping: true })
-    expect((await upload(missing, cookie, eventId, columns)).status).toBe(400)
+    const vs = numbers.first * 1000 + firstTerm.number
+    const first = header + `\n2026-03-15;1000;${vs};${randomUUID()};CZK`
+    expect(await (await upload(first)).json()).toMatchObject({ matchedCzk: 1000 })
+    const mixed = first + `\n2026-03-15;500;${vs};;CZK`
+    expect(await (await upload(mixed)).json()).toMatchObject({ matchedCzk: 500, duplicateCount: 1 })
+    expect(await (await upload(mixed)).json()).toMatchObject({ matchedCzk: 0, duplicateCount: 2 })
+  })
+
+  it.each(["", "31.02.2026"])("rejects the whole file when the first date is %s", async (date) => {
+    const vs = numbers.first * 1000 + firstTerm.number
+    const id = randomUUID()
+    const csv = `Datum;Částka;VS;ID\n${date};9000;${vs};P\n15.05.2026;1000;${vs};${id}`
+    const columns = { date: 0, amount: 1, variableSymbol: 2, paymentId: 3 }
+    expect((await upload(csv, cookie, eventId, columns)).status).toBe(400)
+    expect(await (await upload(csv)).json()).toMatchObject({
+      needsMapping: true,
+      headers: ["Datum", "Částka", "VS", "ID"],
+    })
+    expect(await prisma.bankTransaction.count({ where: { externalId: id } })).toBe(0)
+  })
+
+  it("excludes foreign amounts from CZK totals even with a known variable symbol", async () => {
+    const vs = numbers.first * 1000 + firstTerm.number
+    const csv = `ID operace;Datum;Objem;VS;Měna účtu\n${randomUUID()};2026-03-15;100;${vs};EUR`
+    expect(await (await upload(csv)).json()).toMatchObject({
+      matchedCount: 0,
+      unmatchedCount: 1,
+      unmatchedCzk: 0,
+    })
+  })
+
+  it("counts a repeated unmatched bank ID once per upload", async () => {
+    const row = `${randomUUID()};2026-03-15;100;42`
+    const csv = ["ID operace;Datum;Objem;VS", row, row].join("\n")
+    for (let attempt = 0; attempt < 2; attempt++) {
+      expect(await (await upload(csv)).json()).toMatchObject({
+        unmatchedCount: 1,
+        unmatchedCzk: 100,
+        duplicateCount: 1,
+      })
+    }
   })
 
   it("previews without writes, validates all records and remembers column positions for repeated uploads", async () => {

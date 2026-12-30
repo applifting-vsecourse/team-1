@@ -111,9 +111,17 @@ export class BankStatementsService {
     const outcomes = new Map<number, RowOutcome>(
       statement.ignoredRecords.map((record) => [record, { kind: "ignored" }]),
     )
+    const seen = new Set<string>()
     // One row after another: two payments of the same application must see each other's balance.
     for (const [index, row] of statement.incoming.entries()) {
       const record = statement.incomingRecords[index]
+      // An unmatched transaction can be retried on a later upload, only once per file.
+      if (seen.has(row.externalId)) {
+        result.duplicateCount++
+        outcomes.set(record, { kind: "duplicate" })
+        continue
+      }
+      seen.add(row.externalId)
       const earlier = await this.repository.find(organizationId, row.externalId)
       if (earlier?.receiptId || earlier?.status === "MATCHED") {
         result.duplicateCount++

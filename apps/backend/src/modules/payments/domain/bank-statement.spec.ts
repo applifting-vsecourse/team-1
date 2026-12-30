@@ -282,7 +282,7 @@ describe("mapped statements", () => {
     expect(another).toBe(original)
     expect(parse([first], columns)).toEqual(parse([changed], columns))
     expect(parse([first], columns)).not.toEqual(parse([first + "2"], columns))
-    expect(() => parse([first.slice(0, -3)], columns)).toThrow(InvalidStatementError)
+    expect(parse([first.slice(0, -3)], columns)).toEqual(parse([first]))
   })
   it("normalizes amounts, dates and symbols and preserves identical rows across reordered files", () => {
     const row = "2026-03-20;32;12001;A;Deposit"
@@ -298,6 +298,37 @@ describe("mapped statements", () => {
     expect(new Set(ids).size).toBe(7)
     expect(parse([...different, equivalent, row])).toEqual([...ids.slice(2), ids[0], ids[1]])
   })
+  it.each(["", "31.02.2026"])("keeps a first transaction with invalid date %s", (date) => {
+    const csv = readStatement(`Datum;Částka;VS;ID\n${date};9000;12001;P\n15.05.2026;1000;12001;A1`)
+    if (csv.kind !== "generic") throw new Error("Expected generic statement")
+    expect(csv.index).toBe(0)
+    expect(() => parseMappedStatement(csv, { date: 0, amount: 1, variableSymbol: 2 })).toThrow(
+      InvalidStatementError,
+    )
+  })
+
+  it.each(["Kód měny", "Měna platby", "Měna částky", "Měna účtu", "Payment currency"])(
+    "recognizes %s in both statement formats",
+    (label) => {
+      const csv = readStatement(`Datum;Částka;VS;${label}\n15.05.2026;100;42;EUR`)
+      if (csv.kind !== "generic") throw new Error("Expected generic statement")
+      const mapped = parseMappedStatement(csv, { date: 0, amount: 1, variableSymbol: 2 })
+      const automatic = parseBankStatement(
+        `ID operace;Datum;Objem;VS;${label}\nA;15.05.2026;100;42;EUR`,
+      )
+      expect(mapped.incoming[0].currency).toBe("EUR")
+      expect(automatic.incoming[0].currency).toBe("EUR")
+    },
+  )
+
+  it.each(["Účet;Od;Do\n123/0100;01.05.2026;31.05.2026", "Účet;123456;;"])(
+    "skips account metadata %s",
+    (metadata) => {
+      const csv = readStatement(`${metadata}\nDatum;Částka;VS;ID\n15.05.2026;100;42;A`)
+      expect(csv).toMatchObject({ headers: ["Datum", "Částka", "VS", "ID"] })
+    },
+  )
+
   it("skips metadata and recognizes the account currency", () => {
     const csv = readStatement(
       "Výpis\nÚčet;Období;Banka\nDatum;Částka;Reference;Měna účtu\n15/05/2026;100;42;EUR",
