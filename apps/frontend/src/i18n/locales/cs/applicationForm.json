@@ -46,7 +46,7 @@
     "title": "Přihlášku jsme přijali"
   },
   "form": {
-    "accommodationRequest": "Poznámka pro organizátora (nepovinné)",
+    "accommodationRequest": "Poznámka pro organizátora",
     "addParticipant": "Přidat dalšího účastníka",
     "birthDate": "Datum narození *",
     "clear": "Začít znovu",

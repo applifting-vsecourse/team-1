@@ -46,7 +46,7 @@
     "title": "We've received your application"
   },
   "form": {
-    "accommodationRequest": "Note for the organizer (optional)",
+    "accommodationRequest": "Note for the organizer",
     "addParticipant": "Add another participant",
     "birthDate": "Date of birth *",
     "clear": "Start over",

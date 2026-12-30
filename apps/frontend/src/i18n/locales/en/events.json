@@ -480,7 +480,7 @@
     "dialogBody": "New applications cannot be submitted, even if someone is already filling one out. Received applications are unchanged. You can resume registration at any time.",
     "dialogTitle": "Pause registration?",
     "noteHint": "Only event organizers can see this note. Applicants cannot see the reason.",
-    "noteLabel": "Internal note (optional)",
+    "noteLabel": "Internal note",
     "overviewNote": "Internal note: {{note}}",
     "overviewTitle": "Registration is paused",
     "pause": "Pause registration",
