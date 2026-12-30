@@ -428,6 +428,15 @@ describe("EventTerms", () => {
     expect(sentBodies).toEqual([])
   })
 
+  it("keeps the edited term open when Back is double-clicked", async () => {
+    const dialog = await moveStartBeforeDueDate()
+    await userEvent.click(dialog.getByRole("button", { name: "Continue" }))
+    await userEvent.dblClick(await dialog.findByRole("button", { name: "Back" }))
+    expect(dialog.getByText("Step 1 of 2 · Term")).toBeVisible()
+    expect(dialog.getByRole("button", { name: /Term dates/ })).toHaveTextContent("10–16 Jul 2027")
+    expect(sentBodies).toEqual([])
+  })
+
   it("requires a new due date and sends both dates in one edit", async () => {
     const dialog = await moveStartBeforeDueDate()
     await userEvent.click(dialog.getByRole("button", { name: "Continue" }))
@@ -436,7 +445,7 @@ describe("EventTerms", () => {
     expect(save).toBeDisabled()
     expect(sentBodies).toEqual([])
     expect(dialog.getByText("10")).toBeDisabled()
-    await userEvent.dblClick(dialog.getByRole("button", { name: "Back" }))
+    await userEvent.click(dialog.getByRole("button", { name: "Back" }))
     expect(dialog.getByText("Step 1 of 2 · Term")).toHaveFocus()
     expect(dialog.getByRole("button", { name: /Term dates/ })).toHaveTextContent("10–16 Jul 2027")
     expect(sentBodies).toEqual([])
