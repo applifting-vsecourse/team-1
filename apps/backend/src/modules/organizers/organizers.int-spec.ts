@@ -73,7 +73,7 @@ describe("organizers of an organization (integration)", () => {
     await prisma.$disconnect()
   })
 
-  it("refuses an e-mail with an account of any type, whatever its case", async () => {
+  it("refuses participants and organizers who already belong to an organization, whatever its case", async () => {
     for (const email of ["Organizator2@Example.com", "ucastnik@example.com"]) {
       const response = await invite(email)
       expect(response.status).toBe(409)
@@ -213,6 +213,20 @@ describe("organizers of an organization (integration)", () => {
     // The history keeps the name of the removed organizer.
     const entries = (await (await request(`${history}/history`)).json()) as { author: string }[]
     expect(entries.map(({ author }) => author)).toContain("Tomáš Beneš")
+
+    expect((await invite("renamed@example.com")).status).toBe(201)
+    const again = await invitationToken("renamed@example.com")
+    expect(await (await lookup(again)).json()).toMatchObject({ existingAccount: true })
+    const join = (auth: string | null): Promise<Response> =>
+      request("/public/invitations/join", "POST", { token: again }, auth)
+    expect((await join(null)).status).toBe(401)
+    expect((await join(foreignCookie)).status).toBe(410)
+    expect((await accept(again)).status).toBe(410)
+    const accepted = await Promise.all([join(colleague), join(colleague)])
+    expect(accepted.map((item) => item.status).sort()).toEqual([204, 410])
+    expect((await list()).members).toContainEqual({ ...added, email: "renamed@example.com" })
+    expect(await me(colleague)).toMatchObject({ hasLostAccess: false })
+    expect((await request(`${base}/members`, "GET", undefined, colleague)).status).toBe(200)
   })
 
   it("answers 401 without a session and 403 for a foreign organization", async () => {
