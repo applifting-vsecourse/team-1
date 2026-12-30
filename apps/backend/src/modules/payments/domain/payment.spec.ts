@@ -9,6 +9,7 @@ const term = (id: string, number: number, priceCzk: number, paidCzk: number): Pa
   priceCzk,
   startsOn: new Date(Date.UTC(2027, 6, 10 + number * 7)),
   endsOn: new Date(Date.UTC(2027, 6, 16 + number * 7)),
+  confirmedAt: new Date("2026-10-01T12:30:00Z"),
   paymentPeriodStartedAt: null,
   paymentReminderSentAt: null,
   paymentReminderDeliveredAt: null,
@@ -64,7 +65,12 @@ describe("paymentSummary editing", () => {
   })
 })
 
-describe("paymentSummary refund", () => {
+describe("paymentSummary deadlines", () => {
+  it("counts from confirmation when no correction has restarted the period", () => {
+    const input = application([term("t1", 1, 4900, 0)])
+    expect(paymentSummary(input).terms[0].paymentDueAt).toEqual(new Date("2026-10-11T12:30:00Z"))
+  })
+
   it("uses the event payment period for the renewed deadline and hides it after settlement", () => {
     const indebted = term("t1", 1, 4900, 500)
     indebted.paymentPeriodStartedAt = new Date("2026-10-31T12:30:00Z")
@@ -73,7 +79,9 @@ describe("paymentSummary refund", () => {
     indebted.payments[0]!.amountCzk = 4900
     expect(paymentSummary(input).terms[0].paymentDueAt).toBeNull()
   })
+})
 
+describe("paymentSummary refund", () => {
   it("keeps corrected original values in history but excludes them from debt", () => {
     const original = term("t1", 1, 4900, 500)
     original.payments[0]!.cancelledAt = new Date(Date.UTC(2027, 2, 2))

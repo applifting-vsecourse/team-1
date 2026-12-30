@@ -13,12 +13,8 @@ import { joinList } from "@/features/events/components/room-assignment-terms"
 import { RoomGroupConfirmation } from "@/features/events/components/RoomGroupConfirmation"
 import type { RoomGroupDialogProps } from "@/features/events/components/RoomGroupDialog"
 import { RoomGroupPicker } from "@/features/events/components/RoomGroupPicker"
-import {
-  defaultGroupSelection,
-  groupCommand,
-  groupTerms,
-  selectedDestinations,
-} from "@/features/events/lib/room-group-selection"
+import { useRoomGroupSteps } from "@/features/events/hooks/useRoomGroupSteps"
+import { groupCommand, groupTerms } from "@/features/events/lib/room-group-selection"
 
 export function LoadedRoomGroup({
   options: loadedOptions,
@@ -30,10 +26,10 @@ export function LoadedRoomGroup({
   // Keep the choices and confirmations tied to the snapshot the organizer opened.
   const [options] = useState(loadedOptions)
   const terms = groupTerms(options)
-  const [checked, setChecked] = useState(() => new Set(defaultGroupSelection(terms)))
+  const picker = useRoomGroupSteps(terms)
+  const { destinations } = picker
   const [step, setStep] = useState<"pick" | "lock" | "beds">("pick")
   const isClosing = useRef(false)
-  const destinations = selectedDestinations(terms, checked)
   const hasLocks = destinations.some(
     ({ lockedRooms, people }) =>
       lockedRooms.size > 0 || people.some(({ roomAssignment }) => roomAssignment?.isLocked),
@@ -118,9 +114,7 @@ export function LoadedRoomGroup({
     <RoomGroupPicker
       {...props}
       participantNames={options.participants.map(participantName).join(", ")}
-      terms={terms}
-      destinations={destinations}
-      checked={checked}
+      picker={picker}
       isPending={mutation.isPending || isReloading}
       isConfirmationNeeded={hasLocks || hasExtraBeds}
       error={error}
@@ -129,12 +123,7 @@ export function LoadedRoomGroup({
       onCloseAutoFocus={restoreFocus}
       onToggle={(id, isChecked) => {
         if (!shouldReload) mutation.reset()
-        setChecked((current) => {
-          const next = new Set(current)
-          if (isChecked) next.add(id)
-          else next.delete(id)
-          return next
-        })
+        picker.togglePerson(id, isChecked)
       }}
       onSubmit={advance}
     />

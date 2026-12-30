@@ -9,7 +9,12 @@ import {
   startOfMonth,
 } from "date-fns"
 import { cs, enGB } from "date-fns/locale"
-import { DayButton, type PropsRangeRequired, type PropsSingleRequired } from "react-day-picker"
+import {
+  DayButton,
+  type DayPickerProps,
+  type PropsRangeRequired,
+  type PropsSingleRequired,
+} from "react-day-picker"
 import { useTranslation } from "react-i18next"
 
 import chevron from "@/assets/calendar/chevron.svg"
@@ -24,6 +29,8 @@ import { localDateToIso } from "@/lib/date-input"
 import { cn } from "@/lib/utils"
 
 type Props = (PropsRangeRequired | PropsSingleRequired) & {
+  modifiers?: DayPickerProps["modifiers"]
+  modifiersClassNames?: DayPickerProps["modifiersClassNames"]
   month: Date
   onMonthChange: (month: Date) => void
   startMonth: Date
