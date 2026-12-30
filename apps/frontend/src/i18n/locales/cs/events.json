@@ -1074,6 +1074,11 @@
     "title": "Rozdělení do pokojů"
   },
   "settings": {
+    "applications": "Přihlášky",
+    "general": "Obecné",
+    "payments": "Platby",
+    "public": "Veřejné údaje",
+
     "title": "Nastavení akce"
   },
   "terms": {

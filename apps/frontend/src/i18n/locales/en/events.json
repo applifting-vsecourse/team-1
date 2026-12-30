@@ -1074,6 +1074,11 @@
     "title": "Room distribution"
   },
   "settings": {
+    "applications": "Applications",
+    "general": "General",
+    "payments": "Payments",
+    "public": "Public details",
+
     "title": "Event settings"
   },
   "terms": {
