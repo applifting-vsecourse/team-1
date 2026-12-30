@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react"
+import { useId, type ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
 import { ArrowRight, Lock, type LucideIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -10,6 +10,7 @@ import type { EventModule } from "@/lib/event-modules"
 import { cn } from "@/lib/utils"
 
 import type { OrganizerEvent } from "@/features/events/api/events"
+import { useLockedSectionPopover } from "@/features/events/hooks/useLockedSectionPopover"
 
 import { ModuleOffer } from "./ModuleOffer"
 
@@ -35,30 +36,15 @@ export function LockedEventSection({
   endAdornment?: ReactNode
 }) {
   const { t } = useTranslation("events")
-  const [isOpen, setIsOpen] = useState(false)
   const titleId = useId()
-  const openedByHover = useRef(false)
-  const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const overviewLink = useRef<HTMLAnchorElement>(null)
   const isTouch = size === "touch"
-
-  useEffect(() => () => clearTimeout(closeTimer.current), [])
-
-  function scheduleClose() {
-    if (!openedByHover.current) return
-    clearTimeout(closeTimer.current)
-    // Give the pointer time to cross the gap from the trigger to the popover.
-    closeTimer.current = setTimeout(() => setIsOpen(false), 180)
-  }
+  const { isOpen, onOpenChange, triggerProps, contentProps, holdOpen, overviewLink } =
+    useLockedSectionPopover(Boolean(offer))
 
   return (
     <Popover
       open={isOpen}
-      onOpenChange={(isNextOpen) => {
-        clearTimeout(closeTimer.current)
-        if (isNextOpen) openedByHover.current = false
-        setIsOpen(isNextOpen)
-      }}
+      onOpenChange={onOpenChange}
     >
       <PopoverTrigger asChild>
         <Button
@@ -71,21 +57,7 @@ export function LockedEventSection({
             isTouch && "h-full min-h-control gap-1",
             isTouch && !endAdornment && "has-[>svg]:pr-0.5",
           )}
-          onPointerEnter={(event) => {
-            if (event.pointerType !== "mouse") return
-            clearTimeout(closeTimer.current)
-            if (isOpen) return
-            openedByHover.current = true
-            setIsOpen(true)
-          }}
-          onPointerLeave={scheduleClose}
-          onClick={(event) => {
-            if (!isOpen || !openedByHover.current) return
-            event.preventDefault()
-            openedByHover.current = false
-            clearTimeout(closeTimer.current)
-            overviewLink.current?.focus()
-          }}
+          {...triggerProps}
         >
           <Icon
             aria-hidden
@@ -120,21 +92,13 @@ export function LockedEventSection({
           "flex flex-col gap-2 text-sm",
           offer && "w-72 max-w-[calc(100vw-2rem)] shadow-hard",
         )}
-        onPointerEnter={() => clearTimeout(closeTimer.current)}
-        onPointerLeave={scheduleClose}
-        onOpenAutoFocus={(event) => {
-          if (offer && !openedByHover.current) return
-          event.preventDefault()
-          if (!openedByHover.current) overviewLink.current?.focus()
-        }}
-        onCloseAutoFocus={(event) => {
-          if (openedByHover.current) event.preventDefault()
-        }}
+        {...contentProps}
       >
         {offer ? (
           <ModuleOffer
             {...offer}
             titleId={titleId}
+            holdOpen={holdOpen}
           />
         ) : (
           <>
@@ -151,7 +115,7 @@ export function LockedEventSection({
               params={{ eventId }}
               className="flex min-h-control w-fit items-center gap-2 rounded-sm font-medium text-link underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               onClick={() => {
-                setIsOpen(false)
+                onOpenChange(false)
                 onNavigate?.()
               }}
             >

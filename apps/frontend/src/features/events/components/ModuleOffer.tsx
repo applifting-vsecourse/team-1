@@ -1,4 +1,4 @@
-import { useRef } from "react"
+import { useLayoutEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -14,14 +14,23 @@ export function ModuleOffer({
   event,
   module,
   titleId,
+  holdOpen,
 }: {
   event: OrganizerEvent
   module: EventModule
   titleId: string
+  holdOpen: () => () => void
 }) {
   const { t } = useTranslation("events")
   const form = useEventModulesForm(event, module)
   const button = useRef<HTMLButtonElement>(null)
+  const isBusy = form.isConfirming || form.save.isPending
+
+  // The dialog is portalled, but dismissing its parent still unmounts it and the save error.
+  useLayoutEffect(() => {
+    if (isBusy) return holdOpen()
+  }, [holdOpen, isBusy])
+
   return (
     <>
       <p
