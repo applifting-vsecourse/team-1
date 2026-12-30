@@ -229,7 +229,7 @@ describe("event billing (integration)", () => {
         status: "BILLED",
         amounts: { baseCzk: 225, vatCzk: 47, totalCzk: 272 },
         invoiceAvailable: false,
-        missingDetails: ["street", "postalCode", "city"],
+        missingDetails: ["name", "street", "postalCode", "city"],
       })
       expect(billing.invoiceNumber).toMatch(/^20\d{2}\d{6}$/)
 
