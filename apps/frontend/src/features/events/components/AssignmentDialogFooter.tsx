@@ -74,7 +74,7 @@ export function AssignmentDialogFooter({
             {onBack
               ? t("roomGroup.moveSummary", {
                   room: selected.name,
-                  terms: t("roomGroup.termContext", { count: checked.length + 1 }),
+                  terms: checked.length + 1,
                 })
               : t("roomAssignments.pickedRoom", {
                   room: selected.name,
