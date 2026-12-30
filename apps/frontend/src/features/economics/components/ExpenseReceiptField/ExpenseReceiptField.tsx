@@ -29,6 +29,7 @@ export function ExpenseReceiptField({
   const { t } = useTranslation("economics")
   const id = useId()
   const pickerButton = useRef<HTMLButtonElement>(null)
+  const focusPicker = () => pickerButton.current?.focus()
   const hasReceipts = draft.visibleStored.length > 0 || draft.pending.length > 0
   const errors = serverError ? [...draft.errors, serverError] : draft.errors
   const hasErrors = errors.length > 0 || draft.hasExceededLimit
@@ -49,8 +50,8 @@ export function ExpenseReceiptField({
               fileName={fileName}
               contentType={contentType}
               isDisabled={isDisabled}
+              onRemoveFocus={focusPicker}
               onRemove={() => {
-                pickerButton.current?.focus()
                 draft.removeStored(id)
                 onChange()
               }}
@@ -62,8 +63,8 @@ export function ExpenseReceiptField({
               fileName={file.name}
               contentType={file.type}
               isDisabled={isDisabled}
+              onRemoveFocus={focusPicker}
               onRemove={() => {
-                pickerButton.current?.focus()
                 draft.removePending(id)
                 onChange()
               }}

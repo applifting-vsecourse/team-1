@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { FileTextIcon, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -17,16 +18,25 @@ export function ExpenseReceiptFile({
   fileName,
   contentType,
   onRemove,
+  onRemoveFocus,
   isDisabled,
   isStored = false,
 }: {
   fileName: string
   contentType: string
   onRemove: () => void
+  onRemoveFocus: () => void
   isDisabled: boolean
   isStored?: boolean
 }) {
   const { t } = useTranslation("economics")
+  const confirmed = useRef(false)
+
+  const removeFile = () => {
+    confirmed.current = isStored
+    onRemove()
+    if (!isStored) onRemoveFocus()
+  }
 
   const remove = (
     <Button
@@ -35,7 +45,7 @@ export function ExpenseReceiptFile({
       size="icon"
       className="shrink-0 text-muted-foreground hover:bg-card active:bg-card"
       aria-label={t("receipt.removeFile", { fileName })}
-      onClick={isStored ? undefined : onRemove}
+      onClick={isStored ? undefined : removeFile}
       disabled={isDisabled}
     >
       <Trash2 aria-hidden />
@@ -63,7 +73,14 @@ export function ExpenseReceiptFile({
       {isStored ? (
         <Dialog>
           <DialogTrigger asChild>{remove}</DialogTrigger>
-          <DialogContent className="gap-4 sm:max-w-120">
+          <DialogContent
+            className="gap-4 sm:max-w-120"
+            onCloseAutoFocus={(event) => {
+              if (!confirmed.current) return
+              event.preventDefault()
+              onRemoveFocus()
+            }}
+          >
             <DialogTitle className="text-xl/7">{t("receipt.removeTitle")}</DialogTitle>
             <DialogDescription className="wrap-anywhere">
               {t("receipt.removeDescription", { fileName })}
@@ -82,7 +99,7 @@ export function ExpenseReceiptFile({
                 type="button"
                 variant="destructive"
                 size="lg"
-                onClick={onRemove}
+                onClick={removeFile}
                 disabled={isDisabled}
               >
                 {t("receipt.remove")}

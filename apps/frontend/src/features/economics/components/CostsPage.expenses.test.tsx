@@ -460,6 +460,7 @@ describe("CostsPage · expenses of an item", () => {
     expect(remove).toHaveAttribute("data-variant", "ghost")
     await user.click(remove)
     expect(dialog.queryByText("receipt.png")).not.toBeInTheDocument()
+    await waitFor(() => expect(dialog.getByRole("button", { name: /Add a photo/ })).toHaveFocus())
     expect(dialog.getByText("photo.jpg")).toBeVisible()
     expect(dialog.getByText("keep.png")).toBeVisible()
 
@@ -516,11 +517,13 @@ describe("CostsPage · expenses of an item", () => {
     const confirmation = screen.getByRole("dialog", { name: "Remove receipt?" })
     expect(confirmation).toHaveAccessibleDescription(/receipt\.png/)
     await user.click(within(confirmation).getByRole("button", { name: "Cancel" }))
+    await waitFor(() => expect(remove).toHaveFocus())
     expect(dialog.getByText("receipt.png")).toBeVisible()
     expect(writes).toEqual([])
     await user.click(remove)
     await user.click(screen.getByRole("button", { name: "Remove" }))
     expect(dialog.queryByText("receipt.png")).not.toBeInTheDocument()
+    await waitFor(() => expect(dialog.getByRole("button", { name: /Add a photo/ })).toHaveFocus())
     expect(dialog.getByText("photo.jpg")).toBeVisible()
     await user.click(dialog.getByRole("button", { name: "Save" }))
     await waitFor(() =>
