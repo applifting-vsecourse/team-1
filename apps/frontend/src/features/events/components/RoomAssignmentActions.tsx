@@ -14,7 +14,7 @@ import {
   type UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
 import { AcknowledgeWarningDialog } from "@/features/events/components/AcknowledgeWarningDialog"
-import { AssignRoomDialog } from "@/features/events/components/AssignRoomDialog"
+import { AssignRoomDialog } from "@/features/events/components/AssignRoomDialog/AssignRoomDialog"
 import {
   ExtraBedConfirmDialog,
   type ExtraBedRequest,

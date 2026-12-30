@@ -192,6 +192,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await openRoomAction(page, actions, "Move to another room…")
       await expect(roomChoice(page, LAST_FREE_ROOM)).toBeDisabled()
       await roomChoice(page, FULL_ROOM).tap()
+      await dialog.getByRole("button", { name: "Continue", exact: true }).tap()
       await dialog.getByRole("button", { name: "Move", exact: true }).tap()
       const fullDialog = page.getByRole("dialog", { name: FULL_ROOM + " is full" })
       await expect(fullDialog.getByRole("button", { name: "Assign as an extra bed" })).toBeVisible()
@@ -201,20 +202,25 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       ).toBeVisible()
 
       await openRoomAction(page, actions, "Lock in room")
-      await expect(originalRoom.getByText("Locked", { exact: true })).toBeVisible()
+      await expect(
+        originalRoom.getByRole("button", { name: "Locked in room · " + person }),
+      ).toBeVisible()
       await openRoomAction(page, actions, "Move to another room…")
       await page
         .getByRole("dialog", { name: "Move locked assignment?" })
         .getByRole("button", { name: "Continue to move" })
         .tap()
       await roomChoice(page, FIRST_ROOM).tap()
+      await dialog.getByRole("button", { name: "Continue", exact: true }).tap()
       await dialog.getByRole("button", { name: "Move", exact: true }).tap()
       const destinationRoom = roomCard(page, FIRST_ROOM)
       await destinationRoom.getByRole("button", { name: /^Participants · / }).tap()
       await expect(
         destinationRoom.getByRole("button", { name: "Actions for " + person, exact: true }),
       ).toBeVisible()
-      await expect(destinationRoom.getByText("Locked", { exact: true })).toBeVisible()
+      await expect(
+        destinationRoom.getByRole("button", { name: "Locked in room · " + person }),
+      ).toBeVisible()
       await openRoomAction(page, actions, "Remove from room")
       await page
         .getByRole("dialog", { name: "Remove locked assignment?" })

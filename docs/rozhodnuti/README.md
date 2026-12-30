@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**376 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**377 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -37,6 +37,7 @@
 | [D-392](#d-392) | Ponechaná částka: pořadí vratky a obnovení termínu | `docs/PROJEKT.md` | pořadí vratky a obnovení termínu s ponechanou částkou |
 | [D-394](#d-394) | Požadované dokumenty akce: tištěné i nahrané online | `docs/PROJEKT.md` | požadované dokumenty akce; US-63 už není mezi vypuštěnými |
 | [D-394](#d-394) | Požadované dokumenty akce: tištěné i nahrané online | `docs/LEGAL.md` | záznam otevření nahraných dokumentů |
+| [D-395](#d-395) | Opakování údajů z předchozí obrazovky v dialozích a podstránkách | `DESIGN.md` | pravidlo pro opakování údajů v oddílu Copy |
 
 ## Změny dřívějších rozhodnutí
 
@@ -134,6 +135,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-395](#d-395) | Opakování údajů z předchozí obrazovky v dialozích a podstránkách | 2026-12-30 | `pm` | design |
 | [D-248](#d-248) | Navigace A: sekce akce ve skupinách v sidebaru, na menších šířkách spodní panel | 2026-11-28 | `pm` | design |
 | [D-247](#d-247) | Účastník na úvodní stránce, přihlašovatel u účtu | 2026-11-28 | `pm` | design |
 | [D-246](#d-246) | Obnova hesla organizátora: texty z návrhu schváleny | 2026-11-28 | `pm` | design |
@@ -4891,3 +4893,15 @@
 - **Dokumentace:** `docs/emaily/TEXTY.md`: hotovo (b98c6171d), znění DOCUMENT_RETURNED
 - **Dokumentace:** `docs/PROJEKT.md`: ceka, požadované dokumenty akce; US-63 už není mezi vypuštěnými
 - **Dokumentace:** `docs/LEGAL.md`: ceka, záznam otevření nahraných dokumentů
+
+<a id="d-395"></a>
+
+### D-395 – Opakování údajů z předchozí obrazovky v dialozích a podstránkách
+
+- **Stav:** platné · **Typ:** design · **Oblast:** design
+- **Datum:** 2026-12-30 · **Rozhodl:** `pm`
+- **Text:** Údaj z předchozí obrazovky se opakuje jednou a jen tehdy, když pomáhá určit, čeho se akce týká (mazání, rušení, změna stavu, odeslání e-mailu, výběr zdroje a cíle). U běžné úpravy z jasně vybraného místa se neopakuje. Ze stávajících míst se údaj vynechá v dialozích „Upravit pokoj“ (datum termínu), „Upravit vlastní dopravu“ (termín) a „Přidat termín“ v detailu přihlášky (jméno účastníka); na ostatních místech z auditu zůstává.
+- **Dotčené US:** [#1349](https://github.com/applifting-vsecourse/team-1/issues/1349), [#1459](https://github.com/applifting-vsecourse/team-1/issues/1459)
+- **Zdroj:** [rozhodnutí PM 30. 12. 2026 v #1349](https://github.com/applifting-vsecourse/team-1/issues/1349); [audit opakovaných údajů](../../docs/AUDIT-OPAKOVANI-KONTEXTU.md)
+- **Dokumentace:** `DESIGN.md`: ceka, pravidlo pro opakování údajů v oddílu Copy
+- **Poznámka:** U „Přidat termín“ se rozhodnutí liší od návrhu v auditu: dialog se otevírá jen z detailu jedné přihlášky.
