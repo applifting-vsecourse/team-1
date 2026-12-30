@@ -1068,8 +1068,8 @@
     "title": "Room distribution"
   },
   "settings": {
-    "general": "General",
     "applications": "Applications",
+    "general": "General",
     "payments": "Payments",
     "public": "Public details",
 

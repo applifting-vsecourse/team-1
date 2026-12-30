@@ -20,7 +20,7 @@ test("participant submits a cancellation request and organizer declines it at 36
     .getByRole("navigation", { name: "Event sections" })
     .getByRole("link", { name: "Settings" })
     .click()
-  await page.getByRole("tab",{name:"Applications"}).click()
+  await page.getByRole("tab", { name: "Applications" }).click()
   // Another spec may have switched approval on already; a click would turn it off.
   const approval = page.getByRole("switch", { name: "Turn on approval" })
   if ((await approval.getAttribute("aria-checked")) !== "true") await approval.click()

@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Tabs,TabsList,TabsTrigger,TabsContent } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notify } from "@/lib/notify"
 import { eventKeys } from "@/lib/queryKeys"
 import { cn } from "@/lib/utils"
@@ -53,12 +53,14 @@ export function EventSettings({
 }: {
   eventId: string
   shouldOpenRegistrationEditor?: boolean
-  shouldShowApplications?:boolean
+  shouldShowApplications?: boolean
 }) {
   const { t } = useTranslation("events")
   const { data: event, isPending, error, refetch } = useQuery(eventQueryOptions(eventId))
 
-  const [section,setSection]=useState(shouldOpenRegistrationEditor || shouldShowApplications ? "applications":"general")
+  const [section, setSection] = useState(
+    shouldOpenRegistrationEditor || shouldShowApplications ? "applications" : "general",
+  )
   if (isPending) return <LoadingState />
   if (error) {
     return (
@@ -77,68 +79,105 @@ export function EventSettings({
         isTitleHidden
         title={t("settings.title")}
       />
-      <Tabs value={active} onValueChange={setSection} className="gap-6">
-        <TabsList aria-label={t("settings.title")} className="grid w-full grid-cols-2 p-0 sm:flex sm:w-fit">
+      <Tabs
+        value={active}
+        onValueChange={setSection}
+        className="gap-6"
+      >
+        <TabsList
+          aria-label={t("settings.title")}
+          className="grid w-full grid-cols-2 p-0 sm:flex sm:w-fit"
+        >
           <TabsTrigger value="general">{t("settings.general")}</TabsTrigger>
           <TabsTrigger value="applications">{t("settings.applications")}</TabsTrigger>
-          {event.modules.payments ? <TabsTrigger value="payments">{t("settings.payments")}</TabsTrigger> : null}
+          {event.modules.payments ? (
+            <TabsTrigger value="payments">{t("settings.payments")}</TabsTrigger>
+          ) : null}
           <TabsTrigger value="public">{t("settings.public")}</TabsTrigger>
         </TabsList>
-        <TabsContent forceMount hidden={active !== "general"} value="general" className="data-[state=inactive]:hidden">
-        <CardGrid>
-        <div className={CARD_GRID_WIDE}>
-          <EventModulesCard
-            key={event.id + JSON.stringify(event.modules)}
-            event={event}
-          />
-        </div>
-        <div className={CARD_GRID_WIDE}>
-          <EventFeeCard
-            eventId={event.id}
-            organizationId={event.organizationId}
-          />
-        </div>
-        <div className={CARD_GRID_WIDE}>
-          <DeleteEventSection event={event} />
-        </div>
-</CardGrid>
+        <TabsContent
+          forceMount
+          hidden={active !== "general"}
+          value="general"
+          className="data-[state=inactive]:hidden"
+        >
+          <CardGrid>
+            <div className={CARD_GRID_WIDE}>
+              <EventModulesCard
+                key={event.id + JSON.stringify(event.modules)}
+                event={event}
+              />
+            </div>
+            <div className={CARD_GRID_WIDE}>
+              <EventFeeCard
+                eventId={event.id}
+                organizationId={event.organizationId}
+              />
+            </div>
+            <div className={CARD_GRID_WIDE}>
+              <DeleteEventSection event={event} />
+            </div>
+          </CardGrid>
         </TabsContent>
-        <TabsContent forceMount hidden={active !== "applications"} value="applications" className="flex flex-col gap-6 data-[state=inactive]:hidden">
-              <RegistrationSettings
-        event={event}
-        shouldStartInEditor={shouldOpenRegistrationEditor}
-      />
-<CardGrid>        {event.evaluationModeLocked ? (
-          <LockedMode mode={event.evaluationMode} />
-        ) : (
-          <ChooseMode
-            eventId={eventId}
-            saved={event.evaluationModePending ? null : event.evaluationMode}
-          />
-        )}
-        <div className="flex flex-col gap-6">
-          <CancellationStartForm
-            key={event.id}
+        <TabsContent
+          forceMount
+          hidden={active !== "applications"}
+          value="applications"
+          className="flex flex-col gap-6 data-[state=inactive]:hidden"
+        >
+          <RegistrationSettings
             event={event}
+            shouldStartInEditor={shouldOpenRegistrationEditor}
           />
-</div></CardGrid>
+          <CardGrid>
+            {" "}
+            {event.evaluationModeLocked ? (
+              <LockedMode mode={event.evaluationMode} />
+            ) : (
+              <ChooseMode
+                eventId={eventId}
+                saved={event.evaluationModePending ? null : event.evaluationMode}
+              />
+            )}
+            <div className="flex flex-col gap-6">
+              <CancellationStartForm
+                key={event.id}
+                event={event}
+              />
+            </div>
+          </CardGrid>
         </TabsContent>
         {event.modules.payments ? (
-        <TabsContent forceMount hidden={active !== "payments"} value="payments" className="data-[state=inactive]:hidden">
-        <CardGrid>
-        <PaymentPeriodForm key={event.id} event={event}/>
-        <PaymentReminderForm
-              key={event.id}
-              event={event}
-            />
-        </CardGrid>
-        </TabsContent>
+          <TabsContent
+            forceMount
+            hidden={active !== "payments"}
+            value="payments"
+            className="data-[state=inactive]:hidden"
+          >
+            <CardGrid>
+              <PaymentPeriodForm
+                key={event.id}
+                event={event}
+              />
+              <PaymentReminderForm
+                key={event.id}
+                event={event}
+              />
+            </CardGrid>
+          </TabsContent>
         ) : null}
-        <TabsContent forceMount hidden={active !== "public"} value="public" className="data-[state=inactive]:hidden">
-          <CardGrid>        <div className={CARD_GRID_WIDE}>
-          <PublicPageForm event={event} />
-        </div>
-</CardGrid>
+        <TabsContent
+          forceMount
+          hidden={active !== "public"}
+          value="public"
+          className="data-[state=inactive]:hidden"
+        >
+          <CardGrid>
+            {" "}
+            <div className={CARD_GRID_WIDE}>
+              <PublicPageForm event={event} />
+            </div>
+          </CardGrid>
         </TabsContent>
       </Tabs>
     </div>

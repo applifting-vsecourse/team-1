@@ -1068,8 +1068,8 @@
     "title": "Rozdělení do pokojů"
   },
   "settings": {
-    "general": "Obecné",
     "applications": "Přihlášky",
+    "general": "Obecné",
     "payments": "Platby",
     "public": "Veřejné údaje",
 

@@ -87,7 +87,10 @@ function renderSettings(current: object, patchResponse?: () => Response) {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <RouterContextProvider router={router}>
-        <EventSettings eventId="e1" shouldShowApplications />
+        <EventSettings
+          eventId="e1"
+          shouldShowApplications
+        />
       </RouterContextProvider>
     </QueryClientProvider>,
   )
@@ -115,7 +118,10 @@ function renderCancellation(start: string | null = null, isHeld = false) {
   render(
     <QueryClientProvider client={client}>
       <RouterContextProvider router={router}>
-        <EventSettings eventId="e1" shouldShowApplications />
+        <EventSettings
+          eventId="e1"
+          shouldShowApplications
+        />
       </RouterContextProvider>
     </QueryClientProvider>,
   )
@@ -141,14 +147,14 @@ afterEach(() => {
 
 describe("EventSettings", () => {
   it("keeps an edited mode across tabs and hides payments without the module", async () => {
-    renderSettings({...event, modules:{...event.modules,payments:false}})
+    renderSettings({ ...event, modules: { ...event.modules, payments: false } })
     const user = userEvent.setup()
-    await user.click(await screen.findByRole("radio",{name:"Manual"}))
-    expect(screen.queryByRole("tab",{name:"Payments"})).not.toBeInTheDocument()
-    await user.click(screen.getByRole("tab",{name:"General"}))
-    expect(screen.queryByRole("radio",{name:"Manual"})).not.toBeInTheDocument()
-    await user.click(screen.getByRole("tab",{name:"Applications"}))
-    expect(screen.getByRole("radio",{name:"Manual"})).toBeChecked()
+    await user.click(await screen.findByRole("radio", { name: "Manual" }))
+    expect(screen.queryByRole("tab", { name: "Payments" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("tab", { name: "General" }))
+    expect(screen.queryByRole("radio", { name: "Manual" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("tab", { name: "Applications" }))
+    expect(screen.getByRole("radio", { name: "Manual" })).toBeChecked()
   })
 
   it("shows a past registration time as a field error before sending any request", async () => {
@@ -538,7 +544,14 @@ describe("Registration pause", () => {
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
         <RouterContextProvider router={router}>
-          {isOverview ? <EventSetup eventId="e1" /> : <EventSettings eventId="e1" shouldShowApplications />}
+          {isOverview ? (
+            <EventSetup eventId="e1" />
+          ) : (
+            <EventSettings
+              eventId="e1"
+              shouldShowApplications
+            />
+          )}
         </RouterContextProvider>
       </QueryClientProvider>,
     )
