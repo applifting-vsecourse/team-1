@@ -201,7 +201,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       ).toBeVisible()
 
       await openRoomAction(page, actions, "Lock in room")
-      await expect(originalRoom.getByText("Locked", { exact: true })).toBeVisible()
+      await expect(originalRoom.getByRole("button", { name: "Locked in room · " + person })).toBeVisible()
       await openRoomAction(page, actions, "Move to another room…")
       await page
         .getByRole("dialog", { name: "Move locked assignment?" })
@@ -214,7 +214,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await expect(
         destinationRoom.getByRole("button", { name: "Actions for " + person, exact: true }),
       ).toBeVisible()
-      await expect(destinationRoom.getByText("Locked", { exact: true })).toBeVisible()
+      await expect(destinationRoom.getByRole("button", { name: "Locked in room · " + person })).toBeVisible()
       await openRoomAction(page, actions, "Remove from room")
       await page
         .getByRole("dialog", { name: "Remove locked assignment?" })
