@@ -60,12 +60,15 @@ export function usePaymentPeriodForm(event: OrganizerEvent) {
 
   return {
     days,
-    shortened: isFixed || daysError ? [] : fields.flatMap(({term}) => {
-      const deadline = latestPaymentDate(term.startsOn)
-      if (!deadline) return []
-      const daysLeft = (Date.parse(deadline) - Date.parse(today)) / 86_400_000
-      return Number(days) > daysLeft ? [{ term, deadline }] : []
-    }),
+    shortened:
+      isFixed || daysError
+        ? []
+        : fields.flatMap(({ term }) => {
+            const deadline = latestPaymentDate(term.startsOn)
+            if (!deadline) return []
+            const daysLeft = (Date.parse(deadline) - Date.parse(today)) / 86_400_000
+            return Number(days) > daysLeft ? [{ term, deadline }] : []
+          }),
     daysError: hasAttempted ? daysError : null,
     isFixed,
     fields,

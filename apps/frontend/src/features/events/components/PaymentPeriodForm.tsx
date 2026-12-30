@@ -1,14 +1,14 @@
+import { format, parseISO } from "date-fns"
 import { TriangleAlert, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { SettingsCard } from "@/components/molecules/SettingsCard"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { format, parseISO } from "date-fns"
 import { currentLanguage } from "@/i18n"
 import { formatDateRange } from "@/lib/date"
 import { termLine } from "@/lib/term-label"
@@ -70,26 +70,38 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
             </Label>
             {!isFixed ? (
               <>
-              <PaymentPeriodDaysField
-                days={days}
-                isPending={mutation.isPending}
-                error={daysError}
-                onChange={changeDays}
-              />
-              {shortened.length ? (
-                <Alert variant="warning" className="ml-8 w-auto rounded-xl border-status-warning">
-                  <TriangleAlert aria-hidden />
-                  <AlertTitle>{t("paymentPeriod.shortened", { count: shortened.length })}</AlertTitle>
-                  <AlertDescription className="text-foreground">
-                    {shortened.map(({term, deadline}) => (
-                      <p key={term.id}>{t("paymentPeriod.shortenedDate", {
-                        range: formatDateRange(term.startsOn, term.endsOn, {shouldShowYear:true}),
-                        date: format(parseISO(deadline),currentLanguage()==="cs"?"d. M.":"d MMM"),
-                      })}</p>
-                    ))}
-                  </AlertDescription>
-                </Alert>
-              ) : null}
+                <PaymentPeriodDaysField
+                  days={days}
+                  isPending={mutation.isPending}
+                  error={daysError}
+                  onChange={changeDays}
+                />
+                {shortened.length ? (
+                  <Alert
+                    variant="warning"
+                    className="ml-8 w-auto rounded-xl border-status-warning"
+                  >
+                    <TriangleAlert aria-hidden />
+                    <AlertTitle>
+                      {t("paymentPeriod.shortened", { count: shortened.length })}
+                    </AlertTitle>
+                    <AlertDescription className="text-foreground">
+                      {shortened.map(({ term, deadline }) => (
+                        <p key={term.id}>
+                          {t("paymentPeriod.shortenedDate", {
+                            range: formatDateRange(term.startsOn, term.endsOn, {
+                              shouldShowYear: true,
+                            }),
+                            date: format(
+                              parseISO(deadline),
+                              currentLanguage() === "cs" ? "d. M." : "d MMM",
+                            ),
+                          })}
+                        </p>
+                      ))}
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
               </>
             ) : null}
           </div>
