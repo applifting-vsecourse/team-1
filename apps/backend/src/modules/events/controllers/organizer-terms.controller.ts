@@ -3,7 +3,6 @@ import {
   CancelTermDto,
   DuplicateTermDto,
   NewTermDto,
-  TermDto,
   TermSeriesDto,
 } from "@/modules/events/controllers/dto/term.dto"
 import {
@@ -113,7 +112,7 @@ export class OrganizerTermsController {
   }
 
   @Patch(":termId")
-  @ApiOperation({ summary: "Edit a term" })
+  @ApiOperation({ summary: "Edit a term and supply paymentDueOn if the new start invalidates the fixed due date" })
   @ApiResponse({ status: 200, type: TermResponseDto })
   @ApiResponse({
     status: 400,
@@ -125,7 +124,7 @@ export class OrganizerTermsController {
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("termId") termId: string,
-    @Body() dto: TermDto,
+    @Body() dto: NewTermDto,
   ): Promise<TermResponseDto> {
     return TermResponseDto.fromDomain(await this.terms.update(user, eventId, termId, dto))
   }

@@ -122,7 +122,7 @@ export class TermsService {
     user: Identity,
     eventId: string,
     termId: string,
-    input: TermInput,
+    input: NewTermInput,
   ): Promise<EventTerm> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     return this.unitOfWork.forEvent(eventId, async (tx) => {
@@ -134,6 +134,12 @@ export class TermsService {
       if (term.startsOn === term.endsOn) {
         await this.meals.assertCanUseSingleDay(tx, organizationId, eventId, termId)
       }
+      const today=todayInPrague(new Date()).toISOString().slice(0,10)
+      const needsDate = current.isPaymentDateFixed && term.startsOn !== current.startsOn && term.startsOn > today && (!current.paymentDueOn || current.paymentDueOn >= term.startsOn)
+      const replacement = newTermPaymentDate(needsDate,input.paymentDueOn,term.startsOn,today)
+      if(typeof replacement==="object"){
+        throw new AppException(HttpStatus.BAD_REQUEST,replacement.error,undefined,replacement.latest ? {latest:replacement.latest}:undefined)
+      }
       if (term.startsOn !== current.startsOn || term.endsOn !== current.endsOn) {
         await this.stays.clearOutsideTerm(tx, organizationId, termId, term, editorOf(user))
       }
@@ -141,7 +147,7 @@ export class TermsService {
         return this.repository.update(tx, organizationId, eventId, termId, term)
       }
       await this.eventSetup.launchDueRegistration(tx, eventId)
-      const updated = await this.repository.update(tx, organizationId, eventId, termId, term)
+      const updated = await this.repository.update(tx, organizationId, eventId, termId, term, replacement ? { previousDueOn: current.paymentDueOn,paymentDueOn:replacement } : undefined)
       await this.eventSetup.launchDueRegistration(tx, eventId)
       return updated
     })

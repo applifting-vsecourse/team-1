@@ -16,11 +16,13 @@ export function FixedDateTermFields({
   form,
   startsOn,
   endsOn,
+  isEditing=false,
   isPending,
 }: {
   form: UseFormReturn<TermFormValues>
   startsOn: string
   endsOn: string
+  isEditing?:boolean
   isPending: boolean
 }) {
   const { t } = useTranslation("events")
@@ -40,7 +42,7 @@ export function FixedDateTermFields({
         isPending={isPending}
         error={errors.startsOn?.message ?? errors.endsOn?.message}
       />
-      <FormField
+      {!isEditing ? <FormField
         control={form.control}
         name="name"
         render={({ field }) => (
@@ -55,7 +57,7 @@ export function FixedDateTermFields({
             </FormControl>
           </FormItem>
         )}
-      />
+      /> : null}
       <FormField
         control={form.control}
         name="priceCzk"
@@ -82,7 +84,7 @@ export function FixedDateTermFields({
           </FormItem>
         )}
       />
-      {hasTermBegun(startsOn) ? null : (
+      {isEditing || hasTermBegun(startsOn) ? null : (
         <FormField
           control={form.control}
           name="paymentDueOn"

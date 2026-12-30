@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import type { TFunction } from "i18next"
 import { isNetworkError } from "ky"
@@ -7,6 +7,7 @@ import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
+import { TermDueStep } from "@/features/events/components/TermDueStep"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -109,6 +110,7 @@ type TermFormDialogProps = {
  * The dialog is mounted only while open, so its form always starts fresh.
  */
 // Figma: Přidat termín · datum splatnosti v režimu pevného data · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28035-11357 (mobile 28035-12158)
+// Figma: Krok 1 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28422-56077 (mobile 28422-56393)
 export function TermFormDialog({
   eventId,
   isPaymentDateFixed = false,
@@ -119,6 +121,7 @@ export function TermFormDialog({
 }: TermFormDialogProps) {
   const { t } = useTranslation(["events", "common"])
   const isPaymentDateRequired = isPaymentDateFixed && !term
+  const [isChoosingDue,setIsChoosingDue]=useState(false)
   const schema = useMemo(() => createSchema(t, isPaymentDateRequired), [t, isPaymentDateRequired])
   const form = useForm<TermFormValues>({
     resolver: zodResolver(schema),
@@ -137,22 +140,31 @@ export function TermFormDialog({
     isIsoDate(endsOn) &&
     startsOn <= endsOn &&
     (startsOn !== term.startsOn || endsOn !== term.endsOn)
+  const shouldReplaceDueDate=Boolean(isPaymentDateFixed && term && startsOn!==term.startsOn && isIsoDate(startsOn) && !hasTermBegun(startsOn) && (!term.paymentDueOn || term.paymentDueOn>=startsOn))
+  const due = useWatch({control:form.control,name:"paymentDueOn"})
   const create = useCreateTerm(eventId)
   const update = useUpdateTerm(eventId, term?.id ?? "")
   const mutation = term ? update : create
 
-  const onSubmit = (values: TermFormValues) =>
+  const onSubmit = (values: TermFormValues) => {
+    if(shouldReplaceDueDate && !isChoosingDue){
+      form.setValue("paymentDueOn","")
+      setIsChoosingDue(true)
+      return
+    }
+    if(isChoosingDue && paymentDateError(values.paymentDueOn,values.startsOn))return
     mutation.mutate(
       {
         name: values.name,
         startsOn: values.startsOn,
         endsOn: values.endsOn,
         priceCzk: Number(values.priceCzk),
-        ...(isPaymentDateRequired &&
+        ...((isPaymentDateRequired || shouldReplaceDueDate) &&
           !hasTermBegun(values.startsOn) && { paymentDueOn: values.paymentDueOn }),
       },
       { onSuccess: (saved) => onSaved(term ? "edited" : "added", saved) },
     )
+  }
 
   return (
     <Dialog
@@ -164,9 +176,9 @@ export function TermFormDialog({
       <DialogContent
         className={cn(
           "gap-4 p-4 sm:p-6",
-          isPaymentDateRequired ? "sm:max-w-lg" : "max-sm:px-3 sm:max-w-200",
+          isPaymentDateFixed ? "sm:max-w-lg" : "max-sm:px-3 sm:max-w-200",
         )}
-        aria-describedby={isPaymentDateRequired ? undefined : "term-form-description"}
+        aria-describedby={isPaymentDateFixed && !shouldReplaceDueDate ? undefined : "term-form-description"}
         closeButtonDisabled={mutation.isPending}
         onInteractOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => {
@@ -177,7 +189,7 @@ export function TermFormDialog({
           <DialogTitle className="text-lg tracking-tight">
             {term ? t("terms.form.editTitle") : t("terms.form.addTitle")}
           </DialogTitle>
-          {!isPaymentDateRequired ? (
+          {shouldReplaceDueDate ? <DialogDescription id="term-form-description">{t(isChoosingDue ? "terms.form.dueStep":"terms.form.periodStep")}</DialogDescription> : !isPaymentDateFixed ? (
             <DialogDescription id="term-form-description">
               {t("terms.form.description")}
             </DialogDescription>
@@ -189,8 +201,9 @@ export function TermFormDialog({
             onSubmit={form.handleSubmit(onSubmit)}
             className="flex flex-col gap-4"
           >
-            {isPaymentDateRequired ? (
+            {isChoosingDue && term ? <TermDueStep key={startsOn} startsOn={startsOn} endsOn={endsOn} previous={term.paymentDueOn} selected={due} onChange={(date)=>form.setValue("paymentDueOn",date)} isPending={mutation.isPending}/> : isPaymentDateFixed ? (
               <FixedDateTermFields
+                isEditing={Boolean(term)}
                 form={form}
                 startsOn={startsOn}
                 endsOn={endsOn}
@@ -204,7 +217,7 @@ export function TermFormDialog({
                 isPending={mutation.isPending}
               />
             )}
-            {hasChangedDates ? (
+            {hasChangedDates && !isChoosingDue ? (
               <Alert variant="warning">
                 <CircleAlert />
                 <AlertDescription>{t("terms.form.clearStayWarning")}</AlertDescription>
@@ -222,7 +235,7 @@ export function TermFormDialog({
             ) : null}
 
             <DialogFooter>
-              {term ? (
+              {term && !isChoosingDue && !shouldReplaceDueDate ? (
                 // X17: the destructive action sits apart on the left as a red quiet button.
                 <Button
                   type="button"
@@ -235,23 +248,25 @@ export function TermFormDialog({
                   {t("terms.cancel")}
                 </Button>
               ) : null}
-              <Button
+              {!shouldReplaceDueDate || isChoosingDue ? <Button
                 type="button"
                 variant="outline"
                 size="lg"
                 disabled={mutation.isPending}
-                onClick={onClose}
+                onClick={isChoosingDue ? ()=>{setIsChoosingDue(false);mutation.reset()}:onClose}
               >
-                {t("terms.form.close")}
-              </Button>
+                {t(isChoosingDue ? "terms.form.returnToTerm":"terms.form.close")}
+              </Button> : null}
               <PendingButton
                 type="submit"
+                className={shouldReplaceDueDate ? "flex-1" : undefined}
                 size="lg"
+                disabled={isChoosingDue && Boolean(paymentDateError(due,startsOn))}
                 isPending={mutation.isPending}
               >
                 {mutation.isPending
                   ? t("terms.form.saving")
-                  : term
+                  : shouldReplaceDueDate && !isChoosingDue ? t("terms.form.nextDue") : term
                     ? t("terms.form.save")
                     : t("terms.form.submitAdd")}
               </PendingButton>
