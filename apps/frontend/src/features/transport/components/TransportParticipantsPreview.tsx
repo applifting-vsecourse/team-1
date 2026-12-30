@@ -4,6 +4,14 @@ import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { useApplicationListLink } from "@/lib/application-detail-link"
 
 import { transportParticipantsQueryOptions } from "@/features/transport/api/transport"
@@ -44,35 +52,37 @@ export function TransportParticipantsPreview({
       {[participants.slice(0, middle), participants.slice(middle)].map(
         (group, index) =>
           group.length > 0 && (
-            <table
+            <Table
               key={index}
               className="w-full table-fixed text-left max-lg:text-sm"
             >
-              <thead className={index === 1 ? "max-lg:sr-only" : undefined}>
-                <tr className="border-b text-sm text-muted-foreground">
-                  <th className="w-3/5 py-2 font-normal">{t("termRoster.participant")}</th>
-                  <th className="py-2 font-normal">{t("phone")}</th>
-                </tr>
-              </thead>
-              <tbody>
+              <TableHeader className={index === 1 ? "max-lg:sr-only" : undefined}>
+                <TableRow>
+                  <TableHead className="w-3/5 pl-0">{t("termRoster.participant")}</TableHead>
+                  <TableHead className="px-0">{t("phone")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {group.map(({ applicationId, name, phone }) => (
-                  <tr
+                  <TableRow
                     key={applicationId}
-                    className="h-12 border-b"
+                    className="h-12"
                   >
-                    <td className="pr-1 wrap-anywhere">
+                    <TableCell className="py-0 pr-1 pl-0 wrap-anywhere whitespace-normal">
                       <Link
                         {...detailLink(applicationId)}
                         className="inline-block rounded-sm py-2 text-link underline focus-visible:outline-2 focus-visible:outline-ring"
                       >
                         {name}
                       </Link>
-                    </td>
-                    <td className="text-sm wrap-anywhere text-muted-foreground">{phone ?? "—"}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="px-0 text-sm wrap-anywhere whitespace-normal text-muted-foreground">
+                      {phone ?? "—"}
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           ),
       )}
     </div>
