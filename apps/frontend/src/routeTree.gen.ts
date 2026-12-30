@@ -77,7 +77,6 @@ import { Route as OrganizerAppEventsEventIdPaymentsOverpaymentsRouteImport } fro
 import { Route as OrganizerAppEventsEventIdApplicationsApplicationIdArrangementsRouteImport } from './routes/organizer/_app/events/$eventId/applications_.$applicationId_.arrangements'
 import { Route as OrganizerAppEventsEventIdApplicationsApplicationIdHealthRouteImport } from './routes/organizer/_app/events/$eventId/applications_.$applicationId_.health'
 import { Route as OrganizerAppEventsEventIdApplicationsApplicationIdTransportRouteImport } from './routes/organizer/_app/events/$eventId/applications_.$applicationId_.transport'
-import { Route as OrganizerAppEventsEventIdTransportTransportIdParticipantsRouteImport } from './routes/organizer/_app/events/$eventId/transport_.$transportId_.participants'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -461,12 +460,6 @@ const OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute =
       getParentRoute: () => OrganizerAppEventsEventIdRouteRoute,
     } as any,
   )
-const OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute =
-  OrganizerAppEventsEventIdTransportTransportIdParticipantsRouteImport.update({
-    id: '/transport_/$transportId_/participants',
-    path: '/transport/$transportId/participants',
-    getParentRoute: () => OrganizerAppEventsEventIdRouteRoute,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -537,7 +530,6 @@ export interface FileRoutesByFullPath {
   '/organizer/events/$eventId/applications/$applicationId/arrangements': typeof OrganizerAppEventsEventIdApplicationsApplicationIdArrangementsRoute
   '/organizer/events/$eventId/applications/$applicationId/health': typeof OrganizerAppEventsEventIdApplicationsApplicationIdHealthRoute
   '/organizer/events/$eventId/applications/$applicationId/transport': typeof OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute
-  '/organizer/events/$eventId/transport/$transportId/participants': typeof OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -605,7 +597,6 @@ export interface FileRoutesByTo {
   '/organizer/events/$eventId/applications/$applicationId/arrangements': typeof OrganizerAppEventsEventIdApplicationsApplicationIdArrangementsRoute
   '/organizer/events/$eventId/applications/$applicationId/health': typeof OrganizerAppEventsEventIdApplicationsApplicationIdHealthRoute
   '/organizer/events/$eventId/applications/$applicationId/transport': typeof OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute
-  '/organizer/events/$eventId/transport/$transportId/participants': typeof OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -677,7 +668,6 @@ export interface FileRoutesById {
   '/organizer/_app/events/$eventId/applications_/$applicationId_/arrangements': typeof OrganizerAppEventsEventIdApplicationsApplicationIdArrangementsRoute
   '/organizer/_app/events/$eventId/applications_/$applicationId_/health': typeof OrganizerAppEventsEventIdApplicationsApplicationIdHealthRoute
   '/organizer/_app/events/$eventId/applications_/$applicationId_/transport': typeof OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute
-  '/organizer/_app/events/$eventId/transport_/$transportId_/participants': typeof OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -750,7 +740,6 @@ export interface FileRouteTypes {
     | '/organizer/events/$eventId/applications/$applicationId/arrangements'
     | '/organizer/events/$eventId/applications/$applicationId/health'
     | '/organizer/events/$eventId/applications/$applicationId/transport'
-    | '/organizer/events/$eventId/transport/$transportId/participants'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -818,7 +807,6 @@ export interface FileRouteTypes {
     | '/organizer/events/$eventId/applications/$applicationId/arrangements'
     | '/organizer/events/$eventId/applications/$applicationId/health'
     | '/organizer/events/$eventId/applications/$applicationId/transport'
-    | '/organizer/events/$eventId/transport/$transportId/participants'
   id:
     | '__root__'
     | '/'
@@ -889,7 +877,6 @@ export interface FileRouteTypes {
     | '/organizer/_app/events/$eventId/applications_/$applicationId_/arrangements'
     | '/organizer/_app/events/$eventId/applications_/$applicationId_/health'
     | '/organizer/_app/events/$eventId/applications_/$applicationId_/transport'
-    | '/organizer/_app/events/$eventId/transport_/$transportId_/participants'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1395,13 +1382,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerAppEventsEventIdApplicationsApplicationIdTransportRouteImport
       parentRoute: typeof OrganizerAppEventsEventIdRouteRoute
     }
-    '/organizer/_app/events/$eventId/transport_/$transportId_/participants': {
-      id: '/organizer/_app/events/$eventId/transport_/$transportId_/participants'
-      path: '/transport/$transportId/participants'
-      fullPath: '/organizer/events/$eventId/transport/$transportId/participants'
-      preLoaderRoute: typeof OrganizerAppEventsEventIdTransportTransportIdParticipantsRouteImport
-      parentRoute: typeof OrganizerAppEventsEventIdRouteRoute
-    }
   }
 }
 
@@ -1449,7 +1429,6 @@ interface OrganizerAppEventsEventIdRouteRouteChildren {
   OrganizerAppEventsEventIdApplicationsApplicationIdArrangementsRoute: typeof OrganizerAppEventsEventIdApplicationsApplicationIdArrangementsRoute
   OrganizerAppEventsEventIdApplicationsApplicationIdHealthRoute: typeof OrganizerAppEventsEventIdApplicationsApplicationIdHealthRoute
   OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute: typeof OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute
-  OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute: typeof OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute
 }
 
 const OrganizerAppEventsEventIdRouteRouteChildren: OrganizerAppEventsEventIdRouteRouteChildren =
@@ -1500,8 +1479,6 @@ const OrganizerAppEventsEventIdRouteRouteChildren: OrganizerAppEventsEventIdRout
       OrganizerAppEventsEventIdApplicationsApplicationIdHealthRoute,
     OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute:
       OrganizerAppEventsEventIdApplicationsApplicationIdTransportRoute,
-    OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute:
-      OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute,
   }
 
 const OrganizerAppEventsEventIdRouteRouteWithChildren =
