@@ -1,7 +1,7 @@
 import { isApplicationEditable } from "@/modules/applications/domain/application-editable"
 import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
 import {
-  computePaymentDeadline,
+  computeOverviewPaymentDeadline,
   type FixedPaymentDate,
   type PaymentPeriod,
 } from "@/modules/applications/domain/payment-deadline"
@@ -48,6 +48,7 @@ export type PaymentTerm = {
   retainedOn?: Date | null
   startsOn: Date
   endsOn: Date
+  confirmedAt: Date
   paymentPeriodStartedAt: Date | null
   fixedPaymentDate?: FixedPaymentDate
   paymentReminderSentAt: Date | null
@@ -180,18 +181,19 @@ export function paymentSummary(
       const payments = term.payments.filter((payment) => payment.cancelledAt === null)
       const dueCzk = computeTermDue(term)
       const paidCzk = computeTermPaid(payments)
+      const owedCzk = computeTermOwed(term, payments, term.retainedCzk ?? 0)
       return {
         ...term,
         payments,
         variableSymbol: variableSymbol(application.number, term.termNumber),
         dueCzk,
         paidCzk,
-        owedCzk: computeTermOwed(term, payments, term.retainedCzk ?? 0),
+        owedCzk,
         paymentStatus: computeTermPaymentStatus(term, payments, term.retainedCzk ?? 0),
         refundableCzk: computeRefundableAmount(dueCzk, paidCzk, term.retainedCzk ?? 0),
         paymentDueAt:
-          computeTermOwed(term, payments, term.retainedCzk ?? 0) > 0 && term.status === "CONFIRMED"
-            ? computePaymentDeadline({ ...term, paymentPeriod: application.paymentPeriod })
+          owedCzk > 0 && term.status === "CONFIRMED"
+            ? computeOverviewPaymentDeadline({ ...term, paymentPeriod: application.paymentPeriod })
             : null,
       }
     })

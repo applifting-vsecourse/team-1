@@ -46,7 +46,7 @@
     "title": "We've received your application"
   },
   "form": {
-    "accommodationRequest": "Note for the organizer (optional)",
+    "accommodationRequest": "Note for the organizer",
     "addParticipant": "Add another participant",
     "birthDate": "Date of birth *",
     "clear": "Start over",
@@ -101,10 +101,6 @@
     "participantTitleNamed": "Participant {{number}} · {{name}}",
     "pronouns": "Pronouns",
     "pronounsPlaceholder": "E.g. she/her",
-    "registrationPaused": {
-      "description": "The organization has temporarily paused registration. You can fill in the application and submit it when registration resumes. Your entries will still be saved.",
-      "title": "Registration is paused"
-    },
     "removeParticipantAria": "Remove participant {{number}}",
     "showFewerTerms": "Show fewer",
     "showMoreTerms_few": "Show {{count}} more terms",
@@ -136,7 +132,6 @@
     "participant": "Participant",
     "participantTotal": "Total per participant",
     "price": "Price",
-    "registrationPausedDescription": "Your application can’t be submitted right now. Your entries are still saved. Try submitting your application later.",
     "removed": "Participant {{number}} was removed from the application.",
     "removedFemale": "{{name}} was removed from the application.",
     "removedMale": "{{name}} was removed from the application.",
