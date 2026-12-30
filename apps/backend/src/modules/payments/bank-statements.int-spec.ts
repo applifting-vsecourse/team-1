@@ -986,6 +986,27 @@ describe("bank statement import (US-42)", () => {
     })
   })
 
+  it("uses the transaction header and keeps EUR out of payments when the rate is empty", async () => {
+    const vs = numbers.first * 1000 + firstTerm.number
+    const header = "Datum;Částka (měna účtu);VS;Účet;Kurz měny;Měna platby;ID"
+    const csv = [
+      "Od;01.05.2026;31.05.2026;;;;",
+      header,
+      `15.05.2026;100;${vs};123/0100;;EUR;${randomUUID()}`,
+    ].join("\n")
+    expect(await (await upload(csv)).json()).toMatchObject({
+      needsMapping: true,
+      headers: header.split(";"),
+    })
+    const columns = { date: 0, amount: 1, variableSymbol: 2, paymentId: 6 }
+    expect(await (await upload(csv, cookie, eventId, columns)).json()).toMatchObject({
+      matchedCount: 0,
+      matchedCzk: 0,
+      unmatchedCount: 1,
+      unmatchedCzk: 0,
+    })
+  })
+
   it("counts a repeated unmatched bank ID once per upload", async () => {
     const row = `${randomUUID()};2026-03-15;100;42`
     const csv = ["ID operace;Datum;Objem;VS", row, row].join("\n")

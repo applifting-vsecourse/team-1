@@ -81,13 +81,27 @@ export function splitCsv(text: string, delimiter: string): string[][] {
   return rows
 }
 
-function currencyColumn(headers: string[]): number | undefined {
-  const exact = headers.findIndex((name) => /^(měna|mena|currency)$/i.test(name.trim()))
-  if (exact >= 0) return exact
-  const index = headers.findIndex((name) =>
-    /(?:^|[^\p{L}])(?:měna|měny|mena|meny|currency)(?:$|[^\p{L}])/iu.test(name),
-  )
-  return index < 0 ? undefined : index
+const CURRENCY_CODE = /^[A-Z]{3}$/i
+
+function currencyColumn(rows: string[][], headerIndex: number, amount: number): number | undefined {
+  const names = rows[headerIndex].map(normalize)
+  const candidates = names.flatMap((name, index) => {
+    if (index === amount || /\b(kurz|rate)\b/.test(name)) return []
+    return /(?:^|[^\p{L}])(?:měna|měny|mena|meny|currency)(?:$|[^\p{L}])/u.test(name) ? [index] : []
+  })
+  if (candidates.length < 2) return candidates[0]
+
+  // Several headings can mention currency. Prefer a column with actual codes,
+  // but keep validating the declared currency even when all codes are malformed.
+  const exact = candidates.find((index) => /^(měna|mena|currency)$/.test(names[index]))
+  const withCodes = new Set<number>()
+  for (let i = headerIndex + 1; i < rows.length; i++) {
+    rows[i].forEach((value, index) => {
+      if (CURRENCY_CODE.test(value.trim())) withCodes.add(index)
+    })
+  }
+  if (exact !== undefined && withCodes.has(exact)) return exact
+  return candidates.find((index) => withCodes.has(index)) ?? exact ?? candidates[0]
 }
 
 /** The row with the required columns, found below the preamble of the Fio export. */
@@ -105,7 +119,7 @@ function findHeader(rows: string[][]): { index: number; columns: Record<string, 
       columns.amount !== undefined &&
       columns.variableSymbol !== undefined
     ) {
-      const currency = currencyColumn(names)
+      const currency = currencyColumn(rows, i, columns.amount)
       if (currency !== undefined) columns.currency = currency
       return { index: i, columns }
     }
@@ -190,6 +204,29 @@ type GenericCsv = CsvRecords & {
   headerHash: string
 }
 
+function isTransactionHeader(row: string[], next: string[] | undefined): boolean {
+  if (row.length < 3 || row.length !== next?.length) return false
+  const labels = row.map(normalize).filter(Boolean)
+  if (labels.length < 3) return false
+  if (labels.some((label) => parseStatementDate(label) || parseAmountCents(label) !== null))
+    return false
+  // A malformed first payment still belongs to the statement.
+  const hasDate = labels.some((label) => /^(datum|date)\b/.test(label))
+  const hasAmount = labels.some((label) => /^(částka|objem|amount)\b/.test(label))
+  if (hasDate && hasAmount) return true
+  // Account details can precede the payments in a separate table of reporting periods.
+  const hasAccount = labels.some((label) =>
+    /^(účet|číslo účtu|account|account number)$/.test(label),
+  )
+  const hasPeriod =
+    labels.includes("období") ||
+    labels.includes("period") ||
+    (labels.includes("od") && labels.includes("do")) ||
+    (labels.includes("from") && labels.includes("to"))
+  if (hasAccount && hasPeriod) return false
+  return next.some((value) => parseAmountCents(value) !== null || parseStatementDate(value))
+}
+
 export function readStatement(input: string): AutomaticCsv | GenericCsv {
   if (input.length > MAX_STATEMENT_CHARS || input.includes("\0")) throw new InvalidStatementError()
   const text = input.replace(/^\uFEFF/, "")
@@ -204,19 +241,7 @@ export function readStatement(input: string): AutomaticCsv | GenericCsv {
   }
   for (const delimiter of [";", ",", "\t", "|"]) {
     const records = delimiter === ";" ? rows : splitCsv(text, delimiter)
-    // A malformed first payment still belongs to the statement. A date alone
-    // can also be the reporting period in an account summary.
-    let index = records.findIndex((row, i) => {
-      const next = records[i + 1]
-      return (
-        row.length >= 3 &&
-        row.length === next?.length &&
-        row.filter((value) => value.trim()).length >= 3 &&
-        !row.some((value) => parseStatementDate(value) || parseAmountCents(value) !== null) &&
-        !row.some((value) => /^(účet|číslo účtu|account|account number)$/i.test(value.trim())) &&
-        next.some((value) => parseAmountCents(value) !== null || parseStatementDate(value))
-      )
-    })
+    let index = records.findIndex((row, i) => isTransactionHeader(row, records[i + 1]))
     if (index < 0)
       index = records.findIndex((row) => row.length >= 3 && row.some((value) => value.trim()))
     const headers = records[index]?.map((value) => value.trim())
@@ -258,7 +283,7 @@ export function parseMappedStatement(csv: GenericCsv, mapping: StatementColumns)
       name: payer,
       message,
       id: paymentId,
-      currency: currencyColumn(csv.headers),
+      currency: currencyColumn(csv.rows, csv.index, amount),
     },
     true,
   )
@@ -296,7 +321,7 @@ function parseStatementRows(
     }
     const rawCurrency = cell("currency").toUpperCase()
     const currency = rawCurrency || null
-    if (currency !== null && !/^[A-Z]{3}$/.test(currency))
+    if (currency !== null && !CURRENCY_CODE.test(currency))
       throw new InvalidStatementError(`Invalid currency: ${currency.slice(0, 10)}`)
     const symbol = cell("variableSymbol")
     const variableSymbol = /^\d{1,10}$/.test(symbol) ? String(Number(symbol)) : symbol || null
