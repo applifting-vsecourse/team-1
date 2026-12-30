@@ -1094,6 +1094,7 @@
     "summary": "Price: {{price}} · Debt: {{debt}}",
     "summaryCancelled": "Price: {{price}} · Paid: {{paid}}",
     "summaryPriceOnly": "Price: {{price}}",
+    "deadline": " · Due date: {{date}}",
     "summaryWithPaid": "Price: {{price}} · Paid: {{paid}} · Balance due: {{debt}}",
     "summaryWithoutPrice": "Debt: {{debt}}",
     "system": "System",

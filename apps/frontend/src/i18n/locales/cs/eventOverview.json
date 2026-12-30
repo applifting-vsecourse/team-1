@@ -1094,6 +1094,7 @@
     "summary": "Cena: {{price}} · Dluh: {{debt}}",
     "summaryCancelled": "Cena: {{price}} · Zaplaceno: {{paid}}",
     "summaryPriceOnly": "Cena: {{price}}",
+    "deadline": " · Splatnost: {{date}}",
     "summaryWithPaid": "Cena: {{price}} · Zaplaceno: {{paid}} · Dluh: {{debt}}",
     "summaryWithoutPrice": "Dluh: {{debt}}",
     "system": "Systém",

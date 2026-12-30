@@ -1,10 +1,12 @@
 import { useTranslation } from "react-i18next"
 
+import { formatDate } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
 import type { PaymentTerm } from "@/features/event-overview/api/payments"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 
+// Figma: Splatnost u potvrzených termínů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28422-59222 (mobile 28422-59715)
 export function TermStatusDetails({
   term,
   payment,
@@ -45,6 +47,9 @@ export function TermStatusDetails({
             paid: formatCzk(payment?.paidCzk ?? 0),
             debt: formatCzk(term.debtCzk),
           })}
+          {hasPayments && isConfirmed && term.debtCzk > 0 && payment?.paymentDueAt
+            ? t("termStatus.deadline", { date: formatDate(payment.paymentDueAt) })
+            : null}
         </p>
       ) : null}
     </div>
