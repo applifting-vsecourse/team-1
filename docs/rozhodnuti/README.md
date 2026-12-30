@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**370 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**372 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -31,6 +31,8 @@
 | [D-345](#d-345) | Vypnuté Platby: e-maily a text v Moje přihlášce | `docs/emaily/KATALOG.md` | které e-maily se při vypnutých Platbách neposílají nebo jdou bez platebních údajů |
 | [D-358](#d-358) | Jednotné zobrazení překročení hodnoty | `DESIGN.md` | vzor zobrazení překročení |
 | [D-359](#d-359) | Ikony a text na tlačítkách | `DESIGN.md` | pravidlo pro ikony a text na tlačítkách |
+| [D-390](#d-390) | Seznam účastníků a chat akce: oprávněný zájem, jen dospělí, modul Dokumenty a logistika | `docs/LEGAL.md` | zásady zpracování popíšou seznam účastníků, chat a právní základ oprávněný zájem; zvýšená verze |
+| [D-390](#d-390) | Seznam účastníků a chat akce: oprávněný zájem, jen dospělí, modul Dokumenty a logistika | `docs/PROJEKT.md` | seznam účastníků a chat akce, patří do modulu Dokumenty a logistika |
 
 ## Změny dřívějších rozhodnutí
 
@@ -111,6 +113,7 @@
 | [D-386](#d-386) | Veřejný odkaz je dostupný už po naplánování spuštění přihlášek | 2026-12-28 | mění [D-067](#d-067) |
 | [D-387](#d-387) | Naplánované spuštění přihlášek: povolené dny | 2026-12-28 | mění [D-274](#d-274) |
 | [D-388](#d-388) | Rozpočtová rezerva s čerpáním | 2026-12-28 | mění [D-267](#d-267) |
+| [D-390](#d-390) | Seznam účastníků a chat akce: oprávněný zájem, jen dospělí, modul Dokumenty a logistika | 2026-12-29 | mění [D-320](#d-320) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -192,6 +195,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-390](#d-390) | Seznam účastníků a chat akce: oprávněný zájem, jen dospělí, modul Dokumenty a logistika | 2026-12-29 | `pm` | byznys |
 | [D-366](#d-366) | Nedoručené e-maily: upozornění ve zvonku a stav „Vráceno“ | 2026-12-16 | `pm` | produkt |
 | [D-333](#d-333) | Hromadnou zprávu na nástěnce vidí jen adresáti | 2026-12-10 | `pm` | produkt |
 | [D-317](#d-317) | Nové znění e-mailů o žádosti o změnu | 2026-12-03 | `pm` | produkt |
@@ -491,6 +495,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-389](#d-389) | Mix režimů pokojů v jednom termínu se nedělá | 2026-12-28 | `pm` | produkt |
 | [D-384](#d-384) | Organizační tým akce: pohlaví, kontakt, lůžko a dopady | 2026-12-24 | `pm` | produkt |
 | [D-378](#d-378) | Po nocích na 360 px: u jména jen ikona | 2026-12-20 | `pm` | design |
 | [D-372](#d-372) | Organizační tým: lůžko až přiřazením, kontakt a stravování | 2026-12-19 | `pm` | produkt |
@@ -3720,7 +3725,7 @@
 - **Text:** Pro individuální pokoj platí D-194 i v termínu s různým režimem pokojů: není to další režim, jde nastavit jen u dámského nebo pánského pokoje, u společného se nenabízí a do kapacity se počítá podle obsazení.
 - **Dotčené US:** [#601](https://github.com/applifting-vsecourse/team-1/issues/601), [#505](https://github.com/applifting-vsecourse/team-1/issues/505)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #601](https://github.com/applifting-vsecourse/team-1/issues/601#issuecomment-7318830253)
-- **Poznámka:** Doplňuje D-194. Samotný mix režimů v termínu čeká na odpověď PO (#601).
+- **Poznámka:** Doplňuje D-194. Mix režimů v termínu se nedělá (D-389).
 
 <a id="d-283"></a>
 
@@ -4018,6 +4023,7 @@
 - **Text:** Platforma má čtyři moduly: Základ (přihlášky, vyhodnocení, náhradníci, ubytování; vždy zapnutý) a volitelné Platby (QR platby, evidence plateb, import výpisu, upomínky), Dokumenty a logistika (dokumenty, doprava, stravování, program, nástěnka) a Ekonomika (náklady, výsledek akce, bod zvratu). Moduly se zapínají u každé akce zvlášť. Zapnout jde kdykoli, vypnout jen dokud akce nemá žádnou přihlášku. Při vypnutých Platbách se cena termínu dál zadává a zobrazuje, ale aplikace platby neřeší. Stávající akce mají zapnuté všechny moduly.
 - **Dotčené US:** [#20](https://github.com/applifting-vsecourse/team-1/issues/20)
 - **Zdroj:** [rozhodnutí PM 10. 12. 2026, #20](https://github.com/applifting-vsecourse/team-1/issues/20); [plánování sprintu 6 s PO 9. 12. 2026](../../docs/zapisy/2026-12-09-sprint-6-planning.md)
+- **Změněno v:** [D-390](#d-390)
 - **Dokumentace:** `docs/PROJEKT.md`: ceka, moduly akce a jejich zapínání
 
 <a id="d-321"></a>
@@ -4795,3 +4801,27 @@
 - **Dotčené US:** [#953](https://github.com/applifting-vsecourse/team-1/issues/953)
 - **Zdroj:** [rozhodnutí PM 28. 12. 2026, akceptační kritéria v #953](https://github.com/applifting-vsecourse/team-1/issues/953)
 - **Mění:** [D-267](#d-267)
+
+<a id="d-389"></a>
+
+### D-389 – Mix režimů pokojů v jednom termínu se nedělá
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ubytování
+- **Datum:** 2026-12-28 · **Rozhodl:** `pm`
+- **Text:** Mix režimů pokojů v jednom termínu se nedělá. Potřebu pokrývají individuální pokoje, které jdou vytvořit i v termínu s pokoji podle pohlaví. Režim dál platí pro celý termín a může se lišit mezi termíny (D-062).
+- **Dotčené US:** [#601](https://github.com/applifting-vsecourse/team-1/issues/601)
+- **Zdroj:** [rozhodnutí PM 28. 12. 2026, #601](https://github.com/applifting-vsecourse/team-1/issues/601)
+
+<a id="d-390"></a>
+
+### D-390 – Seznam účastníků a chat akce: oprávněný zájem, jen dospělí, modul Dokumenty a logistika
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** komunikace
+- **Datum:** 2026-12-29 · **Rozhodl:** `pm`
+- **Text:** Seznam účastníků a chat akce stojí na oprávněném zájmu, ne na souhlasu. Organizátor funkci u akce zapíná, ve výchozím stavu je vypnutá. Potvrzený přihlašovatel vidí dospělé potvrzené účastníky svého termínu, kteří se neskryli: jméno nebo přezdívku a termín, nic dalšího. Nezletilý účastník (věk k začátku termínu) se v seznamu neukazuje nikdy a účet bez dospělého účastníka na akci nevidí seznam ani chat. Chat je jeden pro celou akci a píší do něj dospělí potvrzení účastníci všech termínů; kdo si zapnul „Skrýt mě“, chat jen čte. Organizátor může zprávu smazat. Seznam i chat patří do modulu Dokumenty a logistika. Soukromé zprávy mezi účastníky se nedělají.
+- **Dotčené US:** [#92](https://github.com/applifting-vsecourse/team-1/issues/92)
+- **Zdroj:** [rozhodnutí PM 28. a 29. 12. 2026, akceptační kritéria v #92](https://github.com/applifting-vsecourse/team-1/issues/92)
+- **Mění:** [D-320](#d-320)
+- **Z otázek:** `Q-UCT-11`
+- **Dokumentace:** `docs/LEGAL.md`: ceka, zásady zpracování popíšou seznam účastníků, chat a právní základ oprávněný zájem; zvýšená verze
+- **Dokumentace:** `docs/PROJEKT.md`: ceka, seznam účastníků a chat akce, patří do modulu Dokumenty a logistika
