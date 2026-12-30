@@ -373,14 +373,41 @@ describe("mapped statements", () => {
     expect(csv).toMatchObject({ headers: ["Datum", "Částka", "VS", "ID"] })
   })
 
-  it("keeps a completely malformed first transaction below an account header", () => {
-    const csv = readStatement("Datum;Částka;VS;Účet\nneplatné;chyba;?;A\n15.05.2026;100;42;B")
+  it.each([
+    ["Datum;Částka;VS;Účet", "neplatné;chyba;?;A", "15.05.2026;100;42;B"],
+    ["Booking;Credit;Reference", "invalid;invalid;invalid", "2026-05-15;100;12001"],
+    ["Booking;Credit;Reference;Account", "invalid;invalid;?;A", "2026-05-15;100;42;B"],
+    ["Booking;Credit;Reference", "invalid;invalid", "2026-05-15;100;12001"],
+  ])("keeps a malformed first transaction under %s", (header, invalid, valid) => {
+    const csv = readStatement([header, invalid, valid].join("\n"))
     if (csv.kind !== "generic") throw new Error("Expected generic statement")
     expect(csv.index).toBe(0)
+    expect(csv.samples[0]).toEqual(invalid.split(";"))
     expect(() => parseMappedStatement(csv, { date: 0, amount: 1, variableSymbol: 2 })).toThrow(
       InvalidStatementError,
     )
   })
+
+  it.each([",", "\t", "|"])(
+    "keeps semicolons in messages when the delimiter is %j",
+    (delimiter) => {
+      const headers = ["Booking", "Credit", "Reference", "Message"]
+      const csv = readStatement(
+        [headers, ["2026-05-14", "100", "12001", "a;b;c"], ["2026-05-15", "200", "12001", "d;e;f"]]
+          .map((row) => row.join(delimiter))
+          .join("\n"),
+      )
+      if (csv.kind !== "generic") throw new Error("Expected generic statement")
+      expect(csv).toMatchObject({ delimiter, headers, index: 0 })
+      const result = parseMappedStatement(csv, {
+        date: 0,
+        amount: 1,
+        variableSymbol: 2,
+        message: 3,
+      })
+      expect(result.incoming.map((row) => row.message)).toEqual(["a;b;c", "d;e;f"])
+    },
+  )
 
   it("skips metadata and recognizes the account currency", () => {
     const csv = readStatement(

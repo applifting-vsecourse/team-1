@@ -207,27 +207,38 @@ type GenericCsv = CsvRecords & {
   headerHash: string
 }
 
-function findTransactionHeader(records: string[][]): number {
-  let accountHeader = -1
-  for (let i = 0; i < records.length - 1; i++) {
-    const row = records[i]
-    const next = records[i + 1]
-    if (row.length < 3 || row.length !== next.length) continue
-    const labels = row.map(normalize).filter(Boolean)
-    if (labels.length < 3) continue
-    if (labels.some((label) => parseStatementDate(label) || parseAmountCents(label) !== null))
-      continue
-    // A malformed first payment still belongs to the statement.
-    const hasDate = labels.some((label) => /^(datum|date)\b/.test(label))
-    const hasAmount = labels.some((label) => /^(částka|objem|amount)\b/.test(label))
-    if (hasDate && hasAmount) return i
-    if (!next.some((value) => parseAmountCents(value) !== null || parseStatementDate(value)))
-      continue
-    // An account column can also belong to a preceding table of periods or balances.
-    if (!labels.some((label) => /^(účet|číslo účtu|account|account number)$/.test(label))) return i
-    accountHeader = i
+function isTransactionHeader(row: string[]): boolean {
+  if (row.length < 3) return false
+  const labels = row.map(normalize).filter(Boolean)
+  if (labels.length < 3) return false
+  if (labels.some((label) => parseStatementDate(label) || parseAmountCents(label) !== null))
+    return false
+  // Only skip account summaries. An account column can also be part of a transaction.
+  const account = /^(účet|číslo účtu|account|account number)$/
+  const metadata = /^(od|do|from|to|období|period|banka|bank|měna|currency|zůstatek|balance)$/
+  if (!labels.some((label) => account.test(label))) return true
+  return labels.some((label) => !account.test(label) && !metadata.test(label))
+}
+
+function findGenericTable(text: string, rows: string[][]): CsvRecords & { index: number } {
+  let best: (CsvRecords & { index: number; matches: number }) | undefined
+  for (const delimiter of [";", ",", "\t", "|"]) {
+    if (!text.includes(delimiter)) continue
+    const records = delimiter === ";" ? rows : splitCsv(text, delimiter)
+    // Choosing the header must not depend on the first payment being valid.
+    const index = records.findIndex(isTransactionHeader)
+    if (index < 0 || index === records.length - 1) continue
+    // Free text may contain another delimiter, even in several consecutive records.
+    const width = records[index].length
+    let matches = 0
+    for (let i = index + 1; i < records.length; i++) {
+      if (records[i].length === width) matches++
+    }
+    if (!best || matches > best.matches || (matches === best.matches && index < best.index))
+      best = { rows: records, delimiter, index, matches }
   }
-  return accountHeader
+  if (!best) throw new InvalidStatementError()
+  return best
 }
 
 export function readStatement(input: string): AutomaticCsv | GenericCsv {
@@ -242,30 +253,15 @@ export function readStatement(input: string): AutomaticCsv | GenericCsv {
       rows.slice(0, header.index).some((row) => row.some((value) => /\bfio\b/i.test(value)))
     return { kind: "automatic", rows, header, delimiter: ";", fio }
   }
-  for (const delimiter of [";", ",", "\t", "|"]) {
-    const records = delimiter === ";" ? rows : splitCsv(text, delimiter)
-    let index = findTransactionHeader(records)
-    if (index < 0)
-      index = records.findIndex((row) => row.length >= 3 && row.some((value) => value.trim()))
-    const headers = records[index]?.map((value) => value.trim())
-    if (!headers || headers.length < 3) continue
-    const samples = records
-      .slice(index + 1)
-      .filter((row) => row.some((value) => value.trim()))
-      .slice(0, 3)
-    if (!samples.length) throw new InvalidStatementError()
-    const headerHash = createHash("sha256").update(JSON.stringify(headers)).digest("hex")
-    return {
-      kind: "generic",
-      rows: records,
-      index,
-      headers,
-      samples,
-      headerHash,
-      delimiter,
-    }
-  }
-  throw new InvalidStatementError()
+  const { rows: records, delimiter, index } = findGenericTable(text, rows)
+  const headers = records[index].map((value) => value.trim())
+  const samples = records
+    .slice(index + 1)
+    .filter((row) => row.some((value) => value.trim()))
+    .slice(0, 3)
+  if (!samples.length) throw new InvalidStatementError()
+  const headerHash = createHash("sha256").update(JSON.stringify(headers)).digest("hex")
+  return { kind: "generic", rows: records, index, headers, samples, headerHash, delimiter }
 }
 
 export function parseBankStatement(input: string | AutomaticCsv): ParsedStatement {

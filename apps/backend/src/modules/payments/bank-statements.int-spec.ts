@@ -986,6 +986,27 @@ describe("bank statement import (US-42)", () => {
     })
   })
 
+  it("rejects a malformed first payment before saving an unfamiliar comma-separated statement", async () => {
+    const vs = numbers.first * 1000 + firstTerm.number
+    const id = randomUUID()
+    const header = "Booking,Credit,Reference,Message,Identifier"
+    const row = `2026-05-15,200,${vs},d;e;f,${id}`
+    const csv = [header, "invalid,invalid,invalid,a;b;c,ID", row].join("\n")
+    const columns = { date: 0, amount: 1, variableSymbol: 2, message: 3, paymentId: 4 }
+    expect((await upload(csv, cookie, eventId, columns)).status).toBe(400)
+    expect(await prisma.bankTransaction.count({ where: { externalId: id } })).toBe(0)
+    const corrected = [header, row].join("\n")
+    expect(await (await upload(corrected)).json()).toMatchObject({
+      needsMapping: true,
+      headers: header.split(","),
+      rows: [row.split(",")],
+    })
+    expect(await (await upload(corrected, cookie, eventId, columns)).json()).toMatchObject({
+      matchedCzk: 200,
+      annotatedCsv: expect.stringContaining(row + ","),
+    })
+  })
+
   it("uses the transaction header and keeps EUR out of payments when the rate is empty", async () => {
     const vs = numbers.first * 1000 + firstTerm.number
     const header = "Datum;Částka (měna účtu);VS;Účet;Kurz měny;Měna platby;ID"

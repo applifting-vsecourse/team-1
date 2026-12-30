@@ -8,6 +8,9 @@ import { Card } from "@/components/ui/card"
 import { type StatementImportResult } from "@/features/event-overview/api/bankStatements"
 import { downloadCsv, resultFileName } from "@/features/event-overview/lib/download-csv"
 
+// Figma: Nahrání výpisu · záhlaví poznané samo (Fio nebo zapamatované)
+// Desktop https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-67656
+// Mobil https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-67901
 export function StatementSummary({
   result,
   fileName,
