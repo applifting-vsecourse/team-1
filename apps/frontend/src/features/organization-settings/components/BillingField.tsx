@@ -7,6 +7,7 @@ type Props = {
   value: string
   placeholder?: string
   isReadOnly: boolean
+  isRequired: boolean
   error?: string
   onChange: (value: string) => void
 }
@@ -17,17 +18,19 @@ export function BillingField({
   value,
   placeholder,
   isReadOnly,
+  isRequired,
   error,
   onChange,
 }: Props) {
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}>{isRequired ? `${label} *` : label}</Label>
       <Input
         id={id}
         value={value}
         placeholder={placeholder}
         readOnly={isReadOnly}
+        aria-required={isRequired}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
         onChange={(event) => onChange(event.target.value)}
