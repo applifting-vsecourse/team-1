@@ -504,6 +504,8 @@
     "back": "Zpět",
     "lock": "Zamknout v pokoji",
     "locked": "Zamčeno",
+    "lockedPersonLabel": "Zamčeno v pokoji · {{name}}",
+    "lockedRoomLabel": "Pokoj {{name}} je zamčený",
     "moveConfirm": "Pokračovat k přesunu",
     "moveDescription": "Zámek u {{name}} zůstane i po přesunu.",
     "moveTitle": "Přesunout zamčeného účastníka?",

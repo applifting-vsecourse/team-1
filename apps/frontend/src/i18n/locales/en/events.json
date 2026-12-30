@@ -504,6 +504,8 @@
     "back": "Back",
     "lock": "Lock in room",
     "locked": "Locked",
+    "lockedPersonLabel": "Locked in room · {{name}}",
+    "lockedRoomLabel": "Room {{name}} is locked",
     "moveConfirm": "Continue to move",
     "moveDescription": "{{name}} will stay locked after moving to another room.",
     "moveTitle": "Move locked assignment?",
