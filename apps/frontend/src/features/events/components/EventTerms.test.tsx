@@ -393,8 +393,9 @@ describe("EventTerms", () => {
     const grid = within(await screen.findByRole("grid"))
     await userEvent.click(grid.getByText("10"))
     await userEvent.click(grid.getByText("16"))
-    if (screen.queryByRole("button", { name: "Done" }))
-      {await userEvent.click(screen.getByRole("button", { name: "Done" }))}
+    if (screen.queryByRole("button", { name: "Done" })) {
+      await userEvent.click(screen.getByRole("button", { name: "Done" }))
+    }
     await userEvent.click(dialog.getByRole("button", { name: "Continue" }))
     const save = await dialog.findByRole("button", { name: "Save changes" })
     expect(save).toBeDisabled()
