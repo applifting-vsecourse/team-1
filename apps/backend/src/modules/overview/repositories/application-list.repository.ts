@@ -32,6 +32,7 @@ export class ApplicationListRepository {
               },
             },
             payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
+            cancellationFee: { select: { amount: true } },
           },
           orderBy: { term: { startsOn: "asc" } },
         },
@@ -41,7 +42,7 @@ export class ApplicationListRepository {
     return rows.map(({ event, ...row }) => ({
       ...row,
       evaluationMode: event.evaluationMode,
-      terms: row.terms.map(({ status, priceCzk, term, payments }) => ({
+      terms: row.terms.map(({ status, priceCzk, term, payments, cancellationFee }) => ({
         id: term.id,
         termNumber: term.number,
         name: term.name,
@@ -52,6 +53,7 @@ export class ApplicationListRepository {
         status,
         priceCzk,
         payments,
+        retainedCzk: cancellationFee?.amount ?? 0,
       })),
     }))
   }

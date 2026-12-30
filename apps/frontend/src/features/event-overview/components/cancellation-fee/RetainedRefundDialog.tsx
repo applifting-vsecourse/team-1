@@ -1,9 +1,4 @@
-import { useRef } from "react"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation } from "@tanstack/react-query"
-import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
-import { z } from "zod"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { Alert, AlertTitle } from "@/components/ui/alert"
@@ -26,17 +21,13 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { currentLanguage } from "@/i18n"
-import { groupAmount, parseAmount } from "@/lib/amount"
+import { groupAmount } from "@/lib/amount"
 import { translatedErrorMessage } from "@/lib/api-client"
 import { formatCzk } from "@/lib/money"
-import { notify } from "@/lib/notify"
 import { termLine } from "@/lib/term-label"
 
-import { recordRefund } from "@/features/event-overview/api/payments"
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
-import { useRefreshAfterCancellationFee } from "@/features/event-overview/components/cancellation-fee/useCancellationFeeSaved"
-
-type Values = { amount: string }
+import { useRetainedRefundForm } from "@/features/event-overview/hooks/useRetainedRefundForm"
 
 /** A refund of the kept amount lowers the income; it is offered once the overpayment is used up. */
 // Figma (Design system v2): Dialog · Zapsat vratku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28125-29042 (chyba: 28132-31991)
@@ -51,45 +42,11 @@ export function RetainedRefundDialog({
 }) {
   const { t } = useTranslation("economics")
   const language = currentLanguage()
-  const refresh = useRefreshAfterCancellationFee(application.eventId)
-  // One id per dialog: a retry of the same refund must not be recorded twice.
-  const requestId = useRef(crypto.randomUUID())
-  const schema = z.object({
-    amount: z
-      .string()
-      .refine((text) => (parseAmount(text, language) ?? 0) > 0, t("cancellationFee.amountInvalid"))
-      .refine(
-        (text) => (parseAmount(text, language) ?? 0) <= term.retainedCzk,
-        t("cancellationFee.refundTooHigh", { amount: formatCzk(term.retainedCzk) }),
-      ),
+  const { form, submit, keptAfter, error, isPending } = useRetainedRefundForm({
+    application,
+    term,
+    onSaved: onClose,
   })
-  const form = useForm<Values>({
-    resolver: zodResolver(schema),
-    defaultValues: { amount: "" },
-  })
-  const typed = parseAmount(form.watch("amount"), language) ?? 0
-  const left = term.retainedCzk - typed
-  const mutation = useMutation({
-    mutationFn: (values: Values) =>
-      recordRefund(
-        application.id,
-        requestId.current,
-        parseAmount(values.amount, language)!,
-        term.termId,
-        true,
-      ),
-    onSettled: refresh,
-  })
-  const submit = form.handleSubmit(async (values) => {
-    try {
-      await mutation.mutateAsync(values)
-    } catch {
-      return
-    }
-    notify.success(t("cancellationFee.refunded"))
-    onClose()
-  })
-  const isPending = mutation.isPending || form.formState.isSubmitting
 
   return (
     <Dialog
@@ -142,15 +99,15 @@ export function RetainedRefundDialog({
                 )}
               />
             </fieldset>
-            {typed > 0 && left >= 0 ? (
+            {keptAfter !== null ? (
               <p className="text-sm text-muted-foreground">
-                {t("cancellationFee.keptAfter", { amount: formatCzk(left) })}
+                {t("cancellationFee.keptAfter", { amount: formatCzk(keptAfter) })}
               </p>
             ) : null}
-            {mutation.isError ? (
+            {error ? (
               <Alert variant="destructive">
                 <AlertTitle>
-                  {translatedErrorMessage(mutation.error) ?? t("cancellationFee.refundFailed")}
+                  {translatedErrorMessage(error) ?? t("cancellationFee.refundFailed")}
                 </AlertTitle>
               </Alert>
             ) : null}

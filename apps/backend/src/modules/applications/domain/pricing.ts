@@ -170,12 +170,17 @@ type PricedTerm = {
   status: ApplicationTermStatus
   priceCzk: number
   payments: { amountCzk: number }[]
+  /** The amount kept of a cancelled term (D-266); absent where it is not known or not shown. */
+  retainedCzk?: number
 }
 
 /** Debt of an application: the positive debts of its confirmed terms, never offset by an overpayment elsewhere (D-088). */
 export function computeApplicationPayable(terms: PricedTerm[]): number {
   return computeSummaryPayableAmount(
-    terms.map((term) => ({ status: term.status, owedCzk: computeTermOwed(term, term.payments) })),
+    terms.map((term) => ({
+      status: term.status,
+      owedCzk: computeTermOwed(term, term.payments, term.retainedCzk),
+    })),
   )
 }
 
@@ -191,7 +196,8 @@ export function computeApplicationPaymentStatus(terms: PricedTerm[]): PaymentSta
     const paid = computeAmountPaid(terms.flatMap((term) => term.payments))
     return paid === 0 ? "UNPAID" : "PARTIALLY_PAID"
   }
-  if (terms.some((term) => computeTermOwed(term, term.payments) < 0)) return "OVERPAID"
+  if (terms.some((term) => computeTermOwed(term, term.payments, term.retainedCzk) < 0))
+    return "OVERPAID"
   return computeAmountDue(terms) === 0 ? "NOTHING_DUE" : "PAID"
 }
 

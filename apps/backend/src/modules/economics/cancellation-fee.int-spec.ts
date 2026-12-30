@@ -211,6 +211,30 @@ describe("kept amount of a cancelled term (integration)", () => {
     expect(income[0].amount).toBeLessThanOrEqual(2000)
   })
 
+  it("takes the kept amount off the overpayment of the summary and of the application list", async () => {
+    const owed = async () =>
+      (
+        (await (
+          await send("GET", `/organizer/applications/${applicationId}/payments`, olga)
+        ).json()) as { amountOwedCzk: number }
+      ).amountOwedCzk
+    const listed = async (payment: string) =>
+      (
+        (await (
+          await send("GET", `/organizer/events/${eventId}/applications?payment=${payment}`, olga)
+        ).json()) as { id: string }[]
+      ).some((row) => row.id === applicationId)
+
+    expect(await owed()).toBe(-2000)
+    expect(await listed("OVERPAID")).toBe(true)
+    await write(1500)
+    expect(await owed()).toBe(-500)
+    expect(await listed("OVERPAID")).toBe(true)
+    await write(2000)
+    expect(await owed()).toBe(0)
+    expect(await listed("OVERPAID")).toBe(false)
+  })
+
   it("refuses to cancel a payment that the kept amount is taken from", async () => {
     await write(2000)
     const response = await send(

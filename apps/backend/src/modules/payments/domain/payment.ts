@@ -204,7 +204,11 @@ export function paymentSummary(
     variableSymbol: variableSymbol(application.number),
     amountDueCzk,
     amountPaidCzk,
-    amountOwedCzk: computeAmountOwed(amountDueCzk, amountPaidCzk),
+    // The amount kept of a cancelled term is not money owed back (D-266).
+    amountOwedCzk: computeAmountOwed(
+      amountDueCzk,
+      amountPaidCzk - terms.reduce((sum, term) => sum + (term.retainedCzk ?? 0), 0),
+    ),
     payableCzk: computeSummaryPayableAmount(terms),
     isEditable: isApplicationEditable(application.terms, todayInPrague(now)),
     refundableTermId:

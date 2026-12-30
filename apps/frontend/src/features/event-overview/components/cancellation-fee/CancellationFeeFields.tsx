@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { currentLanguage } from "@/i18n"
 import { groupAmount } from "@/lib/amount"
 
-import type { CancellationFeeValues } from "@/features/event-overview/components/cancellation-fee/useCancellationFeeForm"
+import type { CancellationFeeValues } from "@/features/event-overview/hooks/useCancellationFeeForm"
 
 // Figma (Design system v2): Dialog · Zapsat ponechanou částku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28064-21511
 export function CancellationFeeFields({

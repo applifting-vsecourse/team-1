@@ -18,7 +18,7 @@ import { termLine } from "@/lib/term-label"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
 import { CancellationFeeFields } from "@/features/event-overview/components/cancellation-fee/CancellationFeeFields"
-import { useCancellationFeeForm } from "@/features/event-overview/components/cancellation-fee/useCancellationFeeForm"
+import { useCancellationFeeForm } from "@/features/event-overview/hooks/useCancellationFeeForm"
 
 /** Writes the amount a cancelled term keeps, or changes it. */
 // Figma (Design system v2): Dialog · Zapsat ponechanou částku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28064-21511 (360 px: 28064-21906; chyba: 28132-31061)
