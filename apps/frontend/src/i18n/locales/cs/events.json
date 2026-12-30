@@ -596,7 +596,7 @@
     "teamGroup": "Organizační tým",
     "teamMenu": "Akce pro člena týmu {{name}}",
     "teamMoveTitle": "Přesunout člena týmu",
-    "teamOverCapacity": "Přiřazením překročíte kapacitu pokoje nebo termínu. Nikdo se nepřesune.",
+    "teamOverCapacity": "Přiřazením překročíte kapacitu pokoje nebo termínu.",
     "teamRemove": "Odebrat z lůžka",
     "teamSummary": "Účastníci: {{participants}} · Tým: {{team}}",
     "unassignedPeopleStatus": "Nepřiřazení: {{count}}",
