@@ -3,6 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { authKeys } from "@/lib/auth-keys"
+
 import { AcceptInvitation } from "@/features/auth/components/AcceptInvitation"
 
 const { lookup, post, signIn, navigate } = vi.hoisted(() => ({
@@ -12,10 +14,9 @@ const { lookup, post, signIn, navigate } = vi.hoisted(() => ({
   navigate: vi.fn(),
 }))
 
-const session = vi.hoisted(() => vi.fn())
-vi.mock("@/features/auth/hooks/useSession", () => ({ useSession: session }))
+const getSession = vi.hoisted(() => vi.fn())
 vi.mock("@/features/auth/lib/auth-client", () => ({
-  authClient: { signIn: { email: signIn } },
+  authClient: { getSession, signIn: { email: signIn } },
 }))
 vi.mock("@/lib/api-client", () => ({
   api: {
@@ -37,9 +38,9 @@ vi.mock("@/components/templates/AuthLayout", () => ({
 
 const invalid = Object.assign(new Error("gone"), { code: "INVITATION_INVALID" })
 
-const renderPage = (token = "secret") =>
+const renderPage = (token = "secret", client = new QueryClient()) =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <AcceptInvitation token={token} />
     </QueryClientProvider>,
   )
@@ -53,7 +54,7 @@ const submit = async () => {
 describe("accepting an invitation", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    session.mockReturnValue({ user: null })
+    getSession.mockResolvedValue({ data: null, error: null })
     lookup.mockResolvedValue({
       existingAccount: false,
       email: "petr@example.com",
@@ -91,8 +92,9 @@ describe("accepting an invitation", () => {
         organizationName: "Alpine Collective",
         inviterName: "Eva Malá",
       })
-      session.mockReturnValue({ user: isSignedIn ? { email } : null })
-      renderPage()
+      const client = new QueryClient()
+      client.setQueryData(authKeys.session(), isSignedIn ? { user: { email } } : null)
+      renderPage("secret", client)
       expect(await screen.findByDisplayValue(email)).toBeDisabled()
       expect(screen.queryByLabelText("Full name *")).toBeNull()
       if (!isSignedIn) await userEvent.type(screen.getByLabelText("Password *"), "current-pass")
@@ -109,8 +111,41 @@ describe("accepting an invitation", () => {
       expect(navigate).toHaveBeenCalledWith({ to: "/organizer/events" })
     },
   )
+  it("refreshes the session and drops the previous account data even when joining fails", async () => {
+    const email = "petr@example.com"
+    const client = new QueryClient()
+    const previous = { email: "other@example.com" }
+    client.setQueryData(authKeys.session(), { user: previous })
+    client.setQueryData(["private", "other"], ["private event"])
+    const user = {
+      id: "returning",
+      name: "Petr Novák",
+      accountType: "ORGANIZER",
+      email,
+      mustSetPassword: false,
+      locale: null,
+    }
+    getSession.mockResolvedValueOnce({ data: { user }, error: null })
+    lookup.mockResolvedValueOnce({
+      existingAccount: true,
+      email,
+      organizationName: "Alpine Collective",
+      inviterName: "Eva Malá",
+    })
+    post.mockRejectedValueOnce(invalid)
+    lookup.mockRejectedValueOnce(invalid)
+    renderPage("secret", client)
+    await userEvent.type(await screen.findByLabelText("Password *"), "current-pass")
+    await userEvent.click(screen.getByRole("button", { name: "Sign in and accept" }))
+    await screen.findByRole("heading", { name: "This invitation is no longer valid" })
+    expect(client.getQueryData(["private", "other"])).toBeUndefined()
+    expect(client.getQueryData(authKeys.session())).toEqual({ user })
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
   it("keeps the invitation pending when sign-in fails", async () => {
-    session.mockReturnValue({ user: { email: "someone@example.com" } })
+    const client = new QueryClient()
+    client.setQueryData(authKeys.session(), { user: { email: "someone@example.com" } })
     lookup.mockResolvedValueOnce({
       existingAccount: true,
       email: "petr@example.com",
@@ -118,7 +153,7 @@ describe("accepting an invitation", () => {
       inviterName: "Eva Malá",
     })
     signIn.mockResolvedValueOnce({ error: { status: 401 } })
-    renderPage()
+    renderPage("secret", client)
     await userEvent.type(await screen.findByLabelText("Password *"), "wrong-password")
     await userEvent.click(screen.getByRole("button", { name: "Sign in and accept" }))
     expect(await screen.findByRole("alert")).toHaveTextContent(

@@ -1,6 +1,4 @@
-import { useState } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Link, useNavigate } from "@tanstack/react-router"
+import { Link } from "@tanstack/react-router"
 import { Users } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -9,12 +7,10 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { PasswordInput } from "@/components/molecules/PasswordInput"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { apiErrorCode, translatedErrorMessage } from "@/lib/api-client"
+import { translatedErrorMessage } from "@/lib/api-client"
 
-import { joinOrganization } from "@/features/auth/api/invitation"
 import { StatusIcon } from "@/features/auth/components/StatusIcon"
-import { useSession } from "@/features/auth/hooks/useSession"
-import { authClient } from "@/features/auth/lib/auth-client"
+import { useReturningOrganizer } from "@/features/auth/hooks/useReturningOrganizer"
 
 // Figma (Design system v2): Přijetí pozvánky · nepřihlášený · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28426-61008 (360 px: 28426-61096)
 // Figma (Design system v2): Přijetí pozvánky · už přihlášený · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28426-61058 (360 px: 28426-61147)
@@ -32,34 +28,8 @@ export function ReturningOrganizer({
   onInvalid: () => void
 }) {
   const { t } = useTranslation("auth")
-  const { user, isPending } = useSession()
-  const isSignedIn = user?.email.toLowerCase() === email
-  const [password, setPassword] = useState("")
-  const [hasInvalidCredentials, setHasInvalidCredentials] = useState(false)
-  const client = useQueryClient()
-  const navigate = useNavigate()
-  const mutation = useMutation({
-    mutationFn: async () => {
-      setHasInvalidCredentials(false)
-      if (!isSignedIn) {
-        const { error } = await authClient.signIn.email({ email, password, rememberMe: true })
-        if (error) {
-          setHasInvalidCredentials(true)
-          return false
-        }
-      }
-      await joinOrganization(token)
-      return true
-    },
-    onSuccess: async (isAccepted) => {
-      if (!isAccepted) return
-      client.clear()
-      await navigate({ to: ROUTES.organizer.events })
-    },
-    onError: (error) => {
-      if (apiErrorCode(error) === "INVITATION_INVALID") onInvalid()
-    },
-  })
+  const { password, setPassword, isSignedIn, hasInvalidCredentials, isSubmitting, submit, error } =
+    useReturningOrganizer({ token, email, onInvalid })
   return (
     <>
       <StatusIcon
@@ -76,10 +46,7 @@ export function ReturningOrganizer({
         {t(isSignedIn ? "invitation.signedInNote" : "invitation.signInNote")}
       </p>
       <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (!mutation.isPending && !isPending) mutation.mutate()
-        }}
+        onSubmit={submit}
         className="flex flex-col gap-4"
       >
         <div className="flex flex-col gap-2">
@@ -117,19 +84,19 @@ export function ReturningOrganizer({
             {t("form.errors.invalidCredentials")}
           </p>
         )}
-        {mutation.error && (
+        {error && (
           <p
             role="alert"
             className="text-sm text-destructive"
           >
-            {translatedErrorMessage(mutation.error) ?? t("invitation.failed")}
+            {translatedErrorMessage(error) ?? t("invitation.failed")}
           </p>
         )}
         <PendingButton
           type="submit"
           className="h-12 w-full"
           size="lg"
-          isPending={mutation.isPending || isPending}
+          isPending={isSubmitting}
         >
           {t(isSignedIn ? "invitation.submit" : "invitation.signInSubmit")}
         </PendingButton>
