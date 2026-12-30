@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next"
 
+import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
@@ -30,17 +31,20 @@ export function RoomStatusIcon({
         <Tooltip>
           <TooltipTrigger asChild>
             <PopoverTrigger asChild>
-              <button
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                tooltip={false}
                 type="button"
                 aria-label={label}
                 className="inline-flex size-8 shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring print:hidden pointer-coarse:size-10"
               >
                 <img
                   alt=""
-                  className="size-4"
+                  className="size-4 dark:invert"
                   src={kind === "individual" ? "/room-note.svg" : "/room-lock.svg"}
                 />
-              </button>
+              </Button>
             </PopoverTrigger>
           </TooltipTrigger>
           <TooltipContent className="max-w-[min(20rem,80vw)] wrap-anywhere whitespace-pre-wrap">
