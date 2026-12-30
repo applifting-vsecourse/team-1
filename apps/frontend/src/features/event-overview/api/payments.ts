@@ -55,6 +55,10 @@ export const paymentApplicationSchema = z.object({
       owedCzk: z.number().int(),
       /** Limit of a refund for this term, from the backend. */
       refundableCzk: z.number().int(),
+      /** Kept of a cancelled term's overpayment (D-266); it is income, not a payment to give back. */
+      retainedCzk: z.number().int(),
+      /** `YYYY-MM-DD` of that income; null without one. */
+      retainedOn: z.string().nullable(),
       paymentStatus: z.enum(["NOTHING_DUE", "UNPAID", "PARTIALLY_PAID", "PAID", "OVERPAID"]),
       paymentDueAt: z.string().datetime().nullable(),
       paymentReminderSentAt: z.string().nullable(),
@@ -232,8 +236,28 @@ export async function recordRefund(
   requestId: string,
   amountCzk: number,
   termId: string,
+  /** Takes the refund from the kept amount of a cancelled term instead of its overpayment. */
+  isFromRetained = false,
 ) {
-  await api.post(`${path(id)}/refunds`, { json: { requestId, amountCzk, termId } })
+  await api.post(`${path(id)}/refunds`, {
+    json: { requestId, amountCzk, termId, ...(isFromRetained ? { fromRetained: true } : {}) },
+  })
+}
+
+const cancellationFeePath = (applicationId: string, termId: string) =>
+  `organizer/applications/${encodeURIComponent(applicationId)}/terms/${encodeURIComponent(termId)}/cancellation-fee`
+
+/** Writes or changes the amount a cancelled term keeps (D-266); `date` is `YYYY-MM-DD`. */
+export async function writeCancellationFee(
+  applicationId: string,
+  termId: string,
+  input: { amountCzk: number; date: string },
+) {
+  await api.put(cancellationFeePath(applicationId, termId), { json: input })
+}
+
+export async function deleteCancellationFee(applicationId: string, termId: string) {
+  await api.delete(cancellationFeePath(applicationId, termId))
 }
 
 export type EditApplicationInput = {

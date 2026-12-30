@@ -17,6 +17,7 @@ describe("PaymentsService.simulate", () => {
       { paymentSimulationEnabled: enabled } as never,
       {} as never,
       {} as never,
+      {} as never,
     )
     return { repository, service }
   }

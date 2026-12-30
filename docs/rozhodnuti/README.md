@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**367 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**376 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -31,6 +31,12 @@
 | [D-345](#d-345) | Vypnuté Platby: e-maily a text v Moje přihlášce | `docs/emaily/KATALOG.md` | které e-maily se při vypnutých Platbách neposílají nebo jdou bez platebních údajů |
 | [D-358](#d-358) | Jednotné zobrazení překročení hodnoty | `DESIGN.md` | vzor zobrazení překročení |
 | [D-359](#d-359) | Ikony a text na tlačítkách | `DESIGN.md` | pravidlo pro ikony a text na tlačítkách |
+| [D-390](#d-390) | Seznam účastníků a chat akce: oprávněný zájem, jen dospělí, modul Dokumenty a logistika | `docs/LEGAL.md` | zásady zpracování popíšou seznam účastníků, chat a právní základ oprávněný zájem; zvýšená verze |
+| [D-390](#d-390) | Seznam účastníků a chat akce: oprávněný zájem, jen dospělí, modul Dokumenty a logistika | `docs/PROJEKT.md` | seznam účastníků a chat akce, patří do modulu Dokumenty a logistika |
+| [D-391](#d-391) | Fakturační údaje organizace: uložit jde jen s názvem a úplnou adresou | `docs/PROJEKT.md` | povinná pole při uložení fakturačních údajů |
+| [D-392](#d-392) | Ponechaná částka: pořadí vratky a obnovení termínu | `docs/PROJEKT.md` | pořadí vratky a obnovení termínu s ponechanou částkou |
+| [D-394](#d-394) | Požadované dokumenty akce: tištěné i nahrané online | `docs/PROJEKT.md` | požadované dokumenty akce; US-63 už není mezi vypuštěnými |
+| [D-394](#d-394) | Požadované dokumenty akce: tištěné i nahrané online | `docs/LEGAL.md` | záznam otevření nahraných dokumentů |
 
 ## Změny dřívějších rozhodnutí
 
@@ -108,6 +114,13 @@
 | [D-381](#d-381) | Auditní log: stravování až při skutečném zobrazení | 2026-12-21 | mění [D-371](#d-371) |
 | [D-382](#d-382) | Pevné datum splatnosti nejpozději den před začátkem termínu | 2026-12-22 | mění [D-243](#d-243) |
 | [D-383](#d-383) | Posun začátku termínu: nové datum splatnosti v dalším kroku kalendáře | 2026-12-23 | mění [D-382](#d-382) |
+| [D-386](#d-386) | Veřejný odkaz je dostupný už po naplánování spuštění přihlášek | 2026-12-28 | mění [D-067](#d-067) |
+| [D-387](#d-387) | Naplánované spuštění přihlášek: povolené dny | 2026-12-28 | mění [D-274](#d-274) |
+| [D-388](#d-388) | Rozpočtová rezerva s čerpáním | 2026-12-28 | mění [D-267](#d-267) |
+| [D-390](#d-390) | Seznam účastníků a chat akce: oprávněný zájem, jen dospělí, modul Dokumenty a logistika | 2026-12-29 | mění [D-320](#d-320) |
+| [D-391](#d-391) | Fakturační údaje organizace: uložit jde jen s názvem a úplnou adresou | 2026-12-29 | mění [D-368](#d-368), mění [D-374](#d-374) |
+| [D-392](#d-392) | Ponechaná částka: pořadí vratky a obnovení termínu | 2026-12-30 | mění [D-266](#d-266) |
+| [D-394](#d-394) | Požadované dokumenty akce: tištěné i nahrané online | 2026-12-30 | mění [D-319](#d-319), mění [D-326](#d-326), mění [D-330](#d-330) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -148,6 +161,8 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-392](#d-392) | Ponechaná částka: pořadí vratky a obnovení termínu | 2026-12-30 | `pm` | produkt |
+| [D-388](#d-388) | Rozpočtová rezerva s čerpáním | 2026-12-28 | `pm` | produkt |
 | [D-357](#d-357) | Karta Bod zvratu: hlavní je stav | 2026-12-14 | `pm` | design |
 | [D-340](#d-340) | Nákladové kategorie po akcích: převod existujících akcí | 2026-12-11 | `pm` | produkt |
 | [D-335](#d-335) | Další příjmy: datum, limit, bod zvratu a Co kdyby | 2026-12-10 | `pm` | produkt |
@@ -188,6 +203,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-390](#d-390) | Seznam účastníků a chat akce: oprávněný zájem, jen dospělí, modul Dokumenty a logistika | 2026-12-29 | `pm` | byznys |
 | [D-366](#d-366) | Nedoručené e-maily: upozornění ve zvonku a stav „Vráceno“ | 2026-12-16 | `pm` | produkt |
 | [D-333](#d-333) | Hromadnou zprávu na nástěnce vidí jen adresáti | 2026-12-10 | `pm` | produkt |
 | [D-317](#d-317) | Nové znění e-mailů o žádosti o změnu | 2026-12-03 | `pm` | produkt |
@@ -216,6 +232,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-394](#d-394) | Požadované dokumenty akce: tištěné i nahrané online | 2026-12-30 | `pm` | produkt |
 | [D-330](#d-330) | Dokumenty od třetí strany se nahrávají ze stránky přihlášky | 2026-12-10 | `pm` | produkt |
 | [D-327](#d-327) | Kapacita dopravy a seznam „Nepojedou tímto spojem“ | 2026-12-10 | `pm` | produkt |
 | [D-264](#d-264) | Posun data termínu maže příjezdy a odjezdy mimo nový rozsah | 2026-12-01 | `pm` | produkt |
@@ -250,6 +267,8 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-387](#d-387) | Naplánované spuštění přihlášek: povolené dny | 2026-12-28 | `pm` | produkt |
+| [D-386](#d-386) | Veřejný odkaz je dostupný už po naplánování spuštění přihlášek | 2026-12-28 | `pm` | produkt |
 | [D-377](#d-377) | Značka „Nové“ u automaticky zapnutých modulů | 2026-12-20 | `pm` | produkt |
 | [D-360](#d-360) | Nedokončená akce: jednotné znění „Akce zatím není připravená“ | 2026-12-16 | `pm` | produkt |
 | [D-354](#d-354) | Rozsah kopie akce | 2026-12-14 | `pm` | produkt |
@@ -343,6 +362,8 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-393](#d-393) | Vyúčtování poplatku: zaokrouhlení DPH, konec akce, pozdější změny a účet | 2026-12-30 | `pm` | byznys |
+| [D-391](#d-391) | Fakturační údaje organizace: uložit jde jen s názvem a úplnou adresou | 2026-12-29 | `pm` | byznys |
 | [D-381](#d-381) | Auditní log: stravování až při skutečném zobrazení | 2026-12-21 | `pm` | byznys |
 | [D-374](#d-374) | Faktura za poplatek: DPH, číslování, splatnost a fakturační údaje | 2026-12-19 | `pm` | byznys |
 | [D-373](#d-373) | Vyúčtování poplatku po akci s QR platbou a fakturou v PDF | 2026-12-19 | `pm` | byznys |
@@ -485,6 +506,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-389](#d-389) | Mix režimů pokojů v jednom termínu se nedělá | 2026-12-28 | `pm` | produkt |
 | [D-384](#d-384) | Organizační tým akce: pohlaví, kontakt, lůžko a dopady | 2026-12-24 | `pm` | produkt |
 | [D-378](#d-378) | Po nocích na 360 px: u jména jen ikona | 2026-12-20 | `pm` | design |
 | [D-372](#d-372) | Organizační tým: lůžko až přiřazením, kontakt a stravování | 2026-12-19 | `pm` | produkt |
@@ -1247,7 +1269,7 @@
 - **Text:** Aktuálně moment, kdy akce splní všechny požadavky (termín, ubytování atd.); pak se vygeneruje link a přihlašování se spustí. V budoucnu ruční nebo plánované spuštění a ruční pozastavení přihlášek (např. při výpadku ubytování).
 - **Dotčené US:** [US-101 (#194)](https://github.com/applifting-vsecourse/team-1/issues/194)
 - **Zdroj:** [PR, komentář PM](https://github.com/applifting-vsecourse/team-1/pull/238)
-- **Změněno v:** [D-274](#d-274)
+- **Změněno v:** [D-274](#d-274), [D-386](#d-386)
 - **Z otázek:** `Q-NAS-11`
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (d4964be), sekce 5: definice „otevření přihlášek“ a výhled (plánované spuštění, pozastavení)
 
@@ -3524,6 +3546,7 @@
 - **Dotčené US:** [#836](https://github.com/applifting-vsecourse/team-1/issues/836), [#835](https://github.com/applifting-vsecourse/team-1/issues/835)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #836](https://github.com/applifting-vsecourse/team-1/issues/836#issuecomment-7313290070)
 - **Mění:** [D-051](#d-051), [D-113](#d-113), [D-119](#d-119), [D-234](#d-234), [D-088](#d-088)
+- **Změněno v:** [D-392](#d-392)
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (cd96d665)
 - **Dokumentace:** `docs/SLOVNIK.md`: hotovo (cd96d665)
 - **Dokumentace:** `docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (cd96d665)
@@ -3538,6 +3561,7 @@
 - **Text:** Rozpočtová rezerva se zatím vede jako nákladová položka s pevnou částkou a výdaje z ní se zapisují k ní. Samostatná funkce rezervy je navazující rozšíření (#953).
 - **Dotčené US:** [#808](https://github.com/applifting-vsecourse/team-1/issues/808), [#953](https://github.com/applifting-vsecourse/team-1/issues/953)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, otázka z #808](https://github.com/applifting-vsecourse/team-1/issues/808)
+- **Změněno v:** [D-388](#d-388)
 - **Z otázek:** `Q-EKO-03`
 
 <a id="d-268"></a>
@@ -3617,7 +3641,7 @@
 - **Dotčené US:** [#248](https://github.com/applifting-vsecourse/team-1/issues/248)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #248](https://github.com/applifting-vsecourse/team-1/issues/248#issuecomment-7313297080)
 - **Mění:** [D-067](#d-067), [D-152](#d-152)
-- **Změněno v:** [D-279](#d-279)
+- **Změněno v:** [D-279](#d-279), [D-387](#d-387)
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (cd96d665)
 - **Dokumentace:** `docs/procesy/zpracovani-prihlasky/README.md`: hotovo (cd96d665)
 - **Dokumentace:** `docs/SLOVNIK.md`: hotovo (cd96d665)
@@ -3713,7 +3737,7 @@
 - **Text:** Pro individuální pokoj platí D-194 i v termínu s různým režimem pokojů: není to další režim, jde nastavit jen u dámského nebo pánského pokoje, u společného se nenabízí a do kapacity se počítá podle obsazení.
 - **Dotčené US:** [#601](https://github.com/applifting-vsecourse/team-1/issues/601), [#505](https://github.com/applifting-vsecourse/team-1/issues/505)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #601](https://github.com/applifting-vsecourse/team-1/issues/601#issuecomment-7318830253)
-- **Poznámka:** Doplňuje D-194. Samotný mix režimů v termínu čeká na odpověď PO (#601).
+- **Poznámka:** Doplňuje D-194. Mix režimů v termínu se nedělá (D-389).
 
 <a id="d-283"></a>
 
@@ -4000,6 +4024,7 @@
 - **Dotčené US:** [#964](https://github.com/applifting-vsecourse/team-1/issues/964)
 - **Zdroj:** [rozhodnutí PM 5. 12. 2026, #964](https://github.com/applifting-vsecourse/team-1/issues/964#issuecomment-7444788127)
 - **Mění:** [D-124](#d-124), [D-131](#d-131), [D-163](#d-163), [D-270](#d-270)
+- **Změněno v:** [D-394](#d-394)
 - **Dokumentace:** `docs/PROJEKT.md`: ceka, doprava a přání spolubydlení i před potvrzením, obsah karty Co zbývá zařídit
 
 <a id="d-320"></a>
@@ -4011,6 +4036,7 @@
 - **Text:** Platforma má čtyři moduly: Základ (přihlášky, vyhodnocení, náhradníci, ubytování; vždy zapnutý) a volitelné Platby (QR platby, evidence plateb, import výpisu, upomínky), Dokumenty a logistika (dokumenty, doprava, stravování, program, nástěnka) a Ekonomika (náklady, výsledek akce, bod zvratu). Moduly se zapínají u každé akce zvlášť. Zapnout jde kdykoli, vypnout jen dokud akce nemá žádnou přihlášku. Při vypnutých Platbách se cena termínu dál zadává a zobrazuje, ale aplikace platby neřeší. Stávající akce mají zapnuté všechny moduly.
 - **Dotčené US:** [#20](https://github.com/applifting-vsecourse/team-1/issues/20)
 - **Zdroj:** [rozhodnutí PM 10. 12. 2026, #20](https://github.com/applifting-vsecourse/team-1/issues/20); [plánování sprintu 6 s PO 9. 12. 2026](../../docs/zapisy/2026-12-09-sprint-6-planning.md)
+- **Změněno v:** [D-390](#d-390)
 - **Dokumentace:** `docs/PROJEKT.md`: ceka, moduly akce a jejich zapínání
 
 <a id="d-321"></a>
@@ -4077,7 +4103,7 @@
 - **Dotčené US:** [#1147](https://github.com/applifting-vsecourse/team-1/issues/1147)
 - **Zdroj:** [rozhodnutí PM 10. 12. 2026, #1147](https://github.com/applifting-vsecourse/team-1/issues/1147); [plánování sprintu 6 s PO 9. 12. 2026](../../docs/zapisy/2026-12-09-sprint-6-planning.md)
 - **Mění:** [D-122](#d-122), [D-143](#d-143)
-- **Změněno v:** [D-371](#d-371)
+- **Změněno v:** [D-371](#d-371), [D-394](#d-394)
 - **Dokumentace:** `docs/LEGAL.md`: ceka, záznam přístupů ke zdravotním údajům se nově dělá
 
 <a id="d-327"></a>
@@ -4121,6 +4147,7 @@
 - **Text:** Organizátor u požadovaného dokumentu akce zapne, že se nahrává online. Přihlašovatel k němu nahraje soubor na stránce své přihlášky; samostatná sekce „Moje dokumenty“ není. Libovolný nevyžádaný dokument nahrát nejde.
 - **Dotčené US:** [#63](https://github.com/applifting-vsecourse/team-1/issues/63)
 - **Zdroj:** [rozhodnutí PM 10. 12. 2026, #63](https://github.com/applifting-vsecourse/team-1/issues/63)
+- **Změněno v:** [D-394](#d-394)
 
 <a id="d-331"></a>
 
@@ -4547,7 +4574,7 @@
 - **Dotčené US:** [#1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
 - **Zdroj:** [rozhodnutí PM 16. 12. 2026, #1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
 - **Mění:** [D-323](#d-323)
-- **Změněno v:** [D-373](#d-373)
+- **Změněno v:** [D-373](#d-373), [D-391](#d-391)
 - **Z otázek:** `Q-PLT-08`, `Q-PLT-10`
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), vyúčtování poplatku a fakturační údaje organizace
 - **Dokumentace:** `docs/SLOVNIK.md`: hotovo (367bbb70), pojmy vyúčtování a fakturační údaje
@@ -4628,6 +4655,7 @@
 - **Text:** Fakturu vystavuje fiktivní Togena Systems s.r.o. jako plátce DPH, k poplatku se přičte 21 %. Číslo faktury je rok a pořadí v jedné řadě pro celou platformu a je zároveň variabilním symbolem. Číslo i splatnost 30 dní vznikají označením „Vyúčtováno“. Vyúčtovat jde i organizaci bez fakturačních údajů; fakturu stáhne po vyplnění názvu a úplné adresy, IČO a DIČ jsou nepovinné. Údaje se do faktury uloží, jakmile jsou poprvé úplné, a pozdější změna platí jen pro další faktury. Stav vyúčtování nejde vrátit zpět. Po vyúčtování jsou moduly akce zamčené. Akce zdarma stav vyúčtování nemá.
 - **Dotčené US:** [#1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
 - **Zdroj:** [rozhodnutí PM 19. 12. 2026, #1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
+- **Změněno v:** [D-391](#d-391)
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (d12a9d3a), pravidla faktury za poplatek
 - **Poznámka:** Upřesňuje D-373.
 
@@ -4752,3 +4780,114 @@
 - **Text:** Výpis bez sloupce s měnou se bere jako CZK; je-li měna uvedena, kontroluje se jako u Fio. Při nečitelném datu nebo částce se odmítne celý soubor ještě před uložením přiřazení a plateb; chybějící nebo neznámý variabilní symbol pokračuje mezi nespárované platby. Uložené přiřazení sloupců nemá správu (zobrazení, úprava, smazání); změněná hlavička vyvolá nový výběr.
 - **Dotčené US:** [#527](https://github.com/applifting-vsecourse/team-1/issues/527)
 - **Zdroj:** [rozhodnutí PM 24. 12. 2026, PR #1403](https://github.com/applifting-vsecourse/team-1/pull/1403)
+
+<a id="d-386"></a>
+
+### D-386 – Veřejný odkaz je dostupný už po naplánování spuštění přihlášek
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** nastavení akce
+- **Datum:** 2026-12-28 · **Rozhodl:** `pm`
+- **Text:** Veřejný odkaz vzniká po naplánování spuštění přihlášek, ne až při spuštění, aby ho organizátor mohl rozeslat spolu s informací, kdy se přihlašování spouští. Do spuštění stránka ukazuje datum a čas spuštění a přihlášku nejde podat; po spuštění platí stejný odkaz. Požadavky na funkční odkaz se nemění: aspoň jeden termín s cenou a ubytování u každého nezrušeného termínu (D-067, D-152).
+- **Dotčené US:** [#1420](https://github.com/applifting-vsecourse/team-1/issues/1420)
+- **Zdroj:** [rozhodnutí PM 28. 12. 2026, business review #248, #1420](https://github.com/applifting-vsecourse/team-1/issues/1420)
+- **Mění:** [D-067](#d-067)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (ac271368f), sekce 5: odkaz dostupný od naplánování
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (ac271368f), Akce: odkaz dostupný od naplánování
+
+<a id="d-387"></a>
+
+### D-387 – Naplánované spuštění přihlášek: povolené dny
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** nastavení akce
+- **Datum:** 2026-12-28 · **Rozhodl:** `pm`
+- **Text:** Spuštění přihlášek jde naplánovat na den od dneška do dne před prvním dnem prvního termínu. Akce bez termínu nemá horní hranici. Při vytvoření termínu se pravidlo zkontroluje; když ho naplánované spuštění porušuje, systém v tom kroku vynutí jeho změnu podle vytvořeného termínu.
+- **Dotčené US:** [#1419](https://github.com/applifting-vsecourse/team-1/issues/1419)
+- **Zdroj:** [rozhodnutí PM 28. 12. 2026, business review #248, #1419](https://github.com/applifting-vsecourse/team-1/issues/1419)
+- **Mění:** [D-274](#d-274)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (ac271368f), sekce 5: povolené dny naplánovaného spuštění
+
+<a id="d-388"></a>
+
+### D-388 – Rozpočtová rezerva s čerpáním
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
+- **Datum:** 2026-12-28 · **Rozhodl:** `pm`
+- **Text:** Organizátor si může k akci přidat rozpočtovou rezervu, samostatný řádek nákladů mimo kategorie. Výdaj k položce i bez položky lze hradit z rezervy a pak se počítá jen do ní. Otevřená rezerva jde do výsledku vyšší částkou z výše rezervy a součtu čerpání, uzavřená jen součtem čerpání; přečerpání nic neblokuje. V nákladech podle kategorií se čerpání k položce přičte do její kategorie a řádek rezervy ukazuje jen zbytek a čerpání bez položky. Rezervy vedené jako nákladová položka se nepřevádějí. Karta bodu zvratu ukazuje „Nad bodem zvratu: N“ místo „Rezerva: N“.
+- **Dotčené US:** [#953](https://github.com/applifting-vsecourse/team-1/issues/953)
+- **Zdroj:** [rozhodnutí PM 28. 12. 2026, akceptační kritéria v #953](https://github.com/applifting-vsecourse/team-1/issues/953)
+- **Mění:** [D-267](#d-267)
+
+<a id="d-389"></a>
+
+### D-389 – Mix režimů pokojů v jednom termínu se nedělá
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ubytování
+- **Datum:** 2026-12-28 · **Rozhodl:** `pm`
+- **Text:** Mix režimů pokojů v jednom termínu se nedělá. Potřebu pokrývají individuální pokoje, které jdou vytvořit i v termínu s pokoji podle pohlaví. Režim dál platí pro celý termín a může se lišit mezi termíny (D-062).
+- **Dotčené US:** [#601](https://github.com/applifting-vsecourse/team-1/issues/601)
+- **Zdroj:** [rozhodnutí PM 28. 12. 2026, #601](https://github.com/applifting-vsecourse/team-1/issues/601)
+
+<a id="d-390"></a>
+
+### D-390 – Seznam účastníků a chat akce: oprávněný zájem, jen dospělí, modul Dokumenty a logistika
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** komunikace
+- **Datum:** 2026-12-29 · **Rozhodl:** `pm`
+- **Text:** Seznam účastníků a chat akce stojí na oprávněném zájmu, ne na souhlasu. Organizátor funkci u akce zapíná, ve výchozím stavu je vypnutá. Potvrzený přihlašovatel vidí dospělé potvrzené účastníky svého termínu, kteří se neskryli: jméno nebo přezdívku a termín, nic dalšího. Nezletilý účastník (věk k začátku termínu) se v seznamu neukazuje nikdy a účet bez dospělého účastníka na akci nevidí seznam ani chat. Chat je jeden pro celou akci a píší do něj dospělí potvrzení účastníci všech termínů; kdo si zapnul „Skrýt mě“, chat jen čte a jeho starší zprávy v chatu zůstávají se jménem. Organizátor vidí celý chat na vlastní stránce, sám do něj nepíše a zprávy může mazat. Seznam i chat patří do modulu Dokumenty a logistika. Soukromé zprávy mezi účastníky se nedělají.
+- **Dotčené US:** [#92](https://github.com/applifting-vsecourse/team-1/issues/92)
+- **Zdroj:** [rozhodnutí PM 28. a 29. 12. 2026, akceptační kritéria v #92](https://github.com/applifting-vsecourse/team-1/issues/92)
+- **Mění:** [D-320](#d-320)
+- **Z otázek:** `Q-UCT-11`
+- **Dokumentace:** `docs/LEGAL.md`: ceka, zásady zpracování popíšou seznam účastníků, chat a právní základ oprávněný zájem; zvýšená verze
+- **Dokumentace:** `docs/PROJEKT.md`: ceka, seznam účastníků a chat akce, patří do modulu Dokumenty a logistika
+
+<a id="d-391"></a>
+
+### D-391 – Fakturační údaje organizace: uložit jde jen s názvem a úplnou adresou
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** platforma
+- **Datum:** 2026-12-29 · **Rozhodl:** `pm`
+- **Text:** Fakturační údaje zůstávají dobrovolné. Kdo ale formulář ukládá, musí vyplnit název, ulici a číslo, PSČ a obec; jinak dá „Zrušit“ a nic se neuloží. IČO a DIČ jsou nepovinné, kontroluje se jen jejich formát. Organizaci bez fakturačních údajů jde dál vyúčtovat.
+- **Dotčené US:** [#1429](https://github.com/applifting-vsecourse/team-1/issues/1429), [#1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
+- **Zdroj:** [rozhodnutí PM 29. 12. 2026, business review #1297, akceptační kritéria v #1429](https://github.com/applifting-vsecourse/team-1/issues/1429)
+- **Mění:** [D-368](#d-368), [D-374](#d-374)
+- **Dokumentace:** `docs/PROJEKT.md`: ceka, povinná pole při uložení fakturačních údajů
+
+<a id="d-392"></a>
+
+### D-392 – Ponechaná částka: pořadí vratky a obnovení termínu
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
+- **Datum:** 2026-12-30 · **Rozhodl:** `pm`
+- **Text:** Vratka u zrušeného termínu s přeplatkem i ponechanou částkou se odečte napřed z přeplatku a zbytek z ponechané částky; dialog rozdělení předem ukáže. Když organizátor zrušený termín obnoví, zápis ponechané částky se zruší, z Ekonomiky zmizí a peníze se znovu počítají jako platba termínu. Stopa zůstane v historii přihlášky.
+- **Dotčené US:** [#836](https://github.com/applifting-vsecourse/team-1/issues/836)
+- **Zdroj:** [dotaz vývojáře v #836, rozhodnutí PM 30. 12. 2026](https://github.com/applifting-vsecourse/team-1/issues/836#issuecomment-8067040155)
+- **Mění:** [D-266](#d-266)
+- **Dokumentace:** `docs/PROJEKT.md`: ceka, pořadí vratky a obnovení termínu s ponechanou částkou
+- **Poznámka:** PR #1423 (#836) se sloučil bez těchto dvou pravidel.
+
+<a id="d-393"></a>
+
+### D-393 – Vyúčtování poplatku: zaokrouhlení DPH, konec akce, pozdější změny a účet
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** platforma
+- **Datum:** 2026-12-30 · **Rozhodl:** `pm`
+- **Text:** DPH je 21 % z celého poplatku, zaokrouhlené na celé koruny. Vyúčtovat jde od dne po konci posledního nezrušeného termínu (Europe/Prague); má-li akce všechny termíny zrušené, rozhoduje poslední z nich. Změna nebo zrušení termínu po vyúčtování uloženou částku ani fakturu nemění. Číslo účtu Togeny v QR platbě je smyšlené (2701234567/2010) a nastavuje se v konfiguraci.
+- **Dotčené US:** [#1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
+- **Zdroj:** [dotaz vývojáře v #1297, rozhodnutí PM 30. 12. 2026](https://github.com/applifting-vsecourse/team-1/issues/1297#issuecomment-8067041914)
+- **Poznámka:** Upřesňuje D-373 a D-374, potvrzuje chování z PR #1406.
+
+<a id="d-394"></a>
+
+### D-394 – Požadované dokumenty akce: tištěné i nahrané online
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** logistika
+- **Datum:** 2026-12-30 · **Rozhodl:** `pm`
+- **Text:** Požadovaný dokument může mít zároveň formulář PDF k vytištění a zapnuté „Nahrává se online“; soubor přijatý organizátorem nahrazuje papír a papír jde odevzdat dál. Lhůta odevzdání je nepovinná a nic neblokuje, po ní se u chybějícího dokumentu ukáže „po termínu“; změna lhůty platí hned pro všechny. Kolik dokumentů chybí, ukazuje karta v Přehledu akce s proklikem do Přihlášek na filtr „Chybí dokument“. Označení „odevzdáno“ jde zrušit a ukládá se kdo a kdy. Nahraný soubor jde do rozhodnutí organizátora nahradit i smazat. „Nahrává se online“ nejde vypnout, dokud u dokumentu existuje nahraný soubor. Přijímá se PDF, JPG, PNG a HEIC; HEIC se převede, aby ho organizátor otevřel. V „Co zbývá zařídit“ je dokument poslední, za přáním spolubydlení. Soubory se zvlášť nemažou. Každé otevření nahraného dokumentu organizátorem se zaznamená jako přístup ke zdravotním údajům. O vrácení dokumentu dostane přihlašovatel e-mail bez důvodu, důvod je jen v aplikaci.
+- **Dotčené US:** [#62](https://github.com/applifting-vsecourse/team-1/issues/62), [#63](https://github.com/applifting-vsecourse/team-1/issues/63)
+- **Zdroj:** [dotaz vývojáře v #63, rozhodnutí PM 30. 12. 2026](https://github.com/applifting-vsecourse/team-1/issues/63#issuecomment-8159959313); [dotaz vývojáře v #62, rozhodnutí PM 30. 12. 2026](https://github.com/applifting-vsecourse/team-1/issues/62#issuecomment-8159959914)
+- **Mění:** [D-319](#d-319), [D-326](#d-326), [D-330](#d-330)
+- **Dokumentace:** `docs/emaily/KATALOG.md`: hotovo (b98c6171d), nový e-mail DOCUMENT_RETURNED
+- **Dokumentace:** `docs/emaily/TEXTY.md`: hotovo (b98c6171d), znění DOCUMENT_RETURNED
+- **Dokumentace:** `docs/PROJEKT.md`: ceka, požadované dokumenty akce; US-63 už není mezi vypuštěnými
+- **Dokumentace:** `docs/LEGAL.md`: ceka, záznam otevření nahraných dokumentů

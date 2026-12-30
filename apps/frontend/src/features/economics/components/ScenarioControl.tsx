@@ -4,8 +4,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 import { currentLanguage } from "@/i18n"
-
-import { parseAmount } from "@/features/economics/lib/amount"
+import { parseAmount } from "@/lib/amount"
 
 // Figma (Design system v2): Ovládání · Počet účastníků · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-143230; mobil 27782-145341
 export function ScenarioControl({

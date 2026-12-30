@@ -296,6 +296,51 @@ describe("expenses of cost items (integration)", () => {
     expect((await listedExpenses())[0].receipts).toEqual([invoice])
   })
 
+  it.each([true, false])("retries lost upload responses with item=%s", async (assigned) => {
+    const path = assigned ? expenses() : unassigned()
+    const files = [{ name: "same.png" }, { name: "same.png" }]
+    const payload = {
+      amount: 120,
+      date: "2026-11-20",
+      draftKey: crypto.randomUUID(),
+      receiptKeys: [crypto.randomUUID(), crypto.randomUUID()],
+    }
+    const partial = { amount: payload.amount, receiptKeys: payload.receiptKeys }
+    expect((await attachBatch("POST", path, files, partial)).status).toBe(400)
+    const create = (): Promise<Response> => attachBatch("POST", path, files, payload)
+    const first = await create()
+    expect(first.status).toBe(201)
+    const created = (await first.json()) as { id: string }
+    expect(await (await create()).json()).toEqual(created)
+    const list = async (): Promise<ListedExpense[]> =>
+      assigned ? (await listed()).expenses : (await overview()).unassignedExpenses.expenses
+    expect((await attachBatch("POST", path, files, { ...payload, amount: 200 })).status).toBe(409)
+    expect(await (await create()).json()).toEqual(created)
+    expect(await list()).toHaveLength(1)
+    const [{ receipts }] = await list()
+    expect(receipts).toHaveLength(2)
+    const edit = path + "/" + created.id
+    const change = {
+      ...payload,
+      amount: 150,
+      removeReceiptIds: [receipts[0].id],
+      receiptKeys: [crypto.randomUUID(), crypto.randomUUID()],
+    }
+    expect((await attachBatch("PUT", edit, files, change)).status).toBe(200)
+    expect((await attachBatch("PUT", edit, files, change)).status).toBe(403)
+    const { removeReceiptIds, ...retry } = change
+    expect(removeReceiptIds).toEqual([receipts[0].id])
+    expect((await attachBatch("PUT", edit, files, { ...retry, amount: 160 })).status).toBe(200)
+    const [updated] = await list()
+    expect(updated.amount).toBe(160)
+    expect(updated.receipts).toHaveLength(3)
+    expect(updated.receipts[0]).toEqual(receipts[1])
+    const discard = { amount: 160, date: payload.date, removeReceiptKeys: [change.receiptKeys[0]] }
+    expect((await send("PUT", edit, olga, discard)).status).toBe(200)
+    expect((await send("PUT", edit, olga, discard)).status).toBe(200)
+    expect((await list())[0].receipts).toEqual([receipts[1], updated.receipts[2]])
+  })
+
   it("rolls back edits that include an invalid upload or a receipt ID from another expense", async () => {
     const created = await attachBatch("POST", expenses(), [{ name: "original.png" }])
     expect(created.status).toBe(201)

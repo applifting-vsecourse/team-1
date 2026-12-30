@@ -20,6 +20,7 @@ const source: ApplicationHistorySource = {
     },
   ],
   edits: [],
+  cancellationFees: [],
   terms: [
     { id: "t1", name: null, startsOn: new Date("2027-07-12"), endsOn: new Date("2027-07-19") },
   ],
@@ -239,5 +240,38 @@ describe("buildApplicationHistory", () => {
       to: "WRITTEN",
       term: null,
     })
+  })
+})
+
+describe("history of a kept amount", () => {
+  it("lists every step, also after the income left the economics at zero", () => {
+    const fee = (
+      id: string,
+      change: "WRITTEN" | "REFUNDED",
+      amountCzk: number,
+      balanceCzk: number,
+      at: string,
+    ) => ({
+      id,
+      change,
+      amountCzk,
+      balanceCzk,
+      termName: null,
+      startsOn: new Date("2027-07-12"),
+      endsOn: new Date("2027-07-19"),
+      createdByName: "Eva Malá",
+      createdAt: day(at),
+    })
+    const entries = buildApplicationHistory({
+      ...source,
+      cancellationFees: [
+        fee("f1", "WRITTEN", 2000, 2000, "2026-12-01"),
+        fee("f2", "REFUNDED", 2000, 0, "2026-12-02"),
+      ],
+    }).filter((entry) => entry.kind === "CANCELLATION_FEE")
+    expect(entries.map((entry) => entry.kind === "CANCELLATION_FEE" && entry.change)).toEqual([
+      "REFUNDED",
+      "WRITTEN",
+    ])
   })
 })

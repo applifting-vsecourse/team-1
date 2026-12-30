@@ -16,6 +16,7 @@ import type { HistoryEntry } from "@/features/event-overview/api/applicationHist
  * the status in a term, the recorded payments and the edits of the details, newest first. The author is the person who made
  * the change, the system for an automatic one. The server decides what the history holds.
  */
+// Figma (Design system v2): Přihláška · po úplné vratce, historie · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-90359 (360 px: 28384-90984)
 // Figma v2: US-53 Detail účastníka · Historie změn · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22475-86190 (mobile 22475-86352)
 export function ApplicationHistory({
   query: { data, isPending, error, refetch },
@@ -95,6 +96,19 @@ export function ApplicationHistory({
         term: termTitle({ name: entry.termName, startsOn: entry.startsOn, endsOn: entry.endsOn }),
         from: t(`termStatus.state.${entry.fromStatus}`),
         to: t(`termStatus.state.${entry.toStatus}`),
+      })
+    }
+    if (entry.kind === "CANCELLATION_FEE") {
+      const term = termTitle({
+        name: entry.termName,
+        startsOn: entry.startsOn,
+        endsOn: entry.endsOn,
+      })
+      return t(`history.cancellationFee.${entry.change}`, {
+        term,
+        amount: formatCzk(entry.amountCzk),
+        from: formatCzk(entry.balanceCzk + entry.amountCzk),
+        to: formatCzk(entry.balanceCzk),
       })
     }
     const isRefund = entry.amountCzk < 0

@@ -1,5 +1,6 @@
 import { EmailQueueModule } from "@/core/email/queue/email-queue.module"
 import { PrismaModule } from "@/core/prisma/prisma.module"
+import { EconomicsModule } from "@/modules/economics/economics.module"
 import { NotificationsModule } from "@/modules/notifications/notifications.module"
 import { ParticipantsModule } from "@/modules/participants/participants.module"
 import { AuthModule } from "@/shared/auth/auth.module"
@@ -27,6 +28,7 @@ import { PaymentsService } from "./services/payments.service"
     AuthModule,
     OrganizationAccessModule,
     ParticipantsModule,
+    EconomicsModule,
   ],
   controllers: [
     PaymentsController,

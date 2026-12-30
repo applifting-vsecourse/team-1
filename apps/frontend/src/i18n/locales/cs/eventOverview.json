@@ -545,6 +545,12 @@
     "title": "Přístupy ke zdravotním údajům"
   },
   "history": {
+    "cancellationFee": {
+      "DELETED": "Ponechaná částka smazána · {{term}}",
+      "EDITED": "Ponechaná částka změněna na {{amount}} · {{term}}",
+      "REFUNDED": "Vratka −{{amount}} · {{term}} · Ponecháno: {{from}} → {{to}}",
+      "WRITTEN": "Ponechaná částka {{amount}} · {{term}}"
+    },
     "change": "{{field}}: {{from}} → {{to}}",
     "count": "Záznamy: {{count}}",
     "created": "Přihláška vytvořena",

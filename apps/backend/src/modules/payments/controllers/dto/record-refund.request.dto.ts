@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
-import { IsInt, IsOptional, IsString, IsUUID, Max, Min } from "class-validator"
+import { IsBoolean, IsInt, IsOptional, IsString, IsUUID, Max, Min } from "class-validator"
 
 export class RecordRefundRequestDto {
   @ApiProperty()
@@ -22,4 +22,12 @@ export class RecordRefundRequestDto {
   @IsOptional()
   @IsString()
   termId?: string
+
+  @ApiPropertyOptional({
+    description:
+      "Return money out of the amount kept of a cancelled term (D-266), not out of its overpayment",
+  })
+  @IsOptional()
+  @IsBoolean()
+  fromRetained?: boolean
 }

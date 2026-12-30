@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { currentLanguage } from "@/i18n"
+import { groupAmount, MAX_AMOUNT_CZK, parseAmount } from "@/lib/amount"
 import { translatedErrorMessage } from "@/lib/api-client"
 import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 import { notify } from "@/lib/notify"
@@ -36,7 +37,6 @@ import {
   type Income,
   type IncomeInput,
 } from "@/features/economics/api/costs"
-import { groupAmount, MAX_AMOUNT_CZK, parseAmount } from "@/features/economics/lib/amount"
 
 type Values = { name: string; amount: string; date: string }
 

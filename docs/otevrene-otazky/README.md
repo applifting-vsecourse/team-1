@@ -46,13 +46,12 @@
 
 _Nic._
 
-### `po` (Tomáš): 22
+### `po` (Tomáš): 21
 
 | ID | Otázka | Dotčené US | Priorita | Proč |
 | --- | --- | --- | --- | --- |
 | [Q-KOM-04](#q-kom-04) | Mají účastníci dostat upozornění, když se na nástěnce objeví něco nového? Je to MVP, nebo Nice to have? | [US-91](https://github.com/applifting-vsecourse/team-1/issues/91) | P2 | PO 11. 11. chce komunitu potvrzených účastníků (§4); ověřit na refinementu 17. 11. |
 | [Q-UBY-09](#q-uby-09) | Které stavy přihlášky v termínu se při vyhodnocení přání spolubydlení počítají jako „jméno je v přihláškách termínu“ (potvrzení, K vyhodnocení, náhradníci, zrušení, archivace)? Má být přání na náhradníka „Nesplněno“ (osoba existuje, ale nemá pokoj), nebo „Nelze splnit“? | [#631](https://github.com/applifting-vsecourse/team-1/issues/631) | P2 | PR #683 je sloučené; do odpovědi platí nejkonzervativnější pravidlo (jen potvrzení a K vyhodnocení). |
-| [Q-UCT-11](#q-uct-11) | Jaké údaje o sobě navzájem uvidí potvrzení účastníci téže akce a jak se k tomu dává souhlas? | [US-92](https://github.com/applifting-vsecourse/team-1/issues/92) | P2 | PO 11. 11. chce viditelnost v uzavřené skupině; rozsah údajů a souhlas chybí. |
 | [Q-KOM-02](#q-kom-02) | Má být už v MVP, nebo stačí po spuštění přihlášek? | [US-58](https://github.com/applifting-vsecourse/team-1/issues/58) | P3 | Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí. |
 | [Q-LOG-01](#q-log-01) | Které další dokumenty kromě bezinfekčnosti od účastníků potřebuješ? | [US-62](https://github.com/applifting-vsecourse/team-1/issues/62) | P3 | Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí. |
 | [Q-LOG-07](#q-log-07) | Souhlasíš, že je řešíme až nakonec, případně napojením na externí služby? | [US-95](https://github.com/applifting-vsecourse/team-1/issues/95) | P3 | Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí. |
@@ -84,6 +83,7 @@ _Nic._
 | [Q-PLT-10](#q-plt-10) | Jak se řeší odběratel a plátce, tedy fakturační údaje organizace (IČO, adresa, DPH)? | [#186](https://github.com/applifting-vsecourse/team-1/issues/186) | [D-368](../rozhodnuti/README.md#d-368): Vyúčtování poplatku: fakturační údaje organizace a stav u akce | – |
 | [Q-PLT-12](#q-plt-12) | Smí správce platformy vidět osobní údaje účastníků, nebo jen agregáty? | [#186](https://github.com/applifting-vsecourse/team-1/issues/186) | [D-367](../rozhodnuti/README.md#d-367): Správce platformy: seznam a detail organizací jen pro čtení | – |
 | [Q-PLA-18](#q-pla-18) | Má systém při souhrnné platbě nabídnout započtení přeplatku jednoho termínu proti dluhu jiného termínu (organizátor potvrdí), nebo se přeplatek vždy vrací vratkou (D-088)? | [US-127](https://github.com/applifting-vsecourse/team-1/issues/220) | [D-362](../rozhodnuti/README.md#d-362): Přeplatek jednoho termínu může organizátor započíst proti dluhu jiného | – |
+| [Q-UCT-11](#q-uct-11) | Jaké údaje o sobě navzájem uvidí potvrzení účastníci téže akce a jak se k tomu dává souhlas? | [US-92](https://github.com/applifting-vsecourse/team-1/issues/92) | [D-390](../rozhodnuti/README.md#d-390): Seznam účastníků a chat akce: oprávněný zájem, jen dospělí, modul Dokumenty a logistika | `docs/LEGAL.md`, `docs/PROJEKT.md` |
 | [Q-UBY-07](#q-uby-07) | Ukazovat spolubydlícům v Moje přihláška celá jména, nebo jen křestní (GDPR)? | [US-144](https://github.com/applifting-vsecourse/team-1/issues/504) | [D-162](../rozhodnuti/README.md#d-162): Spolubydlící v Moje přihláška se zatím neukazují | – |
 | [Q-PRI-26](#q-pri-26) | Které kroky a v jakém pořadí má přehled kroků po registraci ukazovat, kdy je „hotovo“ u stravování a zdraví a co s archivovanou přihláškou? | [US-149](https://github.com/applifting-vsecourse/team-1/issues/509) | [D-163](../rozhodnuti/README.md#d-163): Přehled kroků po registraci: pořadí a potvrzení bez omezení | – |
 | [Q-UBY-08](#q-uby-08) | V jakém pořadí nabízet pokoje při přiřazení účastníka (pohlaví, volná lůžka)? | [#534](https://github.com/applifting-vsecourse/team-1/issues/534) | [D-165](../rozhodnuti/README.md#d-165): Řazení nabídky pokojů při přiřazení | – |
@@ -189,7 +189,7 @@ _Nic._
 
 | ID | Otázka | Dotčené US | Stav | Priorita | Čeká na |
 | --- | --- | --- | --- | --- | --- |
-| [Q-UCT-11](#q-uct-11) | Jaké údaje o sobě navzájem uvidí potvrzení účastníci téže akce a jak se k tomu dává souhlas? | [US-92](https://github.com/applifting-vsecourse/team-1/issues/92) | otevřeno | P2 | `po` |
+| [Q-UCT-11](#q-uct-11) | Jaké údaje o sobě navzájem uvidí potvrzení účastníci téže akce a jak se k tomu dává souhlas? | [US-92](https://github.com/applifting-vsecourse/team-1/issues/92) | rozhodnuto, nezapsáno | P2 | `pm` |
 | [Q-UCT-07](#q-uct-07) | Má nový magic link zneplatnit jen dříve vydané nepoužité odkazy, nebo i aktivní session? | [#127](https://github.com/applifting-vsecourse/team-1/issues/127) | otevřeno | P3 | `pm` |
 
 ## Uzavřeno
@@ -1782,8 +1782,9 @@ _Nic._
 
 ### Q-UCT-11 – Jaké údaje o sobě navzájem uvidí potvrzení účastníci téže akce a jak se k tomu dává souhlas?
 
-- **Epic:** účty · **Dotčené US:** [US-92](https://github.com/applifting-vsecourse/team-1/issues/92) · **Stav:** otevřeno · **Čeká na:** `po`
+- **Epic:** účty · **Dotčené US:** [US-92](https://github.com/applifting-vsecourse/team-1/issues/92) · **Stav:** rozhodnuto, nezapsáno · **Čeká na:** `pm`
 - **Poznámka:** Doporučení: jen jméno, iniciála příjmení a termín; dobrovolně se souhlasem (výchozí vypnuto); organizátor viditelnost u akce vypne.
 - **Zdroje:**
   - [status s PO 11. 11., §4.1](https://github.com/applifting-vsecourse/team-1/blob/7e88428b276a2b1cabd4f95a48456856b04c60d4/docs/zapisy/2026-11-11-status-s-po.md): „PO preferuje spíše optimistický přístup uvnitř uzavřené skupiny potvrzených účastníků.“
 - **Priorita:** P2 – PO 11. 11. chce viditelnost v uzavřené skupině; rozsah údajů a souhlas chybí.
+- **Rozhodnutí:** [D-390](../rozhodnuti/README.md#d-390): Seznam účastníků a chat akce stojí na oprávněném zájmu, ne na souhlasu. Organizátor funkci u akce zapíná, ve výchozím stavu je vypnutá. Potvrzený přihlašovatel vidí dospělé potvrzené účastníky svého termínu, kteří se neskryli: jméno nebo přezdívku a termín, nic dalšího. Nezletilý účastník (věk k začátku termínu) se v seznamu neukazuje nikdy a účet bez dospělého účastníka na akci nevidí seznam ani chat. Chat je jeden pro celou akci a píší do něj dospělí potvrzení účastníci všech termínů; kdo si zapnul „Skrýt mě“, chat jen čte a jeho starší zprávy v chatu zůstávají se jménem. Organizátor vidí celý chat na vlastní stránce, sám do něj nepíše a zprávy může mazat. Seznam i chat patří do modulu Dokumenty a logistika. Soukromé zprávy mezi účastníky se nedělají.

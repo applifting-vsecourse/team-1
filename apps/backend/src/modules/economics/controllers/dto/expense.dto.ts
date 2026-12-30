@@ -3,7 +3,16 @@ import { Expense } from "@/modules/economics/domain/expense"
 import { ReceiptMetadata } from "@/modules/economics/domain/expense-receipt"
 import { isoDate } from "@/shared/utils/iso-date"
 import { ApiProperty } from "@nestjs/swagger"
-import { Allow, IsArray, IsBoolean, IsNotEmpty, IsOptional, IsString } from "class-validator"
+import {
+  Allow,
+  ArrayUnique,
+  IsArray,
+  IsBoolean,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+} from "class-validator"
 
 /**
  * The shape only; the rules are in `checkExpense`, so every broken one answers
@@ -45,6 +54,33 @@ export class ExpenseRequestDto {
   @IsString({ each: true })
   @IsNotEmpty({ each: true })
   removeReceiptIds?: string[]
+
+  @ApiProperty({
+    required: false,
+    type: [String],
+    description: "One stable UUID per upload, in multipart order. Requires draftKey on creation.",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsUUID("4", { each: true })
+  receiptKeys?: string[]
+
+  @ApiProperty({
+    required: false,
+    type: [String],
+    description: "Discarded selections from an earlier update attempt.",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsUUID("4", { each: true })
+  removeReceiptKeys?: string[]
+
+  @ApiProperty({ required: false, description: "Stable key of a new expense across retries." })
+  @IsOptional()
+  @IsUUID("4")
+  draftKey?: string
 }
 
 export class ExpenseIdResponseDto {
