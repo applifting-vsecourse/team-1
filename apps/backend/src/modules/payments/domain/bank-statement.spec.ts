@@ -307,19 +307,23 @@ describe("mapped statements", () => {
     )
   })
 
-  it.each(["Kód měny", "Měna platby", "Měna částky", "Měna účtu", "Payment currency"])(
-    "recognizes %s in both statement formats",
-    (label) => {
-      const csv = readStatement(`Datum;Částka;VS;${label}\n15.05.2026;100;42;EUR`)
-      if (csv.kind !== "generic") throw new Error("Expected generic statement")
-      const mapped = parseMappedStatement(csv, { date: 0, amount: 1, variableSymbol: 2 })
-      const automatic = parseBankStatement(
-        `ID operace;Datum;Objem;VS;${label}\nA;15.05.2026;100;42;EUR`,
-      )
-      expect(mapped.incoming[0].currency).toBe("EUR")
-      expect(automatic.incoming[0].currency).toBe("EUR")
-    },
-  )
+  it.each([
+    "Kód měny",
+    "Měna platby",
+    "Měna částky",
+    "Měna účtu",
+    "Payment currency",
+    "Amount currency",
+  ])("recognizes %s in both statement formats", (label) => {
+    const csv = readStatement(`Datum;Částka;VS;${label}\n15.05.2026;100;42;EUR`)
+    if (csv.kind !== "generic") throw new Error("Expected generic statement")
+    const mapped = parseMappedStatement(csv, { date: 0, amount: 1, variableSymbol: 2 })
+    const automatic = parseBankStatement(
+      `ID operace;Datum;Objem;VS;${label}\nA;15.05.2026;100;42;EUR`,
+    )
+    expect(mapped.incoming[0].currency).toBe("EUR")
+    expect(automatic.incoming[0].currency).toBe("EUR")
+  })
 
   it("does not read the mapped amount as a currency code", () => {
     const csv = readStatement("Datum;Částka (měna účtu);VS\n15.05.2026;100;42")
@@ -352,6 +356,50 @@ describe("mapped statements", () => {
     expect(result.incoming[0].currency).toBe("CZK")
     expect(result.incoming[3].currency).toBe("EUR")
   })
+
+  it.each([
+    ["Částka v měně platby", "Částka v měně účtu", "Měna účtu", "Měna platby"],
+    [
+      "Amount in transaction currency",
+      "Amount in account currency",
+      "Account currency",
+      "Transaction currency",
+    ],
+  ])(
+    "pairs %s with its own currency regardless of column order",
+    (payment, account, accountCode, paymentCode) => {
+      const csv = readStatement(
+        `Datum;${payment};VS;${accountCode};${paymentCode};${account}\n15.05.2026;100;12001;CZK;EUR;2500`,
+      )
+      if (csv.kind !== "generic") throw new Error("Expected generic statement")
+      const parse = (amount: number) =>
+        parseMappedStatement(csv, { date: 0, amount, variableSymbol: 2 }).incoming[0]
+      expect(parse(1)).toMatchObject({ amountCents: 10000, currency: "EUR" })
+      expect(parse(5)).toMatchObject({ amountCents: 250000, currency: "CZK" })
+    },
+  )
+
+  it("rejects conflicting currency codes for an unqualified amount", () => {
+    const csv = readStatement("Datum;Částka;VS;Měna platby;Měna účtu\n15.05.2026;100;12001;EUR;CZK")
+    if (csv.kind !== "generic") throw new Error("Expected generic statement")
+    expect(() => parseMappedStatement(csv, { date: 0, amount: 1, variableSymbol: 2 })).toThrow(
+      InvalidStatementError,
+    )
+  })
+
+  it.each([
+    "Datum;Částka v měně platby;VS;Měna účtu;Měna platby\n15.05.2026;100;12001;CZK;",
+    "Datum;Částka v měně platby;VS;Měna účtu\n15.05.2026;100;12001;CZK",
+  ])(
+    "does not substitute the account currency when the payment currency is missing in %s",
+    (text) => {
+      const csv = readStatement(text)
+      if (csv.kind !== "generic") throw new Error("Expected generic statement")
+      expect(() => parseMappedStatement(csv, { date: 0, amount: 1, variableSymbol: 2 })).toThrow(
+        InvalidStatementError,
+      )
+    },
+  )
 
   it.each(["Účet", "Číslo účtu", "Account", "Account number"])(
     "keeps %s in the transaction header below a reporting period",

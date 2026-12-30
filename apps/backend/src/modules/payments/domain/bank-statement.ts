@@ -81,30 +81,44 @@ export function splitCsv(text: string, delimiter: string): string[][] {
   return rows
 }
 
+function currencyScope(label: string): "account" | "payment" | undefined {
+  const words = normalize(label).split(/[^\p{L}]+/u)
+  if (words.some((word) => /^(účtu|uctu|account)$/.test(word))) return "account"
+  if (words.some((word) => /^(platby|transakce|payment|transaction)$/.test(word))) return "payment"
+  return undefined
+}
+
 function currencyColumns(headers: string[], amount: number): number[] {
-  const exact: number[] = []
-  const aliases: number[] = []
+  const candidates: number[] = []
   headers.forEach((header, index) => {
     const name = normalize(header)
     if (index === amount || /\b(kurz|rate)\b/.test(name)) return
-    if (/^(měna|mena|currency)$/.test(name)) exact.push(index)
-    else if (/(?:^|[^\p{L}])(?:měna|měny|mena|meny|currency)(?:$|[^\p{L}])/u.test(name))
-      aliases.push(index)
+    if (/^(částka|castka|objem|amount)\s*(\(|v |in )/.test(name)) return
+    if (/(?:^|[^\p{L}])(?:měna|měny|mena|meny|currency)(?:$|[^\p{L}])/u.test(name))
+      candidates.push(index)
   })
-  return exact.concat(aliases)
+  const scope = currencyScope(headers[amount])
+  if (!scope || !candidates.length) return candidates
+  const paired = candidates.filter((index) => currencyScope(headers[index]) === scope)
+  if (paired.length) return paired
+  const generic = candidates.filter((index) => !currencyScope(headers[index]))
+  if (!generic.length) throw new InvalidStatementError("Currency does not match the amount column")
+  return generic
 }
 
 function readCurrency(row: string[], candidates: number[]): string | null {
-  // The bank can leave the primary currency blank on individual transactions.
-  let invalid: string | undefined
+  if (!candidates.length) return null
+  // The order of the columns cannot tell us which side of a conversion was mapped.
+  let currency: string | undefined
   for (const index of candidates) {
     const value = row[index]?.trim().toUpperCase()
     if (!value) continue
-    if (/^[A-Z]{3}$/.test(value)) return value
-    invalid ??= value
+    if (!/^[A-Z]{3}$/.test(value) || (currency && currency !== value))
+      throw new InvalidStatementError("Invalid or ambiguous currency")
+    currency = value
   }
-  if (invalid) throw new InvalidStatementError(`Invalid currency: ${invalid.slice(0, 10)}`)
-  return null
+  if (!currency) throw new InvalidStatementError("Missing currency")
+  return currency
 }
 
 type AutomaticHeader = { index: number; columns: Record<string, number>; currencies: number[] }

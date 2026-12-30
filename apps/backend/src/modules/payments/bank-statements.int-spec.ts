@@ -1009,7 +1009,7 @@ describe("bank statement import (US-42)", () => {
 
   it("uses the transaction header and keeps EUR out of payments when the rate is empty", async () => {
     const vs = numbers.first * 1000 + firstTerm.number
-    const header = "Datum;Částka (měna účtu);VS;Účet;Kurz měny;Měna platby;ID"
+    const header = "Datum;Částka (měna platby);VS;Účet;Kurz měny;Měna platby;ID"
     const csv = [
       "Od;01.05.2026;31.05.2026;;;;",
       header,
@@ -1022,6 +1022,22 @@ describe("bank statement import (US-42)", () => {
     const columns = { date: 0, amount: 1, variableSymbol: 2, paymentId: 6 }
     expect(await (await upload(csv, cookie, eventId, columns)).json()).toMatchObject({
       matchedCount: 0,
+      matchedCzk: 0,
+      unmatchedCount: 1,
+      unmatchedCzk: 0,
+    })
+  })
+
+  it("never credits a foreign payment as CZK using the account currency", async () => {
+    const vs = numbers.first * 1000 + firstTerm.number
+    const id = randomUUID()
+    const row = `15.05.2026;100;${vs};CZK;EUR;${id}`
+    const columns = { date: 0, amount: 1, variableSymbol: 2, paymentId: 5 }
+    const ambiguous = `Datum;Částka;VS;Měna účtu;Měna platby;ID\n${row}`
+    expect((await upload(ambiguous, cookie, eventId, columns)).status).toBe(400)
+    expect(await prisma.bankTransaction.count({ where: { externalId: id } })).toBe(0)
+    const payment = ambiguous.replace("Částka;", "Částka v měně platby;")
+    expect(await (await upload(payment, cookie, eventId, columns)).json()).toMatchObject({
       matchedCzk: 0,
       unmatchedCount: 1,
       unmatchedCzk: 0,
