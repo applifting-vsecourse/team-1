@@ -1,0 +1,323 @@
+import { PrismaService } from "@/core/prisma/prisma.service"
+import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
+
+type Amounts = { plan: number; paid: number; forecast: number }
+type Draw = { id: string; amount: number; costItemId: string | null }
+type Overview = {
+  categories: { items: (Amounts & { id: string; expenses: { id: string }[] })[] }[]
+  unassignedExpenses: { paid: number; expenses: { id: string }[] }
+  categorySummaries: { name: string; forecast: number; paid: number }[]
+  reserveSummary: { forecast: number; paid: number } | null
+  reserve:
+    | (Amounts & {
+        amount: number
+        remaining: number
+        overdrawn: number
+        closed: boolean
+        saved: number
+        expenses: Draw[]
+      })
+    | null
+  total: Amounts
+  result: { costs: number; paid: number }
+}
+
+describe("budget reserve (integration)", () => {
+  let prisma: PrismaService
+  let olga: string
+  let ondrej: string
+  let eventId: string
+  let foreignEventId: string
+  let transport: string
+  let bus: string
+
+  const send = (method: string, path: string, cookie?: string, body?: unknown) =>
+    fetch(api(path), {
+      method,
+      headers: {
+        "Accept-Language": "cs",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(cookie ? { Cookie: cookie } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+
+  const event = (id = eventId) => `/organizer/events/${id}`
+  const reservePath = (id = eventId) => `${event(id)}/economics/reserve`
+  const putReserve = (amount: unknown, cookie = olga) =>
+    send("PUT", reservePath(), cookie, { amount })
+  const overview = async (): Promise<Overview> =>
+    (await (await send("GET", `${event()}/cost-items`, olga)).json()) as Overview
+  const code = async (response: Response) => ((await response.json()) as { code: string }).code
+
+  const draw = (amount: number, itemId: string | null, extra: object = {}) =>
+    send(
+      "POST",
+      itemId ? `${event()}/cost-items/${itemId}/expenses` : `${event()}/expenses`,
+      olga,
+      { amount, date: "2026-11-25", fromReserve: true, ...extra },
+    )
+
+  beforeAll(async () => {
+    prisma = await connectTestPrisma()
+    await resetAndSeed(prisma)
+    olga = await signIn("organizator@example.com", "password1")
+    ondrej = await signIn("organizator2@example.com", "password2")
+    const eventOf = (email: string) =>
+      prisma.event.findFirstOrThrow({
+        where: { organization: { members: { some: { user: { email } } } } },
+        orderBy: { createdAt: "asc" },
+      })
+    eventId = (await eventOf("organizator@example.com")).id
+    foreignEventId = (await eventOf("organizator2@example.com")).id
+    transport = (
+      await prisma.costCategory.findFirstOrThrow({ where: { eventId, defaultKey: "TRANSPORT" } })
+    ).id
+  })
+
+  beforeEach(async () => {
+    await prisma.expense.deleteMany()
+    await prisma.eventReserve.deleteMany()
+    await prisma.costItem.deleteMany()
+    const response = await send("POST", `${event()}/cost-items`, olga, {
+      name: "Autobus",
+      categoryId: transport,
+      calculation: "FIXED",
+      amount: 30_000,
+    })
+    bus = ((await response.json()) as { id: string }).id
+  })
+
+  describe("the reserve itself", () => {
+    it("adds the reserve and plans it into the costs of the event", async () => {
+      expect((await putReserve(20_000)).status).toBe(200)
+
+      const { reserve, total, result } = await overview()
+      expect(reserve).toMatchObject({
+        amount: 20_000,
+        plan: 20_000,
+        paid: 0,
+        forecast: 20_000,
+        remaining: 20_000,
+        overdrawn: 0,
+        closed: false,
+      })
+      expect(total).toEqual({ plan: 50_000, paid: 0, forecast: 50_000 })
+      expect(result.costs).toBe(50_000)
+    })
+
+    it("changes the amount of the one reserve of the event", async () => {
+      await putReserve(20_000)
+      expect((await putReserve(25_000)).status).toBe(200)
+
+      expect(await prisma.eventReserve.count({ where: { eventId } })).toBe(1)
+      expect((await overview()).reserve?.amount).toBe(25_000)
+    })
+
+    it.each([
+      [0, 200],
+      [100_000_000, 200],
+    ])("takes %i", async (amount, status) => {
+      expect((await putReserve(amount)).status).toBe(status)
+    })
+
+    it.each([
+      [-1, "COST_RESERVE_AMOUNT_INVALID"],
+      [1.5, "COST_RESERVE_AMOUNT_INVALID"],
+      ["20000", "COST_RESERVE_AMOUNT_INVALID"],
+      [100_000_001, "COST_RESERVE_AMOUNT_TOO_HIGH"],
+    ])("refuses %p with %s", async (amount, error) => {
+      const response = await putReserve(amount)
+
+      expect(response.status).toBe(400)
+      expect(await code(response)).toBe(error)
+      expect(await prisma.eventReserve.count()).toBe(0)
+    })
+
+    it("answers 401 without signing in", async () => {
+      expect((await send("PUT", reservePath(), undefined, { amount: 1 })).status).toBe(401)
+    })
+  })
+
+  describe("expenses drawn from it", () => {
+    beforeEach(async () => {
+      await putReserve(20_000)
+    })
+
+    it("counts a draw for an item in the reserve, not in the item or the costs twice", async () => {
+      const response = await draw(4750, bus)
+
+      expect(response.status).toBe(201)
+      expect(((await response.json()) as { forecastChange: number }).forecastChange).toBe(0)
+      const { reserve, categories, total, result } = await overview()
+      const item = categories.flatMap(({ items }) => items).find(({ id }) => id === bus)!
+      expect(item).toMatchObject({ paid: 0, forecast: 30_000, expenses: [] })
+      expect(reserve).toMatchObject({ paid: 4750, remaining: 15_250, forecast: 20_000 })
+      expect(reserve?.expenses).toEqual([
+        expect.objectContaining({ amount: 4750, costItemId: bus }),
+      ])
+      expect(total).toEqual({ plan: 50_000, paid: 4750, forecast: 50_000 })
+      expect(result).toMatchObject({ costs: 50_000, paid: 4750 })
+    })
+
+    it("splits the categories: the draw for an item to its category, the rest to the reserve", async () => {
+      await draw(4750, bus)
+
+      const { categorySummaries, reserveSummary, total } = await overview()
+      expect(categorySummaries).toEqual([expect.objectContaining({ forecast: 34_750, paid: 4750 })])
+      expect(reserveSummary).toEqual({ forecast: 15_250, paid: 0 })
+      const rows =
+        categorySummaries.reduce((sum, { forecast }) => sum + forecast, 0) +
+        (reserveSummary?.forecast ?? 0)
+      expect(rows).toBe(total.forecast)
+    })
+
+    it("counts a draw without an item in the reserve, not among the unassigned expenses", async () => {
+      expect((await draw(6000, null)).status).toBe(201)
+
+      const { reserve, unassignedExpenses } = await overview()
+      expect(reserve).toMatchObject({ paid: 6000, remaining: 14_000 })
+      expect(unassignedExpenses).toMatchObject({ paid: 0, expenses: [] })
+    })
+
+    it("keeps an expense of the item that is not from the reserve in the item", async () => {
+      await draw(4750, bus, { fromReserve: false })
+
+      const { reserve, categories } = await overview()
+      expect(reserve?.paid).toBe(0)
+      expect(categories.flatMap(({ items }) => items).find(({ id }) => id === bus)).toMatchObject({
+        paid: 4750,
+      })
+    })
+
+    it("saves an overdrawing draw and counts the overdraw into the costs", async () => {
+      await draw(4750, bus)
+      const response = await draw(20_000, null)
+
+      expect(response.status).toBe(201)
+      expect(((await response.json()) as { forecastChange: number }).forecastChange).toBe(4750)
+      const { reserve, total } = await overview()
+      expect(reserve).toMatchObject({
+        paid: 24_750,
+        forecast: 24_750,
+        overdrawn: 4750,
+        remaining: 0,
+      })
+      expect(total.forecast).toBe(30_000 + 24_750)
+    })
+
+    it("changes a draw back to an ordinary expense and the other way", async () => {
+      const { id } = (await (await draw(4750, bus)).json()) as { id: string }
+      const path = `${event()}/cost-items/${bus}/expenses/${id}`
+
+      expect(
+        (await send("PUT", path, olga, { amount: 4750, date: "2026-11-25", fromReserve: false }))
+          .status,
+      ).toBe(200)
+      expect((await overview()).reserve?.paid).toBe(0)
+
+      expect(
+        (await send("PUT", path, olga, { amount: 5000, date: "2026-11-25", fromReserve: true }))
+          .status,
+      ).toBe(200)
+      expect((await overview()).reserve?.paid).toBe(5000)
+    })
+
+    it("deletes a draw and gives the reserve its amount back", async () => {
+      const { id } = (await (await draw(4750, null)).json()) as { id: string }
+
+      expect((await send("DELETE", `${event()}/expenses/${id}`, olga)).status).toBe(204)
+      expect((await overview()).reserve).toMatchObject({ paid: 0, remaining: 20_000 })
+    })
+
+    it("refuses a draw on an event without a reserve", async () => {
+      await prisma.expense.deleteMany()
+      await prisma.eventReserve.deleteMany()
+
+      const response = await draw(100, bus)
+
+      expect(response.status).toBe(400)
+      expect(await code(response)).toBe("COST_EXPENSE_RESERVE_MISSING")
+      expect(await prisma.expense.count()).toBe(0)
+    })
+  })
+
+  describe("closing it", () => {
+    beforeEach(async () => {
+      await putReserve(20_000)
+      await draw(6000, null)
+    })
+
+    it("counts only the draws once it is closed and the whole amount again once reopened", async () => {
+      expect((await send("POST", `${reservePath()}/close`, olga)).status).toBe(204)
+      let { reserve, total } = await overview()
+      expect(reserve).toMatchObject({ closed: true, forecast: 6000, saved: 14_000 })
+      expect(total.forecast).toBe(36_000)
+
+      expect((await send("POST", `${reservePath()}/reopen`, olga)).status).toBe(204)
+      ;({ reserve, total } = await overview())
+      expect(reserve).toMatchObject({ closed: false, forecast: 20_000, saved: 0 })
+      expect(total.forecast).toBe(50_000)
+    })
+
+    it("takes no change, no new draw and no change of a draw until it is reopened", async () => {
+      const { id } = (await overview()).reserve?.expenses[0] as Draw
+      await send("POST", `${reservePath()}/close`, olga)
+
+      for (const response of [
+        await putReserve(30_000),
+        await draw(100, null),
+        await draw(100, bus),
+        await send("PUT", `${event()}/expenses/${id}`, olga, {
+          amount: 1,
+          date: "2026-11-25",
+          fromReserve: true,
+        }),
+        await send("PUT", `${event()}/expenses/${id}`, olga, {
+          amount: 1,
+          date: "2026-11-25",
+          fromReserve: false,
+        }),
+        await send("DELETE", `${event()}/expenses/${id}`, olga),
+      ]) {
+        expect(response.status).toBe(409)
+        expect(await code(response)).toBe("COST_RESERVE_CLOSED")
+      }
+      expect((await overview()).reserve).toMatchObject({ amount: 20_000, paid: 6000 })
+    })
+
+    it("does not touch an ordinary expense while it is closed", async () => {
+      await send("POST", `${reservePath()}/close`, olga)
+
+      const response = await draw(100, bus, { fromReserve: false })
+
+      expect(response.status).toBe(201)
+    })
+
+    it("answers 403 for an event without a reserve", async () => {
+      await prisma.expense.deleteMany()
+      await prisma.eventReserve.deleteMany()
+
+      expect((await send("POST", `${reservePath()}/close`, olga)).status).toBe(403)
+      expect((await send("POST", `${reservePath()}/reopen`, olga)).status).toBe(403)
+    })
+  })
+
+  describe("of another organization", () => {
+    it("answers 403 and changes nothing", async () => {
+      await putReserve(20_000)
+
+      const attempts = [
+        await send("PUT", reservePath(), ondrej, { amount: 1 }),
+        await send("POST", `${reservePath()}/close`, ondrej),
+        await send("POST", `${reservePath()}/reopen`, ondrej),
+        await send("PUT", reservePath(foreignEventId), olga, { amount: 1 }),
+        await send("POST", `${reservePath(foreignEventId)}/close`, olga),
+      ]
+
+      for (const response of attempts) expect(response.status).toBe(403)
+      expect((await overview()).reserve).toMatchObject({ amount: 20_000, closed: false })
+      expect(await prisma.eventReserve.count({ where: { eventId: foreignEventId } })).toBe(0)
+    })
+  })
+})

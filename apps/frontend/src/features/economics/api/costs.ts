@@ -19,7 +19,27 @@ const expenseSchema = z.object({
   /** `yyyy-MM-dd`. */
   date: z.string(),
   description: z.string().nullable(),
+  /** Paid from the budget reserve: counted there, not in the item (D-388). */
+  fromReserve: z.boolean().optional(),
   receipts: z.array(receiptSchema).default([]),
+})
+const reserveSchema = z.object({
+  id: z.string(),
+  /** Whole CZK, set by the organizer. */
+  amount: z.number().int(),
+  plan: z.number().int(),
+  /** The sum of the draws. */
+  paid: z.number().int(),
+  /** „Do výsledku“ (D-211, D-212). */
+  forecast: z.number().int(),
+  /** What is left; 0 once it is spent. */
+  remaining: z.number().int(),
+  overdrawn: z.number().int(),
+  /** Closed (D-212): counts only what was drawn and cannot be changed until it is reopened. */
+  closed: z.boolean(),
+  saved: z.number().int(),
+  /** Oldest day first; each with the item it was drawn for, if any. */
+  expenses: z.array(expenseSchema.extend({ costItemId: z.string().nullable() })),
 })
 const itemSchema = z.object({
   id: z.string(),
@@ -84,6 +104,13 @@ const overviewSchema = z.object({
       paid: z.number().int(),
     }),
   ),
+  /** The row of the reserve: its costs without the draws counted in an item's category (D-388). */
+  reserveSummary: z
+    .object({ forecast: z.number().int(), paid: z.number().int() })
+    .nullable()
+    .optional(),
+  /** The budget reserve of the event, outside the categories (D-388). */
+  reserve: reserveSchema.nullable().optional(),
   /** Oldest day first. */
   incomes: z.array(incomeSchema),
   result: z.object({
@@ -145,6 +172,8 @@ export type ListedCostItem = CostOverview["categories"][number]["items"][number]
 }
 export type ExpenseReceipt = z.infer<typeof receiptSchema>
 export type Expense = z.infer<typeof expenseSchema>
+export type Reserve = z.infer<typeof reserveSchema>
+export type ReserveExpense = Reserve["expenses"][number]
 /** What the organizer enters, for a new expense and for a change of one. */
 export type ExpenseInput = Omit<Expense, "id" | "receipts"> & {
   receipts?: File[]
@@ -201,6 +230,15 @@ export const setCostItemClosed = async (eventId: string, itemId: string, isClose
   await api.post(
     `organizer/events/${eventId}/cost-items/${itemId}/${isClosed ? "close" : "reopen"}`,
   )
+}
+
+const reservePath = (eventId: string) => `organizer/events/${eventId}/economics/reserve`
+
+export const saveReserve = async (eventId: string, amount: number) =>
+  savedSchema.parse(await api.put(reservePath(eventId), { json: { amount } }).json())
+
+export const setReserveClosed = async (eventId: string, isClosed: boolean) => {
+  await api.post(`${reservePath(eventId)}/${isClosed ? "close" : "reopen"}`)
 }
 
 const expensesPath = (eventId: string, itemId: string | null) => {

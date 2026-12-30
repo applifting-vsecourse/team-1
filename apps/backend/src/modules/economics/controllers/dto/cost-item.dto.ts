@@ -1,6 +1,7 @@
 import { Locale } from "@/core/email/locale"
 import { ExpenseDto, UnassignedExpensesDto } from "@/modules/economics/controllers/dto/expense.dto"
 import { IncomeItemDto } from "@/modules/economics/controllers/dto/income-item.dto"
+import { ReserveDto, ReserveSummaryDto } from "@/modules/economics/controllers/dto/reserve.dto"
 import { CostCategoryKey, costCategoryName } from "@/modules/economics/domain/cost-category"
 import {
   COST_CALCULATIONS,
@@ -146,7 +147,15 @@ export class CostOverviewResponseDto {
     description: "Categories with costs, unassigned expenses included in Other (D-229)",
   })
   categorySummaries!: CostCategorySummaryDto[]
-  @ApiProperty({ type: CostTotalDto }) total!: CostTotalDto
+  @ApiProperty({
+    type: ReserveSummaryDto,
+    nullable: true,
+    description:
+      "Row of the budget reserve in the summaries: draws made for an item are in its category (D-388)",
+  })
+  reserveSummary!: ReserveSummaryDto | null
+  @ApiProperty({ type: CostTotalDto, description: "Includes the reserve" }) total!: CostTotalDto
+  @ApiProperty({ type: ReserveDto, nullable: true }) reserve!: ReserveDto | null
 
   @ApiProperty({ type: EventResultDto }) result!: EventResultDto
 
@@ -196,7 +205,9 @@ export class CostOverviewResponseDto {
         forecast,
         paid,
       })),
+      reserveSummary: overview.reserveSummary,
       total: overview.total,
+      reserve: overview.reserve && ReserveDto.fromDomain(overview.reserve),
       result: overview.result,
       estimate: overview.estimate,
       incomes: overview.incomes.map(IncomeItemDto.fromDomain),

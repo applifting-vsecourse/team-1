@@ -4,6 +4,7 @@ import {
 } from "@/modules/applications/domain/evaluation"
 import { CostCategory } from "@/modules/economics/domain/cost-category"
 import { Expense } from "@/modules/economics/domain/expense"
+import { Reserve } from "@/modules/economics/domain/reserve"
 import { ErrorCode } from "@/shared/errors/error-code"
 
 export const COST_CALCULATIONS = ["FIXED", "PER_PARTICIPANT", "PER_COUNT"] as const
@@ -44,6 +45,20 @@ export type CountedCostItem = CostItem &
     saved: number
   }
 
+/** The budget reserve with what was drawn from it (D-388). */
+export type CountedReserve = Reserve &
+  CostAmounts & {
+    /** What is left of the amount; 0 once it is spent. */
+    remaining: number
+    /** By how much the draws exceed the amount; 0 otherwise. */
+    overdrawn: number
+    closed: boolean
+    /** What a closed reserve saved against its amount. */
+    saved: number
+    /** The expenses paid from it, with or without an item. */
+    expenses: Expense[]
+  }
+
 export type CostOverview = {
   itemCount: number
   /** Participations the PER_PARTICIPANT items are counted from. */
@@ -57,6 +72,12 @@ export type CostOverview = {
     expenses: Expense[]
   }
   total: CostAmounts
+  reserve: CountedReserve | null
+  /**
+   * The row of the reserve in the category summaries: its costs without the draws made for an
+   * item, which are counted in the item's category. Null when there is nothing to show.
+   */
+  reserveSummary: { forecast: number; paid: number } | null
   hasUnassignedExpenses: boolean
   /** Categories with costs, in their order, with the unassigned expenses in Other (D-229). */
   categorySummaries: { category: CostCategory; forecast: number; paid: number }[]
@@ -117,8 +138,12 @@ export const costOverview = (
   categories: CostCategory[],
   items: CostItem[],
   participantCount: number,
-  expenses: Expense[] = [],
+  allExpenses: Expense[] = [],
+  reserve: Reserve | null = null,
 ): CostOverview => {
+  // An expense paid from the reserve is counted there only, never in its item (D-388).
+  const draws = allExpenses.filter((expense) => expense.fromReserve)
+  const expenses = allExpenses.filter((expense) => !expense.fromReserve)
   const counted = items.map((item) => {
     const own = expenses.filter((expense) => expense.costItemId === item.id)
     const plan = plannedAmount(item, participantCount)
@@ -138,14 +163,31 @@ export const costOverview = (
   const unassignedAmounts = { plan: 0, paid: unassignedPaid, forecast: unassignedPaid }
   const unassignedCategoryId =
     categories.find(({ defaultKey }) => defaultKey === "OTHER")?.id ?? null
+  const countedReserve = reserve && countReserve(reserve, draws)
+  const categoryOfItem = new Map(items.map((item) => [item.id, item.categoryId]))
+  const drawsForItems = draws.filter(
+    ({ costItemId }) => costItemId && categoryOfItem.has(costItemId),
+  )
+  const reserveRest = countedReserve && {
+    forecast: countedReserve.forecast - paidAmount(drawsForItems),
+    paid: countedReserve.paid - paidAmount(drawsForItems),
+  }
   return {
     categorySummaries: categories.flatMap((category) => {
       const own = counted.filter((item) => item.categoryId === category.id)
-      const { forecast, paid } = sum(
-        category.defaultKey === "OTHER" ? [...own, unassignedAmounts] : own,
+      const drawn = paidAmount(
+        drawsForItems.filter(
+          ({ costItemId }) => categoryOfItem.get(costItemId ?? "") === category.id,
+        ),
       )
+      const { forecast, paid } = sum([
+        ...(category.defaultKey === "OTHER" ? [...own, unassignedAmounts] : own),
+        { plan: 0, paid: drawn, forecast: drawn },
+      ])
       return forecast > 0 ? [{ category, forecast, paid }] : []
     }),
+    reserve: countedReserve,
+    reserveSummary: reserveRest && reserveRest.forecast > 0 ? reserveRest : null,
     hasUnassignedExpenses: unassigned.length > 0,
     itemCount: counted.length,
     participantCount,
@@ -161,7 +203,25 @@ export const costOverview = (
       paid: unassignedPaid,
       expenses: unassigned,
     },
-    total: sum([...counted, unassignedAmounts]),
+    total: sum([...counted, unassignedAmounts, ...(countedReserve ? [countedReserve] : [])]),
+  }
+}
+
+/** The reserve counted like an item: a fixed plan that its draws can exceed (D-388, D-211). */
+const countReserve = (reserve: Reserve, draws: Expense[]): CountedReserve => {
+  const plan = reserve.amount
+  const paid = paidAmount(draws)
+  const closed = isClosed(reserve)
+  return {
+    ...reserve,
+    plan,
+    paid,
+    forecast: forecastAmount(plan, paid, closed),
+    remaining: Math.max(plan - paid, 0),
+    overdrawn: Math.max(paid - plan, 0),
+    closed,
+    saved: savedAmount(plan, paid, closed),
+    expenses: draws,
   }
 }
 

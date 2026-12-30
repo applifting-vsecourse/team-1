@@ -14,6 +14,7 @@ import { CostCategoriesRepository } from "@/modules/economics/repositories/cost-
 import { CostItemsRepository } from "@/modules/economics/repositories/cost-items.repository"
 import { ExpensesRepository } from "@/modules/economics/repositories/expenses.repository"
 import { IncomeItemsRepository } from "@/modules/economics/repositories/income-items.repository"
+import { ReserveRepository } from "@/modules/economics/repositories/reserve.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
@@ -26,6 +27,7 @@ export class CostItemsService {
     private readonly categories: CostCategoriesRepository,
     private readonly expenses: ExpensesRepository,
     private readonly incomeItems: IncomeItemsRepository,
+    private readonly reserves: ReserveRepository,
     private readonly access: OrganizationAccessService,
     private readonly unitOfWork: UnitOfWork,
   ) {}
@@ -35,16 +37,19 @@ export class CostItemsService {
     eventId: string,
   ): Promise<CostOverview & { result: EventResult; estimate: Estimate; incomes: IncomeItem[] }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const [categories, items, terms, expenses, incomes, estimateTerms] = await Promise.all([
-      this.categories.findByEvent(eventId, organizationId),
-      this.items.findByEvent(eventId, organizationId),
-      this.items.findTermPayments(eventId, organizationId),
-      this.expenses.findByEvent(eventId, organizationId),
-      this.incomeItems.findByEvent(eventId, organizationId),
-      this.items.findEstimateTerms(eventId, organizationId),
-    ])
+    const [categories, items, terms, expenses, incomes, estimateTerms, reserve] = await Promise.all(
+      [
+        this.categories.findByEvent(eventId, organizationId),
+        this.items.findByEvent(eventId, organizationId),
+        this.items.findTermPayments(eventId, organizationId),
+        this.expenses.findByEvent(eventId, organizationId),
+        this.incomeItems.findByEvent(eventId, organizationId),
+        this.items.findEstimateTerms(eventId, organizationId),
+        this.reserves.findByEvent(eventId, organizationId),
+      ],
+    )
     const participantCount = terms.filter(({ status }) => countsParticipation(status)).length
-    const overview = costOverview(categories, items, participantCount, expenses)
+    const overview = costOverview(categories, items, participantCount, expenses, reserve)
     return {
       ...overview,
       incomes,

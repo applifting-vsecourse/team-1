@@ -8,11 +8,24 @@ import {
   receiptChanges,
   ReceiptUploads,
 } from "@/modules/economics/domain/expense-receipt"
-import { ExpensesRepository } from "@/modules/economics/repositories/expenses.repository"
+import {
+  DrawnReserve,
+  ExpensesRepository,
+} from "@/modules/economics/repositories/expenses.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { HttpStatus, Injectable } from "@nestjs/common"
+
+/** An expense is drawn only from a reserve that exists and is open (D-388, D-212). */
+function assertReserve<T>(
+  result: T,
+): asserts result is Exclude<T, "NO_RESERVE" | "RESERVE_CLOSED"> {
+  if (result === "NO_RESERVE")
+    throw new AppException(HttpStatus.BAD_REQUEST, "COST_EXPENSE_RESERVE_MISSING")
+  if (result === "RESERVE_CLOSED")
+    throw new AppException(HttpStatus.CONFLICT, "COST_RESERVE_CLOSED")
+}
 
 type Input = Parameters<typeof checkExpense>[0] & {
   removeReceipt?: boolean
@@ -41,24 +54,34 @@ export class ExpensesService {
     if (receipts.removeIds.length)
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
     if (itemId === null) {
-      const { id } = await this.expenses.createUnassigned(
+      const created = await this.expenses.createUnassigned(
         eventId,
         organizationId,
         expense,
         receipts,
       )
-      return { id, forecastChange: expense.amount }
+      assertReserve(created)
+      return {
+        id: created.id,
+        forecastChange: created.reserve
+          ? this.reserveChange(created.reserve, expense.amount)
+          : expense.amount,
+      }
     }
     const created = await this.expenses.create(itemId, eventId, organizationId, expense, receipts)
     if (!created) throw this.forbidden()
     if (created === "CLOSED") throw this.closed()
+    assertReserve(created)
     return {
       id: created.id,
-      forecastChange: forecastChange(
-        plannedAmount(created.item, created.participantCount),
-        created.paidBefore,
-        expense.amount,
-      ),
+      // A draw is counted in the reserve, so the item's plan has nothing to do with it (D-388).
+      forecastChange: created.reserve
+        ? this.reserveChange(created.reserve, expense.amount)
+        : forecastChange(
+            plannedAmount(created.item, created.participantCount),
+            created.paidBefore,
+            expense.amount,
+          ),
     }
   }
 
@@ -82,6 +105,7 @@ export class ExpensesService {
       const result = await this.expenses.update(key, expense, receipts, tx)
       if (result === "MISSING") throw this.forbidden()
       if (result === "CLOSED") throw this.closed()
+      assertReserve(result)
     })
     return { id }
   }
@@ -113,6 +137,12 @@ export class ExpensesService {
     const result = await this.expenses.delete(key)
     if (result === "MISSING") throw this.forbidden()
     if (result === "CLOSED") throw this.closed()
+    assertReserve(result)
+  }
+
+  /** How much a new draw adds to the costs of the event: its part over the amount (D-211). */
+  private reserveChange(reserve: DrawnReserve, amount: number): number {
+    return forecastChange(reserve.amount, reserve.paidBefore, amount)
   }
 
   /** The rules a new and a changed expense share. */

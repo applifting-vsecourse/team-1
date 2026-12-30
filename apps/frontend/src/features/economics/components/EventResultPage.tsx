@@ -37,7 +37,8 @@ export function EventResultPage({
   const [amountView, setAmountView] = useState("actual")
   const query = useQuery(costOverviewQueryOptions(eventId, currentLanguage()))
 
-  const hasNoCosts = query.data?.itemCount === 0 && !query.data.hasUnassignedExpenses
+  const hasNoCosts =
+    query.data?.itemCount === 0 && !query.data.hasUnassignedExpenses && !query.data.reserve
 
   return (
     <div className="flex flex-col gap-6">
@@ -82,7 +83,12 @@ export function EventResultPage({
               <ParticipantCostCard overview={query.data} />
             </div>
           )}
-          {hasNoCosts ? null : <CostCategoriesChart categories={query.data.categorySummaries} />}
+          {hasNoCosts ? null : (
+            <CostCategoriesChart
+              categories={query.data.categorySummaries}
+              reserve={query.data.reserveSummary}
+            />
+          )}
         </>
       ) : query.isPending ? (
         <OverviewLoading />

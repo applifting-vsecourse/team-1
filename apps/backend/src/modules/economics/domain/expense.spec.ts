@@ -20,6 +20,7 @@ const expense = (costItemId: string, amount: number): Expense => ({
   date: day("2026-11-20"),
   description: null,
   receipts: [],
+  fromReserve: false,
 })
 
 const countedItem = (planned: number, ...amounts: number[]) =>
@@ -96,13 +97,18 @@ describe("checkExpense", () => {
 
   it("takes an amount alone: today's date and no description", () => {
     expect(checkExpense({ amount: 1 }, today)).toEqual({
-      expense: { amount: 1, date: today, description: null },
+      expense: { amount: 1, date: today, description: null, fromReserve: false },
     })
   })
 
   it("reads the date and trims the description", () => {
     expect(checkExpense({ amount: 90_000, date: "2028-02-29", description: "  Záloha " })).toEqual({
-      expense: { amount: 90_000, date: day("2028-02-29"), description: "Záloha" },
+      expense: {
+        amount: 90_000,
+        date: day("2028-02-29"),
+        description: "Záloha",
+        fromReserve: false,
+      },
     })
     expect(checkExpense({ amount: 1, description: "   " }, today)).toMatchObject({
       expense: { description: null },
@@ -131,6 +137,13 @@ describe("checkExpense", () => {
     expect(checkExpense({ amount: 100_000_001 }, today)).toEqual({
       error: "COST_EXPENSE_AMOUNT_TOO_HIGH",
     })
+  })
+
+  it("takes a draw from the reserve only when it is true (D-388)", () => {
+    expect(checkExpense({ amount: 1, fromReserve: true }, today)).toMatchObject({
+      expense: { fromReserve: true },
+    })
+    expect(checkExpense({ amount: 1 }, today)).toMatchObject({ expense: { fromReserve: false } })
   })
 
   it("refuses a description that is too long", () => {

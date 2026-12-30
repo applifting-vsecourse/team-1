@@ -80,6 +80,7 @@ describe("a closed item (D-212)", () => {
         amount,
         date: closedAt,
         receipts: [],
+        fromReserve: false,
         description: null,
       })),
     )
@@ -108,7 +109,15 @@ describe("a closed item (D-212)", () => {
 
   it("an open item keeps the higher of the plan and the payments and saves nothing", () => {
     const [counted] = costOverview([category("a", 0)], [item("x", "a", 5000)], 0, [
-      { id: "e", costItemId: "x", amount: 4590, date: closedAt, receipts: [], description: null },
+      {
+        id: "e",
+        costItemId: "x",
+        amount: 4590,
+        date: closedAt,
+        receipts: [],
+        fromReserve: false,
+        description: null,
+      },
     ]).categories[0].items
     expect(counted).toMatchObject({ forecast: 5000, saved: 0 })
   })
@@ -118,7 +127,17 @@ describe("a closed item (D-212)", () => {
       [category("a", 0)],
       [{ ...item("x", "a", 5000), closedAt }, item("y", "a", 1000)],
       0,
-      [{ id: "e", costItemId: "x", amount: 4590, date: closedAt, receipts: [], description: null }],
+      [
+        {
+          id: "e",
+          costItemId: "x",
+          amount: 4590,
+          date: closedAt,
+          receipts: [],
+          fromReserve: false,
+          description: null,
+        },
+      ],
     )
     expect(total).toEqual({ plan: 6000, paid: 4590, forecast: 5590 })
   })
@@ -191,6 +210,7 @@ describe("cost overview", () => {
         amount: 1250,
         date: new Date("2026-11-22"),
         receipts: [],
+        fromReserve: false,
         description: null,
       }
       const unassigned = { ...expense, id: "supplies", costItemId: null }
@@ -224,7 +244,12 @@ describe("cost overview", () => {
 
   it("sums up categories with costs, unassigned expenses in Other (D-229)", () => {
     const other = { ...category("other", 3), defaultKey: "OTHER" } as const
-    const expense = { date: new Date("2026-11-22"), receipts: [], description: null }
+    const expense = {
+      date: new Date("2026-11-22"),
+      receipts: [],
+      fromReserve: false,
+      description: null,
+    }
     const overview = costOverview(
       [...categories, other],
       [
@@ -263,6 +288,7 @@ describe("cost overview", () => {
           amount: 1250,
           date: new Date("2026-11-22"),
           receipts: [],
+          fromReserve: false,
           description: null,
         },
       ])
@@ -278,6 +304,8 @@ describe("cost overview", () => {
       participantCount: 0,
       itemCount: 0,
       hasUnassignedExpenses: false,
+      reserve: null,
+      reserveSummary: null,
       categories: [],
       categorySummaries: [],
       unassignedExpenses: { categoryId: null, paid: 0, expenses: [] },
@@ -374,6 +402,7 @@ describe("costs at another count of participants", () => {
     amount,
     date: new Date("2027-01-01"),
     receipts: [],
+    fromReserve: false,
     description: null,
   }))
 

@@ -11,6 +11,7 @@
   },
   "add": "Add item",
   "breakEven": {
+    "aboveBreakEven": "Above break-even: {{total}}",
     "basisParticipations": "Estimate from confirmed participations and the average price",
     "basisParticipationsPrice": "Estimate from confirmed participations and the average price {{price}}",
     "basisTerms": "Estimate from the average term price",
@@ -24,7 +25,6 @@
     "otherIncome": "Other income: {{amount}}",
     "overCapacity": "Does not pay off even at full capacity",
     "price": "Price: {{price}}",
-    "reserve": "Margin: {{total}}",
     "revenue": "Revenue: {{participants}} × {{price}} = {{revenue}}",
     "shortfall": "Short by: {{total}}",
     "title": "Break-even point",
@@ -176,6 +176,8 @@
     "descriptionPlaceholder": "E.g. Deposit",
     "editNamed": "Edit expense: {{name}}",
     "editTitle": "Edit expense",
+    "fromReserve": "Pay from the budget reserve",
+    "fromReserveHint": "Counted only in the reserve, not in the item.",
     "itemLabel": "Cost item *",
     "noItem": "No cost item",
     "none": "No expenses",
@@ -184,6 +186,8 @@
     "record": "Record expense",
     "recorded": "Expense recorded · Event costs unchanged",
     "recordedChanged": "Expense recorded · Event costs {{change}}",
+    "reserveLeft": "Left in the reserve: {{amount}}",
+    "reserveOverdraw": "The reserve will be overdrawn by {{amount}}.",
     "saved": "Expense saved",
     "unassigned": "Expenses without a cost item"
   },
@@ -249,6 +253,32 @@
     "position": "{{current}} / {{total}}",
     "previous": "Previous",
     "title": "Receipts · {{name}}"
+  },
+  "reserve": {
+    "add": "Add reserve",
+    "addTitle": "Add reserve",
+    "amountInvalid": "Enter a whole amount in CZK.",
+    "amountLabel": "Reserve amount (CZK) *",
+    "amountTooHigh": "The amount can be at most CZK 100,000,000.",
+    "close": "Close reserve",
+    "closed": {
+      "closed": "Reserve closed · Event costs {{change}}",
+      "closedSame": "Reserve closed · Event costs unchanged",
+      "reopened": "Reserve reopened · Event costs {{change}}",
+      "reopenedSame": "Reserve reopened · Event costs unchanged"
+    },
+    "draws": "Reserve draws",
+    "edit": "Edit reserve",
+    "editTitle": "Edit reserve",
+    "forItem": "For item: {{name}}",
+    "group": "Outside categories",
+    "noDraws": "No draws yet",
+    "overdrawn": "Overdrawn: {{amount}}",
+    "remaining": "Left: {{amount}}",
+    "reopen": "Reopen reserve",
+    "saved": "Reserve saved",
+    "submit": "Save",
+    "title": "Budget reserve"
   },
   "result": {
     "amountView": {

@@ -64,7 +64,7 @@ describe("ScenariosPage", () => {
     const { client } = renderPage(summerCamp)
     expect(count()).toHaveValue("96")
     expect(screen.getByText(`+${amount(39_600)}`)).toBeInTheDocument()
-    expect(screen.getByText("Margin: 12")).toBeInTheDocument()
+    expect(screen.getByText("Above break-even: 12")).toBeInTheDocument()
     expect(screen.getByText("Capacity: 120")).toBeInTheDocument()
 
     await user.clear(count())
@@ -162,7 +162,7 @@ describe("ScenariosPage", () => {
     renderPage({ ...summerCamp, estimate: { ...summerCamp.estimate, capacity } })
     expect(screen.queryByText(`Above capacity: ${String(capacity)}`) !== null).toBe(isShown)
     // Over the capacity it replaces the margin.
-    expect(screen.queryByText("Margin: 12") === null).toBe(isShown)
+    expect(screen.queryByText("Above break-even: 12") === null).toBe(isShown)
   })
 
   it("shows the empty state without any cost", async () => {

@@ -14,13 +14,15 @@ export type Expense = {
   /** A calendar day, at midnight UTC. */
   date: Date
   description: string | null
+  /** Paid from the budget reserve: counted there, not in the item (D-388). */
+  fromReserve: boolean
   receipts: ReceiptMetadata[]
   receiptFileName?: string
   receiptContentType?: string
 }
 
 /** What the organizer enters, for a new expense and for a change of one. */
-export type ExpenseInput = Pick<Expense, "amount" | "date" | "description">
+export type ExpenseInput = Pick<Expense, "amount" | "date" | "description" | "fromReserve">
 
 /** The calendar day written as `yyyy-MM-dd`, or null when it is not a real one. */
 export const parseDay = (text: string): Date | null => {
@@ -35,7 +37,12 @@ export const parseDay = (text: string): Date | null => {
  * `defaultDate` is used when no date is sent; without it the date is required.
  */
 export const checkExpense = (
-  input: { amount?: unknown; date?: string | null; description?: string | null },
+  input: {
+    amount?: unknown
+    date?: string | null
+    description?: string | null
+    fromReserve?: boolean
+  },
   defaultDate?: Date,
 ): { expense: ExpenseInput } | { error: ErrorCode } => {
   const { amount } = input
@@ -49,5 +56,5 @@ export const checkExpense = (
   // The form does not let a longer description be typed, so there is no message of its own.
   if (description && description.length > MAX_EXPENSE_DESCRIPTION_LENGTH)
     return { error: "VALIDATION_FAILED" }
-  return { expense: { amount, date, description } }
+  return { expense: { amount, date, description, fromReserve: input.fromReserve === true } }
 }

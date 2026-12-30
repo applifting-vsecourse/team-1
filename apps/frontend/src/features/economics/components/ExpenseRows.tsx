@@ -24,9 +24,9 @@ type Props = {
   actions: ExpenseActions
 }
 
-const iconButton = "size-9 text-muted-foreground hover:bg-card active:bg-card"
+export const iconButton = "size-9 text-muted-foreground hover:bg-card active:bg-card"
 /** The line at the left of the expenses of an item: they belong to it. */
-const line = "border-l-2 border-border"
+export const line = "border-l-2 border-border"
 
 /** The expenses of an opened item as rows of the table, under a line that belongs to the item. */
 // Figma (Design system v2): #818 Náklady · rozbalená položka s výdaji · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-33748; po zapsání 27774-34760; po smazání 27774-35834
@@ -129,19 +129,22 @@ export function ExpenseCardRows({ item, expenses, actions }: Props) {
 }
 
 // Figma (Design system v2): #824 Výdaj s fotkou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-152277 (360 px: 27782-155356)
-function ExpenseButtons({
+export function ExpenseButtons({
   item,
   expense,
   actions,
+  isLocked = false,
 }: {
   item: ListedCostItem | null
   expense: Expense
   actions: ExpenseActions
+  /** The reserve a draw is from is closed (D-212): it can only be looked at. */
+  isLocked?: boolean
 }) {
   const { t } = useTranslation("economics")
   const name = expenseName(expense)
 
-  const canChangeExpense = !item?.closed
+  const canChangeExpense = !isLocked && !item?.closed
   if (!canChangeExpense && expense.receipts.length === 0) return null
 
   return (

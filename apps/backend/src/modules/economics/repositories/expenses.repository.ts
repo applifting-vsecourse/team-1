@@ -16,11 +16,17 @@ const select = {
   amount: true,
   date: true,
   description: true,
+  fromReserve: true,
   receipts: {
     select: { id: true, fileName: true, contentType: true },
     orderBy: { position: "asc" },
   },
 } satisfies Prisma.ExpenseSelect
+
+/** The reserve as it was before a new draw, for the change the draw makes to the costs. */
+export type DrawnReserve = { amount: number; paidBefore: number; closed: boolean }
+
+type WriteBlocked = "MISSING" | "CLOSED" | "NO_RESERVE" | "RESERVE_CLOSED"
 
 /** The ids an expense is looked up by: all of them have to fit. */
 export type ExpenseKey = {
@@ -57,8 +63,9 @@ export class ExpensesRepository {
    * after it is stored and make the organizer send it twice.
    *
    * @returns the item as it was before the new expense, with the sum already paid and the
-   * participations its plan is counted from; null when the event has no such item; "CLOSED"
-   * when the item is closed.
+   * participations its plan is counted from, and the reserve when the expense is drawn from it;
+   * null when the event has no such item; "CLOSED" when the item is closed; "NO_RESERVE" and
+   * "RESERVE_CLOSED" when a draw has no open reserve.
    */
   create(
     costItemId: string,
@@ -72,8 +79,11 @@ export class ExpensesRepository {
         item: CostItem
         paidBefore: number
         participantCount: number
+        reserve: DrawnReserve | null
       }
     | "CLOSED"
+    | "NO_RESERVE"
+    | "RESERVE_CLOSED"
     | null
   > {
     return lockedByEvent(this.prisma, eventId, async (tx) => {
@@ -83,6 +93,11 @@ export class ExpensesRepository {
       })
       if (!row) return null
       if (row.closedAt) return "CLOSED"
+      const reserve = expense.fromReserve
+        ? await this.drawnReserve(tx, eventId, organizationId)
+        : null
+      if (expense.fromReserve && !reserve) return "NO_RESERVE"
+      if (reserve?.closed) return "RESERVE_CLOSED"
       const { expenses, ...item } = row
       // Only a PER_PARTICIPANT item has a plan that depends on them.
       const participantCount =
@@ -95,19 +110,53 @@ export class ExpensesRepository {
         expense,
         receipts,
       )
-      return { id, item, paidBefore: paidAmount(expenses), participantCount }
+      return { id, item, paidBefore: paidAmount(expenses), participantCount, reserve }
     })
   }
 
+  /** @returns the reserve as it was before a draw; "NO_RESERVE" and "RESERVE_CLOSED" as `create`. */
   createUnassigned(
     eventId: string,
     organizationId: string,
     expense: ExpenseInput,
     receipts: ReceiptChanges,
-  ): Promise<{ id: string }> {
-    return this.prisma.$transaction((tx) =>
-      this.insert(tx, { costItemId: null, eventId, organizationId }, expense, receipts),
-    )
+  ): Promise<{ id: string; reserve: DrawnReserve | null } | "NO_RESERVE" | "RESERVE_CLOSED"> {
+    return lockedByEvent(this.prisma, eventId, async (tx) => {
+      const reserve = expense.fromReserve
+        ? await this.drawnReserve(tx, eventId, organizationId)
+        : null
+      if (expense.fromReserve && !reserve) return "NO_RESERVE"
+      if (reserve?.closed) return "RESERVE_CLOSED"
+      const { id } = await this.insert(
+        tx,
+        { costItemId: null, eventId, organizationId },
+        expense,
+        receipts,
+      )
+      return { id, reserve }
+    })
+  }
+
+  /** The reserve with what was already drawn from it; null when the event has none. */
+  private async drawnReserve(
+    tx: Prisma.TransactionClient,
+    eventId: string,
+    organizationId: string,
+  ): Promise<DrawnReserve | null> {
+    const reserve = await tx.eventReserve.findFirst({
+      where: { eventId, organizationId },
+      select: { amount: true, closedAt: true },
+    })
+    if (!reserve) return null
+    const { _sum } = await tx.expense.aggregate({
+      where: { eventId, organizationId, fromReserve: true },
+      _sum: { amount: true },
+    })
+    return {
+      amount: reserve.amount,
+      paidBefore: _sum.amount ?? 0,
+      closed: reserve.closedAt !== null,
+    }
   }
 
   private async insert(
@@ -141,14 +190,18 @@ export class ExpensesRepository {
     return rows.map(({ id }) => id)
   }
 
-  /** @returns "MISSING" when the item of the event has no such expense, "CLOSED" when it is closed. */
+  /**
+   * @returns "MISSING" when the item of the event has no such expense, "CLOSED" when it is
+   * closed, "NO_RESERVE" when the expense is to be drawn from a reserve the event does not have
+   * and "RESERVE_CLOSED" when the reserve it is, or is to be, drawn from is closed.
+   */
   update(
     key: ExpenseKey,
     expense: ExpenseInput,
     receipts: ReceiptChanges,
     transaction: Transaction,
-  ): Promise<"UPDATED" | "MISSING" | "CLOSED"> {
-    return this.whileOpen(key, prismaTransaction(transaction), async (tx) => {
+  ): Promise<"UPDATED" | WriteBlocked> {
+    return this.whileOpen(key, prismaTransaction(transaction), expense.fromReserve, async (tx) => {
       const expenseId = key.id
       const { additions, removeIds, legacy } = receipts
       const { count } = await tx.expense.updateMany({ where: key, data: expense })
@@ -198,30 +251,47 @@ export class ExpensesRepository {
     })
   }
 
-  /** @returns "MISSING" when the item of the event has no such expense, "CLOSED" when it is closed. */
-  delete(key: ExpenseKey): Promise<"DELETED" | "MISSING" | "CLOSED"> {
+  /** @returns why it was not deleted, as `update`. */
+  delete(key: ExpenseKey): Promise<"DELETED" | WriteBlocked> {
     return lockedByEvent(this.prisma, key.eventId, (tx) =>
-      this.whileOpen(key, tx, async (client) => {
+      this.whileOpen(key, tx, false, async (client) => {
         const { count } = await client.expense.deleteMany({ where: key })
         return count > 0 ? "DELETED" : "MISSING"
       }),
     )
   }
 
-  /** The caller holds the event lock until the write completes. */
+  /**
+   * The caller holds the event lock until the write completes. An expense drawn from the reserve,
+   * before or after the write, needs the reserve open (D-212).
+   */
   private async whileOpen<T extends string>(
-    { costItemId, eventId, organizationId }: ExpenseKey,
+    { id, costItemId, eventId, organizationId }: ExpenseKey,
     tx: Prisma.TransactionClient,
+    drawsAfter: boolean,
     write: (tx: Prisma.TransactionClient) => Promise<T>,
-  ): Promise<T | "MISSING" | "CLOSED"> {
-    // An expense without an item has nothing to close it.
-    if (costItemId === null) return write(tx)
-    const item = await tx.costItem.findFirst({
-      where: { id: costItemId, eventId, organizationId },
-      select: { closedAt: true },
+  ): Promise<T | WriteBlocked> {
+    if (costItemId !== null) {
+      const item = await tx.costItem.findFirst({
+        where: { id: costItemId, eventId, organizationId },
+        select: { closedAt: true },
+      })
+      if (!item) return "MISSING"
+      if (item.closedAt) return "CLOSED"
+    }
+    const current = await tx.expense.findFirst({
+      where: { id, costItemId, eventId, organizationId },
+      select: { fromReserve: true },
     })
-    if (!item) return "MISSING"
-    if (item.closedAt) return "CLOSED"
+    if (!current) return "MISSING"
+    if (current.fromReserve || drawsAfter) {
+      const reserve = await tx.eventReserve.findFirst({
+        where: { eventId, organizationId },
+        select: { closedAt: true },
+      })
+      if (!reserve) return "NO_RESERVE"
+      if (reserve.closedAt) return "RESERVE_CLOSED"
+    }
     return write(tx)
   }
 }

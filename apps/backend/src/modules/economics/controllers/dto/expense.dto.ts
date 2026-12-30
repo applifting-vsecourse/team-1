@@ -34,6 +34,14 @@ export class ExpenseRequestDto {
   @IsString()
   description?: string | null
 
+  @ApiProperty({
+    required: false,
+    description: "Paid from the budget reserve: counted there, not in the item (D-388)",
+  })
+  @IsOptional()
+  @IsBoolean()
+  fromReserve?: boolean
+
   @ApiProperty({ required: false })
   @IsOptional()
   @IsBoolean()

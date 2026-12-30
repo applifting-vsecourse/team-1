@@ -1,0 +1,66 @@
+import {
+  ReserveIdResponseDto,
+  ReserveRequestDto,
+} from "@/modules/economics/controllers/dto/reserve.dto"
+import { ReserveService } from "@/modules/economics/services/reserve.service"
+import { Auth } from "@/shared/auth/decorators/auth.decorator"
+import { User } from "@/shared/auth/decorators/user.decorator"
+import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+  UsePipes,
+  ValidationPipe,
+} from "@nestjs/common"
+import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
+
+@ApiTags("economics")
+@Controller("organizer/events/:eventId/economics/reserve")
+@RequiresModule("economics")
+@Auth("ORGANIZER")
+@UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
+@ApiResponse({ status: 401, description: "Not signed in." })
+@ApiResponse({
+  status: 403,
+  description: "Unknown or foreign event, or an event without a reserve.",
+})
+export class OrganizerReserveController {
+  constructor(private readonly reserve: ReserveService) {}
+
+  @Put()
+  @ApiOperation({ summary: "Add the budget reserve of the event or change its amount (D-388)" })
+  @ApiResponse({ status: 200, type: ReserveIdResponseDto })
+  @ApiResponse({
+    status: 400,
+    description: "COST_RESERVE_AMOUNT_INVALID, COST_RESERVE_AMOUNT_TOO_HIGH or VALIDATION_FAILED",
+  })
+  @ApiResponse({ status: 409, description: "COST_RESERVE_CLOSED: reopen the reserve first" })
+  save(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() body: ReserveRequestDto,
+  ): Promise<ReserveIdResponseDto> {
+    return this.reserve.save(user, eventId, body)
+  }
+
+  @Post("close")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Close the reserve: it counts only what was drawn (D-212)" })
+  @ApiResponse({ status: 204 })
+  close(@User() user: Identity, @Param("eventId") eventId: string): Promise<void> {
+    return this.reserve.close(user, eventId)
+  }
+
+  @Post("reopen")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Reopen a closed reserve" })
+  @ApiResponse({ status: 204 })
+  reopen(@User() user: Identity, @Param("eventId") eventId: string): Promise<void> {
+    return this.reserve.reopen(user, eventId)
+  }
+}
