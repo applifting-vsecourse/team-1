@@ -17,7 +17,7 @@ export function TermOccupancy({ term, isMobile = false }: { term: EventTerm; isM
 
   return (
     <div className="flex w-full max-w-36 flex-col items-start gap-1 md:ml-auto">
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 whitespace-nowrap">
         {isMobile ? (
           // Label grey and value emphasised, as the price under it.
           <span className="text-sm text-muted-foreground">
@@ -40,7 +40,8 @@ export function TermOccupancy({ term, isMobile = false }: { term: EventTerm; isM
           confirmed={term.confirmedCount}
           capacity={term.capacity}
           label={label}
-          className={cn("h-1 w-full", isMobile && "bg-border")}
+          // Above the triangle's hover background, which reaches over the end of the bar.
+          className={cn("relative z-20 h-1 w-full", isMobile && "bg-border")}
         />
       ) : null}
     </div>
