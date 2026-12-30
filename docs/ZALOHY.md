@@ -10,30 +10,38 @@ Přijatelná ztráta dat je nejvýše den, v týdnu otevření přihlášek nejv
 
 1. vytvoří dump celé databáze (`pg_dump` z image `postgres:17-alpine`),
 2. zašifruje ho heslem (GPG, AES-256) — záloha obsahuje osobní a zdravotní údaje účastníků,
-3. nahraje ho do S3 kompatibilního úložiště mimo server aplikace jako `togena-<čas UTC>.dump.gpg`.
+3. nahraje ho do S3 kompatibilního úložiště mimo server aplikace jako `recent/togena-<čas UTC>.dump.gpg`; první zálohu každého dne (UTC) uloží také jako `daily/togena-<datum>.dump.gpg`.
 
 Interval je celoročně stejný, takže se kvůli týdnu otevření přihlášek nic nepřepíná. 30 minut místo hodiny je rezerva: GitHub plánované běhy zpožďuje a občas některý vynechá.
 
-Zálohu starou 30 dní maže pravidlo životního cyklu v úložišti, ne workflow. Údaje smazané v aplikaci proto v zálohách zůstávají ještě nejvýš 30 dní.
+Půlhodinové zálohy (`recent/`) se uchovávají 3 dny, denní (`daily/`) 30 dní, aby se vešly do úložiště zdarma. Maže je pravidlo životního cyklu v úložišti, ne workflow. Údaje smazané v aplikaci proto v zálohách zůstávají ještě nejvýš 30 dní.
 
 ## Zapnutí
 
 Kroky pro člověka, repo je udělat neumí:
 
 1. **Přístup k databázi zvenku.** Od správce produkční databáze je potřeba adresa `postgresql://…`, na kterou se připojí GitHub Actions. Pokud ji nedá, tento workflow použít nejde a zálohy musí běžet na jeho straně (například plánované zálohy databáze v Coolify do S3).
-2. **Úložiště.** Soukromý S3 kompatibilní bucket mimo hlavní server, doporučený je Cloudflare R2 ([proč](#volba-úložiště)). V Cloudflare: R2 → Create bucket → Specify jurisdiction → **European Union** (později změnit nejde), pak v nastavení bucketu přidejte pravidlo životního cyklu, které objekty smaže po 30 dnech. Klíč vytvořte s právem Object Read & Write jen pro tento bucket.
+2. **Úložiště.** Backblaze B2 ([proč](#volba-úložiště)), **bez zadání platební karty**. Při registraci zvolte region **EU Central**, později změnit nejde. Založte soukromý bucket a nastavte mu vlastní Lifecycle Rules:
+
+   | Prefix    | Skrýt po nahrání | Smazat po skrytí |
+   | --------- | ---------------- | ---------------- |
+   | `recent/` | 2 dny            | 1 den            |
+   | `daily/`  | 29 dní           | 1 den            |
+
+   Prefix platí od kořene bucketu, proto má `BACKUP_S3_URI` být bez složky. V Caps & Alerts nastavte denní limity na 0 USD a zapněte upozornění. Klíč (Application Key) vytvořte s právem Read and Write jen pro tento bucket.
+
 3. **GitHub Secrets** (Settings → Secrets and variables → Actions):
 
-   | Secret                        | Hodnota                                                                  |
-   | ----------------------------- | ------------------------------------------------------------------------ |
-   | `BACKUP_DATABASE_URL`         | adresa z kroku 1, bez `?schema=…`; server nejvýš pg17                    |
-   | `BACKUP_PASSPHRASE`           | dlouhé náhodné heslo (`openssl rand -base64 32`)                         |
-   | `BACKUP_S3_URI`               | `s3://<bucket>/<složka>`                                                 |
-   | `BACKUP_S3_ENDPOINT`          | `https://<account id>.eu.r2.cloudflarestorage.com`; u AWS S3 nevyplňovat |
-   | `BACKUP_S3_ACCESS_KEY_ID`     | klíč s právem zapisovat do bucketu                                       |
-   | `BACKUP_S3_SECRET_ACCESS_KEY` | dtto                                                                     |
-   | `BACKUP_S3_REGION`            | u R2 `auto`; bez něj `eu-central-1`                                      |
-   | `BACKUP_HEARTBEAT_URL`        | volitelný heartbeat v Better Stacku (perioda 30 minut)                   |
+   | Secret                        | Hodnota                                                               |
+   | ----------------------------- | --------------------------------------------------------------------- |
+   | `BACKUP_DATABASE_URL`         | adresa z kroku 1, bez `?schema=…`; server nejvýš pg17                 |
+   | `BACKUP_PASSPHRASE`           | dlouhé náhodné heslo (`openssl rand -base64 32`)                      |
+   | `BACKUP_S3_URI`               | `s3://<bucket>`, bez složky                                           |
+   | `BACKUP_S3_ENDPOINT`          | endpoint z detailu bucketu, `https://s3.eu-central-….backblazeb2.com` |
+   | `BACKUP_S3_ACCESS_KEY_ID`     | keyID klíče z kroku 2                                                 |
+   | `BACKUP_S3_SECRET_ACCESS_KEY` | applicationKey klíče z kroku 2                                        |
+   | `BACKUP_S3_REGION`            | část endpointu `eu-central-…`                                         |
+   | `BACKUP_HEARTBEAT_URL`        | volitelný heartbeat v Better Stacku (perioda 30 minut)                |
 
    Heslo `BACKUP_PASSPHRASE` uložte i mimo GitHub (správce hesel tech leada). Secret zpětně přečíst nejde a **bez hesla jsou zálohy nečitelné**.
 
@@ -42,16 +50,13 @@ Kroky pro člověka, repo je udělat neumí:
 
 ## Volba úložiště
 
-Stav k 30. 12. 2026 podle dokumentace poskytovatelů, žádné z úložišť jsme zatím nevyzkoušeli.
+Podmínka je provoz zcela zdarma. Stav k 30. 12. 2026 podle dokumentace poskytovatelů, nahrání do B2 jsme zatím nevyzkoušeli.
 
-| Úložiště         | Smazání po 30 dnech                                                                                | Zdarma                                                                                          | Data v EU                                                                                |
-| ---------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Cloudflare R2    | [ano](https://developers.cloudflare.com/r2/buckets/object-lifecycles/)                             | [10 GB](https://developers.cloudflare.com/r2/pricing/)                                          | [ano](https://developers.cloudflare.com/r2/reference/data-location/), volba při založení |
-| Supabase Storage | [ne](https://supabase.com/docs/guides/storage/s3/compatibility), pravidlo `Expiration` nepodporuje | [1 GB, soubor do 50 MB, projekt se po týdnu nečinnosti pozastaví](https://supabase.com/pricing) | neověřeno                                                                                |
+- **Backblaze B2 (doporučeno):** [10 GB zdarma a platební metodu při založení nevyžaduje](https://www.backblaze.com/blog/free-isnt-always-free-a-guide-to-free-cloud-tiers/), [data v Amsterdamu](https://www.backblaze.com/docs/cloud-storage-data-regions), [mazání podle stáří i složky](https://www.backblaze.com/docs/cloud-storage-lifecycle-rules).
+- **Cloudflare R2:** 10 GB zdarma, ale [využití nad ně se účtuje](https://developers.cloudflare.com/r2/pricing/) a tvrdý limit útraty [pro R2 není](https://developers.cloudflare.com/billing/manage/budget-alerts/).
+- **Supabase:** zdarma jen [1 GB a po týdnu nečinnosti se projekt pozastaví](https://supabase.com/pricing), soubory podle stáří [mazat neumí](https://supabase.com/docs/guides/storage/s3/compatibility).
 
-Doporučujeme **R2**. V Supabase by staré zálohy musel mazat náš workflow.
-
-Za 30 dní vznikne až 1 440 záloh, do 10 GB se tedy vejdou při velikosti zálohy do zhruba 7 MB. Záloha ukázkových dat má 60 kB, ale fotky akcí (do 2 MB) a účtenky (do 5 MB za kus) jsou uložené v databázi, takže poroste s nimi. Při záloze o 100 MB jde o zhruba 140 GB, u R2 asi 2,50 USD měsíčně.
+V úložišti je najednou zhruba 220 záloh, do 10 GB se tedy vejdou, dokud má jedna do **40 MB**. Záloha ukázkových dat má 60 kB, ale fotky akcí (do 2 MB) a účtenky (do 5 MB za kus) jsou uložené v databázi a zálohu zvětšují. Až se velikost přiblíží 40 MB, zkraťte uchování `recent/` nebo prodlužte interval mimo týden otevření přihlášek; kartu nezadávejte. Workflow běží zdarma, repo je veřejné.
 
 ## Obnova
 
@@ -61,8 +66,8 @@ Potřebujete Docker, `gpg`, AWS CLI, heslo `BACKUP_PASSPHRASE` a přístup do bu
 2. Vyberte a stáhněte zálohu (čas v názvu je UTC):
 
    ```sh
-   aws s3 ls s3://<bucket>/<složka>/ --endpoint-url <endpoint>
-   aws s3 cp s3://<bucket>/<složka>/togena-<čas>.dump.gpg . --endpoint-url <endpoint>
+   aws s3 ls s3://<bucket>/recent/ --endpoint-url <endpoint> # starší než 3 dny: daily/
+   aws s3 cp s3://<bucket>/recent/togena-<čas>.dump.gpg . --endpoint-url <endpoint>
    ```
 
 3. Aktuální stav si před přepsáním uložte, ať se k němu dá vrátit:

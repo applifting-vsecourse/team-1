@@ -47,8 +47,11 @@ jobs:
             echo "::error::Záloha selhala. Detail je skrytý, spusťte scripts/db-backup.sh lokálně."
             exit 1
           }
-          aws s3 cp --only-show-errors ${BACKUP_S3_ENDPOINT:+--endpoint-url "$BACKUP_S3_ENDPOINT"} \
-            "$file" "${BACKUP_S3_URI%/}/$file"
+          s3() { aws s3 "$@" ${BACKUP_S3_ENDPOINT:+--endpoint-url "$BACKUP_S3_ENDPOINT"}; }
+          s3 cp --only-show-errors "$file" "${BACKUP_S3_URI%/}/recent/$file"
+          # The bucket keeps recent/ for 3 days and daily/ for 30, to fit into the free storage.
+          daily="${BACKUP_S3_URI%/}/daily/togena-$(date -u +%Y-%m-%d).dump.gpg"
+          s3 ls "$daily" >/dev/null || s3 cp --only-show-errors "$file" "$daily"
           if [ -n "$BACKUP_HEARTBEAT_URL" ]; then
             curl -fsS -m 10 -o /dev/null "$BACKUP_HEARTBEAT_URL" || echo "::warning::Heartbeat failed"
           fi
