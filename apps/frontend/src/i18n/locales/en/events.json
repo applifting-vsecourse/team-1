@@ -483,7 +483,7 @@
   "registrationPause": {
     "badge": "Registration paused",
     "body": "New applications cannot be submitted. Received applications are unchanged.",
-    "dialogBody": "New applications cannot be submitted, even if someone is already filling one out. Received applications are unchanged. You can resume registration at any time.",
+    "dialogBody": "New applications cannot be submitted, even if someone is already filling one out.",
     "dialogTitle": "Pause registration?",
     "noteHint": "Only event organizers can see this note. Applicants cannot see the reason.",
     "noteLabel": "Internal note (optional)",

@@ -534,6 +534,14 @@ describe("Registration pause", () => {
     return writes
   }
 
+  it("explains only the effect on new applications before pausing", async () => {
+    renderRegistration()
+    await userEvent.click(await screen.findByRole("button", { name: "Pause registration" }))
+    expect(screen.getByRole("dialog", { name: "Pause registration?" })).toHaveAccessibleDescription(
+      "New applications cannot be submitted, even if someone is already filling one out.",
+    )
+  })
+
   it("only lets organizers pause after registration launches", async () => {
     renderSettings(event)
     expect(
