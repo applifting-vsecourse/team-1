@@ -1,21 +1,56 @@
-import { FileTextIcon } from "lucide-react"
+import { useRef } from "react"
+import { FileTextIcon, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import receiptImage from "@/assets/economics/receipt-image.svg"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 
 export function ExpenseReceiptFile({
   fileName,
   contentType,
   onRemove,
+  onRemoveFocus,
   isDisabled,
+  isStored = false,
 }: {
   fileName: string
   contentType: string
   onRemove: () => void
+  onRemoveFocus: () => void
   isDisabled: boolean
+  isStored?: boolean
 }) {
   const { t } = useTranslation("economics")
+  const confirmed = useRef(false)
+
+  const removeFile = () => {
+    confirmed.current = isStored
+    onRemove()
+    if (!isStored) onRemoveFocus()
+  }
+
+  const remove = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="shrink-0 text-muted-foreground hover:bg-card active:bg-card"
+      aria-label={t("receipt.removeFile", { fileName })}
+      onClick={isStored ? undefined : removeFile}
+      disabled={isDisabled}
+    >
+      <Trash2 aria-hidden />
+    </Button>
+  )
 
   return (
     <li className="flex items-center gap-3 rounded-control bg-wash p-3">
@@ -34,25 +69,47 @@ export function ExpenseReceiptFile({
           />
         )}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-        <p
-          className="w-full truncate text-sm"
-          title={fileName}
-        >
-          {fileName}
-        </p>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-9 font-semibold disabled:text-foreground"
-          aria-label={t("receipt.removeFile", { fileName })}
-          onClick={onRemove}
-          disabled={isDisabled}
-        >
-          {t("receipt.remove")}
-        </Button>
-      </div>
+      <p className="min-w-0 flex-1 text-sm wrap-anywhere">{fileName}</p>
+      {isStored ? (
+        <Dialog>
+          <DialogTrigger asChild>{remove}</DialogTrigger>
+          <DialogContent
+            className="gap-4 sm:max-w-120"
+            onCloseAutoFocus={(event) => {
+              if (!confirmed.current) return
+              event.preventDefault()
+              onRemoveFocus()
+            }}
+          >
+            <DialogTitle className="text-xl/7">{t("receipt.removeTitle")}</DialogTitle>
+            <DialogDescription className="wrap-anywhere">
+              {t("receipt.removeDescription", { fileName })}
+            </DialogDescription>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                >
+                  {t("dialog.cancel")}
+                </Button>
+              </DialogClose>
+              <Button
+                type="button"
+                variant="destructive"
+                size="lg"
+                onClick={removeFile}
+                disabled={isDisabled}
+              >
+                {t("receipt.remove")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : (
+        remove
+      )}
     </li>
   )
 }
