@@ -11,7 +11,7 @@ import {
   type OrganizerEvent,
   type PaymentPeriodInput,
 } from "@/features/events/api/events"
-import { paymentDateError } from "@/features/events/lib/payment-date"
+import { latestPaymentDate, paymentDateError } from "@/features/events/lib/payment-date"
 import { paymentPeriodDaysError } from "@/features/events/lib/payment-period-days"
 
 export function usePaymentPeriodForm(event: OrganizerEvent) {
@@ -60,6 +60,12 @@ export function usePaymentPeriodForm(event: OrganizerEvent) {
 
   return {
     days,
+    shortened: isFixed || daysError ? [] : fields.flatMap(({term}) => {
+      const deadline = latestPaymentDate(term.startsOn)
+      if (!deadline) return []
+      const daysLeft = (Date.parse(deadline) - Date.parse(today)) / 86_400_000
+      return Number(days) > daysLeft ? [{ term, deadline }] : []
+    }),
     daysError: hasAttempted ? daysError : null,
     isFixed,
     fields,

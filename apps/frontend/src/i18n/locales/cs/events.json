@@ -320,6 +320,10 @@
     }
   },
   "paymentPeriod": {
+    "shortened_one": "U jednoho termínu bude splatnost den před začátkem",
+    "shortened_other": "U {{count}} termínů bude splatnost den před začátkem",
+    "shortenedDate": "{{range}}: splatnost {{date}}",
+
     "date": "Datum splatnosti *",
     "dateAfterStart": "Datum splatnosti musí být nejpozději {{date}}, tedy den před začátkem termínu.",
     "dateInPast": "Datum nesmí být v minulosti.",

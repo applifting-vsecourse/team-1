@@ -1,12 +1,16 @@
-import { Wallet } from "lucide-react"
+import { TriangleAlert, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { SettingsCard } from "@/components/molecules/SettingsCard"
 import { Button } from "@/components/ui/button"
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { format, parseISO } from "date-fns"
+import { currentLanguage } from "@/i18n"
+import { formatDateRange } from "@/lib/date"
 import { termLine } from "@/lib/term-label"
 
 import type { OrganizerEvent } from "@/features/events/api/events"
@@ -17,11 +21,13 @@ import { latestPaymentDate, paymentDateErrorParams } from "@/features/events/lib
 
 // Figma: Splatnost · počet dní · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-252512 (mobile 27789-252693)
 // Splatnost · pevné datum (27789-252802, 27789-252978), datum v minulosti (27789-253082, 27789-253258), uloženo (27789-253362, 27789-253548)
+// Figma: Lhůta přesahuje začátek termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28422-53787 (mobile 28422-54200)
 export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation("events")
   const {
     days,
     daysError,
+    shortened,
     isFixed,
     fields,
     isDirty,
@@ -63,12 +69,28 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
               {t("paymentPeriod.daysMode")}
             </Label>
             {!isFixed ? (
+              <>
               <PaymentPeriodDaysField
                 days={days}
                 isPending={mutation.isPending}
                 error={daysError}
                 onChange={changeDays}
               />
+              {shortened.length ? (
+                <Alert variant="warning" className="ml-8 w-auto rounded-xl border-status-warning">
+                  <TriangleAlert aria-hidden />
+                  <AlertTitle>{t("paymentPeriod.shortened", { count: shortened.length })}</AlertTitle>
+                  <AlertDescription className="text-foreground">
+                    {shortened.map(({term, deadline}) => (
+                      <p key={term.id}>{t("paymentPeriod.shortenedDate", {
+                        range: formatDateRange(term.startsOn, term.endsOn, {shouldShowYear:true}),
+                        date: format(parseISO(deadline),currentLanguage()==="cs"?"d. M.":"d MMM"),
+                      })}</p>
+                    ))}
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+              </>
             ) : null}
           </div>
           <div className="flex flex-col gap-3">

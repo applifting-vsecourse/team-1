@@ -320,6 +320,10 @@
     }
   },
   "paymentPeriod": {
+    "shortened_one": "Payment will be due the day before one term starts",
+    "shortened_other": "Payment will be due the day before {{count}} terms start",
+    "shortenedDate": "{{range}}: due {{date}}",
+
     "date": "Payment due date *",
     "dateAfterStart": "The due date must be {{date}} at the latest, the day before the term starts.",
     "dateInPast": "The date cannot be in the past.",
