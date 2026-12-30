@@ -18,6 +18,8 @@
     "statusOn": "{{status}} {{date}}"
   },
   "calendar": {
+    "termRange": "Term {{range}}",
+    "latestDue": "Payment is due by {{date}}, the day before the term starts.",
     "back": "Back to day selection",
     "boundaries": "The corners mark the start and end of the selection.",
     "chooseDay": "Choose a day.",

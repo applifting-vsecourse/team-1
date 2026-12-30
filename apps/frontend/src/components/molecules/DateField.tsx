@@ -38,6 +38,7 @@ type DateFieldProps = Omit<
   onChange: (value: string) => void
   /** Earliest / latest day that can be picked, `yyyy-MM-dd`. */
   min?: string
+  unavailablePeriod?: { startsOn: string; endsOn: string }
   max?: string
   /**
    * Also asks for a time of day: the value is `yyyy-MM-ddTHH:mm` and the calendar gets a time
@@ -76,6 +77,7 @@ export function DateField({
   max,
   hasTime = false,
   openOn,
+  unavailablePeriod,
   isCompact = false,
   onBlur,
   className,
@@ -104,6 +106,9 @@ export function DateField({
   const { date: day, time } = hasTime ? splitDateTime(value) : { date: value, time: "" }
   const selected = isoToLocalDate(day)
   const minDate = min ? isoToLocalDate(min) : undefined
+  const from = unavailablePeriod && isoToLocalDate(unavailablePeriod.startsOn)
+  const to = unavailablePeriod && isoToLocalDate(unavailablePeriod.endsOn)
+  const period = from && to && from <= to ? {from,to} : undefined
   const maxDate = max ? isoToLocalDate(max) : undefined
   const today = new Date()
   const thisYear = today.getFullYear()
@@ -233,7 +238,8 @@ export function DateField({
           month={month}
           onMonthChange={setMonth}
           startMonth={minDate ?? new Date(firstYear, 0, 1)}
-          endMonth={maxDate ?? new Date(lastYear, 11, 1)}
+          endMonth={period?.to ?? maxDate ?? new Date(lastYear, 11, 1)}
+          unavailablePeriod={period}
           min={minDate}
           max={maxDate}
         />

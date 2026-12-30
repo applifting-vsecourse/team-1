@@ -96,6 +96,7 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
                     error={
                       hasAttempted && error ? t(error, paymentDateErrorParams(term.startsOn)) : null
                     }
+                    period={term}
                     max={latestPaymentDate(term.startsOn)}
                   />
                 ))}

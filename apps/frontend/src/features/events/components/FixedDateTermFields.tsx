@@ -95,6 +95,7 @@ export function FixedDateTermFields({
                   disabled={isPending}
                   required
                   min={todayIsoInAppZone()}
+                  unavailablePeriod={{startsOn,endsOn}}
                   max={latestPaymentDate(startsOn)}
                   placeholder={t("paymentPeriod.selectDate")}
                 />

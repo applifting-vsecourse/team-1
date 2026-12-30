@@ -18,6 +18,8 @@
     "statusOn": "{{status}} {{date}}"
   },
   "calendar": {
+    "termRange": "Termín {{range}}",
+    "latestDue": "Splatnost nejpozději {{date}}, den před začátkem termínu.",
     "back": "Zpět na výběr dne",
     "boundaries": "Začátek a konec výběru označují krajní rohy.",
     "chooseDay": "Vyberte den.",

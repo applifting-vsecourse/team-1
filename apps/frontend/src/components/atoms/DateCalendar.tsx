@@ -19,7 +19,7 @@ import { BackButton } from "@/components/atoms/BackLink"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { currentLanguage, INTL_LOCALES } from "@/i18n"
-import { formatDateRange } from "@/lib/date"
+import { formatDate,formatDateRange } from "@/lib/date"
 import { localDateToIso } from "@/lib/date-input"
 import { cn } from "@/lib/utils"
 
@@ -36,6 +36,7 @@ type Props = (PropsRangeRequired | PropsSingleRequired) & {
   isCompact?: boolean
   className?: string
   min?: Date
+  unavailablePeriod?: {from:Date;to:Date}
   max?: Date
 }
 type View = "days" | "months" | "years"
@@ -46,6 +47,7 @@ const cornerClass =
 const capitalize = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1)
 
 // Figma v2: Calendar, Calendar day and Calendar period item · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15207-1975
+// Figma: Kalendář s vyznačeným termínem · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28422-54318 (mobile 28422-54913)
 export function DateCalendar({
   month,
   onMonthChange,
@@ -53,6 +55,7 @@ export function DateCalendar({
   endMonth,
   min,
   max,
+  unavailablePeriod,
   isDisabled = false,
   isCompact = false,
   className,
@@ -234,6 +237,8 @@ export function DateCalendar({
             {status}
           </p>
           <Calendar
+            modifiers={{term:unavailablePeriod}}
+            modifiersClassNames={{term:"rounded-md bg-disabled"}}
             {...selection}
             className="bg-transparent p-0"
             components={{ DayButton }}
@@ -273,7 +278,12 @@ export function DateCalendar({
               range_middle: "calendar-middle",
             }}
           />
-          {isCompact ? null : <p className="text-sm text-muted-foreground">{t(hint)}</p>}
+          {unavailablePeriod && max ? (
+            <div className="flex flex-col gap-2 text-sm">
+              <p className="flex items-center gap-2"><span className="h-3 w-5 rounded bg-disabled" />{t("calendar.termRange",{range:formatDateRange(unavailablePeriod.from,unavailablePeriod.to,{shouldShowYear:true})})}</p>
+              <p className="max-w-64 text-muted-foreground">{t("calendar.latestDue",{date:formatDate(max)})}</p>
+            </div>
+          ) : isCompact ? null : <p className="text-sm text-muted-foreground">{t(hint)}</p>}
           <img
             ref={first}
             src={startCorner}
