@@ -23,7 +23,7 @@ import {
   type ListedCostItem,
 } from "@/features/economics/api/costs"
 import { CostCategoriesDialog } from "@/features/economics/components/CostCategoriesDialog/CostCategoriesDialog"
-import { CostItemDialog } from "@/features/economics/components/CostItemDialog"
+import { CostItemDialog } from "@/features/economics/components/CostItemDialog/CostItemDialog"
 import { CostList } from "@/features/economics/components/CostList"
 import { DeleteCostItemDialog } from "@/features/economics/components/DeleteCostItemDialog"
 import { DeleteExpenseDialog } from "@/features/economics/components/DeleteExpenseDialog"
