@@ -3,6 +3,7 @@ import { useState } from "react"
 import { todayIsoInAppZone } from "@/lib/date-input"
 
 import type { EventTerm, TermInput } from "@/features/events/api/terms"
+import { batchTermSteps } from "@/features/events/components/BatchTermDialog/lib/batch-term-step"
 import { useLaunchReschedule } from "@/features/events/hooks/useLaunchReschedule"
 import { useBatchTermMutation } from "@/features/events/hooks/useTermMutations"
 import { planBatchTermDates, shiftTermPeriodByWeeks } from "@/features/events/lib/batch-term-dates"
@@ -43,8 +44,7 @@ export function useBatchTermDialog({
   const [countText, setCountText] = useState("1")
   const [shouldIncludeExtraBeds, setIncludeExtraBeds] = useState(false)
   const [hasSubmitted, setSubmitted] = useState(false)
-  const [isReviewing, setReviewing] = useState(false)
-  const [isOnLaunch, setOnLaunch] = useState(false)
+  const [stepIndex, setStepIndex] = useState(0)
   const mutation = useBatchTermMutation(eventId)
   const isPending = mutation.isPending
 
@@ -60,7 +60,12 @@ export function useBatchTermDialog({
     newTerms: isSeries ? termPeriods : [period],
     isEnabled: !isPriceChange && hasPeriod,
   })
-  const isLaunchStep = isOnLaunch && launch.isNeeded
+  const steps = batchTermSteps(action.kind, launch.isNeeded)
+  const index = Math.min(stepIndex, steps.length - 1)
+  const step = steps[index]!
+  // A reload can take a step away; when it comes back, the organizer has to walk to it again.
+  if (index !== stepIndex) setStepIndex(index)
+  const isLaunchStep = step === "launch"
   const firstPaymentStart = firstPaymentPeriod?.startsOn
   const priceCzk = Number(price)
   const invalidPrice = termPriceError(price)
@@ -72,7 +77,15 @@ export function useBatchTermDialog({
 
   const submit = () => {
     setSubmitted(true)
-    if (isPending || invalidPrice || invalidPaymentDate || (!isPriceChange && !hasPeriod)) return
+    if (isPending || invalidPrice || (!isPriceChange && !hasPeriod)) return
+    if (invalidPaymentDate) {
+      // The day can pass over midnight on the launch step, which cannot say what is wrong.
+      if (isLaunchStep) {
+        mutation.reset()
+        setStepIndex(index - 1)
+      }
+      return
+    }
     const termInput = (dates: typeof period): TermInput => ({
       ...dates,
       name,
@@ -80,19 +93,18 @@ export function useBatchTermDialog({
       ...(firstPaymentStart !== undefined &&
         dates.startsOn >= firstPaymentStart && { paymentDueOn }),
     })
-    if (action.kind === "series") {
-      if (!isValidCount) return
-      if (!isReviewing) return setReviewing(true)
-    }
-    if (launch.isNeeded && !isLaunchStep) {
-      launch.reset()
-      mutation.reset()
-      return setOnLaunch(true)
+    if (isSeries && !isValidCount) return
+    if (index < steps.length - 1) {
+      if (steps[index + 1] === "launch") {
+        launch.reset()
+        mutation.reset()
+      }
+      return setStepIndex(index + 1)
     }
     const newLaunch = isLaunchStep ? launch.check() : launch.chosen
     if (newLaunch === null) return
     const onError = (failure: Error) => {
-      if (launch.reload(failure)) setOnLaunch(false)
+      if (launch.reload(failure)) setStepIndex(steps.indexOf("launch") - 1)
     }
     switch (action.kind) {
       case "price":
@@ -126,17 +138,11 @@ export function useBatchTermDialog({
   }
 
   const goBack = () => {
-    if (isLaunchStep) {
-      launch.reset()
-      mutation.reset()
-      setOnLaunch(false)
-    } else if (isReviewing) {
-      mutation.reset()
-      setSubmitted(false)
-      setReviewing(false)
-    } else {
-      onClose()
-    }
+    if (index === 0) return onClose()
+    if (isLaunchStep) launch.reset()
+    else setSubmitted(false)
+    mutation.reset()
+    setStepIndex(index - 1)
   }
 
   return {
@@ -162,7 +168,9 @@ export function useBatchTermDialog({
     seriesPeriods: termPeriods,
     shouldIncludeExtraBeds,
     setIncludeExtraBeds,
-    isReviewing,
+    step,
+    stepNumber: index + 1,
+    stepTotal: steps.length,
     isPending,
     isValidCount,
     hasCountError,
@@ -177,7 +185,6 @@ export function useBatchTermDialog({
         mutation.reset()
       },
     },
-    isLaunchStep,
     error: mutation.error,
   }
 }

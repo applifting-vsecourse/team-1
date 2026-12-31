@@ -115,7 +115,7 @@
   "REGISTRATION_NOT_LAUNCHED": "Přihlášky ještě nebyly spuštěny.",
   "REGISTRATION_NOT_READY": "Akce zatím nesplňuje požadavky pro spuštění přihlášek.",
   "REGISTRATION_PAUSED": "Organizátor pozastavil přihlašování",
-  "REGISTRATION_SCHEDULE_CHANGED": "Naplánované spuštění se mezitím změnilo. Zkontrolujte ho a uložte znovu.",
+  "REGISTRATION_SCHEDULE_CHANGED": "Naplánované spuštění se mezitím změnilo. Zkuste to prosím znovu.",
   "REGISTRATION_TIME_IN_PAST": "Zadejte čas v budoucnosti.",
   "ROOM_ASSIGNMENT_LOCKED": "Přiřazení je zamčené. Načtěte rozdělení znovu a potvrďte změnu.",
   "ROOM_ASSIGNMENT_NO_MATCHING_ROOM": "V druhém termínu není pokoj se stejným názvem.",

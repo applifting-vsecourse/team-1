@@ -7,10 +7,11 @@ import { TimeSelect } from "@/components/molecules/TimeSelect"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Label } from "@/components/ui/label"
 import { formatDate } from "@/lib/date"
-import { isoToLocalDate, localDateToIso, todayIsoInAppZone } from "@/lib/date-input"
+import { isoToLocalDate, localDateToIso } from "@/lib/date-input"
 
 import { LaunchCalendarNote } from "@/features/events/components/LaunchCalendarNote"
 import type { LaunchReschedule } from "@/features/events/hooks/useLaunchReschedule"
+import { usePragueToday } from "@/features/events/hooks/usePragueToday"
 import { latestPaymentDate } from "@/features/events/lib/payment-date"
 import { registrationDateTime } from "@/features/events/lib/registration-launch"
 
@@ -26,7 +27,7 @@ export function TermLaunchStep({
   const { t: errorText } = useTranslation("errors")
   const id = useId()
   const { limitingTerm: term, scheduled, newStart } = launch
-  const today = isoToLocalDate(todayIsoInAppZone())
+  const today = isoToLocalDate(usePragueToday())
   const latest = term && latestPaymentDate(term.startsOn)
   const max = latest ? isoToLocalDate(latest) : undefined
   const from = term && isoToLocalDate(term.startsOn)
@@ -79,7 +80,8 @@ export function TermLaunchStep({
           autoComplete="off"
           placeholder={t("registration.timePlaceholder")}
           disabled={isPending}
-          aria-invalid={Boolean(launch.error)}
+          // Only the date is wrong when it falls outside the allowed days.
+          aria-invalid={Boolean(launch.error) && launch.error !== "REGISTRATION_AFTER_TERM_START"}
           aria-describedby={launch.error ? `${id}-error ${id}-zone` : `${id}-zone`}
           value={launch.time}
           onChange={(value) => launch.change("time", value)}

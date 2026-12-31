@@ -354,6 +354,23 @@ describe("registration launch (integration)", () => {
     }
   })
 
+  it("forces the new launch time when a term that had begun moves back to the future", async () => {
+    const { id, termId } = await fixture({ hasRoom: false, started: true })
+    expect((await schedule(id, FUTURE_WALL_TIME)).status).toBe(200)
+    const move = (registrationAt?: string) =>
+      request(id, `/terms/${termId}`, "PATCH", {
+        startsOn: "2099-05-10",
+        endsOn: "2099-05-17",
+        priceCzk: 1000,
+        registrationAt,
+      })
+    const rejected = await move()
+    expect(await rejected.json()).toMatchObject({ code: "REGISTRATION_AFTER_TERM_START" })
+
+    expect((await move("2099-05-09T09:00")).status).toBe(200)
+    expect(await detail(id)).toMatchObject({ scheduledRegistrationAt: "2099-05-09T07:00:00.000Z" })
+  })
+
   it("refuses the whole term when the schedule was cancelled meanwhile", async () => {
     const { id } = await fixture({ hasRoom: false })
     expect((await schedule(id, FUTURE_WALL_TIME)).status).toBe(200)

@@ -23,19 +23,8 @@ export function RegistrationScheduleForm({
   const { t } = useTranslation("events")
   const id = useId()
   const scheduled = event.scheduledRegistrationAt
-  const {
-    date,
-    time,
-    message,
-    isTimeInvalid,
-    today,
-    refreshToday,
-    upcoming,
-    latest,
-    isPending,
-    change,
-    submit,
-  } = useRegistrationScheduleForm(event, finishEditing)
+  const { date, time, message, isTimeInvalid, today, upcoming, latest, isPending, change, submit } =
+    useRegistrationScheduleForm(event, finishEditing)
   const description = message ? `${id}-error ${id}-zone` : `${id}-zone`
 
   return (
@@ -47,26 +36,24 @@ export function RegistrationScheduleForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-2">
           <Label htmlFor={`${id}-date`}>{t("registration.dateLabel")}</Label>
-          <div onClickCapture={refreshToday}>
-            <DateField
-              id={`${id}-date`}
-              required
-              disabled={isPending}
-              aria-invalid={Boolean(message)}
-              aria-describedby={description}
-              value={date}
-              min={today}
-              // Without a term the field's default span of years would cap the picker.
-              max={latest ?? "9999-12-31"}
-              unavailablePeriod={upcoming}
-              footer={
-                upcoming || event.terms.length === 0 ? (
-                  <LaunchCalendarNote term={upcoming} />
-                ) : undefined
-              }
-              onChange={(value) => change("date", value)}
-            />
-          </div>
+          <DateField
+            id={`${id}-date`}
+            required
+            disabled={isPending}
+            aria-invalid={Boolean(message)}
+            aria-describedby={description}
+            value={date}
+            min={today}
+            // Without a term the field's default span of years would cap the picker.
+            max={latest ?? "9999-12-31"}
+            unavailablePeriod={upcoming}
+            footer={
+              upcoming || event.terms.length === 0 ? (
+                <LaunchCalendarNote term={upcoming} />
+              ) : undefined
+            }
+            onChange={(value) => change("date", value)}
+          />
         </div>
         <div className="flex min-w-0 flex-col gap-2">
           <Label htmlFor={`${id}-time`}>{t("registration.timeLabel")}</Label>

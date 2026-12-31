@@ -169,9 +169,11 @@ export class TermsService {
       }
       const isStartChanged = term.startsOn !== current.startsOn
       if (isStartChanged) await this.eventSetup.launchDueRegistration(tx, eventId)
-      // Only a move to an earlier day can overtake the schedule (D-400).
-      const earlierStarts = term.startsOn < current.startsOn ? [term.startsOn] : []
-      await this.eventSetup.rescheduleForNewStarts(tx, eventId, earlierStarts, registrationAt)
+      // Only a move to an earlier day can overtake the schedule (D-400), or one that brings a
+      // term which had already begun, and so did not limit the launch, back into the future.
+      const canOvertake = term.startsOn < current.startsOn || current.startsOn <= today
+      const newStarts = canOvertake ? [term.startsOn] : []
+      await this.eventSetup.rescheduleForNewStarts(tx, eventId, newStarts, registrationAt)
       if (!isStartChanged) {
         return this.repository.update(tx, organizationId, eventId, termId, term)
       }

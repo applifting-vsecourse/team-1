@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 
-import { translatedErrorMessage } from "@/lib/api-client"
+import { apiErrorCode, translatedErrorMessage } from "@/lib/api-client"
 import { formatDate, formatDayMonth } from "@/lib/date"
-import { todayIsoInAppZone } from "@/lib/date-input"
 
 import type { OrganizerEvent } from "@/features/events/api/events"
+import { usePragueToday } from "@/features/events/hooks/usePragueToday"
 import { useRegistrationLaunch } from "@/features/events/hooks/useRegistrationLaunch"
 import { latestPaymentDate } from "@/features/events/lib/payment-date"
 import {
@@ -25,8 +25,7 @@ export function useRegistrationScheduleForm(event: OrganizerEvent, finishEditing
   )
   const [error, setError] = useState<LaunchTimeError | null>(null)
   const mutation = useRegistrationLaunch(event.id)
-  // Read again when the calendar opens: the form can stay open over midnight.
-  const [today, setToday] = useState(todayIsoInAppZone)
+  const today = usePragueToday()
   const upcoming = nearestUpcomingTerm(event.terms, today)
   const latest = upcoming && latestPaymentDate(upcoming.startsOn)
 
@@ -47,6 +46,8 @@ export function useRegistrationScheduleForm(event: OrganizerEvent, finishEditing
     : mutation.error
       ? (translatedErrorMessage(mutation.error) ?? t("registration.saveFailed"))
       : ""
+
+  const code = error ?? apiErrorCode(mutation.error)
 
   function change(field: keyof typeof values, value: string) {
     setValues((previous) => ({ ...previous, [field]: value }))
@@ -69,9 +70,8 @@ export function useRegistrationScheduleForm(event: OrganizerEvent, finishEditing
     ...values,
     message,
     // Only the date is wrong when it falls outside the allowed days.
-    isTimeInvalid: Boolean(message) && error !== "REGISTRATION_AFTER_TERM_START",
+    isTimeInvalid: Boolean(message) && code !== "REGISTRATION_AFTER_TERM_START",
     today,
-    refreshToday: () => setToday(todayIsoInAppZone()),
     upcoming,
     latest,
     isPending: mutation.isPending,

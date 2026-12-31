@@ -1,7 +1,7 @@
 import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { eventKeys } from "@/lib/queryKeys"
 
@@ -24,6 +24,49 @@ const term: EventTerm = {
   toEvaluateCount: 0,
   cancelledAt: null,
   cancelReason: null,
+}
+
+const termSummary = {
+  id: "t1",
+  name: null,
+  paymentDueOn: null,
+  roomMode: "SHARED",
+  roomCount: 1,
+  capacity: 4,
+  confirmedCount: 0,
+}
+const eventDetail = {
+  id: "e1",
+  organizationId: "o1",
+  organizationName: "Camp",
+  organizationContactEmail: null,
+  name: "Camp",
+  description: null,
+  location: null,
+  contactEmail: null,
+  contactPhone: null,
+  publishedInCatalog: false,
+  photoFileName: null,
+  publicToken: "tok",
+  createdAt: "2027-01-01T10:00:00.000Z",
+  isFree: false,
+  termCount: 1,
+  startsOn: "2027-07-17",
+  endsOn: "2027-07-20",
+  applicationsOpen: false,
+  allTermsStarted: false,
+  evaluationMode: "AUTOMATIC",
+  evaluationModePending: false,
+  cancellationStartsOn: null,
+  cancellationTerms: null,
+  paymentPeriodDays: 10,
+  isPaymentDateFixed: false,
+  automaticPaymentReminder: false,
+  evaluationModeLocked: false,
+  modules: { payments: true, documentsLogistics: true, economics: true },
+  modulesLocked: false,
+  hasApplications: false,
+  missing: [],
 }
 
 afterEach(() => {
@@ -152,4 +195,164 @@ it("forces a new launch time in a second step when the new term begins before it
     expect(posted).toEqual([expect.objectContaining({ registrationAt: "2027-06-21T09:00" })]),
   )
   vi.useRealTimers()
+})
+
+function renderLaunchDialog({
+  edited = null,
+  scheduled = "2027-06-28T07:00:00.000Z",
+  isPaymentDateFixed = false,
+  respond = () => new Response("{}", { status: 500 }),
+}: {
+  edited?: EventTerm | null
+  scheduled?: string | null
+  isPaymentDateFixed?: boolean
+  respond?: (request: Request) => Response
+} = {}) {
+  vi.spyOn(globalThis, "fetch").mockImplementation((input) =>
+    Promise.resolve(respond(input as Request)),
+  )
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
+  })
+  const detail = (scheduledRegistrationAt: string | null, terms: unknown[] = []) => ({
+    scheduledRegistrationAt,
+    registrationLaunchedAt: null,
+    terms,
+  })
+  client.setQueryData(eventKeys.detail("e1"), detail(scheduled))
+  render(
+    <QueryClientProvider client={client}>
+      <TermFormDialog
+        eventId="e1"
+        term={edited}
+        isPaymentDateFixed={isPaymentDateFixed}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+        onCancelTerm={vi.fn()}
+      />
+    </QueryClientProvider>,
+  )
+  return {
+    user: userEvent.setup(),
+    load: (next: string | null, terms?: unknown[]) =>
+      act(() => {
+        client.setQueryData(eventKeys.detail("e1"), detail(next, terms))
+      }),
+  }
+}
+
+async function typeDate(user: ReturnType<typeof userEvent.setup>, field: RegExp, value: string) {
+  const input = screen.getByRole("textbox", { name: field })
+  await user.clear(input)
+  await user.type(input, value)
+}
+
+async function fillNewTerm(user: ReturnType<typeof userEvent.setup>) {
+  await typeDate(user, /start date/i, "26/06/2027")
+  await typeDate(user, /end date/i, "02/07/2027")
+  await user.type(screen.getByRole("spinbutton", { name: /price/i }), "5200")
+}
+
+const launchTitle = "Change the registration launch date"
+const rejection = (code: string) =>
+  Response.json({ statusCode: 400, code, message: code }, { status: 400 })
+
+describe("new launch time step", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2027-06-01T12:00:00Z"))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("is asked for when a term that has begun moves back to the future", async () => {
+    const begun = { ...term, startsOn: "2027-05-01", endsOn: "2027-05-08" }
+    const { user } = renderLaunchDialog({ edited: begun })
+    await typeDate(user, /end date/i, "02/07/2027")
+    await typeDate(user, /start date/i, "26/06/2027")
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    expect(screen.getByText(launchTitle)).toBeVisible()
+  })
+
+  it("compares with the current start after somebody else moved the term", async () => {
+    const edited = { ...term, startsOn: "2027-07-12", endsOn: "2027-07-20" }
+    const current = {
+      scheduledRegistrationAt: "2027-07-16T07:00:00.000Z",
+      registrationLaunchedAt: null,
+    }
+    const { user } = renderLaunchDialog({
+      edited,
+      scheduled: null,
+      respond: (request) =>
+        request.method === "PATCH"
+          ? rejection("REGISTRATION_AFTER_TERM_START")
+          : Response.json({
+              ...eventDetail,
+              ...current,
+              terms: [{ ...termSummary, startsOn: "2027-07-17", endsOn: "2027-07-20" }],
+            }),
+    })
+    await typeDate(user, /start date/i, "15/07/2027")
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+    await user.click(await screen.findByRole("button", { name: "Continue" }))
+    expect(screen.getByText(launchTitle)).toBeVisible()
+  })
+
+  it("does not skip back to the step that a reload took away", async () => {
+    const { user, load } = renderLaunchDialog()
+    await fillNewTerm(user)
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    await user.click(screen.getByText("18"))
+    load("2027-06-21T07:00:00.000Z")
+    await waitFor(() => expect(screen.queryByText(launchTitle)).not.toBeInTheDocument())
+    await typeDate(user, /start date/i, "20/06/2027")
+    expect(screen.queryByText(launchTitle)).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Continue" })).toBeVisible()
+  })
+
+  it("returns to the payment date that passed over midnight", async () => {
+    vi.setSystemTime(new Date("2027-06-01T21:59:00Z"))
+    const { user } = renderLaunchDialog({ isPaymentDateFixed: true })
+    await user.click(screen.getByRole("button", { name: /Term dates/ }))
+    const calendar = within(await screen.findByRole("grid"))
+    await user.click(calendar.getByText("10"))
+    await user.click(calendar.getByText("14"))
+    await user.type(screen.getByLabelText("Term price (CZK) *"), "5200")
+    await user.type(screen.getByLabelText("Payment due date *"), "01/06/2027")
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    vi.setSystemTime(new Date("2027-06-01T22:01:00Z"))
+    await user.click(screen.getByText("5"))
+    await user.click(screen.getByRole("button", { name: "Add term" }))
+    expect(await screen.findByLabelText("Payment due date *")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    )
+  })
+
+  it.each([
+    ["REGISTRATION_INVALID_TIME", "Enter a valid date and time in the Prague time zone."],
+    ["REGISTRATION_TIME_IN_PAST", "Enter a time in the future."],
+  ])("stays open with the chosen day on %s", async (code, message) => {
+    const { user } = renderLaunchDialog({ respond: () => rejection(code) })
+    await fillNewTerm(user)
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    await user.click(screen.getByText("18"))
+    await user.click(screen.getByRole("button", { name: "Add term" }))
+    expect(await screen.findByText(message)).toBeVisible()
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add term" })).toBeEnabled())
+    expect(screen.getByText(launchTitle)).toBeVisible()
+  })
+
+  it("marks only the date when the chosen day is no longer allowed", async () => {
+    const { user, load } = renderLaunchDialog()
+    await fillNewTerm(user)
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    await user.click(screen.getByText("18"))
+    load("2027-06-28T07:00:00.000Z", [
+      { ...termSummary, id: "t2", startsOn: "2027-06-10", endsOn: "2027-06-12" },
+    ])
+    await user.click(screen.getByRole("button", { name: "Add term" }))
+    expect(screen.getByLabelText(/Launch time/)).toHaveAttribute("aria-invalid", "false")
+  })
 })

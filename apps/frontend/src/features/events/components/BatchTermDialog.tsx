@@ -35,7 +35,9 @@ export function BatchTermDialog(props: BatchTermDialogProps) {
   const {
     isSeries,
     isPriceChange,
-    isReviewing,
+    step,
+    stepNumber,
+    stepTotal,
     isPending,
     name,
     priceCzk,
@@ -44,12 +46,10 @@ export function BatchTermDialog(props: BatchTermDialogProps) {
     goBack,
     error,
     launch,
-    isLaunchStep,
   } = state
-  const isDuplicate = !isSeries && !isPriceChange
-  const stepTotal = (isSeries ? 2 : 1) + (launch.isNeeded ? 1 : 0)
-  const stepNumber = isLaunchStep ? stepTotal : isReviewing ? 2 : 1
-  const isLastStep = isPriceChange || stepNumber === stepTotal
+  const isLaunchStep = step === "launch"
+  const isReviewing = step === "review"
+  const isLastStep = stepNumber === stepTotal
   const title = isSeries
     ? t("terms.batch.addSeries")
     : isPriceChange
@@ -91,7 +91,7 @@ export function BatchTermDialog(props: BatchTermDialogProps) {
             submit()
           }}
         >
-          {isSeries || (isDuplicate && launch.isNeeded) ? (
+          {stepTotal > 1 ? (
             <DialogStep
               step={stepNumber}
               total={stepTotal}

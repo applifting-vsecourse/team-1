@@ -1166,6 +1166,69 @@ describe("EventTerms with a scheduled launch", () => {
     focusManager.setFocused(undefined)
   })
 
+  it("does not let anything more be written from a list that failed to reload", async () => {
+    let isDown = false
+    const user = renderScheduled((request) => {
+      if (request.method === "PATCH") isDown = true
+      else if (isDown && request.url.endsWith("/terms")) return new Response("{}", { status: 503 })
+      return undefined
+    })
+    await user.click(await screen.findByRole("button", { name: "Edit terms" }))
+    await user.click(screen.getByRole("checkbox", { name: "Select all on this page" }))
+    await user.click(screen.getByRole("button", { name: "Change price" }))
+    const dialog = within(screen.getByRole("dialog", { name: "Change price" }))
+    await user.type(dialog.getByLabelText("Price", { exact: true }), "5500")
+    await user.click(dialog.getByRole("button", { name: "Change price" }))
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: /Actions for/ })).not.toBeInTheDocument()
+  })
+
+  it("goes back to the duplicate form, not to the launch step that a reload took away", async () => {
+    let scheduled = "2027-07-30T07:00:00.000Z" as string | null
+    const user = renderScheduled(undefined, () => scheduled)
+    await openTermAction(user, "Duplicate")
+    const dialog = within(screen.getByRole("dialog", { name: "Duplicate term" }))
+    await user.click(await dialog.findByRole("button", { name: "Next" }))
+    const reload = (next: string | null) => {
+      scheduled = next
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    }
+    reload(null)
+    await waitFor(() =>
+      expect(dialog.queryByText("Change the registration launch date")).not.toBeInTheDocument(),
+    )
+    reload("2027-07-30T07:00:00.000Z")
+    expect(await dialog.findByRole("button", { name: "Next" })).toBeVisible()
+    expect(dialog.queryByText("Change the registration launch date")).not.toBeInTheDocument()
+    focusManager.setFocused(undefined)
+  })
+
+  it("returns from the launch step to a payment date that passed over midnight", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2027-06-01T21:59:00Z"))
+    renderTerms(terms, firstTerm, true, undefined, (request) =>
+      request.method === "GET" && request.url.endsWith("/events/e1")
+        ? Response.json({
+            ...event,
+            isPaymentDateFixed: true,
+            terms: [],
+            scheduledRegistrationAt: "2027-07-30T07:00:00.000Z",
+            registrationLaunchedAt: null,
+          })
+        : undefined,
+    )
+    const user = userEvent.setup()
+    await openTermAction(user, "Duplicate")
+    const dialog = within(screen.getByRole("dialog", { name: "Duplicate term" }))
+    await user.type(dialog.getByLabelText("Payment due date *"), "01/06/2027")
+    await user.click(await dialog.findByRole("button", { name: "Next" }))
+    vi.setSystemTime(new Date("2027-06-01T22:01:00Z"))
+    await chooseLaunchDay(user, "10")
+    await user.click(dialog.getByRole("button", { name: "Duplicate" }))
+    expect(dialog.getByLabelText("Payment due date *")).toHaveAttribute("aria-invalid", "true")
+  })
+
   it("returns to the form when the schedule was cancelled meanwhile", async () => {
     let isCancelled = false
     const user = renderScheduled(

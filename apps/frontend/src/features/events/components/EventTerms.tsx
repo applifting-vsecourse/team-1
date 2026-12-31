@@ -72,9 +72,10 @@ export function EventTerms({ eventId }: { eventId: string }) {
     recordCancellation,
   } = useTermActionResults()
 
-  // A failed reload keeps what is shown, so an open dialog does not lose what was typed into it.
-  const error = (event.data ? null : event.error) ?? (terms.data ? null : terms.error)
-  if (error) {
+  const error = event.error ?? terms.error
+  // A failed reload keeps an open dialog, so what was typed into it is not lost. Without one,
+  // nothing more may be written from the stale list.
+  if (error && (!dialog || !event.data || !terms.data)) {
     return (
       <ErrorState
         title={t("terms.errorTitle")}

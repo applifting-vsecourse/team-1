@@ -62,15 +62,15 @@ export function EventSettings({
     shouldOpenRegistrationEditor || shouldShowApplications ? "applications" : "general",
   )
   if (isPending) return <LoadingState />
-  if (error) {
-    return (
-      <ErrorState
-        title={t("overview.errorTitle")}
-        error={error}
-        onRetry={() => void refetch()}
-      />
-    )
-  }
+  const errorState = error && (
+    <ErrorState
+      title={t("overview.errorTitle")}
+      error={error}
+      onRetry={() => void refetch()}
+    />
+  )
+  // A failed reload keeps the forms mounted, so what was typed into them is not lost.
+  if (!event) return errorState
 
   const active = section === "payments" && !event.modules.payments ? "general" : section
   return (
@@ -79,6 +79,7 @@ export function EventSettings({
         isTitleHidden
         title={t("settings.title")}
       />
+      {errorState}
       <Tabs
         value={active}
         onValueChange={setSection}

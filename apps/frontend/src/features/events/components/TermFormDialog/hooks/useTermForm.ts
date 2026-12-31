@@ -107,17 +107,18 @@ export function useTermForm({
     },
   })
   const [startsOn, endsOn] = useWatch({ control: form.control, name: ["startsOn", "endsOn"] })
-  // Only a new term, or a move to an earlier day, can overtake the launch (D-400).
-  const isEarlier = !term || (isIsoDate(startsOn) && startsOn < term.startsOn)
   const launch = useLaunchReschedule({
     eventId,
     newTerms: [{ startsOn, endsOn }],
-    movedTermId: term?.id,
-    isEnabled: isEarlier,
+    movedTerm: term ?? undefined,
+    isEnabled:
+      !term || (isIsoDate(startsOn) && (startsOn < term.startsOn || hasTermBegun(term.startsOn))),
   })
   const steps = termSteps(isPaymentDateFixed, term, startsOn, launch.isNeeded)
   const index = Math.min(stepIndex, steps.length - 1)
   const step = steps[index]!
+  // A reload can take a step away; when it comes back, the organizer has to walk to it again.
+  if (index !== stepIndex) setStepIndex(index)
   const shouldWarnAboutStays =
     step !== "due" && step !== "launch" && haveDatesChanged(term, startsOn, endsOn)
   const due = useWatch({ control: form.control, name: "paymentDueOn" })
@@ -126,7 +127,11 @@ export function useTermForm({
   const mutation = term ? update : create
 
   const onSubmit = (values: TermFormValues) => {
-    if (step === "due" && paymentDateError(values.paymentDueOn, values.startsOn)) return
+    if (steps.includes("due") && paymentDateError(values.paymentDueOn, values.startsOn)) {
+      // The day can pass over midnight while a later step is open.
+      setStepIndex(steps.indexOf("due"))
+      return
+    }
     if (index < steps.length - 1) {
       if (step === "period" && term) form.setValue("paymentDueOn", "")
       if (steps[index + 1] === "launch") launch.reset()
@@ -182,6 +187,10 @@ export function useTermForm({
     isSaveDisabled:
       (step === "due" && Boolean(paymentDateError(due, startsOn))) ||
       (step === "launch" && !launch.date),
-    submit: form.handleSubmit(onSubmit),
+    // The payment date is checked again on later steps, where it has no field to say why.
+    submit: form.handleSubmit(onSubmit, () => {
+      setStepIndex(0)
+      mutation.reset()
+    }),
   }
 }

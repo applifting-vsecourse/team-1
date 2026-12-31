@@ -235,15 +235,15 @@ describe("EventSettings", () => {
     expect(screen.getByRole("button", { name: "2060" })).toBeEnabled()
   })
 
-  it("moves the allowed days on when the form stays open over midnight", async () => {
+  it("moves the allowed days of an open calendar on at midnight", async () => {
     vi.setSystemTime(new Date("2027-06-01T21:59:00Z"))
     renderSettings(event)
     const user = userEvent.setup()
-    const open = await screen.findByRole("button", { name: /date in the calendar/ })
+    await user.click(await screen.findByRole("button", { name: /date in the calendar/ }))
+    const day = () => within(screen.getByRole("grid")).getByText("1")
+    expect(day()).toBeEnabled()
     vi.setSystemTime(new Date("2027-06-01T22:01:00Z"))
-    await user.click(open)
-    expect(within(screen.getByRole("grid")).getByText("1")).toBeDisabled()
-    expect(within(screen.getByRole("grid")).getByText("2")).toBeEnabled()
+    await waitFor(() => expect(day()).toBeDisabled(), { timeout: 2000 })
   })
 
   it("loads the terms again when the server says the launch is too late", async () => {
@@ -267,6 +267,29 @@ describe("EventSettings", () => {
     const before = reads
     await user.click(screen.getByRole("button", { name: "Schedule launch" }))
     await waitFor(() => expect(reads).toBeGreaterThan(before))
+    expect(screen.getByLabelText(/Launch time/)).toHaveAttribute("aria-invalid", "false")
+  })
+
+  it("keeps what was typed when the reload after a rejection fails", async () => {
+    let isDown = false
+    renderSettings(event)
+    const read = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if ((input as Request).method === "PUT") {
+        isDown = true
+        return Response.json(
+          { statusCode: 400, code: "REGISTRATION_AFTER_TERM_START", message: "late" },
+          { status: 400 },
+        )
+      }
+      return isDown ? new Response("{}", { status: 503 }) : read(input, init)
+    })
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText(/Launch date/), "19/06/2099")
+    await user.type(screen.getByLabelText(/Launch time/), "09:00")
+    await user.click(screen.getByRole("button", { name: "Schedule launch" }))
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible()
+    expect(screen.getByLabelText(/Launch date/)).toHaveValue("19/06/2099")
   })
 
   it("takes the launch time from the menu or as typed, and nothing but a time", async () => {
