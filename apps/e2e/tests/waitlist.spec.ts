@@ -34,29 +34,16 @@ test.describe("Waitlist", () => {
     const waitlistedTerm = page.getByRole("listitem").filter({
       has: page.getByText("#2 on the waitlist", { exact: true }),
     })
-    const changeStatus = waitlistedTerm.getByRole("button", { name: "Change status", exact: true })
-    const changeTerm = waitlistedTerm.getByRole("button", { name: "Change term", exact: true })
-    await expect(changeStatus).toBeVisible()
-    await expect(changeTerm).toBeVisible()
-    // The term actions share one row of normal-size buttons; none is a full-width block (#754).
-    const [statusBounds, termBounds] = await Promise.all(
-      [changeStatus, changeTerm].map((action) =>
-        action.evaluate((button) => {
-          const { height, left, top, width } = button.getBoundingClientRect()
-          return { height, left, top, width }
-        }),
-      ),
-    )
-    expect(statusBounds.height).toBeLessThanOrEqual(44)
-    expect(statusBounds.width).toBeLessThan(300)
-    expect(statusBounds.top).toBeCloseTo(termBounds.top)
-    expect(statusBounds.left).toBeLessThan(termBounds.left)
-
+    const menu = waitlistedTerm.getByRole("button", { name: /^More actions: / })
+    const bounds = await menu.boundingBox()
+    expect(bounds).toMatchObject({ width: 44, height: 44 })
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(360)
 
-    await changeStatus.click()
+    await menu.click()
+    await expect(page.getByRole("menuitem")).toHaveText(["Change status", "Change term", "Withdraw"])
+    await page.getByRole("menuitem", { name: "Change status" }).click()
     await expect(page.getByRole("dialog").getByRole("combobox")).toBeVisible()
   })
 })

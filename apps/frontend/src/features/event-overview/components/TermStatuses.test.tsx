@@ -8,6 +8,7 @@ import { NO_OPTIONAL_MODULES } from "@/lib/event-modules"
 import { applicationKeys, eventKeys } from "@/lib/queryKeys"
 import { footerButtonNames } from "@/test/dialog-footer"
 
+import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
 import { TermStatuses } from "@/features/event-overview/components/TermStatuses"
 
@@ -37,25 +38,42 @@ const term = (overrides: object = {}) => ({
   ...overrides,
 })
 
-function TermStatusesUnderTest() {
+function TermStatusesUnderTest({ application }: { application?: object }) {
   const query = useQuery(termStatusesQueryOptions("a1"))
   return (
     <TermStatuses
       applicationId="a1"
       query={query}
-      application={undefined}
+      application={application as PaymentApplication | undefined}
     />
   )
 }
 
-function setup(hasPayments = true) {
+/** The ⋯ menu of the first term, or of the one named. */
+async function openMenu(
+  user: ReturnType<typeof userEvent.setup>,
+  name = /^More actions|^Další akce/,
+) {
+  const [trigger] = await screen.findAllByRole("button", { name })
+  await user.click(trigger!)
+  return screen.findByRole("menu")
+}
+
+const menuItems = () => screen.getAllByRole("menuitem").map((item) => item.textContent)
+
+async function openChangeStatus(user: ReturnType<typeof userEvent.setup>) {
+  await openMenu(user)
+  await user.click(screen.getByRole("menuitem", { name: "Change status" }))
+}
+
+function setup(hasPayments = true, application?: object) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   if (!hasPayments) client.setQueryData(eventKeys.detail(""), { modules: NO_OPTIONAL_MODULES })
   const transportKey = applicationKeys.transport("a1", "organizer")
   client.setQueryData(transportKey, [])
   render(
     <QueryClientProvider client={client}>
-      <TermStatusesUnderTest />
+      <TermStatusesUnderTest application={application} />
     </QueryClientProvider>,
   )
   return { client, transportKey }
@@ -169,20 +187,100 @@ describe("TermStatuses", () => {
     setup()
 
     expect(await screen.findByText("Cancelled")).toBeVisible()
-    expect(screen.queryByRole("button", { name: "Change status" })).not.toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Cancel in term" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /^More actions/ })).not.toBeInTheDocument()
   })
 
-  it("shows Change status as a labeled outline icon button in the term row", async () => {
-    get.mockReturnValue({ json: () => Promise.resolve([term()]) })
+  it("keeps the term actions in a named ⋯ menu, withdrawal last and separated", async () => {
+    get.mockImplementation((path: string) => ({
+      json: () =>
+        Promise.resolve(
+          path.endsWith("/terms")
+            ? [term()]
+            : [
+                {
+                  id: "candidate",
+                  name: null,
+                  startsOn: "2027-07-19",
+                  endsOn: "2027-07-25",
+                  selected: false,
+                  canAdd: true,
+                },
+              ],
+        ),
+    }))
     setup()
+    const user = userEvent.setup()
 
     const row = await screen.findByRole("listitem")
-    const change = within(row).getByRole("button", { name: "Change status" })
-    expect(change).toHaveAttribute("data-variant", "outline")
-    expect(change).toHaveAttribute("data-size", "icon-sm")
-    expect(change).toHaveTextContent(/^$/)
+    const trigger = within(row).getByRole("button", { name: "More actions: T1" })
+    expect(trigger).toHaveAttribute("data-size", "icon-sm")
+    const menu = await openMenu(user)
+    expect(menuItems()).toEqual(["Change status", "Change term", "Withdraw"])
+    expect(within(menu).getByRole("separator")).toBeInTheDocument()
+    expect(within(menu).getByRole("menuitem", { name: "Withdraw" })).toHaveAttribute(
+      "data-variant",
+      "destructive",
+    )
   })
+
+  it.each([true, false])(
+    "offers Record payment next to the menu only with the Payments module (%s)",
+    async (hasPayments) => {
+      get.mockReturnValue({ json: () => Promise.resolve([term({ status: "CONFIRMED" })]) })
+      setup(hasPayments, {
+        eventId: "",
+        terms: [{ termId: "t1", status: "CONFIRMED", paidCzk: 0 }],
+      })
+      const row = await screen.findByRole("listitem")
+      expect(within(row).queryAllByRole("button", { name: "Record payment" })).toHaveLength(
+        hasPayments ? 1 : 0,
+      )
+      expect(within(row).getByRole("button", { name: /^More actions/ })).toBeVisible()
+    },
+  )
+
+  it("shows no menu for an archived term", async () => {
+    get.mockReturnValue({
+      json: () => Promise.resolve([term({ status: "ARCHIVED", allowedStatuses: [] })]),
+    })
+    setup()
+    expect(await screen.findByText("Archived")).toBeVisible()
+    expect(screen.queryByRole("button", { name: /^More actions/ })).not.toBeInTheDocument()
+  })
+
+  it.each(["Change status", "Change term", "Withdraw"])(
+    "gives the focus back to the ⋯ button after the %s dialog",
+    async (action) => {
+      get.mockImplementation((path: string) => ({
+        json: () =>
+          path.endsWith("/terms")
+            ? Promise.resolve([term()])
+            : path.endsWith("change-options")
+              ? Promise.resolve([
+                  {
+                    id: "candidate",
+                    name: null,
+                    startsOn: "2027-07-19",
+                    endsOn: "2027-07-25",
+                    selected: false,
+                    canAdd: true,
+                  },
+                ])
+              : new Promise<never>(() => undefined),
+      }))
+      setup()
+      const user = userEvent.setup()
+      await openMenu(user)
+      await user.click(screen.getByRole("menuitem", { name: action }))
+      expect(await screen.findByRole("dialog")).toBeVisible()
+      await user.keyboard("{Escape}")
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "More actions: T1" })).toHaveFocus(),
+      )
+    },
+  )
 
   it("confirms a waitlisted application after the dialog", async () => {
     get.mockReturnValue({ json: () => Promise.resolve([term()]) })
@@ -190,7 +288,7 @@ describe("TermStatuses", () => {
     const { client, transportKey } = setup()
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole("button", { name: "Change status" }))
+    await openChangeStatus(user)
     expect(screen.getByText(/Occupancy: 48\/50 → 49\/50 · Amount due: CZK/)).toBeVisible()
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Save status" }),
@@ -210,7 +308,7 @@ describe("TermStatuses", () => {
     setup()
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole("button", { name: "Change status" }))
+    await openChangeStatus(user)
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Save status" }),
     )
@@ -255,8 +353,11 @@ describe("TermStatuses", () => {
     }))
     setup()
     expect(await screen.findByText("Archived")).toBeVisible()
-    expect(await screen.findAllByRole("button", { name: "Change term" })).toHaveLength(2)
-    expect(screen.getAllByRole("button", { name: "Withdraw" })).toHaveLength(2)
+    // The archived term has no menu.
+    expect(await screen.findAllByRole("button", { name: /^More actions/ })).toHaveLength(2)
+    await openMenu(user)
+    expect(menuItems()).toContain("Change term")
+    await user.keyboard("{Escape}")
     await user.click(screen.getByRole("button", { name: "Withdraw the whole application" }))
     await waitFor(() =>
       expect(get).toHaveBeenCalledWith("organizer/applications/a1/terms/withdraw-preview", {
@@ -285,8 +386,9 @@ describe("TermStatuses", () => {
         }))
         setup()
 
-        expect(await screen.findByRole("button", { name: change })).toBeVisible()
-        await user.click(screen.getByRole("button", { name: withdraw }))
+        await openMenu(user)
+        expect(screen.getByRole("menuitem", { name: change })).toBeVisible()
+        await user.click(screen.getByRole("menuitem", { name: withdraw }))
         await waitFor(() =>
           expect(get).toHaveBeenCalledWith("organizer/applications/a1/terms/withdraw-preview", {
             searchParams: { termIds: "t1" },
@@ -317,8 +419,9 @@ describe("TermStatuses", () => {
     }))
     setup()
 
-    expect(await screen.findByRole("button", { name: "Restore term" })).toBeVisible()
-    expect(screen.queryByRole("button", { name: "Withdraw" })).not.toBeInTheDocument()
+    await openMenu(userEvent.setup())
+    expect(menuItems()).toEqual(["Restore term"])
+    expect(screen.queryByRole("separator")).not.toBeInTheDocument()
   })
 
   it("omits restoration for a cancelled term absent from the available options", async () => {
@@ -330,7 +433,7 @@ describe("TermStatuses", () => {
     }))
     setup()
     expect(await screen.findByText("Cancelled")).toBeVisible()
-    expect(screen.queryByRole("button", { name: "Restore term" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /^More actions/ })).not.toBeInTheDocument()
   })
 })
 
@@ -350,8 +453,9 @@ describe("designed status states", () => {
     })
     setup()
     expect(await screen.findByText("Confirmed and paid")).toBeVisible()
-    expect(screen.queryByRole("button", { name: "Change status" })).not.toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Withdraw" })).toBeVisible()
+    await openMenu(userEvent.setup())
+    expect(menuItems()).not.toContain("Change status")
+    expect(menuItems()).toContain("Withdraw")
   })
   it.each([
     { name: "free term", priceCzk: 0, owedCzk: 0 },
@@ -363,7 +467,7 @@ describe("designed status states", () => {
     patch.mockResolvedValue(undefined)
     setup()
     const user = userEvent.setup()
-    await user.click(await screen.findByRole("button", { name: "Change status" }))
+    await openChangeStatus(user)
     expect(screen.getByRole("combobox")).toHaveTextContent("Confirmed and paid")
     await user.click(screen.getByRole("button", { name: "Save status" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
@@ -375,7 +479,7 @@ describe("designed status states", () => {
     get.mockReturnValue({ json: () => Promise.resolve([term({ allowedStatuses: ["CANCELLED"] })]) })
     setup()
     const user = userEvent.setup()
-    await user.click(await screen.findByRole("button", { name: "Change status" }))
+    await openChangeStatus(user)
     expect(footerButtonNames()).toEqual(["Cancel", "Cancel participation in term"])
     expect(screen.queryByText(/recorded automatically/)).not.toBeInTheDocument()
   })
@@ -384,7 +488,7 @@ describe("designed status states", () => {
     patch.mockResolvedValue(undefined)
     setup()
     const user = userEvent.setup()
-    await user.click(await screen.findByRole("button", { name: "Change status" }))
+    await openChangeStatus(user)
     await user.click(screen.getByRole("button", { name: "Cancel participation in term" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(patch).toHaveBeenCalledWith("organizer/applications/a1/terms/t1/status", {
@@ -405,7 +509,7 @@ describe("designed status states", () => {
     patch.mockResolvedValue(undefined)
     setup()
     const user = userEvent.setup()
-    await user.click(await screen.findByRole("button", { name: "Change status" }))
+    await openChangeStatus(user)
     expect(screen.getByRole("button", { name: "Save status" })).toBeDisabled()
     expect(patch).not.toHaveBeenCalled()
     expect(screen.getByText(/Occupancy: 50 \/ 50 → 51 \/ 50/)).toBeVisible()
@@ -425,7 +529,7 @@ describe("designed status states", () => {
     patch.mockResolvedValueOnce(undefined)
     setup()
     const user = userEvent.setup()
-    await user.click(await screen.findByRole("button", { name: "Change status" }))
+    await openChangeStatus(user)
     await user.click(screen.getByRole("button", { name: "Save status" }))
     expect(await screen.findByText("The change was not saved")).toBeVisible()
     expect(screen.queryByText("private server detail")).not.toBeInTheDocument()
@@ -443,7 +547,7 @@ describe("designed status states", () => {
     )
     setup()
     const user = userEvent.setup()
-    await user.click(await screen.findByRole("button", { name: "Change status" }))
+    await openChangeStatus(user)
     await user.click(screen.getByRole("button", { name: "Save status" }))
     expect(await screen.findByRole("button", { name: "Saving…" })).toBeDisabled()
     expect(screen.getByRole("combobox")).toBeDisabled()

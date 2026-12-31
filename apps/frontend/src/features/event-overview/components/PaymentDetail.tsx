@@ -13,7 +13,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { formatDateTime } from "@/lib/date"
-import { termLine } from "@/lib/term-label"
+import { formatCzk } from "@/lib/money"
+import { termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import type {
@@ -29,6 +30,8 @@ import { PaymentCancellation } from "@/features/event-overview/components/Paymen
 import { PaymentCorrection } from "@/features/event-overview/components/PaymentCorrection"
 import { PaymentEditor, type RecordType } from "@/features/event-overview/components/PaymentEditor"
 import { SummaryItem } from "@/features/event-overview/components/PaymentSummaryItem"
+import { RowActionsMenu } from "@/features/event-overview/components/RowActionsMenu"
+import { useReturnFocus } from "@/features/event-overview/hooks/useReturnFocus"
 
 /** Needs attention first, then the paid terms, then the waitlisted ones. */
 const cardRank = (term: PaymentTerm): number =>
@@ -57,6 +60,7 @@ export function PaymentDetail({
   } | null>(null)
   const [paymentToCancel, setPaymentToCancel] = useState<Payment | null>(null)
   const [paymentToCorrect, setPaymentToCorrect] = useState<Payment | null>(null)
+  const focus = useReturnFocus()
   if (isPending) return <LoadingState />
   if (error) {
     return (
@@ -172,8 +176,14 @@ export function PaymentDetail({
             label={t("payment.history")}
             payments={data.payments}
             terms={data.terms}
-            onCancel={setPaymentToCancel}
-            onCorrect={setPaymentToCorrect}
+            onCancel={(payment, trigger) => {
+              focus.remember(trigger)
+              setPaymentToCancel(payment)
+            }}
+            onCorrect={(payment, trigger) => {
+              focus.remember(trigger)
+              setPaymentToCorrect(payment)
+            }}
           />
         )}
       </Card>
@@ -181,14 +191,20 @@ export function PaymentDetail({
         <PaymentCancellation
           application={data}
           payment={paymentToCancel}
-          onClose={() => setPaymentToCancel(null)}
+          onClose={() => {
+            setPaymentToCancel(null)
+            focus.restore()
+          }}
         />
       ) : null}
       {paymentToCorrect ? (
         <PaymentCorrection
           application={data}
           payment={paymentToCorrect}
-          onClose={() => setPaymentToCorrect(null)}
+          onClose={() => {
+            setPaymentToCorrect(null)
+            focus.restore()
+          }}
         />
       ) : null}
       {fee && (fee.action === "write" || fee.action === "edit") ? (
@@ -238,8 +254,8 @@ function PaymentHistory({
   label: string
   payments: Payment[]
   terms: PaymentTerm[]
-  onCancel: (payment: Payment) => void
-  onCorrect: (payment: Payment) => void
+  onCancel: (payment: Payment, trigger: HTMLElement) => void
+  onCorrect: (payment: Payment, trigger: HTMLElement) => void
 }) {
   const { t } = useTranslation("eventOverview")
   const lines = payments.flatMap((payment) =>
@@ -259,7 +275,7 @@ function PaymentHistory({
         <li
           key={`${payment.id}-${term?.termId ?? amountCzk}`}
           className={cn(
-            "flex flex-col gap-2 border-t py-3 first:border-t-0 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between",
+            "flex items-center justify-between gap-3 border-t py-3 first:border-t-0 first:pt-0 last:pb-0",
             payment.cancelledAt && "text-muted-foreground",
           )}
         >
@@ -293,20 +309,24 @@ function PaymentHistory({
             </p>
           </div>
           {payment.cancelledAt ? null : (
-            <div className="flex shrink-0 items-center gap-2">
-              <Button
-                variant="outline"
-                onClick={() => onCorrect(payment)}
-              >
-                {t("payment.correctRecord")}
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={() => onCancel(payment)}
-              >
-                {t("payment.cancelRecord")}
-              </Button>
-            </div>
+            <RowActionsMenu
+              label={t("rowActions", {
+                name: [
+                  `${t(amountCzk < 0 ? "payment.refundMethod" : "payment.manual")} · ${formatCzk(amountCzk)}`,
+                  ...(term ? [termTitle(term)] : []),
+                ].join(" · "),
+              })}
+              actions={[
+                {
+                  label: t("payment.correctRecord"),
+                  onSelect: (trigger) => onCorrect(payment, trigger),
+                },
+              ]}
+              destructive={{
+                label: t("payment.cancelRecord"),
+                onSelect: (trigger) => onCancel(payment, trigger),
+              }}
+            />
           )}
         </li>
       ))}

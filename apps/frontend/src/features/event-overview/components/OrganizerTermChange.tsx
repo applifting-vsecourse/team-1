@@ -1,6 +1,6 @@
 import { useId, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowLeftRight, RotateCcw } from "lucide-react"
+import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { MoneyAmount } from "@/components/atoms/MoneyAmount"
@@ -39,8 +39,8 @@ import {
 } from "@/features/event-overview/api/termChange"
 import { type TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { ImpactFigure } from "@/features/event-overview/components/ImpactFigure"
-import { TermActionButton } from "@/features/event-overview/components/TermActionButton"
 import { TermSwapDialog } from "@/features/event-overview/components/TermSwapDialog"
+import { termChangeCandidates } from "@/features/event-overview/lib/term-change-candidates"
 
 /**
  * Organizer changes share a preview and mutation. Adding and restoring confirm capacity in place.
@@ -52,15 +52,18 @@ export function OrganizerTermChange({
   term,
   existingTermIds = [],
   triggerClassName,
-  isIconTrigger = false,
+  onClose,
 }: {
   applicationId: string
   application: Pick<PaymentApplication, "firstName" | "lastName" | "code"> | undefined
-  /** A current term to swap, a cancelled term to restore, or null to add a new term. */
+  /**
+   * A current term to swap or a cancelled term to restore: the dialog opens right away. Null adds a
+   * new term and renders its own button.
+   */
   term: TermStatusDetail | null
   existingTermIds?: string[]
   triggerClassName?: string
-  isIconTrigger?: boolean
+  onClose?: () => void
 }) {
   const { t } = useTranslation("eventOverview")
   const client = useQueryClient()
@@ -69,7 +72,7 @@ export function OrganizerTermChange({
   const isAddOnly = !term || isRestore
   const action = isRestore ? "restore" : "add"
   const actionLabel = t(isAddOnly ? `termChange.${action}.label` : "termChange.trigger")
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(term !== null)
   const [nextId, setNextId] = useState("")
   const [isOverCapacityConfirmed, setIsOverCapacityConfirmed] = useState(false)
   const [shouldShowCapacityError, setShowCapacityError] = useState(false)
@@ -78,12 +81,7 @@ export function OrganizerTermChange({
   const capacityErrorId = useId()
 
   const current = options.data?.filter((row) => row.selected) ?? []
-  const candidates =
-    options.data?.filter((row) => {
-      if (row.selected) return false
-      if (!isAddOnly) return true
-      return row.canAdd && (isRestore ? row.id === term.termId : !existingTermIds.includes(row.id))
-    }) ?? []
+  const candidates = termChangeCandidates(options.data, term, existingTermIds)
   const original = isAddOnly ? null : term
   const next = candidates.find((row) => row.id === (isRestore ? term.termId : nextId))
   const keptIds = isAddOnly
@@ -103,6 +101,7 @@ export function OrganizerTermChange({
     setIsOpen(false)
     setIsOverCapacityConfirmed(false)
     setShowCapacityError(false)
+    onClose?.()
   }
   const mutation = useMutation({
     mutationFn: () => changeTerms(applicationId, termIds, isOverCapacityConfirmed, isAddOnly),
@@ -171,21 +170,18 @@ export function OrganizerTermChange({
         }
       }}
     >
-      <DialogTrigger asChild>
-        {isIconTrigger ? (
-          <TermActionButton label={actionLabel}>
-            {isRestore ? <RotateCcw aria-hidden /> : <ArrowLeftRight aria-hidden />}
-          </TermActionButton>
-        ) : (
+      {term ? null : (
+        <DialogTrigger asChild>
           <Button
-            variant={isAddOnly ? "outline" : "ghost"}
+            variant="outline"
             size="lg"
             className={triggerClassName}
           >
+            <Plus aria-hidden />
             {actionLabel}
           </Button>
-        )}
-      </DialogTrigger>
+        </DialogTrigger>
+      )}
       {isAddOnly ? (
         <DialogContent
           className="sm:max-w-130 [&>[data-slot=dialog-close]]:top-6 [&>[data-slot=dialog-close]]:text-muted-foreground"

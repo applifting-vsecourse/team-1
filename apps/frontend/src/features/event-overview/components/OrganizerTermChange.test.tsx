@@ -97,8 +97,7 @@ function setup(term: TermStatusDetail | null = original, hasPaymentDetail = true
 }
 
 async function pickNewTerm(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "Change term" }))
-  const dialog = screen.getByRole("dialog")
+  const dialog = await screen.findByRole("dialog")
   await user.click(within(dialog).getByRole("combobox"))
   await user.click(await screen.findByRole("option", { name: /Second/ }))
   return dialog
@@ -220,7 +219,7 @@ it("previews and adds a term without replacing the active term", async () => {
   setup(null)
   const user = userEvent.setup()
   await user.click(await screen.findByRole("button", { name: "Add term" }))
-  const dialog = screen.getByRole("dialog")
+  const dialog = await screen.findByRole("dialog")
   await user.click(within(dialog).getByRole("combobox"))
   await user.click(await screen.findByRole("option", { name: /Second/ }))
   expect(await within(dialog).findByText(/Free beds · men/)).toBeVisible()
@@ -247,8 +246,7 @@ it("restores the selected cancelled term without requiring an active term", asyn
   })
   setup({ ...original, ...options[1], termId: "t2", status: "CANCELLED" })
   const user = userEvent.setup()
-  await user.click(await screen.findByRole("button", { name: "Restore term" }))
-  const dialog = screen.getByRole("dialog")
+  const dialog = await screen.findByRole("dialog")
   expect(await within(dialog).findByText(/Second/)).toBeVisible()
   expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument()
   expect(within(dialog).getByText("To pay").parentElement).toHaveTextContent(/CZK 0$/)

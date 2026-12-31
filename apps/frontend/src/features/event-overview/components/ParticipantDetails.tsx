@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Pencil } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { RowText } from "@/components/molecules/RowText"
@@ -30,6 +31,7 @@ type ParticipantDetailsProps = {
  * that opens the edit dialog while the application can still be edited, the applicant's e-mail
  * and phone, and who asked to settle the accommodation individually. The caller puts them in a list.
  */
+// Figma (Design system v2): #1207 Detail přihlášky · tužka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-89464 (360 px: node-id=28384-89759)
 // Figma (Design system v2): Detail přihlášky · Údaje účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-13715 (360 px: node-id=28045-14278)
 // Figma v2: US-53 Detail účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22475-86190 (mobile 22475-86352)
 // Figma (Design system v2): #516 Zájmena v údajích účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-154886 (360 px: node-id=27282-155010)
@@ -44,7 +46,7 @@ export function ParticipantDetails({ application }: ParticipantDetailsProps) {
 
   return (
     <>
-      <div className="flex min-h-14 flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
+      <div className="flex min-h-14 items-center gap-4 px-4 py-3">
         <div className="min-w-0 flex-1">
           <RowText
             title={`${application.firstName} ${application.lastName}`}
@@ -53,12 +55,12 @@ export function ParticipantDetails({ application }: ParticipantDetailsProps) {
         </div>
         {application.isEditable ? (
           <Button
-            variant="outline"
-            size="lg"
-            className="w-full sm:w-auto"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("detail.participant.edit")}
             onClick={() => setIsEditing(true)}
           >
-            {t("detail.participant.edit")}
+            <Pencil aria-hidden />
           </Button>
         ) : null}
       </div>

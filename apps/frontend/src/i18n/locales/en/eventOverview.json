@@ -905,6 +905,7 @@
     "viewWaitlist": "Waitlisted",
     "views": "Application views"
   },
+  "rowActions": "More actions: {{name}}",
   "substituteRecord": {
     "history": "Filled beds history",
     "skippedAmong_few": "Skipped substitutes",

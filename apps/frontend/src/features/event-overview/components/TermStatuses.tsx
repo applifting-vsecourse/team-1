@@ -1,6 +1,5 @@
 import { useState } from "react"
 import type { UseQueryResult } from "@tanstack/react-query"
-import { LogOut } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
@@ -18,6 +17,7 @@ import { OrganizerWithdrawal } from "@/features/event-overview/components/Organi
 import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor"
 import { TermStatusChange } from "@/features/event-overview/components/TermStatusChange"
 import { TermStatusRow } from "@/features/event-overview/components/TermStatusRow"
+import { useReturnFocus } from "@/features/event-overview/hooks/useReturnFocus"
 
 /** Leaving a term is a destructive action: solid red with a visibly darker hover. */
 const NEGATIVE = "transition-colors hover:bg-destructive/75"
@@ -40,6 +40,8 @@ export function TermStatuses({
   const [change, setChange] = useState<TermStatusDetail | null>(null)
   // The term the withdrawal dialog opens on; `null` there means the whole application.
   const [withdrawal, setWithdrawal] = useState<{ termId: string | null } | null>(null)
+  const [termChange, setTermChange] = useState<TermStatusDetail | null>(null)
+  const focus = useReturnFocus()
   if (isPending) return <LoadingState />
   if (error) {
     return (
@@ -71,7 +73,6 @@ export function TermStatuses({
                 className={NEGATIVE}
                 onClick={() => setWithdrawal({ termId: null })}
               >
-                <LogOut aria-hidden />
                 {t("withdrawal.triggerWhole")}
               </Button>
             ) : null}
@@ -91,8 +92,18 @@ export function TermStatuses({
                   applicationId={applicationId}
                   application={application}
                   hasPayments={hasPayments}
-                  onChangeStatus={() => setChange(term)}
-                  onWithdraw={() => setWithdrawal({ termId: term.termId })}
+                  onChangeStatus={(trigger) => {
+                    focus.remember(trigger)
+                    setChange(term)
+                  }}
+                  onChangeTerm={(trigger) => {
+                    focus.remember(trigger)
+                    setTermChange(term)
+                  }}
+                  onWithdraw={(trigger) => {
+                    focus.remember(trigger)
+                    setWithdrawal({ termId: term.termId })
+                  }}
                   onRecordPayment={() => setPaymentTermId(term.termId)}
                 />
               ))}
@@ -113,7 +124,10 @@ export function TermStatuses({
           application={application}
           terms={active}
           initialTermId={withdrawal.termId}
-          onClose={() => setWithdrawal(null)}
+          onClose={() => {
+            setWithdrawal(null)
+            focus.restore()
+          }}
         />
       ) : null}
       {change ? (
@@ -121,7 +135,21 @@ export function TermStatuses({
           applicationId={applicationId}
           term={change}
           hasPayments={hasPayments}
-          onClose={() => setChange(null)}
+          onClose={() => {
+            setChange(null)
+            focus.restore()
+          }}
+        />
+      ) : null}
+      {termChange ? (
+        <OrganizerTermChange
+          applicationId={applicationId}
+          application={application}
+          term={termChange}
+          onClose={() => {
+            setTermChange(null)
+            focus.restore()
+          }}
         />
       ) : null}
     </>

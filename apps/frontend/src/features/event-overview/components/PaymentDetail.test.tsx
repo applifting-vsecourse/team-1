@@ -212,6 +212,16 @@ beforeEach(() => {
   )
 })
 
+/** Opens the ⋯ menu of a history line and picks an action. */
+async function pickAction(
+  user: ReturnType<typeof userEvent.setup>,
+  line: HTMLElement,
+  name: "Edit" | "Cancel record",
+) {
+  await user.click(within(line).getByRole("button", { name: /^More actions/ }))
+  await user.click(await screen.findByRole("menuitem", { name }))
+}
+
 describe("PaymentDetail", () => {
   it("shows the application code below the participant's name", async () => {
     respondWith(() => application([first]))
@@ -282,7 +292,7 @@ describe("PaymentDetail", () => {
     expect(dialog.className).not.toContain("max-sm:rounded-none")
   })
 
-  it("shows Edit as an outlined and Cancel record as a destructive button (#755)", async () => {
+  it("keeps Edit and Cancel record in the line's ⋯ menu and gives the focus back (#755)", async () => {
     respondWith(() =>
       application(
         [{ ...first, paidCzk: 500 }, second],
@@ -290,15 +300,23 @@ describe("PaymentDetail", () => {
       ),
     )
     setup()
+    const user = userEvent.setup()
     const history = await screen.findByRole("list", { name: "Payment history" })
-    expect(within(history).getAllByRole("button", { name: "Edit" })[0]).toHaveAttribute(
-      "data-variant",
-      "outline",
-    )
-    expect(within(history).getAllByRole("button", { name: "Cancel record" })[0]).toHaveAttribute(
+    const trigger = within(history).getByRole("button", {
+      name: /^More actions: Payment · CZK\s500 · /,
+    })
+    await user.click(trigger)
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Edit",
+      "Cancel record",
+    ])
+    expect(screen.getByRole("menuitem", { name: "Cancel record" })).toHaveAttribute(
       "data-variant",
       "destructive",
     )
+    await user.click(screen.getByRole("menuitem", { name: "Cancel record" }))
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Back" }))
+    await waitFor(() => expect(trigger).toHaveFocus())
   })
 
   it("hides the edit button when the application can no longer be edited (#515)", async () => {
@@ -318,11 +336,7 @@ describe("PaymentDetail", () => {
     patch.mockResolvedValue(undefined)
     setup()
     const user = userEvent.setup()
-    await user.click(
-      within(await screen.findByRole("list", { name: "Payment history" })).getByRole("button", {
-        name: "Edit",
-      }),
-    )
+    await pickAction(user, await screen.findByRole("list", { name: "Payment history" }), "Edit")
     const dialog = screen.getByRole("dialog")
     expect(within(dialog).getByRole("textbox", { name: "New amount *" })).toHaveValue("500")
     expect(within(dialog).getByText("Nothing changes yet.")).toBeInTheDocument()
@@ -364,11 +378,7 @@ describe("PaymentDetail", () => {
     )
     setup()
     const user = userEvent.setup()
-    await user.click(
-      within(await screen.findByRole("list", { name: "Payment history" })).getByRole("button", {
-        name: "Edit",
-      }),
-    )
+    await pickAction(user, await screen.findByRole("list", { name: "Payment history" }), "Edit")
     const dialog = within(screen.getByRole("dialog"))
     const amount = dialog.getByRole("textbox", { name: "New amount *" })
     const save = dialog.getByRole("button", { name: "Save correction" })
@@ -424,11 +434,7 @@ describe("PaymentDetail", () => {
     })
     setup()
     const user = userEvent.setup()
-    await user.click(
-      within(await screen.findByRole("list", { name: "Payment history" })).getByRole("button", {
-        name: "Edit",
-      }),
-    )
+    await pickAction(user, await screen.findByRole("list", { name: "Payment history" }), "Edit")
     const dialog = within(screen.getByRole("dialog"))
     await user.clear(dialog.getByRole("textbox", { name: "New amount *" }))
     await user.type(dialog.getByRole("textbox", { name: "New amount *" }), "400")
@@ -461,11 +467,7 @@ describe("PaymentDetail", () => {
     )
     setup()
     const user = userEvent.setup()
-    await user.click(
-      within(await screen.findByRole("list", { name: "Payment history" })).getByRole("button", {
-        name: "Edit",
-      }),
-    )
+    await pickAction(user, await screen.findByRole("list", { name: "Payment history" }), "Edit")
     const dialog = screen.getByRole("dialog")
     const amount = within(dialog).getByRole("textbox", { name: "New amount *" })
     await user.clear(amount)
@@ -488,7 +490,7 @@ describe("PaymentDetail", () => {
     expect(screen.getByText("Correction")).toBeInTheDocument()
     expect(
       within(screen.getByRole("list", { name: "Payment history" })).getAllByRole("button", {
-        name: "Edit",
+        name: /^More actions/,
       }),
     ).toHaveLength(1)
   })
@@ -693,7 +695,7 @@ describe("PaymentDetail", () => {
     const user = userEvent.setup()
     await screen.findByRole("list", { name: "Payment history" })
     const row = historyItem(/400/)
-    await user.click(within(row).getByRole("button", { name: "Cancel record" }))
+    await pickAction(user, row, "Cancel record")
     const dialog = screen.getByRole("dialog")
     expect(
       within(dialog).getByRole("heading", { name: /Receipt dated.*12 Mar 2027/ }),
@@ -728,13 +730,13 @@ describe("PaymentDetail", () => {
     const user = userEvent.setup()
     await screen.findByRole("list", { name: "Payment history" })
     const row = historyItem(/1,000/)
-    await user.click(within(row).getByRole("button", { name: "Cancel record" }))
+    await pickAction(user, row, "Cancel record")
     const dialog = screen.getByRole("dialog")
     expect(within(dialog).getByText(/After cancellation, debt:.*1,900/)).toBeInTheDocument()
     expect(remove).not.toHaveBeenCalled()
     await user.click(within(dialog).getByRole("button", { name: "Back" }))
     expect(remove).not.toHaveBeenCalled()
-    await user.click(within(row).getByRole("button", { name: "Cancel record" }))
+    await pickAction(user, row, "Cancel record")
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel record" }),
     )
@@ -756,7 +758,7 @@ describe("PaymentDetail", () => {
     setup()
     const user = userEvent.setup()
     await screen.findByRole("list", { name: "Payment history" })
-    await user.click(within(historyItem(/3,000/)).getByRole("button", { name: "Cancel record" }))
+    await pickAction(user, historyItem(/3,000/), "Cancel record")
     const dialog = screen.getByRole("dialog")
     await user.click(within(dialog).getByRole("button", { name: "Cancel record" }))
     const error = await within(dialog).findByText("The record could not be cancelled")
@@ -785,7 +787,7 @@ describe("PaymentDetail", () => {
     })
     const row = historyItem(/Refund ·/)
     expect(row).toHaveTextContent(/-.*500/)
-    await user.click(within(row).getByRole("button", { name: "Cancel record" }))
+    await pickAction(user, row, "Cancel record")
     expect(screen.getByRole("dialog")).toHaveTextContent("Cancel this refund record?")
     expect(screen.getByRole("dialog")).toHaveTextContent(
       /After cancellation, overpayment remaining:.*500/,
