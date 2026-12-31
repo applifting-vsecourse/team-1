@@ -20,9 +20,8 @@ import { formatDate } from "@/lib/date"
 import { formatCurrencyAmount } from "@/lib/money"
 
 import { unmatchedTransactionsQueryOptions } from "@/features/event-overview/api/bankStatements"
-import { UnmatchedTransactionPanel } from "@/features/event-overview/components/UnmatchedTransactionPanel"
-
-import { MobileTransactionLabel } from "./MobileTransactionLabel"
+import { MobileTransactionLabel } from "@/features/event-overview/components/UnmatchedTransactions/MobileTransactionLabel"
+import { UnmatchedTransactionPanel } from "@/features/event-overview/components/UnmatchedTransactions/UnmatchedTransactionPanel"
 
 // Figma (Design system): Návrh #562 varianta A · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27229-7536 (360 px: 27229-8929)
 export function UnmatchedTransactions({ eventId }: { eventId: string }) {

@@ -39,8 +39,8 @@ import {
 } from "@/features/event-overview/api/termChange"
 import { type TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { ImpactFigure } from "@/features/event-overview/components/ImpactFigure"
+import { TermSwapDialog } from "@/features/event-overview/components/OrganizerTermChange/TermSwapDialog"
 import { TermActionButton } from "@/features/event-overview/components/TermActionButton"
-import { TermSwapDialog } from "@/features/event-overview/components/TermSwapDialog"
 
 /**
  * Organizer changes share a preview and mutation. Adding and restoring confirm capacity in place.
