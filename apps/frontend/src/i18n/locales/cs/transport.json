@@ -80,7 +80,7 @@
   "placeColumn": "Místo odjezdu",
   "placeLabel": "Místo srazu *",
   "printChecklist": {
-    "action": "Vytisknout seznam",
+    "action": "Vytisknout",
     "phone": "Telefon účastníka",
     "title": "Seznam pro spoj"
   },

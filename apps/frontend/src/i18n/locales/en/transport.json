@@ -80,7 +80,7 @@
   "placeColumn": "Departure place",
   "placeLabel": "Meeting point *",
   "printChecklist": {
-    "action": "Print list",
+    "action": "Print",
     "phone": "Participant phone",
     "title": "Transport participant list"
   },

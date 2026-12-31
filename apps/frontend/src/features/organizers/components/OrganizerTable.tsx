@@ -49,9 +49,8 @@ export function OrganizerTable({ entries }: { entries: OrganizerEntry[] }) {
               {action ? (
                 <Button
                   variant="ghost"
-                  size="icon-lg"
+                  size="icon-sm"
                   aria-label={`${action.label}: ${name ?? email}`}
-                  tooltip={action.label}
                   onClick={action.onSelect}
                 >
                   <action.icon aria-hidden />
@@ -59,10 +58,9 @@ export function OrganizerTable({ entries }: { entries: OrganizerEntry[] }) {
               ) : isYou ? (
                 <Button
                   variant="ghost"
-                  size="icon-lg"
+                  size="icon-sm"
                   disabled
-                  aria-label={t("cannotRemoveSelf")}
-                  tooltip={t("cannotRemoveSelf")}
+                  aria-label={`${t("cannotRemoveSelf")}: ${name ?? email}`}
                 >
                   <Trash2 aria-hidden />
                 </Button>
