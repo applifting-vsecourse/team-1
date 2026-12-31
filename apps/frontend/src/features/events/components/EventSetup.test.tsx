@@ -142,6 +142,13 @@ describe("EventSetup", () => {
     expect(screen.queryByRole("link", { name: "Set capacity" })).not.toBeInTheDocument()
   })
 
+  it("stacks an open step's button under its title on a phone", async () => {
+    renderSetup(base)
+
+    const settings = await screen.findByRole("link", { name: "Open settings" })
+    expect(settings.parentElement).toHaveClass("flex-col", "sm:flex-row")
+  })
+
   it("marks the finished step done and moves on to the capacity", async () => {
     renderSetup({ ...base, termCount: 1, missing: ["ROOM", "EVALUATION_MODE"] })
 
