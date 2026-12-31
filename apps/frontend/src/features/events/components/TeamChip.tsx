@@ -42,9 +42,18 @@ export function TeamChip({
           onClick={actions.onMove}
         />
       )}
-      <span className="min-w-0 wrap-anywhere">{member.name}</span>
-      <span className="text-muted-foreground">{member.function}</span>
-      <Badge variant="secondary">{t("roomAssignments.teamBadge")}</Badge>
+      <div className="min-w-0 flex-1 wrap-anywhere md:contents print:contents">
+        <span className="min-w-0 wrap-anywhere">{member.name}</span>
+        <span className="block text-muted-foreground md:inline print:inline">
+          {member.function}
+        </span>
+        <Badge
+          variant="secondary"
+          className="mt-1 md:mt-0 print:mt-0"
+        >
+          {t("roomAssignments.teamBadge")}
+        </Badge>
+      </div>
       {actions ? (
         <span className="ml-auto">
           <TeamBedMenu
