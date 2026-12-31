@@ -17,6 +17,9 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 
+// The shared row-menu classes are 36 px high: a finger needs 44.
+const touchTarget = "max-md:min-h-control"
+
 export function TransportCardMenu({
   name,
   hasCapacity,
@@ -59,14 +62,14 @@ export function TransportCardMenu({
           {name}
         </DropdownMenuLabel>
         <DropdownMenuItem
-          className={rowMenuItemClassName}
+          className={cn(rowMenuItemClassName, touchTarget)}
           onSelect={onEdit}
         >
           {t("editAction")}
         </DropdownMenuItem>
         {canPrint && (
           <DropdownMenuItem
-            className={rowMenuItemClassName}
+            className={cn(rowMenuItemClassName, touchTarget)}
             disabled={isPrintPreparing}
             onSelect={onPrint}
           >
@@ -75,7 +78,7 @@ export function TransportCardMenu({
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          className={rowMenuDeleteClassName}
+          className={cn(rowMenuDeleteClassName, touchTarget)}
           variant="destructive"
           onSelect={onDelete}
         >

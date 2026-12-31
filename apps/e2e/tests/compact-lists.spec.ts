@@ -297,6 +297,15 @@ for (const viewport of [
         page.getByRole("menuitem", { name: "Edit", exact: true }),
         page.getByRole("menuitem", { name: "Print", exact: true }),
       )
+      if (touch) {
+        for (const action of ["Edit", "Print", "Delete"]) {
+          const item = page.getByRole("menuitem", { name: action, exact: true })
+          // Polled: the menu scales in, so the first box is smaller than the item.
+          await expect
+            .poll(async () => Math.round((await item.boundingBox())!.height))
+            .toBeGreaterThanOrEqual(44)
+        }
+      }
       await page.getByRole("menuitem", { name: "Edit", exact: true }).click()
       await expect(page.getByRole("menu")).toBeHidden()
 
