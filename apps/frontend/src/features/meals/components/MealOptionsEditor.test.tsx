@@ -61,7 +61,11 @@ describe("MealOptionsEditor", () => {
   it("adds, renames and removes restrictions and saves the whole list", async () => {
     const user = userEvent.setup()
     setup()
-    await user.click(await screen.findByRole("button", { name: "Remove Gluten-free" }))
+    const remove = await screen.findByRole("button", { name: "Remove Gluten-free" })
+    expect(remove).toHaveAttribute("data-size", "icon-sm")
+    await user.hover(remove)
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Remove Gluten-free")
+    await user.click(remove)
     await user.click(screen.getByRole("button", { name: "Add restriction" }))
     const inputs = screen.getAllByRole("textbox", { name: /^Option \d+$/ })
     await user.type(inputs[1]!, "Vegan")
