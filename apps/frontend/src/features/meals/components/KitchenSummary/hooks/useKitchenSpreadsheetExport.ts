@@ -5,8 +5,8 @@ import { spreadsheetDate, spreadsheetDateTime } from "@/lib/spreadsheet-date"
 import { termDatesLine } from "@/lib/term-label"
 
 import { recordKitchenSummaryAction, type KitchenTerm } from "@/features/meals/api/meals"
+import { getKitchenParticipantNotes } from "@/features/meals/components/KitchenSummary/lib/kitchen-participant-notes"
 import { getKitchenCombinationName } from "@/features/meals/lib/kitchen-combination-name"
-import { getKitchenParticipantNotes } from "@/features/meals/lib/kitchen-participant-notes"
 import { useMealLabel } from "@/features/meals/lib/meal-label"
 
 export function useKitchenSpreadsheetExport(eventId: string, term: KitchenTerm | undefined) {

@@ -18,7 +18,7 @@ import {
   type KitchenTerm,
   type TermMealBounds,
 } from "@/features/meals/api/meals"
-import { KitchenSummary } from "@/features/meals/components/KitchenSummary"
+import { KitchenSummary } from "@/features/meals/components/KitchenSummary/KitchenSummary"
 
 const { writeXlsxFile, toFile } = vi.hoisted(() => {
   const toFile = vi.fn().mockResolvedValue(undefined)
