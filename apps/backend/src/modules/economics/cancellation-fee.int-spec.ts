@@ -257,7 +257,10 @@ describe("kept amount of a cancelled term (integration)", () => {
     await paidThreeKeptTwo()
     for (const response of [await preview(3001), await refund(3001, true)]) {
       expect(response.status).toBe(409)
-      expect(await code(response)).toBe("CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE")
+      expect(await response.json()).toMatchObject({
+        code: "CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE",
+        params: { maximum: "3000", overpaymentCzk: "1000", retainedCzk: "2000" },
+      })
     }
     expect((await refund(3000, true)).status).toBe(204)
     expect(await kept()).toEqual([])

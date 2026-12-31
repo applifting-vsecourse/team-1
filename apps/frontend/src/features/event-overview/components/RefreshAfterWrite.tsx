@@ -45,7 +45,6 @@ export function RefreshAfterWrite({
         },
         { throwOnError: true },
       ),
-    onSuccess: onRefreshed,
     onError: (error) => onError?.(messageOf(error)),
   })
   return (
@@ -62,7 +61,9 @@ export function RefreshAfterWrite({
         type="button"
         size="lg"
         isPending={refresh.isPending}
-        onClick={() => refresh.mutate()}
+        // Given to `mutate`, so it is dropped once this dialog is gone: a slow refresh must not
+        // close the one opened after it.
+        onClick={() => refresh.mutate(undefined, { onSuccess: onRefreshed })}
       >
         {label}
       </PendingButton>

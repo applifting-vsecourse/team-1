@@ -7,7 +7,7 @@ import { z } from "zod"
 
 import { currentLanguage } from "@/i18n"
 import { parseAmount } from "@/lib/amount"
-import { apiErrorParams, HTTPError, translatedErrorMessage } from "@/lib/api-client"
+import { HTTPError, translatedErrorMessage } from "@/lib/api-client"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
@@ -16,9 +16,14 @@ import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { useRefreshAfterCancellationFee } from "@/features/event-overview/components/cancellation-fee/useCancellationFeeSaved"
 import { hasUncertainOutcome } from "@/features/event-overview/components/RefreshAfterWrite"
+import {
+  contextBalances,
+  isSameSource,
+  refundLimit,
+  type RefundSource,
+} from "@/features/event-overview/lib/refund-balances"
 
 export type RetainedRefundValues = { amount: string }
-type RefundSource = { overpaymentCzk: number; retainedCzk: number }
 
 /** The largest amount the API reads; the limit of this refund is for the server preview. */
 const API_MAX_CZK = 2_147_483_647
@@ -90,7 +95,8 @@ export function useRetainedRefundForm({
   const canPreview = isValid && !isUncertain
   const preview = useQuery({
     ...refundPreviewQueryOptions(application.id, typed, term.termId),
-    enabled: canPreview,
+    // Off while recording: a return to the tab would preview the state after the refund.
+    enabled: canPreview && !mutation.isPending && !mutation.isSuccess,
   })
   // Money moves only after the split of this very amount has been shown (D-392). Data of an
   // earlier answer stays in the query while it reloads, fails or waits offline.
@@ -98,25 +104,23 @@ export function useRetainedRefundForm({
     canPreview && preview.isSuccess && preview.fetchStatus === "idle" ? preview.data : null
   const isPaused = canPreview && preview.isPaused
   const previewError = canPreview && !isPaused && preview.isError ? preview.error : null
-  // The server's limit of this refund; it moves with payments recorded in the meantime.
-  const maximum = Number(apiErrorParams(previewError)?.maximum)
-  const limitMessage = Number.isFinite(maximum)
+  const limit = refundLimit(previewError)
+  const limitMessage = limit
     ? t(
-        term.refundableCzk > 0 || maximum !== term.retainedCzk
+        limit.overpaymentCzk > 0
           ? "cancellationFee.refundTooHighTotal"
           : "cancellationFee.refundTooHigh",
-        { amount: formatCzk(maximum) },
+        { amount: formatCzk(limit.overpaymentCzk + limit.retainedCzk) },
       )
     : null
-  const hasLimitMoved = limitMessage !== null && maximum !== term.refundableCzk + term.retainedCzk
+  const opened = { overpaymentCzk: term.refundableCzk, retainedCzk: term.retainedCzk }
+  const current = split ?? limit
   // Once anything contradicts the amounts read on opening, they never come back.
   const [isOutdated, setOutdated] = useState(false)
   const isContradicted =
-    hasLimitMoved ||
-    (split !== null &&
-      (split.overpaymentCzk !== term.refundableCzk || split.retainedCzk !== term.retainedCzk)) ||
+    (current !== null && !isSameSource(current, opened)) ||
     (mutation.isError && !isUncertain) ||
-    (previewError instanceof HTTPError && !hasUncertainOutcome(previewError) && !limitMessage)
+    (previewError instanceof HTTPError && !hasUncertainOutcome(previewError) && !limit)
   if (isContradicted && !isOutdated) setOutdated(true)
   // A refusal of the server (4xx) would only repeat.
   const isRetryable =
@@ -133,6 +137,15 @@ export function useRetainedRefundForm({
     notify.success(t("cancellationFee.refunded"))
     onSaved()
   })
+  const previewProblem =
+    isPaused || (previewError && !limit)
+      ? {
+          message: previewError ? translatedErrorMessage(previewError) : undefined,
+          retry: isRetryable ? () => void preview.refetch() : undefined,
+        }
+      : null
+  // One warning at a time: what the preview says now outranks the refused write.
+  const error = previewError || isPaused || isUncertain ? null : mutation.error
   return {
     form,
     submit,
@@ -141,19 +154,17 @@ export function useRetainedRefundForm({
     isAwaitingSplit: isValid && !split,
     /** Not a form error: revalidating the field, as on blur, would drop it. */
     limitMessage,
-    /** Something was recorded meanwhile, so the amounts read on opening no longer hold. */
-    hasLimitMoved,
-    isOutdated,
+    /** The balances to show next to the term. */
+    balances: contextBalances({
+      opened,
+      split,
+      limit,
+      isOutdated,
+      hasProblem: isUncertain || previewProblem !== null || error !== null,
+    }),
     /** Why there is no split to confirm; the limit of the refund shows under the field instead. */
-    previewProblem:
-      isPaused || (previewError && !limitMessage)
-        ? {
-            message: previewError ? translatedErrorMessage(previewError) : undefined,
-            retry: isRetryable ? () => void preview.refetch() : undefined,
-          }
-        : null,
-    // One warning at a time: what the preview says now outranks the refused write.
-    error: previewError || isPaused || isUncertain ? null : mutation.error,
+    previewProblem,
+    error,
     /** A new amount leaves the refused write behind. */
     forgetError: () => {
       if (mutation.isError) mutation.reset()

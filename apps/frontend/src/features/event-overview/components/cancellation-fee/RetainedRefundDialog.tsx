@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -12,22 +12,14 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { currentLanguage } from "@/i18n"
-import { groupAmount } from "@/lib/amount"
+import { Form } from "@/components/ui/form"
 import { translatedErrorMessage } from "@/lib/api-client"
 import { formatCzk } from "@/lib/money"
 import { termLine } from "@/lib/term-label"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import { RefundAmountField } from "@/features/event-overview/components/cancellation-fee/RefundAmountField"
+import { RefundSplitLine } from "@/features/event-overview/components/cancellation-fee/RefundSplitLine"
 import { RefreshAfterWrite } from "@/features/event-overview/components/RefreshAfterWrite"
 import { useRetainedRefundForm } from "@/features/event-overview/hooks/useRetainedRefundForm"
 
@@ -44,15 +36,13 @@ export function RetainedRefundDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation(["economics", "eventOverview", "common"])
-  const language = currentLanguage()
   const {
     form,
     submit,
     split,
     isAwaitingSplit,
     limitMessage,
-    hasLimitMoved,
-    isOutdated,
+    balances,
     previewProblem,
     error,
     forgetError,
@@ -64,12 +54,7 @@ export function RetainedRefundDialog({
     onSaved: onClose,
   })
 
-  const limitId = useId()
   const [refreshError, setRefreshError] = useState<string>()
-
-  // Once previewed, every amount comes from the preview: `term` is as it was on opening.
-  const overpaymentCzk = split?.overpaymentCzk ?? term.refundableCzk
-  const retainedCzk = split?.retainedCzk ?? term.retainedCzk
 
   return (
     <Dialog
@@ -81,22 +66,18 @@ export function RetainedRefundDialog({
       <DialogContent className="gap-4 sm:max-w-160">
         <DialogTitle className="text-2xl/8">{t("cancellationFee.refundTitle")}</DialogTitle>
         <DialogDescription className="text-base text-foreground">
-          {/* The split line repeats both amounts, so the context drops them once it shows. */}
-          {/* The amounts read on opening are not repeated once they can no longer be trusted. */}
-          {isUncertain || hasLimitMoved || previewProblem || error || (!split && isOutdated)
+          {!balances
             ? termLine(term)
-            : overpaymentCzk === 0
+            : balances.overpaymentCzk === 0
               ? t("cancellationFee.contextKept", {
                   term: termLine(term),
-                  amount: formatCzk(retainedCzk),
+                  amount: formatCzk(balances.retainedCzk),
                 })
-              : split
-                ? termLine(term)
-                : t("cancellationFee.contextBoth", {
-                    term: termLine(term),
-                    overpayment: formatCzk(overpaymentCzk),
-                    kept: formatCzk(retainedCzk),
-                  })}
+              : t("cancellationFee.contextBoth", {
+                  term: termLine(term),
+                  overpayment: formatCzk(balances.overpaymentCzk),
+                  kept: formatCzk(balances.retainedCzk),
+                })}
         </DialogDescription>
         <Form {...form}>
           <form
@@ -110,58 +91,13 @@ export function RetainedRefundDialog({
               inert={isPending || isUncertain}
               className="flex min-w-0 flex-col gap-4"
             >
-              <FormField
+              <RefundAmountField
                 control={form.control}
-                name="amount"
-                render={({ field, fieldState }) => {
-                  // The schema's error comes first.
-                  const limit = fieldState.error ? null : limitMessage
-                  return (
-                    <FormItem>
-                      <FormLabel data-error={Boolean(fieldState.error ?? limit)}>
-                        {t("cancellationFee.refundLabel")}
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          onChange={(event) => {
-                            forgetError()
-                            field.onChange(event)
-                          }}
-                          onBlur={() => {
-                            field.onChange(groupAmount(field.value, language))
-                            field.onBlur()
-                          }}
-                          aria-required
-                          autoComplete="off"
-                          inputMode="numeric"
-                          className="h-12 py-0"
-                          {...(limit ? { "aria-invalid": true, "aria-describedby": limitId } : {})}
-                        />
-                      </FormControl>
-                      <FormMessage {...(limit ? { id: limitId, children: limit } : {})} />
-                    </FormItem>
-                  )
-                }}
+                limitMessage={limitMessage}
+                onEdit={forgetError}
               />
             </fieldset>
-            {split ? (
-              <p
-                aria-live="polite"
-                className={overpaymentCzk > 0 ? undefined : "text-sm text-muted-foreground"}
-              >
-                {overpaymentCzk > 0
-                  ? t("cancellationFee.refundSplit", {
-                      overpaymentFrom: formatCzk(overpaymentCzk),
-                      overpaymentTo: formatCzk(split.overpaymentAfterCzk),
-                      keptFrom: formatCzk(retainedCzk),
-                      keptTo: formatCzk(split.retainedAfterCzk),
-                    })
-                  : t("cancellationFee.keptAfter", {
-                      amount: formatCzk(split.retainedAfterCzk),
-                    })}
-              </p>
-            ) : null}
+            {split ? <RefundSplitLine split={split} /> : null}
             {previewProblem ? (
               <Alert variant="destructive">
                 <AlertTitle>

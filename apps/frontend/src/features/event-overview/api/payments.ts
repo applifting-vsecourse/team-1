@@ -240,6 +240,7 @@ const refundPreviewSchema = z.object({
   overpaymentAfterCzk: z.number().int(),
   retainedAfterCzk: z.number().int(),
 })
+export type RefundPreview = z.infer<typeof refundPreviewSchema>
 
 /** How the server splits a refund between the overpayment and the kept amount (D-392). */
 export const refundPreviewQueryOptions = (

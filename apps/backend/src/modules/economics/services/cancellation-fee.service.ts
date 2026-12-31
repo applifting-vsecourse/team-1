@@ -91,7 +91,6 @@ export class CancellationFeeService {
     organizationId: string,
     userId: string,
   ): Promise<void> {
-    // The application lock: a refund of the kept amount takes only this one.
     const term = await this.lockTerm(tx, applicationId, termId, organizationId)
     if (term.retainedCzk === 0) return
     await this.fees.apply(tx, term, planFeeDelete(term), {
@@ -174,7 +173,14 @@ export class CancellationFeeService {
       undefined,
       check.maximum === undefined
         ? undefined
-        : { maximum: String(check.maximum), context: "limit" },
+        : {
+            maximum: String(check.maximum),
+            context: "limit",
+            ...(check.source && {
+              overpaymentCzk: String(check.source.overpaymentCzk),
+              retainedCzk: String(check.source.retainedCzk),
+            }),
+          },
     )
   }
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import {
+  focusManager,
   onlineManager,
   QueryClient,
   QueryClientProvider,
@@ -57,24 +58,35 @@ const formatCzk = (amount: number) => formatMoney(amount).replaceAll("\u00a0", "
 const wrap = (node: ReactNode, client = new QueryClient()) =>
   render(<QueryClientProvider client={client}>{node}</QueryClientProvider>)
 
-const refusal = (code: string, maximum?: number) =>
+type Balances = { overpaymentCzk: number; retainedCzk: number }
+
+const refusal = (code: string, limit?: Balances) =>
   Response.json(
     {
       statusCode: 409,
       code,
       message: code,
-      ...(maximum === undefined ? {} : { params: { maximum: String(maximum), context: "limit" } }),
+      ...(limit && {
+        params: {
+          maximum: String(limit.overpaymentCzk + limit.retainedCzk),
+          context: "limit",
+          overpaymentCzk: String(limit.overpaymentCzk),
+          retainedCzk: String(limit.retainedCzk),
+        },
+      }),
     },
     { status: 409 },
   )
 
-/** The preview refuses every amount with this limit; nothing else may be sent. */
-const respondOverLimit = (maximum: number) => {
+/** The preview refuses every amount above these balances; nothing else may be sent. */
+const respondOverLimit = (overpaymentCzk: number, retainedCzk: number) => {
   const writes: string[] = []
   vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
     const request = input as Request
     if (request.method !== "GET") writes.push(request.method)
-    return Promise.resolve(refusal("CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE", maximum))
+    return Promise.resolve(
+      refusal("CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE", { overpaymentCzk, retainedCzk }),
+    )
   })
   return writes
 }
@@ -238,7 +250,7 @@ describe("RetainedRefundDialog", () => {
 
   it("refuses a refund above the kept amount", async () => {
     const user = userEvent.setup()
-    const writes = respondOverLimit(2000)
+    const writes = respondOverLimit(0, 2000)
     wrap(
       <RetainedRefundDialog
         application={application}
@@ -306,7 +318,7 @@ describe("RetainedRefundDialog", () => {
 
   it("refuses a refund above the overpayment and the kept amount together", async () => {
     const user = userEvent.setup()
-    const writes = respondOverLimit(3000)
+    const writes = respondOverLimit(1000, 2000)
     wrap(
       <RetainedRefundDialog
         application={application}
@@ -546,16 +558,98 @@ describe("RetainedRefundDialog", () => {
     expect(sent.writes).toBe(1)
   })
 
-  it("drops the amounts read on opening once the server names another limit", async () => {
+  it("shows the balances behind the limit instead of the ones read on opening", async () => {
     const user = userEvent.setup()
-    respondOverLimit(4000)
+    respondOverLimit(2500, 1500)
     open()
 
     await user.type(screen.getByLabelText("Refund *"), "5000")
 
     await screen.findByText(new RegExp(`together: ${formatCzk(4000)}`))
-    expect(screen.getByRole("dialog")).not.toHaveTextContent("Overpayment:")
-    expect(screen.getByRole("dialog")).not.toHaveTextContent("Kept:")
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      `Overpayment: ${formatCzk(2500)} · Kept: ${formatCzk(1500)}`,
+    )
+  })
+
+  it("names both balances when only their split moved and the sum stayed", async () => {
+    const user = userEvent.setup()
+    const moved = { overpaymentCzk: 500, retainedCzk: 1500 }
+    respondOverLimit(moved.overpaymentCzk, moved.retainedCzk)
+    wrap(
+      <RetainedRefundDialog
+        application={application}
+        term={kept}
+        onClose={vi.fn()}
+      />,
+    )
+
+    await user.type(screen.getByLabelText("Refund *"), "2500")
+
+    await screen.findByText(new RegExp(`kept amount together: ${formatCzk(2000)}`))
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      `Overpayment: ${formatCzk(500)} · Kept: ${formatCzk(1500)}`,
+    )
+  })
+
+  /** Another query of the overview that the refresh waits for, until it is released. */
+  const holdRefresh = (client: QueryClient) => {
+    let isHeld = false
+    let release: () => void = vi.fn()
+    const unsubscribe = new QueryObserver(client, {
+      queryKey: [...overviewKeys.all(), "probe"],
+      queryFn: () => (isHeld ? new Promise<number>((resolve) => (release = () => resolve(2))) : 1),
+    }).subscribe(vi.fn())
+    return { hold: () => (isHeld = true), release: () => release(), unsubscribe }
+  }
+
+  it("does not close a later dialog when the refresh of the closed one ends", async () => {
+    const user = userEvent.setup()
+    const client = new QueryClient()
+    const probe = holdRefresh(client)
+    serve({
+      preview: () => Response.json(changed),
+      write: () => new Response(null, { status: 504 }),
+    })
+    const first = open(client)
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+    await screen.findByText(/Overpayment: .* → /)
+    await user.click(submit())
+    const refresh = await screen.findByRole("button", { name: "Refresh overview" })
+    probe.hold()
+    await user.click(refresh)
+    first.unmount()
+
+    probe.release()
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+    expect(first.onClose).not.toHaveBeenCalled()
+    probe.unsubscribe()
+  })
+
+  it("does not preview again on a return to the tab while the saved refund refreshes", async () => {
+    const user = userEvent.setup()
+    const client = new QueryClient()
+    const probe = holdRefresh(client)
+    const sent = serve({
+      preview: () => (sent.writes ? refusal("CANCELLATION_FEE_NOT_FOUND") : Response.json(changed)),
+    })
+    const { onClose } = open(client)
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+    await screen.findByText(/Overpayment: .* → /)
+    const before = sent.previews
+    probe.hold()
+    await user.click(submit())
+    await waitFor(() => expect(sent.writes).toBe(1))
+
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+    await waitFor(() => expect(client.isFetching()).toBeGreaterThan(0))
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+
+    probe.release()
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(sent.previews).toBe(before)
+    focusManager.setFocused(undefined)
+    probe.unsubscribe()
   })
 
   it("keeps the limit under the field after a submit and leaving the field", async () => {
@@ -564,7 +658,10 @@ describe("RetainedRefundDialog", () => {
     serve({
       preview: () =>
         isRefused
-          ? refusal("CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE", 1000)
+          ? refusal("CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE", {
+              overpaymentCzk: 500,
+              retainedCzk: 500,
+            })
           : Response.json(changed),
       write: () => {
         isRefused = true
@@ -598,7 +695,7 @@ describe("RetainedRefundDialog", () => {
     ["a lower limit than on opening", 2500, "2800"],
   ])("explains the limit after leaving the field (%s)", async (_, limit, amount) => {
     const user = userEvent.setup()
-    respondOverLimit(limit)
+    respondOverLimit(limit - 1000, 1000)
     open()
     await user.click(submit())
     const field = screen.getByLabelText("Refund *")
@@ -697,7 +794,7 @@ describe("RetainedRefundDialog", () => {
 
   it("keeps outdated amounts away while the amount is retyped after a moved limit", async () => {
     const user = userEvent.setup()
-    respondOverLimit(2500)
+    respondOverLimit(1500, 1000)
     open()
     const field = screen.getByLabelText("Refund *")
     await user.type(field, "2800")

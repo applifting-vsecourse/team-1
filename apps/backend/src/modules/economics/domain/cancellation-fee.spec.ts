@@ -90,6 +90,7 @@ describe("splitRefund (D-392)", () => {
       ok: false,
       error: "CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE",
       maximum: 3000,
+      source: { overpaymentCzk: 1000, retainedCzk: 2000 },
     })
   })
 

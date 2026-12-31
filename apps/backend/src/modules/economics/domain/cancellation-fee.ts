@@ -16,7 +16,18 @@ export type CancellationFeeTerm = {
 export const termOverpayment = (term: CancellationFeeTerm): number =>
   computeRefundableAmount(computeTermDue(term), term.paidCzk, term.retainedCzk)
 
-export type FeeCheck = { ok: true } | { ok: false; error: ErrorCode; maximum?: number }
+/** The two balances a refund is taken from. */
+export type RefundSource = { overpaymentCzk: number; retainedCzk: number }
+
+export type FeeCheck =
+  | { ok: true }
+  | {
+      ok: false
+      error: ErrorCode
+      maximum?: number
+      /** What the maximum of a refund adds up from: the same sum can be split anew meanwhile. */
+      source?: RefundSource
+    }
 
 /**
  * A kept amount is written for a cancelled term and at most up to its overpayment, counting the
@@ -32,9 +43,6 @@ export function checkCancellationFee(term: CancellationFeeTerm, amountCzk: numbe
     return { ok: false, error: "CANCELLATION_FEE_EXCEEDS_OVERPAYMENT", maximum }
   return { ok: true }
 }
-
-/** The two balances a refund is taken from. */
-export type RefundSource = { overpaymentCzk: number; retainedCzk: number }
 
 export type RefundSplit = RefundSource & {
   fromRetainedCzk: number
@@ -53,7 +61,12 @@ export function splitRefund(
     return { ok: false, error: "VALIDATION_FAILED" }
   const maximum = overpaymentCzk + retainedCzk
   if (amountCzk > maximum)
-    return { ok: false, error: "CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE", maximum }
+    return {
+      ok: false,
+      error: "CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE",
+      maximum,
+      source: { overpaymentCzk, retainedCzk },
+    }
   const fromOverpaymentCzk = Math.min(amountCzk, overpaymentCzk)
   const fromRetainedCzk = amountCzk - fromOverpaymentCzk
   return {
