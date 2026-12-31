@@ -132,6 +132,7 @@
     "documents": {
       "body": "Nejbližší termín odevzdání {{date}}",
       "bodyNoDue": "Bez termínu odevzdání",
+      "bodyPassed": "Termín odevzdání uplynul {{date}}",
       "title": "Chybějící dokumenty · {{count}}"
     },
     "emailDeliveryIssues": {

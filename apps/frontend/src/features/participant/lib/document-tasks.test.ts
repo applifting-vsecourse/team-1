@@ -1,6 +1,6 @@
 import type { DocumentState } from "@/lib/documents"
 
-import { documentTask, isDocumentListed } from "@/features/participant/lib/document-tasks"
+import { documentTask } from "@/features/participant/lib/document-tasks"
 
 const base: DocumentState = {
   id: "d1",
@@ -71,13 +71,5 @@ describe("documentTask", () => {
         progress: "HANDED_IN",
       }),
     ).toBeNull()
-  })
-})
-
-describe("isDocumentListed", () => {
-  it("lists a document once paper or a file exists for it", () => {
-    expect(isDocumentListed(base)).toBe(false)
-    expect(isDocumentListed({ ...base, paperSubmittedAt: "2027-06-28T10:00:00.000Z" })).toBe(true)
-    expect(isDocumentListed({ ...base, upload: upload("PENDING_REVIEW") })).toBe(true)
   })
 })

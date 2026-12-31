@@ -1,6 +1,10 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
-import { DOCUMENT_TERM_STATUSES, documentProgress } from "@/modules/documents/domain/document"
+import {
+  missingDocumentCount,
+  nearestOwedDue,
+  owesDocuments,
+} from "@/modules/documents/domain/document"
 import { ListedApplication } from "@/modules/overview/domain/application-list"
 import { Injectable } from "@nestjs/common"
 
@@ -8,14 +12,27 @@ import { Injectable } from "@nestjs/common"
 export class ApplicationListRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** The earliest deadline of a required document that has not passed yet; `null` without one. */
-  async nearestDocumentDue(eventId: string, today: Date): Promise<string | null> {
-    const next = await this.prisma.eventDocument.findFirst({
-      where: { eventId, dueDate: { gte: today } },
-      orderBy: { dueDate: "asc" },
-      select: { dueDate: true },
-    })
-    return next?.dueDate?.toISOString().slice(0, 10) ?? null
+  /** The earliest deadline of a document that a confirmed application still owes, passed or not. */
+  async nearestDocumentDue(eventId: string): Promise<string | null> {
+    const [documents, applications] = await Promise.all([
+      this.prisma.eventDocument.findMany({
+        where: { eventId },
+        select: { id: true, dueDate: true },
+      }),
+      this.prisma.application.findMany({
+        where: { eventId, event: { documentsLogisticsEnabled: true } },
+        select: {
+          terms: { select: { status: true, term: { select: { cancelledAt: true } } } },
+          documents: { select: { eventDocumentId: true, paperSubmittedAt: true, status: true } },
+        },
+      }),
+    ])
+    const owing = applications
+      .filter(({ terms }) =>
+        owesDocuments(terms.map(({ status, term }) => ({ status, cancelledAt: term.cancelledAt }))),
+      )
+      .map(({ documents: handIns }) => handIns)
+    return nearestOwedDue(documents, owing)?.toISOString().slice(0, 10) ?? null
   }
 
   async find(eventId: string, organizationId: string): Promise<ListedApplication[]> {
@@ -60,23 +77,14 @@ export class ApplicationListRepository {
     return rows.map(({ event, documents, ...row }) => ({
       ...row,
       evaluationMode: event.evaluationMode,
-      missingDocumentCount:
+      missingDocumentCount: missingDocumentCount(
+        event.documents.map(({ id }) => id),
+        documents,
         event.documentsLogisticsEnabled &&
-        row.terms.some(
-          ({ status, term }) =>
-            term.cancelledAt === null &&
-            (DOCUMENT_TERM_STATUSES as readonly string[]).includes(status),
-        )
-          ? event.documents.filter(
-              ({ id }) =>
-                documentProgress(
-                  documents.find((handedIn) => handedIn.eventDocumentId === id) ?? {
-                    paperSubmittedAt: null,
-                    status: null,
-                  },
-                ) !== "HANDED_IN",
-            ).length
-          : 0,
+          owesDocuments(
+            row.terms.map(({ status, term }) => ({ status, cancelledAt: term.cancelledAt })),
+          ),
+      ),
       terms: row.terms.map(({ status, priceCzk, term, payments, cancellationFee }) => ({
         id: term.id,
         termNumber: term.number,

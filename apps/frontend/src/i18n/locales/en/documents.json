@@ -2,10 +2,15 @@
   "deleteDialog": {
     "cancel": "Cancel",
     "confirm": "Delete document",
-    "description": "The document “{{name}}” will disappear from the event and from applications.",
+    "description": "The document “{{name}}” will disappear from the event.",
     "title": "Delete document",
-    "warning": "Uploaded files ({{count}}) and paper hand-in records are deleted too. This cannot be undone.",
-    "warningNoFiles": "Paper hand-in records are deleted too. This cannot be undone."
+    "warning": "Only a document nobody has uploaded or handed in on paper can be deleted."
+  },
+  "deleteFileDialog": {
+    "cancel": "Cancel",
+    "confirm": "Delete file",
+    "description": "The file for “{{name}}” will be deleted for good and the document is outstanding again.",
+    "title": "Delete file"
   },
   "dialog": {
     "addDescription": "The applicant sees the name, the deadline and the form to download.",
@@ -36,6 +41,9 @@
     "cancelLabel": "Cancel hand-in: {{name}}",
     "cancelPaper": "Cancel hand-in",
     "cancelToast": "Handing in cancelled",
+    "deleteFile": "Delete",
+    "deleteFileLabel": "Delete file: {{name}}",
+    "deleteFileToast": "File deleted",
     "dueLine": "Hand in by {{date}}",
     "dueLineForm": "Hand in by {{date}} · form to print",
     "handedIn": "Handed in",

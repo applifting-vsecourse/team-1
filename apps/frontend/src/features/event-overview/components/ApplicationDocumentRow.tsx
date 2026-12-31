@@ -15,6 +15,7 @@ import {
   fetchApplicationDocumentFile,
   setDocumentPaper,
 } from "@/features/event-overview/api/documents"
+import { DeleteDocumentFileDialog } from "@/features/event-overview/components/DeleteDocumentFileDialog"
 import { ReturnDocumentDialog } from "@/features/event-overview/components/ReturnDocumentDialog"
 
 /**
@@ -35,6 +36,7 @@ export function ApplicationDocumentRow({
   const [isPending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isReturning, setReturning] = useState(false)
+  const [isDeletingFile, setDeletingFile] = useState(false)
   const { upload } = document
 
   const run = async (action: () => Promise<unknown>, success: string) => {
@@ -127,6 +129,19 @@ export function ApplicationDocumentRow({
             {t("organizer.view")}
           </PendingButton>
         ) : null}
+        {upload ? (
+          <PendingButton
+            type="button"
+            size="sm"
+            variant="outline"
+            className="text-field-error"
+            isPending={false}
+            aria-label={t("organizer.deleteFileLabel", { name: document.name })}
+            onClick={() => setDeletingFile(true)}
+          >
+            {t("organizer.deleteFile")}
+          </PendingButton>
+        ) : null}
         {upload?.status === "PENDING_REVIEW" ? (
           <>
             <PendingButton
@@ -191,6 +206,14 @@ export function ApplicationDocumentRow({
           </PendingButton>
         )}
       </div>
+      {isDeletingFile ? (
+        <DeleteDocumentFileDialog
+          applicationId={applicationId}
+          documentId={document.id}
+          documentName={document.name}
+          onClose={() => setDeletingFile(false)}
+        />
+      ) : null}
       {isReturning ? (
         <ReturnDocumentDialog
           applicationId={applicationId}

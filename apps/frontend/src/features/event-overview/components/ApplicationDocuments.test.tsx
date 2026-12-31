@@ -7,10 +7,15 @@ import type { DocumentState } from "@/lib/documents"
 
 import { ApplicationDocuments } from "@/features/event-overview/components/ApplicationDocuments"
 
-const { get, post, put } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
+const { get, post, put, del } = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  put: vi.fn(),
+  del: vi.fn(),
+}))
 vi.mock("@/lib/api-client", async () => ({
   ...(await vi.importActual<object>("@/lib/api-client")),
-  api: { get, post, put },
+  api: { get, post, put, delete: del },
 }))
 
 const base: DocumentState = {
@@ -55,6 +60,7 @@ describe("ApplicationDocuments", () => {
     vi.clearAllMocks()
     put.mockResolvedValue({})
     post.mockResolvedValue({})
+    del.mockResolvedValue({})
   })
 
   it("shows a missing document with its deadline and records the paper", async () => {
@@ -96,6 +102,29 @@ describe("ApplicationDocuments", () => {
       expect(post).toHaveBeenCalledWith("organizer/applications/a1/documents/d1/return", {
         json: { reason: "Unreadable scan" },
       }),
+    )
+  })
+
+  it("hides the overdue chip of a returned document", async () => {
+    renderDocuments([
+      {
+        ...pending,
+        progress: "RETURNED",
+        isOverdue: true,
+        upload: { ...pending.upload!, status: "RETURNED", returnReason: "Chybí razítko" },
+      },
+    ])
+    expect(await screen.findByText("Returned")).toBeVisible()
+    expect(screen.queryByText("Overdue")).toBeNull()
+  })
+
+  it("deletes the uploaded file after a confirmation", async () => {
+    renderDocuments([pending])
+    await userEvent.click(await screen.findByRole("button", { name: /Delete file: Bezinfekčnost/ }))
+    expect(del).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole("button", { name: "Delete file" }))
+    await waitFor(() =>
+      expect(del).toHaveBeenCalledWith("organizer/applications/a1/documents/d1/file"),
     )
   })
 

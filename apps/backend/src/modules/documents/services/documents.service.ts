@@ -98,10 +98,13 @@ export class DocumentsService {
     })
   }
 
-  /** Removes the document with everything recorded against it: paper marks and uploaded files go with it. */
+  /** Removes a document nobody has uploaded or handed in on paper; otherwise the data would go with it. */
   async delete(user: Identity, eventId: string, documentId: string): Promise<void> {
     await this.access.assertCanAccessEvent(user, eventId)
-    if (!(await this.repository.deleteForEvent(eventId, documentId))) throw this.forbidden()
+    if (!(await this.repository.findForEvent(eventId, documentId))) throw this.forbidden()
+    if (!(await this.repository.deleteUnused(eventId, documentId))) {
+      throw new AppException(HttpStatus.CONFLICT, "DOCUMENT_IN_USE")
+    }
   }
 
   /** The form to print: the organizer of the event opens it from the settings. */
@@ -165,6 +168,17 @@ export class DocumentsService {
       },
     ])
     return file
+  }
+
+  /** The organizer deletes the uploaded file in any state; the document is then outstanding again. */
+  async deleteFile(user: Identity, applicationId: string, documentId: string): Promise<void> {
+    const application = await this.organizerApplication(user, applicationId)
+    const removed = await this.repository.removeUpload(application.id, documentId, [
+      "PENDING_REVIEW",
+      "RETURNED",
+      "ACCEPTED",
+    ])
+    if (!removed) throw this.forbidden()
   }
 
   async accept(user: Identity, applicationId: string, documentId: string): Promise<void> {

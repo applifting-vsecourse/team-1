@@ -2,7 +2,6 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
 import {
   CheckedDocumentFile,
-  DOCUMENT_TERM_STATUSES,
   DocumentInput,
   documentProgress,
   DocumentState,
@@ -11,6 +10,7 @@ import {
   isoDay,
   isOverdue,
   isStoredDocumentType,
+  owesDocuments,
   StoredDocumentType,
 } from "@/modules/documents/domain/document"
 import { Injectable } from "@nestjs/common"
@@ -154,10 +154,19 @@ export class DocumentsRepository {
     })
   }
 
-  /** `false` when the event has no such document. */
-  async deleteForEvent(eventId: string, documentId: string): Promise<boolean> {
+  /**
+   * Deletes the document only while nobody uploaded or handed in anything for it, in one statement
+   * so a hand-in that lands meanwhile makes it match nothing. `false` when it was not deleted.
+   */
+  async deleteUnused(eventId: string, documentId: string): Promise<boolean> {
     const result = await this.prisma.eventDocument.deleteMany({
-      where: { id: documentId, eventId },
+      where: {
+        id: documentId,
+        eventId,
+        applicationDocuments: {
+          none: { OR: [{ status: { not: null } }, { paperSubmittedAt: { not: null } }] },
+        },
+      },
     })
     return result.count === 1
   }
@@ -214,10 +223,8 @@ export class DocumentsRepository {
       email: row.email,
       locale: row.locale,
       participant: `${row.firstName} ${row.lastName}`,
-      takesPart: row.terms.some(
-        ({ status, term }) =>
-          term.cancelledAt === null &&
-          (DOCUMENT_TERM_STATUSES as readonly string[]).includes(status),
+      takesPart: owesDocuments(
+        row.terms.map(({ status, term }) => ({ status, cancelledAt: term.cancelledAt })),
       ),
     }
   }
@@ -367,9 +374,13 @@ export class DocumentsRepository {
   }
 
   /** The participant takes back a file that still waits for a decision. */
-  async removeUpload(applicationId: string, documentId: string): Promise<boolean> {
+  async removeUpload(
+    applicationId: string,
+    documentId: string,
+    statuses: DocumentUploadStatus[] = ["PENDING_REVIEW"],
+  ): Promise<boolean> {
     const result = await this.prisma.applicationDocument.updateMany({
-      where: { applicationId, eventDocumentId: documentId, status: "PENDING_REVIEW" },
+      where: { applicationId, eventDocumentId: documentId, status: { in: statuses } },
       data: {
         fileName: null,
         contentType: null,

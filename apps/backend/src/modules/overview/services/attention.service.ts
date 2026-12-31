@@ -1,4 +1,3 @@
-import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { ChangeRequestService } from "@/modules/applications/services/change-request.service"
 import { Attention, computeAttention } from "@/modules/overview/domain/attention"
 import { paymentOverview } from "@/modules/overview/domain/payment-overview"
@@ -44,7 +43,7 @@ export class AttentionService {
         this.changeRequests.pendingForEvent(user, eventId),
         this.emailDeliveryIssues.count(organizationId, eventId),
         this.transport.list(user, eventId),
-        this.applications.nearestDocumentDue(eventId, todayInPrague(new Date())),
+        this.applications.nearestDocumentDue(eventId),
       ])
     return {
       ...computeAttention(

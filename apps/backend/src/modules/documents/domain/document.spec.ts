@@ -9,7 +9,10 @@ import {
   documentProgress,
   isOverdue,
   MAX_DOCUMENT_BYTES,
+  missingDocumentCount,
+  nearestOwedDue,
   normalizeDocumentInput,
+  owesDocuments,
 } from "./document"
 
 const pdf = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.alloc(32)])
@@ -155,5 +158,38 @@ describe("what may change", () => {
   it("keeps the online upload on while any file exists", () => {
     expect(canStopAcceptingUploads(0)).toBe(true)
     expect(canStopAcceptingUploads(1)).toBe(false)
+  })
+})
+
+describe("who owes documents", () => {
+  const paper = new Date("2027-06-01T00:00:00Z")
+  it("asks only confirmed applications whose term is still on", () => {
+    expect(owesDocuments([{ status: "CONFIRMED", cancelledAt: null }])).toBe(true)
+    expect(owesDocuments([{ status: "TO_EVALUATE", cancelledAt: null }])).toBe(false)
+    expect(owesDocuments([{ status: "WAITLISTED", cancelledAt: null }])).toBe(false)
+    expect(owesDocuments([{ status: "CONFIRMED", cancelledAt: paper }])).toBe(false)
+  })
+
+  it("counts the documents not handed in and nothing for one that owes none", () => {
+    const handIns = [
+      { eventDocumentId: "a", paperSubmittedAt: paper, status: null },
+      { eventDocumentId: "b", paperSubmittedAt: null, status: "RETURNED" as const },
+    ]
+    expect(missingDocumentCount(["a", "b", "c"], handIns, true)).toBe(2)
+    expect(missingDocumentCount(["a", "b", "c"], handIns, false)).toBe(0)
+  })
+
+  it("gives the earliest deadline of a document somebody still owes, even a passed one", () => {
+    const documents = [
+      { id: "a", dueDate: new Date("2027-05-01T00:00:00Z") },
+      { id: "b", dueDate: new Date("2027-06-30T00:00:00Z") },
+      { id: "c", dueDate: null },
+    ]
+    const handedA = [{ eventDocumentId: "a", paperSubmittedAt: paper, status: null }]
+    expect(nearestOwedDue(documents, [handedA, []])?.toISOString().slice(0, 10)).toBe("2027-05-01")
+    // Everybody handed in A, so the nearest owed deadline is B's.
+    expect(nearestOwedDue(documents, [handedA])?.toISOString().slice(0, 10)).toBe("2027-06-30")
+    expect(nearestOwedDue([documents[2]!], [[]])).toBeNull()
+    expect(nearestOwedDue(documents, [])).toBeNull()
   })
 })

@@ -12,6 +12,7 @@ import { RequiresModule } from "@/shared/event-modules/requires-module.decorator
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   HttpCode,
@@ -85,6 +86,21 @@ export class OrganizerApplicationDocumentsController {
       download,
       response,
     )
+  }
+
+  @Delete(":documentId/file")
+  @HttpCode(204)
+  @ApiOperation({
+    summary: "Delete the uploaded file in any state; the document is outstanding again",
+  })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 403, description: "Foreign application or no file" })
+  async deleteFile(
+    @User() user: Identity,
+    @Param("applicationId") applicationId: string,
+    @Param("documentId") documentId: string,
+  ): Promise<void> {
+    await this.documents.deleteFile(user, applicationId, documentId)
   }
 
   @Post(":documentId/accept")

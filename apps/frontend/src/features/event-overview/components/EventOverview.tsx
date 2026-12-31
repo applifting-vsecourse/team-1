@@ -24,6 +24,7 @@ import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { useOnPragueDayChange } from "@/hooks/useOnPragueDayChange"
 import { formatDate } from "@/lib/date"
+import { todayIsoInAppZone } from "@/lib/date-input"
 import { useEventModules } from "@/lib/event-modules"
 import { formatCzk } from "@/lib/money"
 import { termLine } from "@/lib/term-label"
@@ -210,7 +211,12 @@ function attentionCards(data: Attention, t: Translate) {
       count: data.missingDocumentCount,
       title: t("attention.documents.title", { count: data.missingDocumentCount }),
       body: data.nearestDocumentDue
-        ? t("attention.documents.body", { date: formatDate(data.nearestDocumentDue) })
+        ? t(
+            data.nearestDocumentDue < todayIsoInAppZone()
+              ? "attention.documents.bodyPassed"
+              : "attention.documents.body",
+            { date: formatDate(data.nearestDocumentDue) },
+          )
         : t("attention.documents.bodyNoDue"),
       search: { document: "MISSING" },
     },

@@ -15,7 +15,7 @@ import { notify } from "@/lib/notify"
 
 import { deleteEventDocument, type EventDocument } from "@/features/events/api/documents"
 
-/** Confirms removing a required document: the files uploaded against it go with it, so it is spelled out. */
+/** Confirms removing a required document; the server refuses one that anybody has uploaded or handed in. */
 export function DeleteDocumentDialog({
   eventId,
   document,
@@ -53,11 +53,7 @@ export function DeleteDocumentDialog({
             {t("deleteDialog.description", { name: document.name })}
           </DialogDescription>
         </DialogHeader>
-        <p className="text-sm">
-          {document.uploadedCount > 0
-            ? t("deleteDialog.warning", { count: document.uploadedCount })
-            : t("deleteDialog.warningNoFiles")}
-        </p>
+        <p className="text-sm">{t("deleteDialog.warning")}</p>
         {remove.isError ? (
           <p
             role="alert"

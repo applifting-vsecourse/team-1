@@ -191,12 +191,21 @@ describe("documents (integration)", () => {
       expect((await stateFor(id)).isOverdue).toBe(false)
     })
 
-    it("deletes a document and lets a stranger neither delete it nor find it afterwards", async () => {
+    it("deletes a document nobody has handed in, and refuses one that has something recorded", async () => {
       const id = await create({ name: "Smazat" })
       expect((await send(`${documents()}/${id}`, otherOrganizer, "DELETE")).status).toBe(403)
       expect((await send(`${documents()}/${id}`, organizer, "DELETE")).status).toBe(204)
       expect(await list()).toEqual([])
       expect((await send(`${documents()}/${id}`, organizer, "DELETE")).status).toBe(403)
+
+      const used = await create({ name: "Odevzdáno" })
+      await send(`${ofApplication()}/${used}/paper`, organizer, "PUT", { isSubmitted: true })
+      const refused = await send(`${documents()}/${used}`, organizer, "DELETE")
+      expect(refused.status).toBe(409)
+      expect(((await refused.json()) as { code: string }).code).toBe("DOCUMENT_IN_USE")
+      // Taking the record back frees the document again.
+      await send(`${ofApplication()}/${used}/paper`, organizer, "PUT", { isSubmitted: false })
+      expect((await send(`${documents()}/${used}`, organizer, "DELETE")).status).toBe(204)
     })
 
     it("keeps documents of another organization out of reach", async () => {
@@ -265,6 +274,35 @@ describe("documents (integration)", () => {
       await send(`${ofApplication()}/${id}/paper`, organizer, "PUT", { isSubmitted: true })
       expect(await missing()).not.toContain(applicationId)
       expect(await card()).toBe(before - 1)
+    })
+
+    it("asks documents only of confirmed applications and shows the nearest deadline still owed", async () => {
+      await create({ name: "Prošlý", dueDate: "2020-01-01" })
+      await create({ name: "Budoucí", dueDate: "2099-01-01" })
+      const attention = async () =>
+        (await (await send(`/organizer/events/${eventId}/attention`, organizer)).json()) as {
+          missingDocumentCount: number
+          nearestDocumentDue: string | null
+        }
+      // The deadline has passed, yet somebody still owes it: the card shows it, not "no deadline".
+      expect((await attention()).nearestDocumentDue).toBe("2020-01-01")
+      const terms = await prisma.applicationTerm.findMany({ where: { applicationId } })
+      const confirmed = terms.map(({ id, status }) => ({ id, status }))
+      try {
+        await prisma.applicationTerm.updateMany({
+          where: { applicationId },
+          data: { status: "WAITLISTED" },
+        })
+        expect(await (await send(mine(), participant)).json()).toEqual([])
+        const listed = (await (
+          await send(`/organizer/events/${eventId}/applications?document=MISSING`, organizer)
+        ).json()) as { id: string }[]
+        expect(listed.map(({ id }) => id)).not.toContain(applicationId)
+      } finally {
+        for (const { id, status } of confirmed) {
+          await prisma.applicationTerm.update({ where: { id }, data: { status } })
+        }
+      }
     })
 
     it("keeps another applicant and a stranger from the application's documents", async () => {
@@ -401,6 +439,27 @@ describe("documents (integration)", () => {
       await send(`${mine()}/${id}/file`, participant, "DELETE")
       expect((await off(false)).status).toBe(204)
       expect((await list())[0]).toMatchObject({ acceptsUpload: false, uploadedCount: 0 })
+    })
+
+    it("lets the organizer delete the file in any state, and the document is outstanding again", async () => {
+      const id = await create()
+      expect((await send(`${ofApplication()}/${id}/file`, organizer, "DELETE")).status).toBe(403)
+      for (const decide of [
+        () => undefined,
+        () => send(`${ofApplication()}/${id}/accept`, organizer, "POST"),
+      ]) {
+        const upload = await multipart(`${mine()}/${id}/file`, participant, "PUT", "file", {
+          data: pdf(),
+          type: "application/pdf",
+          name: "potvrzeni.pdf",
+        })
+        expect(upload.status).toBeLessThan(300)
+        await decide()
+        expect((await send(`${ofApplication()}/${id}/file`, organizer, "DELETE")).status).toBe(204)
+        const state = await stateFor(id)
+        expect(state.upload).toBeNull()
+        expect(state.progress).toBe("MISSING")
+      }
     })
 
     it("decides one file at a time: a decision made first wins", async () => {

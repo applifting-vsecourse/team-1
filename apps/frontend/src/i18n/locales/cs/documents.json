@@ -2,10 +2,15 @@
   "deleteDialog": {
     "cancel": "Zrušit",
     "confirm": "Odstranit dokument",
-    "description": "Dokument „{{name}}“ zmizí z akce i z přihlášek.",
+    "description": "Dokument „{{name}}“ zmizí z akce.",
     "title": "Odstranit dokument",
-    "warning": "Smažou se i nahrané soubory ({{count}}) a záznamy o odevzdání na papíře. Tuto akci nelze vrátit.",
-    "warningNoFiles": "Smažou se i záznamy o odevzdání na papíře. Tuto akci nelze vrátit."
+    "warning": "Odstranit jde jen dokument, který ještě nikdo nenahrál ani neodevzdal na papíře."
+  },
+  "deleteFileDialog": {
+    "cancel": "Zrušit",
+    "confirm": "Smazat soubor",
+    "description": "Soubor u dokumentu „{{name}}“ se nenávratně smaže a dokument bude znovu nevyřízený.",
+    "title": "Smazat soubor"
   },
   "dialog": {
     "addDescription": "Přihlašovatel uvidí název, termín odevzdání i formulář ke stažení.",
@@ -36,6 +41,9 @@
     "cancelLabel": "Zrušit odevzdání: {{name}}",
     "cancelPaper": "Zrušit odevzdání",
     "cancelToast": "Odevzdání zrušeno",
+    "deleteFile": "Smazat",
+    "deleteFileLabel": "Smazat soubor: {{name}}",
+    "deleteFileToast": "Soubor smazán",
     "dueLine": "Odevzdat do {{date}}",
     "dueLineForm": "Odevzdat do {{date}} · formulář k vytištění",
     "handedIn": "Odevzdáno",

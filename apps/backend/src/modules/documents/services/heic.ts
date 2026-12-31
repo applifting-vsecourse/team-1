@@ -1,6 +1,47 @@
+import { Worker } from "node:worker_threads"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus } from "@nestjs/common"
-import convert from "heic-convert"
+
+/** A hostile file can claim huge dimensions, so the conversion is cut off rather than awaited for ever. */
+const CONVERSION_TIMEOUT_MS = 20_000
+const WORKER_MEMORY_MB = 512
+
+const WORKER_SOURCE = `
+const { parentPort, workerData } = require("node:worker_threads")
+const convert = require(workerData.module)
+convert({ buffer: Buffer.from(workerData.data), format: "JPEG", quality: 0.9 }).then(
+  (jpeg) => parentPort.postMessage({ jpeg: new Uint8Array(jpeg) }),
+  () => parentPort.postMessage({ failed: true }),
+)
+`
+
+/**
+ * `heic-convert` decodes synchronously, so it runs in a worker thread: the server keeps answering
+ * meanwhile, and a limit on time and memory stops a file with absurd dimensions.
+ */
+function convertInWorker(data: Uint8Array): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(WORKER_SOURCE, {
+      eval: true,
+      workerData: { module: require.resolve("heic-convert"), data },
+      resourceLimits: { maxOldGenerationSizeMb: WORKER_MEMORY_MB },
+    })
+    const timer = setTimeout(() => {
+      void worker.terminate()
+      reject(new Error("HEIC conversion timed out"))
+    }, CONVERSION_TIMEOUT_MS)
+    worker.once("message", (message: { jpeg?: Uint8Array; failed?: boolean }) => {
+      clearTimeout(timer)
+      void worker.terminate()
+      if (message.jpeg) resolve(message.jpeg)
+      else reject(new Error("HEIC conversion failed"))
+    })
+    worker.once("error", (error) => {
+      clearTimeout(timer)
+      reject(error)
+    })
+  })
+}
 
 /**
  * A photo from an iPhone arrives as HEIC, which a browser cannot show, so the organizer would not
@@ -11,8 +52,7 @@ export async function heicToJpeg(
   fileName: string,
 ): Promise<Uint8Array<ArrayBuffer>> {
   try {
-    const jpeg = await convert({ buffer: data, format: "JPEG", quality: 0.9 })
-    return Uint8Array.from(Buffer.from(jpeg))
+    return Uint8Array.from(await convertInWorker(data))
   } catch {
     throw new AppException(HttpStatus.BAD_REQUEST, "DOCUMENT_FILE_INVALID_TYPE", undefined, {
       fileName,

@@ -38,3 +38,7 @@ export async function fetchApplicationDocumentFile(
   })
   return { blob: await response.blob(), fileName: fileNameOf(response, "document.pdf") }
 }
+
+/** The organizer deletes the uploaded file in any state; the document is then outstanding again. */
+export const deleteApplicationDocumentFile = (applicationId: string, documentId: string) =>
+  api.delete(`${itemPath(applicationId, documentId)}/file`)

@@ -132,6 +132,7 @@
     "documents": {
       "body": "Nearest hand-in deadline {{date}}",
       "bodyNoDue": "No hand-in deadline",
+      "bodyPassed": "Hand-in deadline passed on {{date}}",
       "title": "Missing documents · {{count}}"
     },
     "emailDeliveryIssues": {

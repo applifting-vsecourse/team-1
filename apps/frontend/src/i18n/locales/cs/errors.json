@@ -54,6 +54,7 @@
   "DOCUMENT_FILE_INVALID_TYPE": "Tento formát nejde nahrát. Nahrajte PDF, JPG, PNG nebo HEIC.",
   "DOCUMENT_FILE_TOO_LARGE": "Soubor je větší než 10 MB. Nahrajte menší soubor.",
   "DOCUMENT_FORM_INVALID_TYPE": "Tento formát nejde nahrát. Nahrajte PDF.",
+  "DOCUMENT_IN_USE": "Dokument už někdo nahrál nebo odevzdal na papíře, proto ho nejde odstranit.",
   "DOCUMENT_NOT_PENDING": "Dokument už nečeká na kontrolu. Načtěte stránku znovu.",
   "DOCUMENT_UPLOAD_IN_USE": "Nahrávání online nejde vypnout, dokud je u dokumentu nahraný soubor.",
   "DOCUMENT_UPLOAD_NOT_ACCEPTED": "Tento dokument se nenahrává online.",

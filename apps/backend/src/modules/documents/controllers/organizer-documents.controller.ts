@@ -93,8 +93,9 @@ export class OrganizerDocumentsController {
 
   @Delete(":documentId")
   @HttpCode(204)
-  @ApiOperation({ summary: "Remove a document with its paper marks and uploaded files" })
+  @ApiOperation({ summary: "Remove a document nobody has uploaded or handed in yet" })
   @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 409, description: "DOCUMENT_IN_USE: something was uploaded or handed in" })
   async remove(
     @User() user: Identity,
     @Param("eventId") eventId: string,

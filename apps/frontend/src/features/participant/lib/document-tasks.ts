@@ -15,7 +15,3 @@ export function documentTask(document: DocumentState): DocumentTask | null {
   }
   return document.hasForm ? "FORM" : null
 }
-
-/** A document shown in „Logistika“: something was handed in or sent, so it has a state to read. */
-export const isDocumentListed = (document: DocumentState): boolean =>
-  document.paperSubmittedAt !== null || document.upload !== null

@@ -151,8 +151,57 @@ export function isOverdue(dueDate: Date | null, progress: DocumentProgress, toda
   return dueDate !== null && progress !== "HANDED_IN" && dueDate.getTime() < today.getTime()
 }
 
-/** The applicant takes part in the term, so documents are asked for from the first day (D-270). */
-export const DOCUMENT_TERM_STATUSES = ["TO_EVALUATE", "CONFIRMED", "WAITLISTED"] as const
+/** Documents are only asked of confirmed applications, not of those still to evaluate or waitlisted. */
+export const DOCUMENT_TERM_STATUSES = ["CONFIRMED"] as const
+
+/** The application has a confirmed term that is still on, so it owes the event's documents. */
+export function owesDocuments(terms: { status: string; cancelledAt: Date | null }[]): boolean {
+  return terms.some(
+    ({ status, cancelledAt }) =>
+      cancelledAt === null && (DOCUMENT_TERM_STATUSES as readonly string[]).includes(status),
+  )
+}
+
+type HandIn = {
+  eventDocumentId: string
+  paperSubmittedAt: Date | null
+  status: DocumentUploadStatus | null
+}
+
+const isHandedIn = (documentId: string, handIns: HandIn[]): boolean => {
+  const handIn = handIns.find(({ eventDocumentId }) => eventDocumentId === documentId)
+  return (
+    documentProgress({
+      paperSubmittedAt: handIn?.paperSubmittedAt ?? null,
+      status: handIn?.status ?? null,
+    }) === "HANDED_IN"
+  )
+}
+
+/** How many of the event's documents the application still owes; zero when it owes none at all. */
+export function missingDocumentCount(
+  documentIds: string[],
+  handIns: HandIn[],
+  owes: boolean,
+): number {
+  return owes ? documentIds.filter((id) => !isHandedIn(id, handIns)).length : 0
+}
+
+/**
+ * The earliest deadline among documents somebody still owes, passed or not; `null` when none of
+ * them has a deadline. A document everyone handed in does not count.
+ */
+export function nearestOwedDue(
+  documents: { id: string; dueDate: Date | null }[],
+  owing: HandIn[][],
+): Date | null {
+  const due = documents
+    .filter(
+      ({ dueDate, id }) => dueDate !== null && owing.some((handIns) => !isHandedIn(id, handIns)),
+    )
+    .map(({ dueDate }) => dueDate as Date)
+  return due.length === 0 ? null : new Date(Math.min(...due.map((date) => date.getTime())))
+}
 
 /** The participant may send a file in: the document takes uploads and no decision was made yet. */
 export function canUpload(
