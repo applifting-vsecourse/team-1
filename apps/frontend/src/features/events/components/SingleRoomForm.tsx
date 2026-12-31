@@ -97,9 +97,6 @@ export function SingleRoomForm({
                     onValueChange={field.onChange}
                   />
                 </FormControl>
-                {room && !form.formState.errors.capacity ? (
-                  <FormDescription className="text-xs">{t("rooms.capacityHint")}</FormDescription>
-                ) : null}
                 <FormMessage />
               </FormItem>
             )}
@@ -164,9 +161,6 @@ export function SingleRoomForm({
                       <SelectItem value="MALE">{t("rooms.male")}</SelectItem>
                     </SelectContent>
                   </Select>
-                  {room ? (
-                    <FormDescription className="text-xs">{t("rooms.genderHint")}</FormDescription>
-                  ) : null}
                   <FormMessage />
                 </FormItem>
               )}

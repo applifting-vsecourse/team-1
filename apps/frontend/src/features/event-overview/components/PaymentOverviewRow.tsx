@@ -12,9 +12,11 @@ import { termLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import type { PaymentOverviewEntry } from "@/features/event-overview/api/paymentOverview"
+import { OverpaymentTooltip } from "@/features/event-overview/components/OverpaymentTooltip"
 import { PaymentReminderCheckbox } from "@/features/event-overview/components/PaymentReminderCheckbox"
 import { getDisplayedPaymentStatus } from "@/features/event-overview/lib/payment-overview-status"
 
+// Figma (Design system v2): Platby · přeplatek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-94266 (360 px: 28384-94638)
 export function PaymentOverviewRow({
   entry,
   eventId,
@@ -101,20 +103,21 @@ export function PaymentOverviewRow({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 md:justify-end">
-          <Badge variant={paymentStatusBadge[status]}>
-            {t(`paymentsOverview.statuses.${status}`)}
-          </Badge>
+          <span className="flex items-center gap-1">
+            <Badge variant={paymentStatusBadge[status]}>
+              {t(`paymentsOverview.statuses.${status}`)}
+            </Badge>
+            <OverpaymentTooltip amountCzk={-owed} />
+          </span>
           {entry.overdue ? (
             <Badge variant="critical">
               <Clock aria-hidden />
               {t("paymentsOverview.statuses.OVERDUE")}
             </Badge>
           ) : null}
-          {owed !== 0 ? (
+          {owed > 0 ? (
             <span className="font-medium tabular-nums">
-              {t(owed > 0 ? "paymentsOverview.debtAmount" : "paymentsOverview.overpayment", {
-                amount: formatCzk(Math.abs(owed)),
-              })}
+              {t("paymentsOverview.debtAmount", { amount: formatCzk(owed) })}
             </span>
           ) : null}
           {action ? (

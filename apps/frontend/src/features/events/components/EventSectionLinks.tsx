@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 import { eventQueryOptions } from "@/features/events/api/events"
 import { LockedEventSection } from "@/features/events/components/LockedEventSection"
 import { NewEventSectionMark } from "@/features/events/components/NewEventSectionMark"
-import { eventSectionGroups } from "@/features/events/lib/event-sections"
+import { EVENT_SECTION_GROUPS, eventSectionGroups } from "@/features/events/lib/event-sections"
 import { isEventSetupIncomplete } from "@/features/events/lib/event-setup"
 
 /**
@@ -43,9 +43,13 @@ export function EventSectionLinks({
     params: { eventId },
   })
 
+  const groups =
+    event?.billingStatus === "BILLED" || event?.billingStatus === "PAID"
+      ? eventSectionGroups(modules)
+      : EVENT_SECTION_GROUPS
   return (
     <div className="flex flex-col gap-2">
-      {eventSectionGroups(modules).map((group) => (
+      {groups.map((group) => (
         <ul
           key={group[0]!.key}
           className={cn(
@@ -55,8 +59,9 @@ export function EventSectionLinks({
               : "flex flex-col gap-0.5",
           )}
         >
-          {group.map(({ key, to, icon, isExact }) => {
-            const isDisabled = isLocked && key !== "overview"
+          {group.map(({ key, to, icon, isExact, module }) => {
+            const offer = module && !modules[module] ? module : undefined
+            const isDisabled = (isLocked && key !== "overview") || Boolean(offer)
             const isNew = event?.newSections?.some((section) => section === key)
             const markerId = isNew ? `${markerIdPrefix}-${key}` : undefined
             const newSectionMark = markerId ? (
@@ -74,6 +79,7 @@ export function EventSectionLinks({
                   <LockedEventSection
                     eventId={eventId}
                     icon={icon}
+                    offer={!isLocked && offer ? { event, module: offer } : undefined}
                     label={t(`eventTabs.${key}`)}
                     size={size}
                     onNavigate={onNavigate}

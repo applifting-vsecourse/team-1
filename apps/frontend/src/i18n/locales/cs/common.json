@@ -19,7 +19,6 @@
   },
   "calendar": {
     "back": "Zpět na výběr dne",
-    "boundaries": "Začátek a konec výběru označují krajní rohy.",
     "chooseDay": "Vyberte den.",
     "days": {
       "next": "Další měsíc",
@@ -27,15 +26,15 @@
     },
     "emptyDay": "Vyberte datum.",
     "emptyRange": "Vyberte začátek a konec.",
-    "lastDay": "Teď vyberte poslední den.",
-    "monthHint": "Vyberte měsíc. Výběr data zůstává zachovaný.",
+    "latestDue": "Splatnost nejpozději {{date}}, den před začátkem termínu.",
+    "monthHint": "Vyberte měsíc.",
     "months": {
       "next": "Další rok",
       "previous": "Předchozí rok"
     },
-    "saveRange": "Termín se uloží po výběru posledního dne.",
     "selectEnd": "{{date}} · teď vyberte konec.",
-    "yearHint": "Vyberte rok. Potom zvolte měsíc.",
+    "termRange": "Termín {{range}}",
+    "yearHint": "Vyberte rok.",
     "years": {
       "next": "Dalších 12 let",
       "previous": "Předchozích 12 let"
@@ -126,6 +125,7 @@
     "overview": "Přehled"
   },
   "navigationPreferences": "Jazyk a vzhled",
+  "overCapacity": "Nad kapacitu: {{count}}",
   "pages": {
     "actions": {
       "applications": "Moje přihlášky",
@@ -224,7 +224,7 @@
     "status": {
       "CANCELLED": "Zrušeno",
       "NOTHING_DUE": "Nic k úhradě",
-      "OVERPAID": "Přeplaceno",
+      "OVERPAID": "Přeplatek",
       "PAID": "Zaplaceno",
       "PARTIALLY_PAID": "Částečně zaplaceno",
       "TO_EVALUATE": "Čeká na vyhodnocení",

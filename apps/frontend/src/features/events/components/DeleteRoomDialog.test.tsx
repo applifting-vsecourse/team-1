@@ -117,21 +117,16 @@ describe("DeleteRoomDialog capacity impact", () => {
   it("tells how the capacity of each gender drops when an occupied individual room goes", async () => {
     renderDialog("GENDERED", null, 10, 4, true, { FEMALE: 2, MALE: 1 })
     expect(screen.getByText("Women’s capacity: 10 → 8 · Men’s capacity: 10 → 9")).toBeVisible()
-    expect(
-      screen.getByText(
-        "Its beds counted towards the capacity only while occupied. The people in the room (3) are left without a bed.",
-      ),
-    ).toBeInTheDocument()
+    expect(screen.getByText("Left without a bed: 3")).toBeInTheDocument()
 
     await act(() => i18n.changeLanguage("cs"))
     expect(screen.getByText("Kapacita žen: 10 → 8 · Kapacita mužů: 10 → 9")).toBeVisible()
   })
 
-  it("says the capacity stays the same when an empty individual room goes", () => {
+  it("shows no warning when an empty individual room goes", () => {
     renderDialog("GENDERED", null, 10, 4, true)
-    expect(
-      screen.getByText("The room is empty, the capacity of the term stays the same."),
-    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Delete room" })).toBeEnabled()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 })
 
