@@ -19,9 +19,9 @@ Kontakt `support@togena.com` a provozovatel Togena Systems s.r.o. jsou fiktivní
 
 ### Zásady zpracování osobních údajů platformy Togena
 
-Togena je školní projekt (4IT580). Texty a procesy nejsou konzultované s právníkem ani právně závazné. Uvedené údaje nejsou platné.
-
 Verze 1.2, platné od 23. 12. 2026.
+
+Togena je školní projekt (4IT580). Texty a procesy nejsou konzultované s právníkem ani právně závazné. Uvedené údaje nejsou platné.
 
 #### 1. Kdo je kdo
 
@@ -56,9 +56,9 @@ Tyto zásady mají verzi a datum platnosti. Při změně se zvýší verze a upr
 
 ### Togena personal data processing policy
 
-Togena is a school project (4IT580). The texts and processes have not been reviewed by a lawyer and are not legally binding. The details stated here are not valid.
-
 Version 1.2, effective 23 Dec 2026.
+
+Togena is a school project (4IT580). The texts and processes have not been reviewed by a lawyer and are not legally binding. The details stated here are not valid.
 
 #### 1. Roles
 
