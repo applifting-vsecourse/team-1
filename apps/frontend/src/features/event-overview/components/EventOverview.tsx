@@ -14,13 +14,14 @@ import {
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
+import { CapacityProgress } from "@/components/atoms/CapacityProgress"
 import { CardGrid } from "@/components/molecules/CardGrid"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { OverCapacityTooltip } from "@/components/molecules/OverCapacityTooltip"
+import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
 import { useOnPragueDayChange } from "@/hooks/useOnPragueDayChange"
 import { useEventModules } from "@/lib/event-modules"
 import { formatCzk } from "@/lib/money"
@@ -122,7 +123,6 @@ function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryRe
             className="text-status-success"
           />
           <AlertTitle>{t("attention.clear.title")}</AlertTitle>
-          <AlertDescription>{t("attention.clear.body")}</AlertDescription>
         </Alert>
       )}
       <CardGrid className={isClear ? "items-stretch opacity-72" : "items-stretch"}>
@@ -144,9 +144,7 @@ function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryRe
             to={ROUTES.organizer.eventTransport}
             search={{ term: data.transportOverCapacity.termId ?? undefined }}
             title={t("attention.overCapacity.title", { count: overCapacity })}
-          >
-            {t("attention.overCapacity.body")}
-          </AttentionCard>
+          />
         )}
         <AttentionCard
           eventId={eventId}
@@ -167,7 +165,6 @@ function attentionCards(data: Attention, t: Translate) {
       icon: ClipboardList,
       count: data.toEvaluateCount,
       title: t("attention.toEvaluate.title", { count: data.toEvaluateCount }),
-      body: t("attention.toEvaluate.body"),
       search: { status: "TO_EVALUATE" },
     },
     {
@@ -175,7 +172,6 @@ function attentionCards(data: Attention, t: Translate) {
       icon: Clock,
       count: data.substituteCount,
       title: t("attention.substitutes.title", { count: data.substituteCount }),
-      body: t("attention.substitutes.body"),
       // The waitlist view (tab, order, freed-bed filling) with the free-bed filter, so the
       // list has as many rows as the card counts.
       search: { status: "WAITLISTED", waitlist: "FREE_BED" },
@@ -196,7 +192,6 @@ function attentionCards(data: Attention, t: Translate) {
       icon: RefreshCw,
       count: data.changeRequestCount,
       title: t("attention.requests.title", { count: data.changeRequestCount }),
-      body: t("attention.requests.body"),
       search: { view: "CHANGE_REQUESTS" },
     },
   ] satisfies {
@@ -204,7 +199,7 @@ function attentionCards(data: Attention, t: Translate) {
     key: string
     count: number
     title: string
-    body: string
+    body?: string
     search: ApplicationsSearch
   }[]
 }
@@ -226,7 +221,7 @@ function AttentionCard({
     | typeof ROUTES.organizer.eventEmailDeliveryIssues
     | typeof ROUTES.organizer.eventTransport
   search?: ApplicationsSearch
-  children: ReactNode
+  children?: ReactNode
 }) {
   return (
     <Link
@@ -249,12 +244,13 @@ function AttentionCard({
             className="size-5 shrink-0 text-muted-foreground"
           />
         </div>
-        <p className="text-sm text-muted-foreground">{children}</p>
+        {children && <p className="text-sm text-muted-foreground">{children}</p>}
       </Card>
     </Link>
   )
 }
 
+// Figma (Design system v2): Přehled akce · Obsazenost po termínech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-117131
 function Occupancy({
   eventId,
   query,
@@ -291,19 +287,22 @@ function Occupancy({
             <div className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-sm font-medium">{t("overview.occupied")}</span>
-                <span className="font-semibold tabular-nums">
-                  {term.confirmed}/{term.capacity}
+                <span className="flex items-center gap-1 font-semibold tabular-nums">
+                  {term.confirmed + (term.team ?? 0)} / {term.capacity}
+                  <OverCapacityTooltip excess={term.confirmed + (term.team ?? 0) - term.capacity} />
                 </span>
               </div>
-              <Progress
-                value={term.capacity ? Math.min(100, (term.confirmed / term.capacity) * 100) : 0}
-                aria-label={t("overview.occupied")}
+              <CapacityProgress
+                confirmed={term.confirmed}
+                team={term.team ?? 0}
+                capacity={term.capacity}
+                label={t("overview.occupied")}
               />
             </div>
             <dl className="grid grid-cols-2 gap-3">
               <div>
                 <dt className="text-sm text-muted-foreground">{t("overview.freeBeds")}</dt>
-                <dd className="font-semibold tabular-nums">{term.free}</dd>
+                <dd className="font-semibold tabular-nums">{Math.max(0, term.free)}</dd>
               </div>
               <div>
                 <dt className="text-sm text-muted-foreground">{t("capacity.waitlistedColumn")}</dt>

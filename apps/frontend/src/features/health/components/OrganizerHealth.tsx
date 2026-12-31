@@ -1,7 +1,6 @@
 import { useId } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -9,7 +8,6 @@ import { BackLink } from "@/components/atoms/BackLink"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
@@ -92,14 +90,6 @@ export function OrganizerHealth({
           onSaved={(saved) => client.setQueryData(query.queryKey, saved)}
         />
       ) : null}
-      <Alert
-        role="note"
-        className="bg-muted"
-      >
-        <TriangleAlert aria-hidden="true" />
-        <AlertTitle>{t("organizerAccessTitle")}</AlertTitle>
-        <AlertDescription>{t("organizerAccessText")}</AlertDescription>
-      </Alert>
       <Button
         asChild
         variant="outline"

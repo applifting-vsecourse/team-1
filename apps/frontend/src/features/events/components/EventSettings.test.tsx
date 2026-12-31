@@ -245,16 +245,12 @@ describe("EventSettings", () => {
 
     await user.click(screen.getByRole("button", { name: "Explanation: Automatic" }))
     expect(
-      await screen.findByText(/A freed bed goes to the first substitute\./),
+      await screen.findByText(/A freed bed goes to the first person on the waitlist\./),
     ).toBeInTheDocument()
     await user.keyboard("{Escape}")
 
     await user.click(screen.getByRole("button", { name: "Explanation: Manual" }))
-    expect(
-      await screen.findByText(
-        "You decide on every application: confirm it, add it to the substitutes or reject it.",
-      ),
-    ).toBeInTheDocument()
+    expect(await screen.findByText("You decide on every application.")).toBeInTheDocument()
   })
 
   it("saves the chosen mode", async () => {
@@ -290,8 +286,7 @@ describe("EventSettings", () => {
   it("explains why a locked mode cannot be changed", async () => {
     renderSettings({ ...event, applicationsOpen: true, evaluationModeLocked: true })
 
-    expect(await screen.findByText("The mode is locked")).toBeVisible()
-    expect(screen.getByText("Locked", { exact: true })).toBeVisible()
+    expect(await screen.findByText("Locked", { exact: true })).toBeVisible()
     expect(
       screen.getByText(
         "The event already has an application, so the mode can no longer be changed.",
@@ -328,14 +323,9 @@ describe("EventSettings", () => {
     await user.click(screen.getByRole("button", { name: "Save settings" }))
 
     await vi.waitFor(() => expect(writes).toEqual([{ cancellationStartsOn: null }]))
-    await vi.waitFor(() =>
-      expect(notify.success).toHaveBeenCalledWith(
-        "Approval is off.",
-        "New term changes and cancellations are now carried out immediately, without approval.",
-      ),
-    )
+    await vi.waitFor(() => expect(notify.success).toHaveBeenCalledWith("Approval is off."))
     expect(
-      screen.getByText(/Approval is off\. New term changes and cancellations/),
+      screen.getByText("Term changes and cancellations take effect immediately."),
     ).toBeInTheDocument()
   })
 

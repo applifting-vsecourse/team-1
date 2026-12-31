@@ -14,8 +14,6 @@
   "notFilled": "The applicant has not provided any health restriction yet.",
   "notFilledHint": "Missing information does not mean the participant has no health restriction.",
   "noteLabel": "Participant's health restriction",
-  "organizerAccessText": "Other users cannot see this health restriction. Food allergies are listed under meals.",
-  "organizerAccessTitle": "Organiser access only",
   "organizerCardTitle": "Participant health restriction",
   "organizerConsent": "I confirm that I have the applicant’s explicit consent to the processing of the participant’s health restriction.",
   "organizerNoRestriction": "The participant confirmed having no health restriction.",
