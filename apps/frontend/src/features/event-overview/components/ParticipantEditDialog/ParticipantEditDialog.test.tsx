@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
-import { ParticipantEditDialog } from "@/features/event-overview/components/ParticipantEditDialog"
+import { ParticipantEditDialog } from "@/features/event-overview/components/ParticipantEditDialog/ParticipantEditDialog"
 
 const { put, success } = vi.hoisted(() => ({ put: vi.fn(), success: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({ api: { put } }))
