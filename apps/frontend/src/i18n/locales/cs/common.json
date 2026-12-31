@@ -128,6 +128,7 @@
     "overview": "Přehled"
   },
   "navigationPreferences": "Jazyk a vzhled",
+  "overCapacity": "Nad kapacitu: {{count}}",
   "pages": {
     "actions": {
       "applications": "Moje přihlášky",
@@ -226,7 +227,7 @@
     "status": {
       "CANCELLED": "Zrušeno",
       "NOTHING_DUE": "Nic k úhradě",
-      "OVERPAID": "Přeplaceno",
+      "OVERPAID": "Přeplatek",
       "PAID": "Zaplaceno",
       "PARTIALLY_PAID": "Částečně zaplaceno",
       "TO_EVALUATE": "Čeká na vyhodnocení",

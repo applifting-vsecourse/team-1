@@ -818,7 +818,6 @@
     "note": "Note: {{note}}",
     "overcrowded": "Overcrowded room · Occupancy: {{people}} / {{beds}}.",
     "overcrowdedAcknowledged": "Overcrowding confirmed",
-    "overcrowdedLabel": "Overcrowded",
     "sharedNote": "Mixed genders are not checked in shared rooms.",
     "summaryTitle": "Room rules summary",
     "violations_few": "rules broken",

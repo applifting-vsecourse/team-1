@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { OverCapacityTooltip } from "@/components/molecules/OverCapacityTooltip"
 import { Pagination } from "@/components/molecules/Pagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -468,6 +469,9 @@ function RoomOverviewCard({
   const { roomGenderLabel, freeBedsLabel, roomCapacityLabel } = useAssignmentLabels()
   const count = occupiedBeds(room)
   const isFull = count >= room.beds
+  const isOvercrowded =
+    controls?.warnings.some((warning) => warning.kind === "OVERCROWDED" && !warning.acknowledged) ??
+    false
   const share = Math.min(100, Math.round((count / Math.max(1, room.beds)) * 100))
   const beds = overviewBeds(room)
   const chunks = chunkBeds(beds)
@@ -583,6 +587,11 @@ function RoomOverviewCard({
                     </span>
                   ) : null}
                 </span>
+                {isOvercrowded ? (
+                  <span className="-ml-2 print:hidden">
+                    <OverCapacityTooltip excess={count - room.beds} />
+                  </span>
+                ) : null}
                 {isCompact ? null : (
                   <div
                     role="presentation"
@@ -591,7 +600,7 @@ function RoomOverviewCard({
                     <div
                       className={cn(
                         "h-full rounded-full",
-                        isFull ? "bg-muted-foreground" : "bg-primary",
+                        isOvercrowded ? "bg-destructive" : "bg-primary",
                       )}
                       style={{ width: `${share}%` }}
                     />

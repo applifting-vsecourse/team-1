@@ -314,8 +314,6 @@
     "missingBeds_other": "Chybí {{count}} lůžek",
     "occupiedColumn": "Obsazeno / kapacita",
     "openApplications": "Zobrazit přihlášky",
-    "overCapacity": "{{gender}} · Potvrzeno: {{confirmed}} / {{capacity}} · Nad kapacitu: {{excess}}",
-    "overCapacityTitle": "Kapacita termínu je překročena",
     "remainingMen_few": "Celkem zbývají {{count}} místa, všechna pro muže.",
     "remainingMen_many": "Celkem zbývá {{count}} místa, všechna pro muže.",
     "remainingMen_one": "Celkem zbývá {{count}} místo, pouze pro muže.",

@@ -14,7 +14,7 @@ function capacitySummary(
   if (capacity === null) return undefined
   // The count on the card, not the printed rows: those are only the confirmed ones.
   const parts = [t("capacityValue", { count: capacity }), t("takenValue", { count: taken })]
-  if (exceededBy > 0) parts.push(t("exceededBy", { count: exceededBy }))
+  if (exceededBy > 0) parts.push(t("overCapacity", { count: exceededBy }))
   return parts.join(" · ")
 }
 
