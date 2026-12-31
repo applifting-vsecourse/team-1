@@ -14,7 +14,6 @@ export function RoomGroupTerm({
   onToggleTerm,
   isTermStep,
   term,
-  roomName,
   checked,
   extraBeds,
   onToggle,
@@ -23,7 +22,6 @@ export function RoomGroupTerm({
   onToggleTerm: (isSelected: boolean) => void
   isTermStep: boolean
   term: GroupTerm
-  roomName: string
   checked: ReadonlySet<string>
   extraBeds: number
   onToggle: (id: string, isChecked: boolean) => void
@@ -72,7 +70,6 @@ export function RoomGroupTerm({
       {!room && <p className="text-sm">{t("roomGroup.missing")}</p>}
       {isFull && (
         <p className="text-sm text-muted-foreground">
-          {t("roomGroup.full", { room: roomName })}{" "}
           {extraBeds ? t("roomGroup.addedBeds", { count: extraBeds }) : t("roomGroup.eachExtra")}
         </p>
       )}

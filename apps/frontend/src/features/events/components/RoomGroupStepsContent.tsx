@@ -47,7 +47,6 @@ export function RoomGroupStepsContent({
             <RoomGroupTerm
               key={term.termId}
               term={term}
-              roomName={roomName}
               isTermStep={!isChoosingPeople}
               checked={checked}
               isTermSelected={selectedTerms.has(term.termId)}
