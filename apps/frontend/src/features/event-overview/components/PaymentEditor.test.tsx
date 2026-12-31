@@ -341,12 +341,11 @@ describe("PaymentEditor", () => {
     await user.click(screen.getByRole("radio", { name: "Refund" }))
     const input = screen.getByLabelText("Amount *")
     expect(input).toHaveValue("500")
-    expect(screen.getByText("After saving").nextSibling).toHaveTextContent(/Overpayment will be.*0/)
+    expect(input).toHaveAccessibleDescription("Recording a refund does not send money.")
+    expect(screen.getByText("After saving").nextSibling).toHaveTextContent(/Overpaid: .*0/)
     await user.clear(input)
     await user.type(input, "200")
-    expect(screen.getByText("After saving").nextSibling).toHaveTextContent(
-      /Overpayment will be.*300/,
-    )
+    expect(screen.getByText("After saving").nextSibling).toHaveTextContent(/Overpaid: .*300/)
     await user.click(screen.getByRole("button", { name: "Record refund" }))
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
     expect(recordRefund).toHaveBeenCalledWith("a1", expect.any(String), 200, "t1")
@@ -368,7 +367,7 @@ describe("PaymentEditor", () => {
     const { user } = setup(3000)
     await user.click(screen.getByRole("radio", { name: "Refund" }))
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Refund not available: no term has an overpayment.",
+      "No refund to record: no term is overpaid.",
     )
     expect(screen.queryByRole("combobox")).toBeNull()
     expect(screen.queryByRole("textbox")).toBeNull()
@@ -395,9 +394,7 @@ describe("PaymentEditor", () => {
       expect(screen.getByRole("heading", { name: "Record refund" })).toBeInTheDocument()
       expect(screen.getByRole("radio", { name: "Refund" })).toBeChecked()
       expect(screen.getByLabelText("Amount *")).toHaveValue("500")
-      expect(screen.getByText("After saving").nextSibling).toHaveTextContent(
-        /Overpayment will be.*0/,
-      )
+      expect(screen.getByText("After saving").nextSibling).toHaveTextContent(/Overpaid: .*0/)
       await user.click(screen.getByRole("button", { name: "Record refund" }))
       await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
       expect(recordRefund).toHaveBeenCalledWith("a1", expect.any(String), 500, "t1")
@@ -426,7 +423,7 @@ describe("PaymentEditor", () => {
     await user.type(input, "0")
     await user.click(screen.getByRole("button", { name: "Record refund" }))
     expect(screen.getByRole("alert")).toHaveTextContent("Enter a positive whole amount")
-    expect(screen.queryByText(/Overpayment will be/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Overpaid:/)).not.toBeInTheDocument()
   })
 
   it("shows a refund the server rejected as an alert with its message", async () => {
@@ -499,12 +496,12 @@ describe("PaymentEditor", () => {
 
   it("requires an explicit amount when the application is fully paid and previews an overpayment", async () => {
     const { user } = setup(6900)
-    expect(
-      screen.getByText("Enter a positive amount. The entry only records a received payment."),
-    ).toBeInTheDocument()
+    const amount = screen.getByLabelText("Amount *")
+    expect(amount).not.toHaveAttribute("aria-describedby")
     await user.click(screen.getByRole("button", { name: /^Record payment/ }))
     expect(recordPayment).not.toHaveBeenCalled()
-    await user.type(screen.getByLabelText("Amount *"), "500")
+    expect(amount).toHaveAccessibleDescription("Enter a positive whole amount in CZK.")
+    await user.type(amount, "500")
     await waitFor(() =>
       expect(screen.getByText("Overpayment increase").nextSibling).toHaveTextContent(/500/),
     )
@@ -628,7 +625,7 @@ describe("PaymentEditor", () => {
     expect(screen.getByText("Left to pay").nextSibling).toHaveTextContent("700")
     expect(screen.getByRole("radio", { name: /Pay the remaining.*700/ })).toBeChecked()
     expect((await screen.findByText("After saving")).nextSibling).toHaveTextContent(
-      /Paid CZK 4,900 → CZK 5,600\. Left to pay for this term: CZK 0/,
+      /Paid: CZK 4,900 → CZK 5,600 · Left: CZK 0/,
     )
 
     await user.click(screen.getByRole("button", { name: "Record payment" }))

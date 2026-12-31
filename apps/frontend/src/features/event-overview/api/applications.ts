@@ -19,7 +19,9 @@ const applicationSchema = z.object({
   submittedAt: z.string(),
   amountDueCzk: z.number().int(),
   amountPaidCzk: z.number().int(),
+  /** Never negative; an overpayment is in `amountOverpaidCzk`. */
   amountOwedCzk: z.number().int(),
+  amountOverpaidCzk: z.number().int(),
   paymentStatus: z.enum(["NOTHING_DUE", "UNPAID", "PARTIALLY_PAID", "PAID", "OVERPAID"]),
   terms: z.array(
     z.object({

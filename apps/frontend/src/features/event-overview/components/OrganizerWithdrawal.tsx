@@ -210,15 +210,10 @@ export function OrganizerWithdrawal({
               <TriangleAlert aria-hidden />
               <AlertTitle className="line-clamp-none">{t("withdrawal.substituteTitle")}</AlertTitle>
               <AlertDescription>
-                {t(
-                  hasPayments
-                    ? "withdrawal.substituteDescription"
-                    : "withdrawal.substituteDescriptionNoPayment",
-                  {
-                    term: termDates(term),
-                    name: `${row.substitute?.firstName} ${row.substitute?.lastName}`,
-                  },
-                )}
+                {t("withdrawal.substituteDescription", {
+                  term: termDates(term),
+                  name: `${row.substitute?.firstName} ${row.substitute?.lastName}`,
+                })}
               </AlertDescription>
             </Alert>
           ))}
@@ -228,9 +223,9 @@ export function OrganizerWithdrawal({
               <AlertTitle className="line-clamp-none">
                 {t(hasNoBedImpact ? "withdrawal.waitlistImpact" : "withdrawal.noRefundTitle")}
               </AlertTitle>
-              <AlertDescription>
-                {t(hasNoBedImpact ? "withdrawal.waitlistNotice" : "withdrawal.noRefundDescription")}
-              </AlertDescription>
+              {!hasNoBedImpact && (
+                <AlertDescription>{t("withdrawal.noRefundDescription")}</AlertDescription>
+              )}
             </Alert>
           ) : null}
           {mutation.error ? (
