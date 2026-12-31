@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Input } from "@/components/ui/input"
 
-import { SUGGESTED_FUNCTIONS } from "@/features/team/lib/team-functions"
+import { SUGGESTED_FUNCTIONS } from "@/features/team/components/TeamMemberDialog/lib/team-functions"
 
 type FunctionFieldProps = Omit<ComponentProps<typeof Input>, "onChange" | "value"> & {
   value: string

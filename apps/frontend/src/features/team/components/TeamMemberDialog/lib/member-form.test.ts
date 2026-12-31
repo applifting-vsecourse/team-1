@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest"
 
 import { i18n } from "@/i18n"
 
-import { createMemberSchema, memberDefaults, toMemberInput } from "@/features/team/lib/member-form"
+import {
+  createMemberSchema,
+  memberDefaults,
+  toMemberInput,
+} from "@/features/team/components/TeamMemberDialog/lib/member-form"
 
 const schema = createMemberSchema(i18n.getFixedT("en", "team"))
 const valid = {

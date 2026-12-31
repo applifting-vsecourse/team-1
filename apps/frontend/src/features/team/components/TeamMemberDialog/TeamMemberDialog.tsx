@@ -19,16 +19,16 @@ import { Form } from "@/components/ui/form"
 import { notify } from "@/lib/notify"
 
 import type { TeamMealOption, TeamMember, TeamTerm } from "@/features/team/api/team"
-import { TeamMemberFields } from "@/features/team/components/TeamMemberFields"
-import { TeamRoomLockNotice } from "@/features/team/components/TeamRoomLockNotice"
-import { useCreateTeamMember, useUpdateTeamMember } from "@/features/team/hooks/useTeamMutations"
-import { lockedMemberRooms } from "@/features/team/lib/locked-member-rooms"
 import {
   createMemberSchema,
   memberDefaults,
   toMemberInput,
   type MemberFormValues,
-} from "@/features/team/lib/member-form"
+} from "@/features/team/components/TeamMemberDialog/lib/member-form"
+import { TeamMemberFields } from "@/features/team/components/TeamMemberDialog/TeamMemberFields"
+import { TeamRoomLockNotice } from "@/features/team/components/TeamRoomLockNotice"
+import { useCreateTeamMember, useUpdateTeamMember } from "@/features/team/hooks/useTeamMutations"
+import { lockedMemberRooms } from "@/features/team/lib/locked-member-rooms"
 
 type TeamMemberDialogProps = {
   eventId: string
