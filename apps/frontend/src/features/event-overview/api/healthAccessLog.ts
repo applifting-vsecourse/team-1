@@ -7,7 +7,7 @@ import { eventOverviewKeys } from "@/lib/queryKeys"
 const entrySchema = z.object({
   id: z.string(),
   kind: z.enum(["VIEWED", "PRINTED", "EXPORTED", "ENTERED", "CHANGED"]),
-  subject: z.enum(["HEALTH", "MEALS", "KITCHEN_SUMMARY"]),
+  subject: z.enum(["HEALTH", "MEALS", "KITCHEN_SUMMARY", "DOCUMENT"]),
   /** The term of a kitchen summary; null for the others or once the term is gone. */
   term: z
     .object({ name: z.string().nullable(), startsOn: z.string(), endsOn: z.string() })
@@ -34,11 +34,13 @@ export const HEALTH_ACCESS_PAGE_SIZE = 20
 export const healthAccessLogQueryOptions = (applicationId: string, page = 0, upTo?: string) =>
   queryOptions({
     queryKey: eventOverviewKeys.healthAccessLogPage(applicationId, page, upTo),
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       pageSchema.parse(
         await api
           .get(`organizer/applications/${encodeURIComponent(applicationId)}/health-access-log`, {
             searchParams: { page: page + 1, ...(upTo && { upTo }) },
+            // `gcTime: 0` keeps a query that is still loading; aborting the request lets it go.
+            signal,
           })
           .json(),
       ),

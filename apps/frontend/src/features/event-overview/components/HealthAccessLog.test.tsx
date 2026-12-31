@@ -55,6 +55,7 @@ describe("HealthAccessLog", () => {
     const items = within(await screen.findByRole("list")).getAllByRole("listitem")
     expect(get).toHaveBeenCalledWith("organizer/applications/a1/health-access-log", {
       searchParams: { page: 1 },
+      signal: expect.any(AbortSignal) as AbortSignal,
     })
     const columns = screen.getAllByRole("columnheader").map((cell) => cell.textContent)
     expect(columns).toEqual(["When", "What", "Who"])
@@ -86,6 +87,7 @@ describe("HealthAccessLog", () => {
     await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(4))
     expect(get).toHaveBeenLastCalledWith("organizer/applications/a1/health-access-log", {
       searchParams: { page: 2, upTo: "e0" },
+      signal: expect.any(AbortSignal) as AbortSignal,
     })
   })
 

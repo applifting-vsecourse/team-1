@@ -15,6 +15,8 @@ import { ROUTES } from "@/app/routes"
 import { queryClient } from "@/config/react-query"
 import { Route } from "@/routes/organizer/_app/events/$eventId/applications_.$applicationId_.health-access"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const { get, payment } = vi.hoisted(() => ({ get: vi.fn(), payment: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({ api: { get } }))
 // The page reads only whose application it is; the full payment detail is not needed for that.
@@ -126,6 +128,52 @@ it("does not bring back the earlier records after a refusal and the way back", a
   expect(await screen.findByRole("status")).toBeInTheDocument()
   expect(screen.queryByRole("list")).not.toBeInTheDocument()
   expect(screen.queryByText(/Jana Svobodová/)).not.toBeInTheDocument()
+  expect(name()).not.toBeInTheDocument()
+})
+
+it("does not bring back the first page when its reload was still running on the way back", async () => {
+  let isHeld = false
+  get.mockImplementation(
+    (
+      _: string,
+      { searchParams, signal }: { searchParams: { page: number }; signal?: AbortSignal },
+    ) => ({
+      json: () => {
+        if (searchParams.page > 1) return refused()
+        if (!isHeld) return records(1, 40)()
+        // As the real client: a held request ends only once it is aborted.
+        return new Promise((_resolve, reject) => {
+          signal?.addEventListener("abort", () => reject(new Error("aborted")))
+        })
+      },
+    }),
+  )
+  const router = open()
+  await screen.findByRole("list")
+  isHeld = true
+  act(() => void queryClient.refetchQueries({ queryKey: overviewKeys.all() }))
+  await click("Page 2")
+  await screen.findByText("Could not load the access records")
+
+  await userEvent.setup().click(screen.getByRole("link", { name: /Back/ }))
+  await screen.findByText("detail")
+  act(() => router.history.back())
+
+  expect(await screen.findByRole("status")).toBeInTheDocument()
+  expect(screen.queryByRole("list")).not.toBeInTheDocument()
+  expect(screen.queryByText(/Jana Svobodová/)).not.toBeInTheDocument()
+})
+
+it("hides the records once reading the application is refused", async () => {
+  serve((page) => records(page, 20))
+  open()
+  await screen.findByRole("list")
+
+  payment.mockImplementation(refused)
+  await act(() => queryClient.refetchQueries({ queryKey: overviewKeys.paymentsOf("a1") }))
+
+  expect(await screen.findByText("Could not load the access records")).toBeVisible()
+  expect(screen.queryByRole("list")).not.toBeInTheDocument()
   expect(name()).not.toBeInTheDocument()
 })
 

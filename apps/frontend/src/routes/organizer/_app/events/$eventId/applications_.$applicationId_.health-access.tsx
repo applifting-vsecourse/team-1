@@ -28,8 +28,9 @@ function HealthAccessPage() {
   const { eventId, applicationId } = Route.useParams()
   const returnSearch = Route.useSearch()
   // The application tells which event it belongs to; no record is shown before that is checked.
+  // A refused refetch keeps the earlier data, so only a success counts.
   const application = useQuery(paymentQueryOptions(applicationId))
-  const ownEventId = application.data?.eventId
+  const ownEventId = application.isSuccess ? application.data.eventId : undefined
 
   if (ownEventId && ownEventId !== eventId) {
     // The way back to a list came with the other event, so it is left out.
@@ -51,11 +52,11 @@ function HealthAccessPage() {
       >
         {t("healthAccess.back")}
       </BackLink>
-      {application.data ? (
+      {application.isSuccess ? (
         <HealthAccessLog
           key={applicationId}
           applicationId={applicationId}
-          subtitle={<HealthAccessSubtitle applicationId={applicationId} />}
+          subtitle={<HealthAccessSubtitle application={application.data} />}
         />
       ) : (
         <>

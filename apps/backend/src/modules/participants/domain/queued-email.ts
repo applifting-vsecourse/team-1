@@ -1,5 +1,6 @@
 import { NewEmailJob } from "@/core/email/queue/email-job.repository"
 import { ChangeRequestStatusProps } from "@/core/email/templates/change-request-status"
+import { DocumentReturnedEmailProps } from "@/core/email/templates/document-returned"
 import { PaymentCorrectionEmailProps } from "@/core/email/templates/payment-correction"
 import { PaymentOverdueProps } from "@/core/email/templates/payment-overdue"
 import { PaymentReceivedEmailProps } from "@/core/email/templates/payment-received"
@@ -27,6 +28,12 @@ export type PaymentOverdueMessage = { email: string; accessToken: string } & Omi
   "applicationUrl"
 >
 
+/** The e-mail about a document the organizer returned; the link is built at the first attempt. */
+export type DocumentReturnedMessage = { email: string; accessToken: string } & Omit<
+  DocumentReturnedEmailProps,
+  "applicationUrl"
+>
+
 /**
  * The e-mails an action puts in the queue instead of sending them in the request (#737).
  * `basis` is what the message announces: when it no longer holds, the message is not sent.
@@ -51,6 +58,12 @@ export type QueuedEmail =
   | { template: "SUBMISSION_CONFIRMATION"; data: SubmissionConfirmation }
   | { template: "CHANGE_REQUEST_STATUS"; data: { email: string } & ChangeRequestStatusProps }
   | { template: "PAYMENT_CORRECTION"; data: PaymentCorrectionMessage }
+  | {
+      template: "DOCUMENT_RETURNED"
+      data: DocumentReturnedMessage
+      /** Moot once the participant uploaded the document again before the message went out. */
+      basis: { applicationId: string; eventDocumentId: string; decidedAt: string }
+    }
   | {
       template: "PAYMENT_OVERDUE"
       data: PaymentOverdueMessage

@@ -52,6 +52,13 @@ export const applicationKeys = {
     [...applicationKeys.detail(applicationId), "transport", role] as const,
 }
 
+/** The documents an event asks for, and what one application handed in for them. */
+export const documentKeys = {
+  event: (eventId: string) => [...eventKeys.detail(eventId), "documents"] as const,
+  application: (applicationId: string, role: "participant" | "organizer") =>
+    [...applicationKeys.detail(applicationId), "documents", role] as const,
+}
+
 /** The organizer's overview of an event: applications, payments, substitutes, change requests. */
 export const eventOverviewKeys = {
   all: () => ["eventOverview"] as const,

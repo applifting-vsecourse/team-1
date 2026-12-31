@@ -127,6 +127,7 @@ const paths = {
   history: "organizer/applications/a1/history",
   transport: "organizer/applications/a1/transport",
   healthAccess: "organizer/applications/a1/health-access-log",
+  documents: "organizer/applications/a1/documents",
 }
 
 function renderDetail(
@@ -149,6 +150,7 @@ function renderDetail(
     ],
     [`${paths.terms}/change-options`, []],
     [paths.healthAccess, { total: 0, items: [] }],
+    [paths.documents, []],
   ])
   get.mockImplementation((path: string) => ({
     json:
