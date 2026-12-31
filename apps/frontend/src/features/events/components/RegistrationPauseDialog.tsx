@@ -63,18 +63,11 @@ export function RegistrationPauseDialog({ eventId }: { eventId: string }) {
           <Label htmlFor={noteId}>{t("registrationPause.noteLabel")}</Label>
           <Textarea
             id={noteId}
-            aria-describedby={noteId + "-hint"}
             value={note}
             maxLength={REGISTRATION_PAUSE_NOTE_MAX_LENGTH}
             disabled={mutation.isPending}
             onChange={(event) => setNote(event.target.value)}
           />
-          <p
-            id={noteId + "-hint"}
-            className="text-sm text-muted-foreground"
-          >
-            {t("registrationPause.noteHint")}
-          </p>
         </div>
         {mutation.error && (
           <Alert variant="destructive">

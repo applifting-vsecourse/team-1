@@ -364,7 +364,12 @@ describe("EventTerms", () => {
       ),
     ).toBeVisible()
 
-    fireEvent.change(dueDate, { target: { value: "2026-12-16" } })
+    await user.click(dialog.getByRole("button", { name: "Choose a date in the calendar" }))
+    expect(screen.getByText("Term 17–21 Dec 2026")).toBeVisible()
+    expect(screen.getByText(/Payment is due by 16 Dec 2026/)).toBeVisible()
+    const dueCalendar = within(screen.getByRole("grid"))
+    expect(dueCalendar.getByText("17")).toBeDisabled()
+    await user.click(dueCalendar.getByText("16"))
     await user.click(dialog.getByRole("button", { name: "Next" }))
     await user.click(dialog.getByRole("button", { name: "Create series" }))
     await waitFor(() => expect(posts(fetchMock)).toHaveLength(1))
@@ -571,7 +576,12 @@ describe("EventTerms", () => {
       ),
     ).toBeVisible()
     expect(sentBodies).toHaveLength(0)
-    fireEvent.change(dueDate, { target: { value: "2027-07-18" } })
+    await user.click(dialog.getByRole("button", { name: "Choose a date in the calendar" }))
+    expect(screen.getByText("Term 19–25 Jul 2027")).toBeVisible()
+    expect(screen.getByText(/Payment is due by 18 Jul 2027/)).toBeVisible()
+    const dueCalendar = within(screen.getByRole("grid"))
+    expect(dueCalendar.getByText("19")).toBeDisabled()
+    await user.click(dueCalendar.getByText("18"))
     await user.click(save)
     await waitFor(() =>
       expect(sentBodies).toEqual([expect.objectContaining({ paymentDueOn: "2027-07-18" })]),
