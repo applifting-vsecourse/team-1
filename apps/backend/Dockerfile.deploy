@@ -58,7 +58,9 @@ RUN pnpm install --frozen-lockfile --prod --no-optional --filter backend
 # --- Runtime stage: production deps + compiled output, nothing else ---
 FROM node:24-alpine
 
-RUN apk add --no-cache openssl
+# postgresql17-client, gnupg and curl make the database backups (src/core/backup). pg_dump must not
+# be older than the server.
+RUN apk add --no-cache openssl postgresql17-client gnupg curl
 RUN corepack enable
 
 WORKDIR /app
@@ -87,6 +89,19 @@ ARG STRESS_DATA_ENABLED="false"
 ENV STRESS_DATA_ENABLED=$STRESS_DATA_ENABLED
 ARG WAITLIST_EXPIRY_HEARTBEAT_URL=""
 ENV WAITLIST_EXPIRY_HEARTBEAT_URL=$WAITLIST_EXPIRY_HEARTBEAT_URL
+# Database backups (docs/ZALOHY.md); all empty = off.
+ARG BACKUP_PASSPHRASE=""
+ENV BACKUP_PASSPHRASE=$BACKUP_PASSPHRASE
+ARG BACKUP_S3_ENDPOINT=""
+ENV BACKUP_S3_ENDPOINT=$BACKUP_S3_ENDPOINT
+ARG BACKUP_S3_BUCKET=""
+ENV BACKUP_S3_BUCKET=$BACKUP_S3_BUCKET
+ARG BACKUP_S3_ACCESS_KEY_ID=""
+ENV BACKUP_S3_ACCESS_KEY_ID=$BACKUP_S3_ACCESS_KEY_ID
+ARG BACKUP_S3_SECRET_ACCESS_KEY=""
+ENV BACKUP_S3_SECRET_ACCESS_KEY=$BACKUP_S3_SECRET_ACCESS_KEY
+ARG BACKUP_HEARTBEAT_URL=""
+ENV BACKUP_HEARTBEAT_URL=$BACKUP_HEARTBEAT_URL
 # Sentry; the DSN is no secret, it only says where to send errors. Empty = off.
 ARG SENTRY_DSN=""
 ENV SENTRY_DSN=$SENTRY_DSN

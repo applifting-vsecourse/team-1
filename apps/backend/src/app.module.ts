@@ -2,6 +2,7 @@ import { ConfigModule } from "@applifting-io/nestjs-decorated-config"
 import { Module } from "@nestjs/common"
 import { SentryModule } from "@sentry/nestjs/setup"
 import { LoggerModule } from "nestjs-pino"
+import { BackupModule } from "./core/backup/backup.module"
 import { AccountModule } from "./modules/account/account.module"
 import { ApplicationsModule } from "./modules/applications/applications.module"
 import { BoardModule } from "./modules/board/board.module"
@@ -33,6 +34,7 @@ const imports = [
   AuthModule,
   WelcomeModule,
   MonitoringModule,
+  BackupModule,
   AccountModule,
   OrganizersModule,
   EventsModule,
