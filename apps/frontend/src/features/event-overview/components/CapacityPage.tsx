@@ -431,8 +431,15 @@ function MetricCard({
     <Card className="gap-2 px-6">
       <h4 className="text-xs font-medium text-muted-foreground">{label}</h4>
       <div className="@container flex items-center gap-2">
-        {/* Three cards from `md`: a narrow one takes smaller figures, so three digits and the triangle fit. */}
-        <p className="text-2xl font-bold tracking-tight whitespace-nowrap tabular-nums @[13rem]:text-4xl">
+        {/* Three cards from `md`: a narrow one takes smaller figures, so they fit with the triangle. */}
+        <p
+          className={cn(
+            "font-bold tracking-tight whitespace-nowrap tabular-nums",
+            Math.max(occupied, figures.capacity) < 1000
+              ? "text-2xl @[13rem]:text-4xl"
+              : "text-xl @[12rem]:text-2xl @[17rem]:text-4xl",
+          )}
+        >
           {occupied} / {figures.capacity}
         </p>
         <OverCapacityTooltip excess={occupied - figures.capacity} />

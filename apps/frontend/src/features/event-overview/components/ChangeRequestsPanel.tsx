@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useId, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { OverCapacityTooltip } from "@/components/molecules/OverCapacityTooltip"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -68,6 +69,7 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
   // The decision is made on what is read: not while the notes are loading or failed to load.
   const isHealthUnread = selectedKind === "HEALTH" && !healthDetail.data
   const [isDeclining, setDeclining] = useState(false)
+  const detailRef = useRef<HTMLAnchorElement>(null)
   const [completed, setCompleted] = useState<EventChangeRequest | null>(null)
   const [reason, setReason] = useState("")
   const mutation = useMutation({
@@ -152,9 +154,7 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
   }
   const freePlaces = (item: EventChangeRequest, termId: string) => {
     const term = occupancy.data?.terms.find((term) => term.id === termId)
-    const free = term?.byGender ? term.byGender[item.participantGender].free : term?.free
-    // A term over its capacity has no free bed; the API counts it below zero.
-    return free === undefined ? undefined : Math.max(0, free)
+    return term?.byGender ? term.byGender[item.participantGender].free : term?.free
   }
   const reasonField = (
     <div className="flex flex-col gap-2">
@@ -213,6 +213,12 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
               "max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto p-6 text-sm sm:max-w-160",
               request.kind === "HEALTH" && "print:hidden",
             )}
+            onOpenAutoFocus={(event) => {
+              if (request.kind === "HEALTH") return
+              // The over-capacity triangle stands first and focusing it would open its tooltip.
+              event.preventDefault()
+              detailRef.current?.focus()
+            }}
           >
             <DialogHeader className="text-left">
               <DialogTitle className="text-2xl">
@@ -267,18 +273,30 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
                 </div>
                 {request.requestedTermIds
                   .filter((id) => !request.currentTermIds.includes(id))
-                  .map((id) => (
-                    <div key={id}>
-                      <p className="text-sm text-muted-foreground">
-                        {t("changeRequests.capacity", { term: termLabels(request, [id]) })}
-                      </p>
-                      <p>
-                        {freePlaces(request, id) === undefined
-                          ? t("changeRequests.checkAtApproval")
-                          : `${t("changeRequests.freeBeds", { count: freePlaces(request, id) })} · ${t("changeRequests.checkAtApproval")}`}
-                      </p>
-                    </div>
-                  ))}
+                  .map((id) => {
+                    const free = freePlaces(request, id)
+                    return (
+                      <div key={id}>
+                        <p className="text-sm text-muted-foreground">
+                          {t("changeRequests.capacity", { term: termLabels(request, [id]) })}
+                        </p>
+                        <p className="flex items-center gap-1">
+                          {free === undefined ? (
+                            t("changeRequests.checkAtApproval")
+                          ) : (
+                            <>
+                              {`${t("changeRequests.freeBeds", { count: Math.max(0, free) })} · ${t("changeRequests.checkAtApproval")}`}
+                              {/* Held also without the triangle, so the line wraps the same in both states.
+                                  A term over its capacity counts its free beds below zero. */}
+                              <span className="flex w-8 shrink-0">
+                                <OverCapacityTooltip excess={-free} />
+                              </span>
+                            </>
+                          )}
+                        </p>
+                      </div>
+                    )
+                  })}
                 {request.requestedTermIds.length ? (
                   <div>
                     <p className="text-sm text-muted-foreground">{t("changeRequests.price")}</p>
@@ -303,6 +321,7 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
               </Alert>
             ) : null}
             <Link
+              ref={detailRef}
               {...detailLink(request.applicationId)}
               className="self-start text-link underline"
             >

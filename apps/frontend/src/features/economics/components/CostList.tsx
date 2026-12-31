@@ -565,7 +565,8 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
             className="absolute inset-0 w-full outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
           />
           <div className="pointer-events-none relative flex flex-col gap-2 px-4 py-3">
-            <span className="flex w-full items-center gap-1">
+            {/* Tall enough that the 44 px target of the over-plan triangle starts under the menu's. */}
+            <span className="flex min-h-10 w-full items-center gap-1">
               <span
                 id={`${id}-name`}
                 className="min-w-0 flex-1 text-base font-semibold wrap-anywhere"
@@ -620,8 +621,7 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
               />
             </span>
           </div>
-          {/* Above the 44 px target of the over-plan triangle, so the menu keeps the whole of its own. */}
-          <div className="absolute top-0.5 right-9 z-20">
+          <div className="absolute top-0.5 right-9">
             <ItemMenu
               item={item}
               actions={actions}
