@@ -16,9 +16,9 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
 import type { BoardTerm, OrganizerPost } from "@/features/board/api/board"
-import { BoardPostTermsField } from "@/features/board/components/BoardPostTermsField"
-import { useBoardPostForm } from "@/features/board/hooks/useBoardPostForm"
-import { BODY_MAX, TITLE_MAX } from "@/features/board/lib/post-form"
+import { BoardPostTermsField } from "@/features/board/components/BoardPostDialog/BoardPostTermsField"
+import { useBoardPostForm } from "@/features/board/components/BoardPostDialog/hooks/useBoardPostForm"
+import { BODY_MAX, TITLE_MAX } from "@/features/board/components/BoardPostDialog/lib/post-form"
 
 export function BoardPostForm({
   eventId,

@@ -12,7 +12,10 @@ import {
   type OrganizerPost,
   type PostInput,
 } from "@/features/board/api/board"
-import { createPostSchema, postFormDefaults } from "@/features/board/lib/post-form"
+import {
+  createPostSchema,
+  postFormDefaults,
+} from "@/features/board/components/BoardPostDialog/lib/post-form"
 
 export function useBoardPostForm({
   eventId,

@@ -6,7 +6,7 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 
 import { eventPostQueryOptions, eventTermsQueryOptions } from "@/features/board/api/board"
-import { BoardPostForm } from "@/features/board/components/BoardPostForm"
+import { BoardPostForm } from "@/features/board/components/BoardPostDialog/BoardPostForm"
 
 /**
  * New post, or the edit of one (`postId`): title, text and the terms it is shown for, all of them

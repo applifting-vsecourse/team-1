@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest"
 
 import type { OrganizerPost } from "@/features/board/api/board"
-import { createPostSchema, postFormDefaults, TITLE_MAX } from "@/features/board/lib/post-form"
+import {
+  createPostSchema,
+  postFormDefaults,
+  TITLE_MAX,
+} from "@/features/board/components/BoardPostDialog/lib/post-form"
 
 const terms = [
   { id: "a", name: null, startsOn: "2027-07-01", endsOn: "2027-07-07" },
