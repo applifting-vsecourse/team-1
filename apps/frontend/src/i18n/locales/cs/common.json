@@ -26,7 +26,6 @@
     },
     "emptyDay": "Vyberte datum.",
     "emptyRange": "Vyberte začátek a konec.",
-    "lastDay": "Teď vyberte poslední den.",
     "latestDue": "Splatnost nejpozději {{date}}, den před začátkem termínu.",
     "monthHint": "Vyberte měsíc.",
     "months": {

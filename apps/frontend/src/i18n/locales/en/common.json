@@ -26,7 +26,6 @@
     },
     "emptyDay": "Choose a date.",
     "emptyRange": "Select the start and end dates.",
-    "lastDay": "Now select the last day.",
     "latestDue": "Payment is due by {{date}}, the day before the term starts.",
     "monthHint": "Choose a month.",
     "months": {
