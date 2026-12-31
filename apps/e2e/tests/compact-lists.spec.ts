@@ -295,7 +295,7 @@ for (const viewport of [
       await expectFitsViewport(
         page,
         page.getByRole("menuitem", { name: "Edit", exact: true }),
-        page.getByRole("menuitem", { name: "Print list", exact: true }),
+        page.getByRole("menuitem", { name: "Print", exact: true }),
       )
       await page.getByRole("menuitem", { name: "Edit", exact: true }).click()
       await expect(page.getByRole("menu")).toBeHidden()

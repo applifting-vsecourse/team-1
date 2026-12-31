@@ -57,7 +57,7 @@ describe("organizers page", () => {
     expect(screen.getByText("Alpine Collective")).toBeInTheDocument()
     expect(rowOf("Eva Malá").getByText("(you)")).toBeInTheDocument()
     expect(
-      rowOf("Eva Malá").getByRole("button", { name: "You can't remove yourself" }),
+      rowOf("Eva Malá").getByRole("button", { name: "You can't remove yourself: Eva Malá" }),
     ).toBeDisabled()
     expect(rowOf("Petr Novák").getByText("Active")).toBeInTheDocument()
     expect(rowOf("jana@example.com").getByText("Invitation sent")).toBeInTheDocument()
