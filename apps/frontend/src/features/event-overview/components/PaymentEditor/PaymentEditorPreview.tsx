@@ -42,11 +42,6 @@ export function PaymentEditorPreview({
   const previewValue = preview
     ? previewCzk(hasOverpayment ? preview.overpaymentCzk : preview.debtCzk)
     : ""
-  const previewLabelKey = !hasOverpayment
-    ? "payment.preview"
-    : preview.isOverpaymentIncrease
-      ? "payment.overpaidIncreasePreview"
-      : "payment.overpaidPreview"
   return (
     <>
       {hasOverpayment ? (
@@ -71,11 +66,11 @@ export function PaymentEditorPreview({
               overpayment: formatCzk(overpayment - receipt),
             })}
           </DetailItem>
-        ) : preview && isFromPayments ? (
+        ) : hasOverpayment ? null : preview && isFromPayments ? ( // The warning already says the amount.
           <p className="text-sm">
-            {t(previewLabelKey)} {previewValue}
+            {t("payment.preview")} {previewValue}
           </p>
-        ) : preview && termId !== undefined && !hasOverpayment ? (
+        ) : preview && termId !== undefined ? (
           <DetailItem label={t("payment.afterCorrection")}>
             {t("payment.paymentResult", {
               paid: formatCzk(paid),
@@ -85,7 +80,7 @@ export function PaymentEditorPreview({
           </DetailItem>
         ) : preview ? (
           <div className="flex flex-col gap-1 border-t pt-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-            <span className="text-sm text-muted-foreground">{t(previewLabelKey)}</span>
+            <span className="text-sm text-muted-foreground">{t("payment.preview")}</span>
             <span className="text-lg font-semibold tabular-nums">{previewValue}</span>
           </div>
         ) : null}
