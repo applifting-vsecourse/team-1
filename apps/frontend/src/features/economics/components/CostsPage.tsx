@@ -29,7 +29,7 @@ import { DeleteCostItemDialog } from "@/features/economics/components/DeleteCost
 import { DeleteExpenseDialog } from "@/features/economics/components/DeleteExpenseDialog"
 import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
 import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
-import { ExpenseDialog } from "@/features/economics/components/ExpenseDialog"
+import { ExpenseDialog } from "@/features/economics/components/ExpenseDialog/ExpenseDialog"
 import { useIsDesktop } from "@/features/economics/hooks/useIsDesktop"
 import { closingChange, signedCzk } from "@/features/economics/lib/closing"
 import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
