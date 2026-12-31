@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { MyApplication } from "@/features/participant/api/applications"
-import { ParticipantTermChange } from "@/features/participant/components/ParticipantTermChange"
+import { ParticipantTermChange } from "@/features/participant/components/ParticipantTermChange/ParticipantTermChange"
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({ api: { get } }))

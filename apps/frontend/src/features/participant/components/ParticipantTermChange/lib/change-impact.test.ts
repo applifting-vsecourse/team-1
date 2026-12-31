@@ -4,7 +4,7 @@ import {
   impactWarning,
   termImpact,
   type ImpactTerm,
-} from "@/features/participant/components/change-impact"
+} from "@/features/participant/components/ParticipantTermChange/lib/change-impact"
 
 const confirmed = (paidCzk: number, owedBeforeCancellationCzk: number): ImpactTerm => ({
   status: "CONFIRMED",
