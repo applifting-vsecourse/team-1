@@ -21,7 +21,7 @@ import {
 } from "@/features/event-overview/api/payments"
 import { ApplicationHeader } from "@/features/event-overview/components/ApplicationHeader"
 import { ParticipantDetails } from "@/features/event-overview/components/ParticipantDetails"
-import { PaymentDetail } from "@/features/event-overview/components/PaymentDetail"
+import { PaymentDetail } from "@/features/event-overview/components/PaymentDetail/PaymentDetail"
 
 const { get, remove, post, patch } = vi.hoisted(() => ({
   get: vi.fn(),
