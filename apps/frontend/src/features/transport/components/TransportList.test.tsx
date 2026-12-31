@@ -308,6 +308,9 @@ describe("TransportList", () => {
       "Capacity exceeded",
     )
     expect(screen.getAllByRole("option", { name: /Capacity exceeded/ })).toHaveLength(1)
+    // jsdom has no layout: without this class a long name without spaces pushes the icon away.
+    const option = screen.getByRole("option", { name: /Capacity exceeded/ })
+    expect(within(option).getByText(/Jul/)).toHaveClass("wrap-anywhere")
   })
 
   it("keeps no rides once left, so a return from the overview never shows a stale excess", async () => {

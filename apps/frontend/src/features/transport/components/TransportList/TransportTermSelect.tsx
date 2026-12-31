@@ -30,8 +30,8 @@ export function TransportTermSelect({
             value={item.termId}
           >
             <span className="flex items-center gap-2">
-              {/* The list may wrap; the field has one line, so there the dates give way to the icon. */}
-              <span className="min-w-0 in-data-[slot=select-trigger]:truncate">
+              {/* The list wraps even a name without spaces; the field has one line, so there it is cut off. */}
+              <span className="min-w-0 wrap-anywhere in-data-[slot=select-trigger]:truncate">
                 {termDatesLine({ ...item, name: item.termName })}
               </span>
               {/* The same `exceededBy` the card of the overview counts, so the two cannot differ.
