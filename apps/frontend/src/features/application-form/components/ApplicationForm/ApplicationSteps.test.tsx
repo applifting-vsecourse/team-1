@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
-import { ApplicationSteps } from "@/features/application-form/components/ApplicationSteps"
+import { ApplicationSteps } from "@/features/application-form/components/ApplicationForm/ApplicationSteps"
 
 // Stepper kit, nav A (Figma 15207:1976), as in EventSetup: grey surface, Semi Bold, an orange underline.
 describe("ApplicationSteps", () => {

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
 import type { PublicEvent } from "@/features/application-form/api/publicEvent"
-import { ApplicationForm } from "@/features/application-form/components/ApplicationForm"
+import { ApplicationForm } from "@/features/application-form/components/ApplicationForm/ApplicationForm"
 
 /** `count` weekly terms from 2 Jan 2027; term N costs 4 000 + N CZK so a total shows which were ticked. */
 const makeEvent = (count: number): PublicEvent => ({

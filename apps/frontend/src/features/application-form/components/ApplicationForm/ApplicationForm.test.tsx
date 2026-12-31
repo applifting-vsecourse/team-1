@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { PublicEvent } from "@/features/application-form/api/publicEvent"
-import { ApplicationForm } from "@/features/application-form/components/ApplicationForm"
+import { ApplicationForm } from "@/features/application-form/components/ApplicationForm/ApplicationForm"
 import type { ApplicationFormValues } from "@/features/application-form/lib/application-form-schema"
 
 const event: PublicEvent = {

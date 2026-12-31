@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { api } from "@/lib/api-client"
 
 import type { PublicEvent } from "@/features/application-form/api/publicEvent"
-import { ApplicationFormContainer } from "@/features/application-form/components/ApplicationFormContainer"
+import { ApplicationFormContainer } from "@/features/application-form/components/ApplicationFormContainer/ApplicationFormContainer"
 
 const { submitApplication, navigate } = vi.hoisted(() => ({
   submitApplication: vi.fn(),

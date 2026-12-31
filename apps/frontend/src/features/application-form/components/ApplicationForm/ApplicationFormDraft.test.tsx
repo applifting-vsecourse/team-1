@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { PublicEvent } from "@/features/application-form/api/publicEvent"
-import { ApplicationForm } from "@/features/application-form/components/ApplicationForm"
+import { ApplicationForm } from "@/features/application-form/components/ApplicationForm/ApplicationForm"
 
 const event: PublicEvent = {
   name: "Summer camp 2027",
