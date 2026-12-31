@@ -1,5 +1,3 @@
-import { useState } from "react"
-import { useMutation, useQuery } from "@tanstack/react-query"
 import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -7,19 +5,12 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Alert, AlertTitle } from "@/components/ui/alert"
-import { apiErrorCode } from "@/lib/api-client"
 
 import type { ListedApplication } from "@/features/event-overview/api/applications"
-import {
-  bulkEvaluationPreviewQueryOptions,
-  evaluateSelected,
-  EVALUATION_PLAN_CHANGED,
-  type BulkEvaluationPreview,
-  type BulkEvaluationRestChoice,
-  type BulkEvaluationResult,
-} from "@/features/event-overview/api/bulkEvaluation"
+import type { BulkEvaluationResult } from "@/features/event-overview/api/bulkEvaluation"
 import { BulkActionDialog } from "@/features/event-overview/components/BulkActionDialog/BulkActionDialog"
 import { BulkEvaluationPreviewContent } from "@/features/event-overview/components/BulkEvaluateDialog/BulkEvaluationPreviewContent"
+import { useBulkEvaluation } from "@/features/event-overview/components/BulkEvaluateDialog/hooks/useBulkEvaluation"
 import {
   hasUncertainOutcome,
   RefreshAfterWrite,
@@ -44,35 +35,18 @@ export function BulkEvaluateDialog({
   onDone: (result: BulkEvaluationResult) => void
 }) {
   const { t } = useTranslation("eventOverview")
-  const ids = applications.map((application) => application.id)
-  const preview = useQuery(bulkEvaluationPreviewQueryOptions(eventId, termId, ids))
-  const [isChanged, setIsChanged] = useState(false)
-  const [isRestInvalid, setIsRestInvalid] = useState(false)
-  const [rest, setRest] = useState<BulkEvaluationRestChoice | undefined>(undefined)
-  const data = preview.isError ? undefined : preview.data
-  const hasCandidates = (data?.selected.total ?? 0) > 0
-  const evaluate = useMutation({
-    mutationFn: (shown: BulkEvaluationPreview) =>
-      evaluateSelected(
-        eventId,
-        termId,
-        ids,
-        {
-          confirm: shown.confirm.applications.map(({ applicationId }) => applicationId),
-          rest: shown.rest.applications.map(({ applicationId }) => applicationId),
-        },
-        shown.rest.total > 0 ? rest : undefined,
-      ),
-    onSuccess: onDone,
-    onError: async (error) => {
-      if (apiErrorCode(error) !== EVALUATION_PLAN_CHANGED) return
-      setIsChanged(true)
-      setRest(undefined)
-      setIsRestInvalid(false)
-      await preview.refetch()
-    },
-  })
-  const isStaleError = apiErrorCode(evaluate.error) === EVALUATION_PLAN_CHANGED
+  const {
+    preview,
+    data,
+    hasCandidates,
+    rest,
+    changeRest,
+    isRestInvalid,
+    isChanged,
+    evaluate,
+    isStaleError,
+    submit,
+  } = useBulkEvaluation({ eventId, termId, applications, onClose, onDone })
   const isUncertain = hasUncertainOutcome(evaluate.error)
   return (
     <BulkActionDialog
@@ -92,18 +66,7 @@ export function BulkEvaluateDialog({
             isPending={evaluate.isPending}
             size="lg"
             disabled={!hasCandidates || evaluate.isPending || preview.isFetching}
-            onClick={() => {
-              if (!data) return
-              if (data.rest.total > 0 && !rest) {
-                setIsRestInvalid(true)
-                return
-              }
-              if (rest === "KEEP" && data.confirm.total === 0) {
-                onClose()
-                return
-              }
-              evaluate.mutate(data)
-            }}
+            onClick={submit}
           >
             {t("bulkEvaluation.action")}
           </PendingButton>
@@ -132,10 +95,7 @@ export function BulkEvaluateDialog({
             <BulkEvaluationPreviewContent
               data={data}
               rest={rest}
-              onChangeRest={(option) => {
-                setRest(option)
-                setIsRestInvalid(false)
-              }}
+              onChangeRest={changeRest}
               isPending={evaluate.isPending}
               isRestInvalid={isRestInvalid}
             />
