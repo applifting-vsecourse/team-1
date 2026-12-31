@@ -236,6 +236,12 @@
     "intro": "Platíte za účastníka podle zapnutých modulů. Další modul můžete zapnout kdykoli v nastavení akce.",
     "lockReason": "Akce už má přihlášku, proto modul nejde vypnout.",
     "lockedNote": "Zapnutý modul už u této akce nepůjde vypnout.",
+    "offer": {
+      "locked": "Zapnutý modul už u této akce nepůjde vypnout.",
+      "logistics": "Dokumenty, doprava, stravování, program a nástěnka na jednom místě.",
+      "price": "{{price}}, bez DPH",
+      "unlocked": "Vypnout modul půjde jen, dokud akce nebude mít žádnou přihlášku."
+    },
     "payments": {
       "description": "QR platby, evidence plateb, import výpisu, upomínky",
       "name": "Platby",
@@ -485,7 +491,6 @@
     "body": "Nové přihlášky nejde odeslat. Přijaté přihlášky se nemění.",
     "dialogBody": "Novou přihlášku nepůjde odeslat, ani když ji už někdo vyplňuje.",
     "dialogTitle": "Pozastavit přihlášky?",
-    "noteHint": "Uvidí ji jen organizátoři akce. Přihlašovatelé důvod neuvidí.",
     "noteLabel": "Interní poznámka",
     "overviewNote": "Interní poznámka: {{note}}",
     "overviewTitle": "Přihlašování je pozastavené",
@@ -601,6 +606,7 @@
     "teamBadge": "Tým",
     "teamConfirm": "Přesto přiřadit",
     "teamDescription": "Vyberte pokoj pro {{name}}.",
+    "teamDragAria": "Přetáhnout člena týmu {{name}}",
     "teamGroup": "Organizační tým",
     "teamMenu": "Akce pro člena týmu {{name}}",
     "teamMoveTitle": "Přesunout člena týmu",
