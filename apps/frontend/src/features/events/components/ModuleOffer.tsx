@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
-import { ErrorState } from "@/components/molecules/ErrorState"
 import type { EventModule } from "@/lib/event-modules"
 
 import type { OrganizerEvent } from "@/features/events/api/events"
@@ -48,12 +47,6 @@ export function ModuleOffer({
         {t("modules.offer.price", { price: t(`modules.${module}.price`) })}
       </p>
       <p>{t(event.modulesLocked ? "modules.offer.locked" : "modules.offer.unlocked")}</p>
-      {form.save.isError && !form.isConfirming && (
-        <ErrorState
-          title={t("modules.saveFailed")}
-          error={form.save.error}
-        />
-      )}
       <PendingButton
         ref={button}
         className="mt-2 w-full"
@@ -67,6 +60,7 @@ export function ModuleOffer({
       {form.isConfirming && (
         <EventModulesConfirmation
           modules={form.newModules}
+          modulesLocked={event.modulesLocked}
           preview={form.preview.data}
           previewError={form.preview.error}
           saveError={form.save.error}

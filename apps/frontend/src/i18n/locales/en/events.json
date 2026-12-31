@@ -192,6 +192,7 @@
     },
     "billedNote": "Modules cannot be changed after billing.",
     "confirm": {
+      "canDisable": "You can still switch modules off.",
       "cancel": "Cancel",
       "enableMultiple": "Enable modules",
       "enableSingle": "Enable module",
@@ -199,6 +200,7 @@
       "feeCalculation_many": "{{count}} participants × {{price}} · excl. VAT",
       "feeCalculation_one": "{{count}} participant × {{price}} · excl. VAT",
       "feeCalculation_other": "{{count}} participants × {{price}} · excl. VAT",
+      "lockAfterApplication": "Once the event receives its first application, enabled modules stay on.",
       "perParticipant": "per participant",
       "reason": "The event already has an application.",
       "titleMultiple_few": "Enable {{count}} modules?",
