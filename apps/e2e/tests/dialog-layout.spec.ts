@@ -626,7 +626,7 @@ test("participant details stay reachable when the mobile visual viewport pans", 
     .getByRole("link", { name: /^Application detail/ })
     .first()
     .click()
-  await page.getByRole("button", { name: "Edit details", exact: true }).click()
+  await page.getByRole("button", { name: /^Edit details: / }).click()
   const dialog = page.getByRole("dialog", { name: "Edit participant details" })
   await dialog.getByLabel("First name").fill("")
   await simulateVisualViewport(page, 360, 80)
