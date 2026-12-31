@@ -1,0 +1,24 @@
+http://localhost:3290/apply/confirmation/ZRHLp1CpFfreNFXmGcVcMw
+- banner:
+  - link "togena":
+    - /url: /
+  - button "Změnit jazyk"
+  - link "Přihlásit se":
+    - /url: /participant/login
+- main:
+  - heading "Přihlášku jsme přijali" [level=1]
+  - paragraph: Mezinárodní letní tábor mladých přátel přírody a dobrodružství Mezinárodní letní tábor mladých přátel přírody a dobrodružství Mezinárodní letní tábor mladých přátel přírody a dobrodružství Mezinárodní · potvrzení jsme poslali na marek.pilotni@example.com
+  - heading "Zařazeno mezi náhradníky" [level=2]
+  - paragraph: Pokud účast potvrdíme, pošleme vám e-mail – do té doby za ni nic neplaťte.
+  - term: Účastník
+  - definition: Marek Pilotní · přihláška č. MLTMPPADMLTMPPADMLTMPPADM-2182
+  - term: Termín
+  - definition: 3.–9. 4. 2028 · Úplně plný Náhradník
+  - heading "Jak se k přihlášce vrátíte" [level=2]
+  - paragraph: Vytvořili jsme vám účet – odkaz pro první přihlášení najdete v e-mailu, platí 7 dní.
+  - paragraph: E-mail nepřišel? Zkontrolujte spam.
+  - link "Přejít na přihlášení":
+    - /url: /participant/login
+- contentinfo:
+  - paragraph: Togena · Správa vícetermínových akcí
+- region "Notifications alt+T"

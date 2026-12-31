@@ -1,0 +1,10 @@
+{
+  "cas": "2026-12-31T18:50:08.276Z",
+  "rychlost": [],
+  "obrazovky": [],
+  "odolnost": {
+    "Obnovení stránky zachová přihlášku": true,
+    "Výpadek sítě při odeslání: hláška a po připojení se přihláška dokončí": true,
+    "Chyba serveru při zápisu platby: částka v dialogu zůstane": true
+  }
+}

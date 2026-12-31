@@ -1,0 +1,107 @@
+http://localhost:3290/organizer/events/cmybwuuu400iya7ohdawmog6e/payments
+- complementary "Hlavní navigace":
+  - link "togena":
+    - /url: /organizer/events
+  - 'button "Upozornění, nepřečtených: 400"'
+  - navigation:
+    - link "Všechny akce":
+      - /url: /organizer/events
+    - paragraph: Mezinárodní letní tábor mladých přátel přírody a dobrodružství Mezinárodní letní tábor mladých přátel přírody a dobrodružství Mezinárodní letní tábor mladých přátel přírody a dobrodružství Mezinárodní
+    - text: Přihláška otevřená
+    - navigation "Části akce":
+      - list:
+        - listitem:
+          - link "Přehled":
+            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e
+        - listitem:
+          - link "Přihlášky":
+            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/applications
+        - listitem:
+          - link "Organizační tým":
+            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/team
+        - listitem:
+          - link "Platby":
+            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/payments
+        - listitem:
+          - link "Ekonomika":
+            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/economics
+      - list:
+        - listitem:
+          - link "Kapacita":
+            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/capacity
+        - listitem:
+          - link "Stravování":
+            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/meals
+        - listitem:
+          - link "Ubytování":
+            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/rooms
+        - listitem:
+          - link "Termíny":
+            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/terms
+        - listitem:
+          - link "Doprava":
+            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/transport
+      - list:
+        - listitem:
+          - link "Program":
+            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/program
+        - listitem:
+          - link "Nástěnka":
+            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/board
+      - list:
+        - listitem:
+          - link "Nastavení":
+            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/settings
+  - button "SO Stres Organizátor Organizátor stress-organizator@example.com"
+- main:
+  - heading "Mezinárodní letní tábor mladých přátel přírody a dobrodružství Mezinárodní letní tábor mladých přátel přírody a dobrodružství Mezinárodní letní tábor mladých přátel přírody a dobrodružství Mezinárodní" [level=1]
+  - text: Přihláška otevřená
+  - paragraph: "Togena stres test · Termíny: 100 · březen 2026–prosinec 2029"
+  - heading "Platby" [level=2]
+  - radiogroup "Pohled plateb":
+    - radio "Platby" [checked]
+    - radio "Přeplatky"
+  - button "Exportovat"
+  - link "Storno podmínky":
+    - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/payments/cancellation
+  - link "Nahrát výpis":
+    - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/payments/import
+  - group "Přehled dluhů":
+    - text: Dluhy celé akce 4 871 054 Kč 534 účastníků s dluhem · všechny termíny Po lhůtě 7 500 Kč 5 přihlášek v termínu
+    - 'button "Zobrazit v tabulce: Po lhůtě"': Zobrazit v tabulce
+    - text: Po odeslané výzvě 7 500 Kč 5 přihlášek v termínu stále dluží
+    - 'button "Zobrazit v tabulce: Po odeslané výzvě"': Zobrazit v tabulce
+  - searchbox "Hledat jméno nebo VS"
+  - combobox "Termín": Termín Vše
+  - combobox "Stav platby": Stav platby Po lhůtě
+  - combobox "Výzva k zaplacení": Výzva k zaplacení Vše
+  - heading "5 přihlášek v termínu" [level=2]
+  - button "Vymazat filtry"
+  - button "Skrýt výběr" [pressed]
+  - paragraph: Dluh ve výběru 7 500 Kč
+  - list "Platby podle přihlášky a termínu":
+    - listitem:
+      - checkbox "Vybrat Jan Novák pro výzvu k zaplacení"
+      - text: "Jan Novák #122 Termín v minulosti · 1.–7. 3. 2026 · VS 122001 Splatnost 28. 12. 2026 Výzva k zaplacení: Čeká na odeslání Nezaplaceno Po lhůtě Dluh: 1 500 Kč"
+      - button "Zapsat platbu Jan Novák": Zapsat platbu
+    - listitem:
+      - checkbox "Vybrat Tomáš Čermáková pro výzvu k zaplacení"
+      - text: "Tomáš Čermáková #229 Termín v minulosti · 1.–7. 3. 2026 · VS 229001 Splatnost 28. 12. 2026 Výzva k zaplacení: Čeká na odeslání Nezaplaceno Po lhůtě Dluh: 1 500 Kč"
+      - button "Zapsat platbu Tomáš Čermáková": Zapsat platbu
+    - listitem:
+      - checkbox "Vybrat Ondřej Novák pro výzvu k zaplacení"
+      - text: "Ondřej Novák #542 Termín v minulosti · 1.–7. 3. 2026 · VS 542001 Splatnost 29. 12. 2026 Výzva k zaplacení: Čeká na odeslání Nezaplaceno Po lhůtě Dluh: 1 500 Kč"
+      - button "Zapsat platbu Ondřej Novák": Zapsat platbu
+    - listitem:
+      - checkbox "Vybrat Tomáš Němec pro výzvu k zaplacení"
+      - text: "Tomáš Němec #1282 Termín v minulosti · 1.–7. 3. 2026 · VS 1282001 Splatnost 30. 12. 2026 Výzva k zaplacení: Čeká na odeslání Nezaplaceno Po lhůtě Dluh: 1 500 Kč"
+      - button "Zapsat platbu Tomáš Němec": Zapsat platbu
+    - listitem:
+      - checkbox "Vybrat Ludmila Procházková pro výzvu k zaplacení"
+      - text: "Ludmila Procházková #1463 Termín v minulosti · 1.–7. 3. 2026 · VS 1463001 Splatnost 30. 12. 2026 Výzva k zaplacení: Čeká na odeslání Nezaplaceno Po lhůtě Dluh: 1 500 Kč"
+      - button "Zapsat platbu Ludmila Procházková": Zapsat platbu
+- region "Notifications alt+T":
+  - list:
+    - listitem:
+      - text: "Výzva k zaplacení odeslána 5 přihlášek v termínu: Jan Novák, Tomáš Čermáková, Ondřej Novák, Tomáš Němec, Ludmila Procházková"
+      - button "Zavřít"

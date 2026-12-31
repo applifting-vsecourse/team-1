@@ -1,0 +1,83 @@
+http://localhost:3290/organizer/events/cmybwuqgf0017a7oh4iwvfdwy/payments/import
+- complementary "Hlavní navigace":
+  - link "togena":
+    - /url: /organizer/events
+  - button "Upozornění"
+  - navigation:
+    - link "Všechny akce":
+      - /url: /organizer/events
+    - paragraph: Tábor Pod Hájem 2027
+    - text: Přihláška otevřená
+    - navigation "Části akce":
+      - list:
+        - listitem:
+          - link "Přehled":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy
+        - listitem:
+          - link "Přihlášky":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/applications
+        - listitem:
+          - link "Organizační tým":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/team
+        - listitem:
+          - link "Platby":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/payments
+        - listitem:
+          - link "Ekonomika":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/economics
+      - list:
+        - listitem:
+          - link "Kapacita":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/capacity
+        - listitem:
+          - link "Stravování":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/meals
+        - listitem:
+          - link "Ubytování":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/rooms
+        - listitem:
+          - link "Termíny":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/terms
+        - listitem:
+          - link "Doprava":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/transport
+      - list:
+        - listitem:
+          - link "Program":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/program
+        - listitem:
+          - link "Nástěnka":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/board
+      - list:
+        - listitem:
+          - link "Nastavení":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/settings
+  - button "OO Olga Organizátorová Organizátor organizator@example.com"
+- main:
+  - heading "Tábor Pod Hájem 2027" [level=1]
+  - text: Přihláška otevřená
+  - paragraph: "Letní kemp z. s. · Termíny: 2 · červen–červenec 2027"
+  - link "Zpět na platby":
+    - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/payments
+  - heading "Nahrání výpisu" [level=2]
+  - paragraph: Platby se spárují podle variabilního symbolu.
+  - paragraph: Vyberte výpis z banky
+  - button "Vybrat soubor"
+  - paragraph: CSV, nejvýše 2 MB
+  - paragraph: Spárováno 7 300 Kč
+  - paragraph: 4 platby
+  - paragraph: Nespárováno 1 900 Kč
+  - paragraph: 1 platba
+  - paragraph: Přeplatky 600 Kč
+  - paragraph: 1 platba
+  - button "Stáhnout kopii výpisu s výsledkem"
+  - heading "Platby k ručnímu přiřazení" [level=3]
+  - paragraph: Žádné nespárované platby.
+- region "Notifications alt+T":
+  - list:
+    - listitem:
+      - text: Platba přiřazena Xenie Xylofonová · 1. týden
+      - button "Zavřít"
+    - listitem:
+      - text: Výpis byl zpracován
+      - button "Zavřít"

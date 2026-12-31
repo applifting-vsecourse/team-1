@@ -1,0 +1,35 @@
+{
+  "cas": "2026-12-31T18:50:05.028Z",
+  "rychlost": [
+    {
+      "obrazovka": "formular",
+      "velikost": "mobil",
+      "lcpMs": 536,
+      "inpMs": 64,
+      "cls": 0.003
+    },
+    {
+      "obrazovka": "formular-100-terminu",
+      "velikost": "mobil",
+      "lcpMs": 604,
+      "inpMs": 72,
+      "cls": 0.003
+    },
+    {
+      "obrazovka": "platby",
+      "velikost": "desktop",
+      "lcpMs": 228,
+      "inpMs": 48,
+      "cls": 0
+    },
+    {
+      "obrazovka": "platby-1500",
+      "velikost": "desktop",
+      "lcpMs": 248,
+      "inpMs": 48,
+      "cls": 0
+    }
+  ],
+  "obrazovky": [],
+  "odolnost": {}
+}

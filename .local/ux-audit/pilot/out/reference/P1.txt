@@ -1,0 +1,38 @@
+http://localhost:3290/apply/confirmation/vwljqy7NWIXbFnRahK7NrQ
+- banner:
+  - link "togena":
+    - /url: /
+  - button "Změnit jazyk"
+  - link "Přihlásit se":
+    - /url: /participant/login
+- main:
+  - heading "Přihlášku jsme přijali" [level=1]
+  - paragraph: Letní tábor U Rybníka 2027 · potvrzení jsme poslali na klara.pilotni@example.com
+  - heading "Účast je potvrzená" [level=2]
+  - paragraph: Zaplaťte částku k úhradě podle platebních údajů níže.
+  - term: Účastník
+  - definition: Klára Pilotní · přihláška č. LTUR-2181
+  - term: Termín
+  - definition: 11.–17. 7. 2027 · 2. týden Potvrzeno
+  - term: Částka k úhradě
+  - definition: 4 200 Kč
+  - term: Variabilní symbol
+  - definition:
+    - text: "2181000"
+    - button "Zkopírovat variabilní symbol"
+  - term: Bankovní účet
+  - definition:
+    - text: 2900123456/2010
+    - button "Zkopírovat číslo účtu"
+  - term: QR platba
+  - definition:
+    - img "QR kód pro souhrnnou platbu"
+    - button "Stáhnout QR kód"
+  - heading "Jak se k přihlášce vrátíte" [level=2]
+  - paragraph: Vytvořili jsme vám účet – odkaz pro první přihlášení najdete v e-mailu, platí 7 dní.
+  - paragraph: E-mail nepřišel? Zkontrolujte spam.
+  - link "Přejít na přihlášení":
+    - /url: /participant/login
+- contentinfo:
+  - paragraph: Togena · Správa vícetermínových akcí
+- region "Notifications alt+T"

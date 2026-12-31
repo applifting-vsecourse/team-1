@@ -1,0 +1,11 @@
+{
+  "P1": { "velikost": "mobil", "adresa": "/events/ekonomika-c-zisk" },
+  "P2": { "velikost": "mobil", "adresa": "/apply/ekonomika-c-zisk" },
+  "P3": { "velikost": "mobil", "adresa": "/apply/stress-velka-akce" },
+  "P4": { "velikost": "desktop", "adresa": "/apply/ekonomika-c-zisk" },
+  "L1": { "velikost": "desktop", "ucet": "organizator", "adresa": "/organizer/events" },
+  "L2": { "velikost": "desktop", "ucet": "organizator", "adresa": "/organizer/events" },
+  "L3": { "velikost": "desktop", "ucet": "organizator", "adresa": "/organizer/events" },
+  "L4": { "velikost": "desktop", "ucet": "zatez", "adresa": "/organizer/events" },
+  "L5": { "velikost": "mobil", "ucet": "organizator", "adresa": "/organizer/events" }
+}

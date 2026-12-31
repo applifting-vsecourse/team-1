@@ -1,0 +1,39 @@
+http://localhost:3290/organizer/events/cmybwur0i004ma7ohpv50tjsb/payments
+- banner:
+  - link "togena":
+    - /url: /organizer/events
+  - button "Upozornění"
+  - button "Menu účtu, Olga Organizátorová, organizator@example.com"
+- main:
+  - link "Všechny akce":
+    - /url: /organizer/events
+  - heading "Letní tábor U Rybníka 2027" [level=1]
+  - text: Přihláška otevřená
+  - paragraph: "Letní kemp z. s. · Termíny: 2 · červenec 2027"
+  - navigation "Části akce":
+    - button "Platby"
+  - heading "Platby" [level=2]
+  - radiogroup "Pohled plateb":
+    - radio "Platby" [checked]
+    - radio "Přeplatky"
+  - link "Nahrát výpis":
+    - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/payments/import
+  - button "Další akce"
+  - group "Přehled dluhů":
+    - text: Dluhy celé akce 31 600 Kč 7 účastníků s dluhem · všechny termíny Po lhůtě 15 600 Kč 4 přihlášky v termínu
+    - 'button "Zobrazit v tabulce: Po lhůtě"': Zobrazit v tabulce
+    - text: Po odeslané výzvě 0 Kč 0 přihlášek v termínu stále dluží
+    - 'button "Zobrazit v tabulce: Po odeslané výzvě"': Zobrazit v tabulce
+  - searchbox "Hledat jméno nebo VS": Fotr
+  - button "Filtry"
+  - heading "1 přihláška v termínu" [level=2]
+  - button "Vymazat filtry"
+  - button "Vybrat k výzvě"
+  - paragraph: Dluh ve výběru 3 800 Kč
+  - list "Platby podle přihlášky a termínu":
+    - listitem:
+      - link "Ferdinand Fotr":
+        - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/applications/cmybwurhp008ha7ohpfeeku1v?from=payments#payments
+      - text: "1. týden · 4.–10. 7. 2027 · VS 58001 Splatnost 1. 12. 2026 Nezaplaceno Po lhůtě Dluh: 3 800 Kč"
+      - button "Zapsat platbu Ferdinand Fotr": Zapsat platbu
+- region "Notifications alt+T"

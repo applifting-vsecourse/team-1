@@ -1,0 +1,103 @@
+http://localhost:3290/organizer/events/cmybwur0i004ma7ohpv50tjsb/payments
+- complementary "Hlavní navigace":
+  - link "togena":
+    - /url: /organizer/events
+  - button "Upozornění"
+  - navigation:
+    - link "Všechny akce":
+      - /url: /organizer/events
+    - paragraph: Letní tábor U Rybníka 2027
+    - text: Přihláška otevřená
+    - navigation "Části akce":
+      - list:
+        - listitem:
+          - link "Přehled":
+            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb
+        - listitem:
+          - link "Přihlášky":
+            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/applications
+        - listitem:
+          - link "Organizační tým":
+            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/team
+        - listitem:
+          - link "Platby":
+            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/payments
+        - listitem:
+          - link "Ekonomika":
+            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/economics
+      - list:
+        - listitem:
+          - link "Kapacita":
+            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/capacity
+        - listitem:
+          - link "Stravování":
+            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/meals
+        - listitem:
+          - link "Ubytování":
+            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/rooms
+        - listitem:
+          - link "Termíny":
+            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/terms
+        - listitem:
+          - link "Doprava":
+            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/transport
+      - list:
+        - listitem:
+          - link "Program":
+            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/program
+        - listitem:
+          - link "Nástěnka":
+            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/board
+      - list:
+        - listitem:
+          - link "Nastavení":
+            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/settings
+  - button "OO Olga Organizátorová Organizátor organizator@example.com"
+- main:
+  - heading "Letní tábor U Rybníka 2027" [level=1]
+  - text: Přihláška otevřená
+  - paragraph: "Letní kemp z. s. · Termíny: 2 · červenec 2027"
+  - heading "Platby" [level=2]
+  - radiogroup "Pohled plateb":
+    - radio "Platby" [checked]
+    - radio "Přeplatky"
+  - button "Exportovat"
+  - link "Storno podmínky":
+    - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/payments/cancellation
+  - link "Nahrát výpis":
+    - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/payments/import
+  - group "Přehled dluhů":
+    - text: Dluhy celé akce 31 600 Kč 7 účastníků s dluhem · všechny termíny Po lhůtě 15 600 Kč 4 přihlášky v termínu
+    - 'button "Zobrazit v tabulce: Po lhůtě"': Zobrazit v tabulce
+    - text: Po odeslané výzvě 0 Kč 0 přihlášek v termínu stále dluží
+    - 'button "Zobrazit v tabulce: Po odeslané výzvě"': Zobrazit v tabulce
+  - searchbox "Hledat jméno nebo VS"
+  - combobox "Termín": Termín Vše
+  - combobox "Stav platby": Stav platby Po lhůtě
+  - combobox "Výzva k zaplacení": Výzva k zaplacení Vše
+  - heading "4 přihlášky v termínu" [level=2]
+  - button "Vymazat filtry"
+  - button "Vybrat k výzvě"
+  - paragraph: Dluh ve výběru 15 600 Kč
+  - list "Platby podle přihlášky a termínu":
+    - listitem:
+      - link "Tadeáš Táborník":
+        - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/applications/cmybwur5t006aa7ohdlygm95f?from=payments#payments
+      - text: "#38 1. týden · 4.–10. 7. 2027 · VS 38001 Splatnost 17. 11. 2026 Nezaplaceno Po lhůtě Dluh: 3 800 Kč"
+      - button "Zapsat platbu Tadeáš Táborník": Zapsat platbu
+    - listitem:
+      - link "Tadeáš Táborník":
+        - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/applications/cmybwur5t006aa7ohdlygm95f?from=payments#payments
+      - text: "#38 2. týden · 11.–17. 7. 2027 · VS 38002 Splatnost 17. 11. 2026 Nezaplaceno Po lhůtě Dluh: 4 200 Kč"
+      - button "Zapsat platbu Tadeáš Táborník": Zapsat platbu
+    - listitem:
+      - link "Cyrila Cedulková":
+        - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/applications/cmybwurdb0083a7ohujmogg8m?from=payments#payments
+      - text: "#53 1. týden · 4.–10. 7. 2027 · VS 53001 Splatnost 28. 11. 2026 Nezaplaceno Po lhůtě Dluh: 3 800 Kč"
+      - button "Zapsat platbu Cyrila Cedulková": Zapsat platbu
+    - listitem:
+      - link "Ferdinand Fotr":
+        - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/applications/cmybwurhp008ha7ohpfeeku1v?from=payments#payments
+      - text: "#58 1. týden · 4.–10. 7. 2027 · VS 58001 Splatnost 1. 12. 2026 Nezaplaceno Po lhůtě Dluh: 3 800 Kč"
+      - button "Zapsat platbu Ferdinand Fotr": Zapsat platbu
+- region "Notifications alt+T"

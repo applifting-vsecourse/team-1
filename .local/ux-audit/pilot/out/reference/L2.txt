@@ -1,0 +1,171 @@
+http://localhost:3290/organizer/events/cmybwuqgf0017a7oh4iwvfdwy/applications/cmybwuqvj003wa7oha4csl6vg?from=payments#payments
+- complementary "Hlavní navigace":
+  - link "togena":
+    - /url: /organizer/events
+  - button "Upozornění"
+  - navigation:
+    - link "Všechny akce":
+      - /url: /organizer/events
+    - paragraph: Tábor Pod Hájem 2027
+    - text: Přihláška otevřená
+    - navigation "Části akce":
+      - list:
+        - listitem:
+          - link "Přehled":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy
+        - listitem:
+          - link "Přihlášky":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/applications
+        - listitem:
+          - link "Organizační tým":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/team
+        - listitem:
+          - link "Platby":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/payments
+        - listitem:
+          - link "Ekonomika":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/economics
+      - list:
+        - listitem:
+          - link "Kapacita":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/capacity
+        - listitem:
+          - link "Stravování":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/meals
+        - listitem:
+          - link "Ubytování":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/rooms
+        - listitem:
+          - link "Termíny":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/terms
+        - listitem:
+          - link "Doprava":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/transport
+      - list:
+        - listitem:
+          - link "Program":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/program
+        - listitem:
+          - link "Nástěnka":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/board
+      - list:
+        - listitem:
+          - link "Nastavení":
+            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/settings
+  - button "OO Olga Organizátorová Organizátor organizator@example.com"
+- main:
+  - heading "Tábor Pod Hájem 2027" [level=1]
+  - text: Přihláška otevřená
+  - paragraph: "Letní kemp z. s. · Termíny: 2 · červen–červenec 2027"
+  - link "Zpět na platby":
+    - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/payments
+  - heading "Dominika Dobrodružná" [level=2]
+  - paragraph: přihláška TPH-0025
+  - button "Zapsat platbu"
+  - group "Termíny": "Termíny: 1 Potvrzeno: 1 Dluh: 1 100 Kč"
+  - navigation "Na této stránce":
+    - text: Na této stránce
+    - link "Termíny":
+      - /url: "#terms"
+    - link "Platby":
+      - /url: "#payments"
+    - link "Logistika":
+      - /url: "#logistics"
+    - link "Údaje účastníka":
+      - /url: "#participant"
+  - region "Termíny":
+    - heading "Termíny" [level=2]
+    - button "Přidat termín"
+    - list:
+      - listitem:
+        - heading "2. týden · 27. 6. – 3. 7. 2027" [level=3]
+        - text: Potvrzená s dluhem
+        - button "Změnit stav"
+        - button "Změnit termín"
+        - button "Odhlásit"
+        - button "Zapsat platbu"
+        - paragraph: "Cena: 4 200 Kč · Zaplaceno: 3 100 Kč · Dluh: 1 100 Kč · Splatnost: 10. 1. 2027"
+  - region "Platby":
+    - heading "Platby" [level=2]
+    - group "Celá přihláška":
+      - heading "Celá přihláška" [level=3]
+      - term: Částka k úhradě
+      - definition: 4 200 Kč
+      - term: Zaplaceno
+      - definition: 3 100 Kč
+      - term: Zbývá zaplatit
+      - definition: 1 100 Kč
+      - term: Účet
+      - definition:
+        - text: 2900123456/2010
+        - button "Zkopírovat číslo účtu"
+    - heading "Platby po termínech" [level=3]
+    - heading "2. týden" [level=3]
+    - paragraph: 27. 6. – 3. 7. 2027
+    - text: Částečně zaplaceno
+    - term: K úhradě
+    - definition: 4 200 Kč
+    - term: Zaplaceno
+    - definition: 3 100 Kč
+    - term: Zbývá
+    - definition: 1 100 Kč
+    - term: Variabilní symbol
+    - definition:
+      - text: "25002"
+      - button "Zkopírovat variabilní symbol"
+    - switch "Posílat výzvu k zaplacení" [checked]
+    - text: Posílat výzvu k zaplacení
+    - button "Zapsat platbu k termínu"
+    - button "Zapsat vratku" [disabled]
+    - paragraph: "Vratku nelze zapsat: žádný termín nemá přeplatek."
+    - heading "Historie plateb" [level=3]
+    - list "Historie plateb":
+      - listitem:
+        - paragraph: Platba · 2 100 Kč
+        - paragraph: 2. týden · 27. 6. – 3. 7. 2027
+        - paragraph: Zapsal(a) Olga Organizátorová · 31. 12. 2026 19:41
+        - button "Upravit"
+        - button "Zrušit zápis"
+      - listitem:
+        - paragraph: Platba · 2 100 KčOpraveno · původní zápis
+        - paragraph: 2. týden · 27. 6. – 3. 7. 2027
+        - paragraph: Zapsal(a) Olga Organizátorová · 31. 12. 2026 19:51
+      - listitem:
+        - paragraph: Platba · 1 000 KčOprava
+        - paragraph: 2. týden · 27. 6. – 3. 7. 2027
+        - paragraph: Zapsal(a) Olga Organizátorová · 31. 12. 2026 19:51
+        - button "Upravit"
+        - button "Zrušit zápis"
+  - region "Logistika":
+    - heading "Logistika" [level=2]
+    - button "Stravování Nevyplněno"
+    - button "Upravit stravování · Dominika Dobrodružná"
+    - link "Zdravotní omezení":
+      - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/applications/cmybwuqvj003wa7oha4csl6vg/health?from=payments
+    - heading "2. týden · 27. 6. – 3. 7. 2027" [level=3]
+    - term: Pokoj
+    - definition: Pokoj nepřiřazen
+    - navigation "Zápis za účastníka":
+      - link "Doprava účastníka":
+        - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/applications/cmybwuqvj003wa7oha4csl6vg/transport?from=payments
+      - link "Přání spolubydlení a pobyt":
+        - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/applications/cmybwuqvj003wa7oha4csl6vg/arrangements?from=payments
+  - region "Údaje účastníka":
+    - heading "Údaje účastníka" [level=2]
+    - text: Dominika Dobrodružná 7. 7. 2011 · Žena
+    - button "Upravit údaje"
+    - text: Přihlašovatel
+    - link "dominika.dobrodruzna@example.com":
+      - /url: mailto:dominika.dobrodruzna@example.com
+    - link "+420 778 874 802":
+      - /url: tel:+420 778 874 802
+    - 'button "Historie změn Záznamy: 4"'
+    - 'button "Přístupy ke zdravotním údajům Záznamy: 0"'
+- region "Notifications alt+T":
+  - list:
+    - listitem:
+      - text: Oprava je uložená.
+      - button "Zavřít"
+    - listitem:
+      - text: "Platba zapsána: 2 100 Kč"
+      - button "Zavřít"

@@ -1,0 +1,62 @@
+# Pilot UX auditu: podání přihlášky a platby
+
+Stav: připraveno, neprovedeno. Nic v aplikaci ani v repu se nemění, audit jen vytváří nálezy.
+
+## Rozsah
+
+| Úloha | Role a displej | Co prověřuje |
+|---|---|---|
+| P1 | zájemce, 360 px | běžná přihláška z odkazu, místo a platební údaje |
+| P2 | rodič, 360 px | dvě děti, různé termíny, oprava před odesláním |
+| P3 | zájemce, 360 px | 100 termínů, plný termín, náhradník |
+| P4 | zájemce, desktop | celá přihláška jen klávesnicí |
+| L1 | organizátorka, desktop | kdo je po splatnosti a kolik dluží |
+| L2 | organizátorka, desktop | zápis hotovosti a oprava chybné částky |
+| L3 | organizátorka, desktop | výpis z banky, ruční přiřazení, nedoplatek a přeplatek |
+| L4 | organizátor, desktop | výzva dlužníkům u akce s 1 500 přihláškami |
+| L5 | organizátorka, 360 px | rychlé ověření jedné platby |
+
+Zpráva o výsledku nepokrývá: výběr akce v katalogu, Moje přihláška, e-maily, vratky a přeplatky.
+
+## Kdy spustit
+
+Až bude v `main` PR #1502 (tlačítka detailu přihlášky) a ticket #1481 (tlačítka Přihlášky a Platby). PR #1508 a #1512 už sloučené jsou. Jinak audit nahlásí, co se už opravuje.
+
+## Návrat k práci
+
+Soubory leží ve větvi `chore/ux-audit-pilot`, která se neslučuje do `main`. Do aktuálního `main` je dostanete z kořene repa (přepíše stejnojmenné soubory v `.local/ux-audit/pilot`):
+
+    git fetch origin main chore/ux-audit-pilot
+    git restore --source origin/chore/ux-audit-pilot --worktree -- .local/ux-audit/pilot
+
+Musí běžet lokální Postgres projektu a být nainstalované závislosti (`pnpm install`). Ve větvi nejsou snímky, logy ani sestavení, vytvoří je kroky 1–4. Skripty byly ověřené na verzi z `out/verze.json`; když se obrazovky mezitím změnily, nejdřív opravte `reference.mjs` a `klic.md`.
+
+Dosud nevyzkoušené: `server.mjs --build` po úpravě na souběžné sestavení, příkazy `soubor`, `text`, `pis`, `posun`, `zpet` a `obnov` v `pruchod.mjs` a zadání agentů v `role/`.
+
+## Postup
+
+Příkazy se spouštějí z této složky.
+
+1. **Aplikace:** `node server.mjs --build` z aktuálního `main`. Verze se zapíše do `out/verze.json`. Vlastní databáze `togena_uxaudit`, porty 3290 a 4290, e-maily jen do konzole. Během auditu se nesestavuje znovu.
+2. **Kontrola připravenosti:** `node reference.mjs`. Všech 9 úloh musí skončit „ok“. Porovnejte `out/reference/*.txt` s `klic.md` (dluhy po splatnosti se mění s datem sestavení).
+3. **Čerstvá data:** zastavit server a spustit `node server.mjs` (vteřiny).
+4. **Měření:** `node mereni.mjs`, samostatně, ať se nezkreslí rychlost.
+5. **Průchod naslepo, běh a:** 9 agentů podle `role/pruvodce.md`, nejvýš 3 najednou. Pak krok 3 a **běh b** s 9 novými agenty.
+6. **Odborné posouzení:** 1 agent podle `role/posuzovatel.md`.
+7. **Ověření:** 1 nový agent podle `role/overovatel.md`. Do výsledku jde jen to, co zopakuje.
+8. **Předání PM:** nejvýš 15 nálezů seřazených podle závažnosti, klikací demo „dnes × návrh“, tabulka úloh × hledisek a návrh úprav cílů. Tickety až po rozhodnutí PM.
+
+## Pilot je úspěšný, když
+
+- každá úloha má dva dokončené záznamy, nebo popsaný důvod selhání;
+- ověřovatel potvrdí aspoň 70 % nálezů (jinak je zadání pro agenty příliš volné);
+- PM označí aspoň polovinu nálezů za užitečné;
+- u každého cíle s hvězdičkou je rozhodnuto: ponechat, upravit, vypustit.
+
+Potom se rozhodne o zbylých osmi úkolech.
+
+## Omezení
+
+- Agent není člověk: čte strukturu stránky, takže najde i to, co člověk přehlédne. Dokončení úlohy je horní odhad.
+- Rychlost se měří na lokálním počítači bez zpomalení sítě. Slouží k porovnání běhů a k zátěži, ne jako údaj z provozu.
+- Agenti sdílejí disk s repem. To, že nečtou kód ani klíč, zajišťuje jen zadání; ověřovatel to kontroluje v záznamu.

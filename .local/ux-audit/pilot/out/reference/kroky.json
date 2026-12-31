@@ -1,0 +1,166 @@
+[
+  {
+    "id": "P1",
+    "kroky": 11,
+    "steps": [
+      "click getByRole('link', { name: 'Podat přihlášku' })",
+      "fill getByLabel('Jméno *', { exact: true })",
+      "fill getByLabel('Příjmení *', { exact: true })",
+      "fill getByRole('textbox', { name: 'Datum narození *' })",
+      "click getByRole('combobox', { name: 'Pohlaví *' })",
+      "click getByRole('option', { name: 'Žena', exact: true })",
+      "click getByRole('checkbox', { name: /11\\.–17\\. 7\\. 2027/ })",
+      "fill getByLabel('Kontaktní e-mail *')",
+      "click getByRole('checkbox', { name: /Souhlasím/ })",
+      "click getByRole('button', { name: 'Pokračovat na kontrolu' })",
+      "click getByRole('button', { name: 'Odeslat přihlášku' })"
+    ]
+  },
+  {
+    "id": "P2",
+    "kroky": 20,
+    "steps": [
+      "fill getByLabel('Jméno *', { exact: true })",
+      "fill getByLabel('Příjmení *', { exact: true })",
+      "fill getByRole('textbox', { name: 'Datum narození *' })",
+      "click getByRole('combobox', { name: 'Pohlaví *' })",
+      "click getByRole('option', { name: 'Žena', exact: true })",
+      "click getByRole('checkbox', { name: /4\\.–10\\. 7\\. 2027/ }).first()",
+      "click getByRole('button', { name: 'Přidat dalšího účastníka' })",
+      "fill getByLabel('Jméno *', { exact: true }).nth(1)",
+      "fill getByLabel('Příjmení *', { exact: true }).nth(1)",
+      "fill getByRole('textbox', { name: 'Datum narození *' }).nth(1)",
+      "click getByRole('combobox', { name: 'Pohlaví *' }).nth(1)",
+      "click getByRole('option', { name: 'Muž', exact: true })",
+      "click getByRole('checkbox', { name: /11\\.–17\\. 7\\. 2027/ }).nth(1)",
+      "fill getByLabel('Kontaktní e-mail *')",
+      "click getByRole('checkbox', { name: /Souhlasím/ })",
+      "click getByRole('button', { name: 'Pokračovat na kontrolu' })",
+      "click getByRole('button', { name: 'Upravit údaje' }).nth(1)",
+      "fill getByRole('textbox', { name: 'Datum narození *' }).nth(1)",
+      "click getByRole('button', { name: 'Pokračovat na kontrolu' })",
+      "click getByRole('button', { name: 'Odeslat přihlášku' })"
+    ]
+  },
+  {
+    "id": "P3",
+    "kroky": 10,
+    "steps": [
+      "fill getByLabel('Jméno *', { exact: true })",
+      "fill getByLabel('Příjmení *', { exact: true })",
+      "fill getByRole('textbox', { name: 'Datum narození *' })",
+      "click getByRole('combobox', { name: 'Pohlaví *' })",
+      "click getByRole('option', { name: 'Muž', exact: true })",
+      "click getByRole('checkbox', { name: /3\\.–9\\. 4\\. 2028/ })",
+      "fill getByLabel('Kontaktní e-mail *')",
+      "click getByRole('checkbox', { name: /Souhlasím/ })",
+      "click getByRole('button', { name: 'Pokračovat na kontrolu' })",
+      "click getByRole('button', { name: 'Odeslat přihlášku' })"
+    ]
+  },
+  {
+    "id": "P4",
+    "kroky": 38,
+    "steps": [
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Tab",
+      "text Petr",
+      "klávesa Tab",
+      "text Pilotní",
+      "klávesa Tab",
+      "text 20. 11. 1998",
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Enter",
+      "klávesa ArrowDown",
+      "klávesa Enter",
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Space",
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Tab",
+      "text petr.pilotni@example.com",
+      "klávesa Tab",
+      "klávesa Space",
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Enter",
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Tab",
+      "klávesa Enter"
+    ]
+  },
+  {
+    "id": "L1",
+    "kroky": 3,
+    "steps": [
+      "click getByRole('link', { name: /Letní tábor U Rybníka 2027/ })",
+      "click getByRole('link', { name: 'Platby', exact: true })",
+      "click getByRole('button', { name: 'Zobrazit v tabulce: Po lhůtě' })"
+    ]
+  },
+  {
+    "id": "L2",
+    "kroky": 9,
+    "steps": [
+      "click getByRole('link', { name: /Tábor Pod Hájem 2027/ })",
+      "click getByRole('link', { name: 'Platby', exact: true })",
+      "fill getByRole('searchbox', { name: 'Hledat jméno nebo VS' })",
+      "click getByRole('button', { name: 'Zapsat platbu Dominika Dobrodružná' })",
+      "click getByRole('dialog').getByRole('button', { name: 'Zapsat platbu' })",
+      "click getByRole('link', { name: 'Dominika Dobrodružná' })",
+      "click getByRole('list', { name: 'Historie plateb' }).getByRole('listitem').filter({ hasText: 'Platba · 2 100 Kč' }).",
+      "fill getByRole('dialog').getByRole('textbox', { name: /částka/i })",
+      "click getByRole('dialog').getByRole('button', { name: /^(Uložit|Potvrdit)/ })"
+    ]
+  },
+  {
+    "id": "L3",
+    "kroky": 7,
+    "steps": [
+      "click getByRole('link', { name: /Tábor Pod Hájem 2027/ })",
+      "click getByRole('link', { name: 'Platby', exact: true })",
+      "click getByRole('link', { name: 'Nahrát výpis' })",
+      "click getByRole('button', { name: 'Vybrat soubor' })",
+      "click getByRole('button', { name: 'Přiřadit Xylofonová Xenie' })",
+      "fill getByRole('textbox', { name: 'Hledat přihlášku' })",
+      "click getByRole('button', { name: 'Přiřadit platbu' })"
+    ]
+  },
+  {
+    "id": "L4",
+    "kroky": 8,
+    "steps": [
+      "fill getByRole('searchbox', { name: 'Hledat název akce' })",
+      "click getByRole('link', { name: /^Mezinárodní letní tábor/ })",
+      "click getByRole('link', { name: 'Platby', exact: true })",
+      "click getByRole('button', { name: 'Zobrazit v tabulce: Po lhůtě' })",
+      "click getByRole('button', { name: 'Vybrat k výzvě' })",
+      "click getByRole('checkbox', { name: /Vybrat všechny/ })",
+      "click getByRole('button', { name: 'Poslat výzvu k zaplacení' })",
+      "click getByRole('button', { name: 'Poslat výzvu', exact: true })"
+    ]
+  },
+  {
+    "id": "L5",
+    "kroky": 4,
+    "steps": [
+      "click getByRole('link', { name: /Letní tábor U Rybníka 2027/ })",
+      "click getByRole('navigation', { name: 'Části akce' }).getByRole('button')",
+      "click getByRole('dialog').getByRole('link', { name: 'Platby', exact: true })",
+      "fill getByRole('searchbox', { name: 'Hledat jméno nebo VS' })"
+    ]
+  }
+]
