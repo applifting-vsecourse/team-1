@@ -27,19 +27,12 @@ test.describe("Payments", () => {
     const amount = dialog.getByRole("textbox", { name: /^Amount/ })
     await amount.fill("2147483647")
 
-    const previewLabel = dialog.getByText("After saving, overpayment", { exact: true })
-    const previewAmount = dialog.getByText(/^CZK\s2,147,\d{3},\d{3}$/)
+    // The overpayment warning is the only place the amount is said.
+    const previewAmount = dialog
+      .getByRole("alert")
+      .getByText(/Overpayment after saving: CZK\s2,147,\d{3},\d{3}/)
     await previewAmount.scrollIntoViewIfNeeded()
     await expect(previewAmount).toBeInViewport({ ratio: 1 })
-    await expect
-      .poll(async () => {
-        const [label, value] = await Promise.all([
-          previewLabel.boundingBox(),
-          previewAmount.boundingBox(),
-        ])
-        return label !== null && value !== null && value.y >= label.y + label.height
-      })
-      .toBe(true)
     await expect
       .poll(() => dialog.evaluate((element) => element.scrollWidth - element.clientWidth))
       .toBe(0)
