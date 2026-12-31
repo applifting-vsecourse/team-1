@@ -9,7 +9,7 @@ import type {
   RoomProposal as Proposal,
   RoomAssignments,
 } from "@/features/events/api/room-assignments"
-import { RoomProposal } from "@/features/events/components/RoomProposal"
+import { RoomProposal } from "@/features/events/components/RoomProposal/RoomProposal"
 import type { RoomDraft } from "@/features/events/lib/room-proposal"
 
 Element.prototype.hasPointerCapture = () => false

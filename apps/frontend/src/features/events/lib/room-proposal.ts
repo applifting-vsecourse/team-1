@@ -1,5 +1,7 @@
 import type {
+  AssignmentParticipant,
   AssignmentRoom,
+  RoomAssignments,
   RoomProposal,
   RoomProposalWish,
 } from "@/features/events/api/room-assignments"
@@ -91,3 +93,15 @@ export function movableBeds(
       })
   )
 }
+
+/** Everybody in the term, in a room or without one, by `applicationTermId`. */
+export const peopleById = ({
+  unassigned,
+  rooms,
+}: Pick<RoomAssignments, "unassigned" | "rooms">): Map<string, AssignmentParticipant> =>
+  new Map(
+    [...unassigned, ...rooms.flatMap((room) => room.participants)].map((person) => [
+      person.applicationTermId,
+      person,
+    ]),
+  )

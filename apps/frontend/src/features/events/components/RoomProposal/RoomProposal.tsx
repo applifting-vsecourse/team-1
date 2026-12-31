@@ -1,12 +1,12 @@
-import { type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { RoomAssignmentConfirmation } from "@/features/events/components/RoomAssignmentConfirmation"
-import { RoomProposalAction } from "@/features/events/components/RoomProposalAction"
-import { RoomProposalDraft } from "@/features/events/components/RoomProposalDraft"
-import { RoomProposalNotices } from "@/features/events/components/RoomProposalNotices"
-import { useRoomProposal } from "@/features/events/hooks/useRoomProposal"
-import { type RoomDraft } from "@/features/events/lib/room-proposal"
+import { useRoomProposal } from "@/features/events/components/RoomProposal/hooks/useRoomProposal"
+import { RoomProposalAction } from "@/features/events/components/RoomProposal/RoomProposalAction"
+import { RoomProposalDraft } from "@/features/events/components/RoomProposal/RoomProposalDraft"
+import { RoomProposalNotices } from "@/features/events/components/RoomProposal/RoomProposalNotices"
+import type { RoomDraft } from "@/features/events/lib/room-proposal"
 
 type Term = { eventId: string; termId: string }
 

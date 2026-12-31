@@ -11,11 +11,6 @@ import {
   type RoomAssignments,
   type RoomProposal,
 } from "@/features/events/api/room-assignments"
-import {
-  ConfirmProposalDialog,
-  EditProposalDialog,
-} from "@/features/events/components/RoomProposalDialogs"
-import { RoomProposalDraftView } from "@/features/events/components/RoomProposalDraftView"
 import { participantName } from "@/features/events/lib/room-assignment-labels"
 import {
   changedPlacements,
@@ -23,6 +18,10 @@ import {
   unfulfilledWishes,
   type RoomDraft,
 } from "@/features/events/lib/room-proposal"
+
+import { ConfirmProposalDialog } from "./ConfirmProposalDialog"
+import { EditProposalDialog } from "./EditProposalDialog"
+import { RoomProposalDraftView } from "./RoomProposalDraftView"
 
 export function RoomProposalDraft({
   data,

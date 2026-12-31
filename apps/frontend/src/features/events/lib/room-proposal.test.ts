@@ -5,6 +5,7 @@ import {
   changedPlacements,
   draftFreeBeds,
   movableBeds,
+  peopleById,
   stayingIn,
   toDraft,
   unfulfilledWishes,
@@ -144,4 +145,14 @@ describe("room proposal draft", () => {
       expect(beds.map((bed) => bed.room.id)).toEqual(["regular"])
     },
   )
+})
+
+describe("peopleById", () => {
+  it("finds people in the rooms and people without a bed", () => {
+    const people = peopleById({
+      rooms: [room("r1", 2, ["a"], null)],
+      unassigned: [{ ...person("b"), alsoInTerms: [] }],
+    })
+    expect([...people.keys()].sort()).toEqual(["a", "b"])
+  })
 })
