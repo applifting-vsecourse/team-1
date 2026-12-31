@@ -42,7 +42,7 @@ export function TeamChip({
           onClick={actions.onMove}
         />
       )}
-      <div className="min-w-0 flex-1 wrap-anywhere md:contents print:contents">
+      <div className="min-w-0 flex-1 max-md:wrap-anywhere md:contents print:contents">
         <span className="min-w-0 wrap-anywhere">{member.name}</span>
         <span className="block text-muted-foreground md:inline print:inline">
           {member.function}
