@@ -1046,6 +1046,7 @@
     "confirmImpact": "Occupancy: {{occupied}}/{{capacity}} → {{next}}/{{capacity}} · Amount due: {{price}}",
     "confirmedPaid": "Confirmed and paid",
     "confirmedWithDebt": "Confirmed with balance due",
+    "deadline": " · Due date: {{date}}",
     "dialog": {
       "back": "Back",
       "cancelDescription": "The cancellation cannot be undone. The applicant gets an e-mail and may apply for this term again.",

@@ -1046,6 +1046,7 @@
     "confirmImpact": "Obsazenost: {{occupied}}/{{capacity}} → {{next}}/{{capacity}} · K úhradě: {{price}}",
     "confirmedPaid": "Potvrzená a zaplacená",
     "confirmedWithDebt": "Potvrzená s dluhem",
+    "deadline": " · Splatnost: {{date}}",
     "dialog": {
       "back": "Zpět",
       "cancelDescription": "Zrušení nejde vrátit. Přihlašovatel dostane e-mail a může se na tento termín přihlásit znovu.",

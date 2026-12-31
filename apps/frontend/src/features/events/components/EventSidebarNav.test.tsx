@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -192,20 +192,92 @@ describe("EventSidebarNav", () => {
     )
   })
 
-  // D-320: a section of a switched-off module is not a dimmed link, it is not there; a group left
-  // without sections goes with its separator.
-  it("leaves out the sections of switched-off modules and the groups they empty", async () => {
+  it("offers a disabled module from the menu only, with the current lock rule", async () => {
     renderSidebar("/organizer/events/e1", {
       ...event,
       modules: { payments: false, documentsLogistics: false, economics: false },
     })
-
     const nav = await screen.findByRole("navigation", { name: "Event sections" })
-    await vi.waitFor(() => expect(within(nav).queryByRole("link", { name: "Payments" })).toBeNull())
-    expect(within(nav).getAllByRole("list")).toHaveLength(3)
-    for (const name of ["Economics", "Meals", "Transport", "Program", "Board"]) {
-      expect(within(nav).queryByRole("link", { name })).not.toBeInTheDocument()
+    const trigger = await within(nav).findByRole("button", { name: "Transport" })
+    expect(within(nav).queryByRole("link", { name: "Transport" })).toBeNull()
+    expect(screen.queryByRole("dialog")).toBeNull()
+    await userEvent.click(trigger)
+    const panel = await screen.findByRole("dialog")
+    expect(within(panel).getByText(/CZK 15/)).toBeVisible()
+    expect(within(panel).getByText(/only while/)).toBeVisible()
+    expect(within(panel).getByRole("button", { name: "Enable module" })).toBeEnabled()
+  })
+
+  it("keeps a hovered offer and its fee confirmation open when the pointer leaves", async () => {
+    const user = userEvent.setup()
+    renderSidebar("/organizer/events/e1", {
+      ...event,
+      modules: { ...event.modules, economics: false },
+      hasApplications: true,
+      modulesLocked: true,
+    })
+    await user.hover(await screen.findByRole("button", { name: "Economics" }))
+    const offer = await screen.findByRole("dialog", { name: "Economics" })
+    const enable = within(offer).getByRole("button", { name: "Enable module" })
+    const current = {
+      participants: 2,
+      pricePerParticipantCzk: 45,
+      feeCzk: 90,
+      isFree: false,
+      modules: [],
     }
-    expect(within(nav).getByRole("link", { name: "Applications" })).toBeInTheDocument()
+    const proposed = { ...current, pricePerParticipantCzk: 65, feeCzk: 130 }
+    const save = Promise.withResolvers<Response>()
+    vi.mocked(globalThis.fetch)
+      .mockResolvedValueOnce(Response.json({ current, proposed }))
+      .mockReturnValueOnce(save.promise)
+    await user.click(enable)
+    const dialog = await screen.findByRole("dialog", { name: "Enable the Economics module?" })
+    expect(await within(dialog).findByText(/45 → CZK 65/)).toBeVisible()
+
+    vi.useFakeTimers()
+    try {
+      fireEvent.pointerLeave(offer)
+      act(() => {
+        vi.advanceTimersByTime(200)
+      })
+      expect(dialog).toBeVisible()
+    } finally {
+      vi.useRealTimers()
+    }
+
+    const confirm = within(dialog).getByRole("button", { name: "Enable module" })
+    await user.click(confirm)
+    await waitFor(() => expect(confirm).toBeDisabled())
+    await user.keyboard("{Escape}")
+    await user.click(document.querySelector("[data-slot=dialog-overlay]")!)
+    save.resolve(Response.json({}, { status: 409 }))
+    expect(await within(dialog).findByText("Could not save the modules")).toBeVisible()
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
+    await waitFor(() => expect(enable).toHaveFocus())
+    await user.keyboard("{Escape}")
+    expect(offer).not.toBeInTheDocument()
+  })
+
+  it("shows failed direct saves even after Escape and outside clicks while saving", async () => {
+    const user = userEvent.setup()
+    renderSidebar("/organizer/events/e1", {
+      ...event,
+      modules: { ...event.modules, economics: false },
+    })
+    await user.hover(await screen.findByRole("button", { name: "Economics" }))
+    const offer = await screen.findByRole("dialog", { name: "Economics" })
+    const enable = within(offer).getByRole("button", { name: "Enable module" })
+    const save = Promise.withResolvers<Response>()
+    vi.mocked(globalThis.fetch).mockReturnValueOnce(save.promise)
+    await user.click(enable)
+    await waitFor(() => expect(enable).toBeDisabled())
+    await user.keyboard("{Escape}")
+    await user.click(screen.getByText(event.name))
+    save.resolve(Response.json({}, { status: 409 }))
+    expect(await screen.findByText("Could not save the modules")).toBeVisible()
+    expect(enable).toBeEnabled()
+    await user.keyboard("{Escape}")
+    expect(offer).not.toBeInTheDocument()
   })
 })
