@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { notify } from "@/lib/notify"
 
-import { EditApplicationPage } from "@/features/participant/components/EditApplicationPage"
+import { EditApplicationPage } from "./-EditApplicationPage"
 
 const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({ api: { get, put } }))
