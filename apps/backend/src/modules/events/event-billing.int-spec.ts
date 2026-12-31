@@ -151,17 +151,27 @@ describe("event billing (integration)", () => {
       expect(await code(await save({ postalCode: "12" }))).toBe("BILLING_POSTAL_CODE_INVALID")
     })
 
-    it("saves partial details, and every organizer of the organization may", async () => {
-      const saved = await send(detailsPath(organizationId), organizer, "PUT", {
+    it("refuses incomplete details and keeps what was there", async () => {
+      for (const body of [{}, { name: "Spolek, z. s.", ico: "08765432", street: " " }]) {
+        const response = await send(detailsPath(organizationId), organizer, "PUT", body)
+        expect(response.status).toBe(400)
+        expect(await code(response)).toBe("BILLING_DETAILS_INCOMPLETE")
+      }
+      expect(await (await send(detailsPath(organizationId), organizer)).json()).toMatchObject({
+        name: null,
+        ico: null,
+      })
+    })
+
+    it("saves without ICO and DIC", async () => {
+      const saved = await send(detailsPath(otherOrganizationId), otherOrganizer, "PUT", {
         name: "Spolek, z. s.",
-        ico: "08765432",
+        street: "Horská 1",
+        postalCode: "46001",
+        city: "Liberec",
       })
       expect(saved.status).toBe(200)
-      expect(await saved.json()).toMatchObject({
-        name: "Spolek, z. s.",
-        ico: "08765432",
-        missing: ["street", "postalCode", "city"],
-      })
+      expect(await saved.json()).toMatchObject({ ico: null, dic: null, missing: [] })
     })
 
     it("refuses another organization's organizer and an admin", async () => {
@@ -219,7 +229,7 @@ describe("event billing (integration)", () => {
         status: "BILLED",
         amounts: { baseCzk: 225, vatCzk: 47, totalCzk: 272 },
         invoiceAvailable: false,
-        missingDetails: ["street", "postalCode", "city"],
+        missingDetails: ["name", "street", "postalCode", "city"],
       })
       expect(billing.invoiceNumber).toMatch(/^20\d{2}\d{6}$/)
 
@@ -340,6 +350,11 @@ describe("event billing (integration)", () => {
   describe("organization list and detail for the admin", () => {
     it("shows the details read-only, what is missing and the settlement of each event", async () => {
       const { event } = await newEvent(organizationId, "2020-09-10")
+      // Partial details can no longer be saved, but organizations may have them from before.
+      await prisma.organization.update({
+        where: { id: organizationId },
+        data: { billingName: "Spolek, z. s." },
+      })
       const list = (await (await send("/admin/organizations", admin)).json()) as {
         organizationId: string
         missingBilling: string[]
@@ -409,7 +424,16 @@ describe("event billing (integration)", () => {
     })
 
     it("captures the first complete address even when billing and saving overlap", async () => {
-      await send(detailsPath(organizationId), organizer, "PUT", {})
+      await prisma.organization.update({
+        where: { id: organizationId },
+        data: {
+          billingName: null,
+          billingIco: null,
+          billingStreet: null,
+          billingPostalCode: null,
+          billingCity: null,
+        },
+      })
       const { event } = await newEvent(organizationId, "2020-10-05")
       const [billed, saved] = await Promise.all([
         bill(event.id),

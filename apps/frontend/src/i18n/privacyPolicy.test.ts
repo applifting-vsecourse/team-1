@@ -25,6 +25,7 @@ describe("Public privacy policy", () => {
     const renderedMarkdown = [
       `### ${t("title")}`,
       t("effective"),
+      t("studentProjectNotice"),
       ...POLICY_SECTIONS.map((section) => {
         const body =
           "bullets" in section

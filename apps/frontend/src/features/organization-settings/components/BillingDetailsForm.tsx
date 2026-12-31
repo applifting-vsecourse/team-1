@@ -8,7 +8,7 @@ import type { BillingDetails } from "@/features/organization-settings/api/billin
 import { BillingField } from "@/features/organization-settings/components/BillingField"
 import { useBillingDetailsForm } from "@/features/organization-settings/hooks/useBillingDetailsForm"
 
-/** The editable billing details; the format error of the server shows under its own field. */
+/** The editable billing details; an error shows under its own field. */
 // Figma (Design system v2): Nastavení organizace · vyplňování, chyba IČO · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28406-52395 (360 px: 28406-52511)
 export function BillingDetailsForm({
   organizationId,
@@ -64,6 +64,7 @@ export function BillingDetailsForm({
             label={t("billing.fields.city")}
           />
         </div>
+        <p className="text-sm text-muted-foreground">{t("billing.requiredNote")}</p>
         {generalError ? (
           <p
             role="alert"

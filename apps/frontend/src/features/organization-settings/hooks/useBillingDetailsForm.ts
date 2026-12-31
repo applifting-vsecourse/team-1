@@ -18,6 +18,8 @@ const FIELD_OF_ERROR: Record<string, keyof BillingDetailsInput> = {
   BILLING_POSTAL_CODE_INVALID: "postalCode",
 }
 
+const REQUIRED: (keyof BillingDetailsInput)[] = ["name", "street", "postalCode", "city"]
+
 const toInput = (details: BillingDetails): Record<keyof BillingDetailsInput, string> => ({
   name: details.name ?? "",
   ico: details.ico ?? "",
@@ -35,6 +37,7 @@ export function useBillingDetailsForm(
   const { t } = useTranslation("organizationSettings")
   const client = useQueryClient()
   const [values, setValues] = useState(toInput(details))
+  const [isSubmitted, setIsSubmitted] = useState(false)
   const mutation = useMutation({
     mutationFn: () =>
       saveBillingDetails(
@@ -54,11 +57,21 @@ export function useBillingDetailsForm(
   // Anything but a format error has no field to sit under.
   const generalError = mutation.error && !errorField ? mutation.error.message : null
 
+  const isMissing = (key: keyof BillingDetailsInput) =>
+    REQUIRED.includes(key) && !values[key].trim()
+
+  function submit() {
+    setIsSubmitted(true)
+    if (!REQUIRED.some(isMissing)) mutation.mutate()
+  }
+
   function field(key: keyof BillingDetailsInput) {
+    const serverError = errorField === key ? mutation.error?.message : undefined
     return {
       id: `billing-${key}`,
       value: values[key],
-      error: errorField === key ? mutation.error?.message : undefined,
+      isRequired: REQUIRED.includes(key),
+      error: isSubmitted && isMissing(key) ? t("billing.fieldRequired") : serverError,
       isReadOnly: mutation.isPending,
       onChange: (value: string) => {
         setValues((current) => ({ ...current, [key]: value }))
@@ -67,5 +80,5 @@ export function useBillingDetailsForm(
     }
   }
 
-  return { field, generalError, isPending: mutation.isPending, submit: mutation.mutate }
+  return { field, generalError, isPending: mutation.isPending, submit }
 }
