@@ -20,7 +20,7 @@ test("organizer sets the cancellation start date in a usable 360 px settings scr
   ).toBeVisible()
   await expect(
     page.getByText(
-      "Approval is off. New term changes and cancellations are carried out immediately.",
+      "Term changes and cancellations take effect immediately.",
     ),
   ).toBeVisible()
   // Another spec may have switched approval on already; a click would turn it off.

@@ -134,8 +134,6 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
       // Started terms outrank every other reason the event is not in the catalog (D-284).
       if (saved.allTermsStarted) {
         notify.success(t("publicPage.saved"), t("publicPage.allTermsStarted"))
-      } else if (saved.publishedInCatalog && saved.applicationsOpen) {
-        notify.success(t("publicPage.saved"), t("publicPage.savedPublished"))
       } else {
         notify.success(t("publicPage.saved"))
       }
@@ -299,7 +297,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
                     ? "publicPage.upload.doneTitle"
                     : "publicPage.upload.idleTitle",
                 )}
-                description={event.photoFileName ?? t("publicPage.upload.hint")}
+                description={event.photoFileName ?? undefined}
                 buttonLabel={t("publicPage.upload.button")}
                 note={t("publicPage.upload.limit")}
                 removeLabel={event.photoFileName ? t("publicPage.upload.remove") : undefined}
@@ -401,11 +399,9 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
                 />
                 <Label htmlFor="public-page-published">{t("publicPage.publish")}</Label>
               </div>
-              <p className="text-sm text-muted-foreground">
-                {values.publishedInCatalog || !event.applicationsOpen
-                  ? t("publicPage.publishHint")
-                  : t("publicPage.directLinkHint")}
-              </p>
+              {!values.publishedInCatalog && event.applicationsOpen ? (
+                <p className="text-sm text-muted-foreground">{t("publicPage.directLinkHint")}</p>
+              ) : null}
             </section>
 
             {event.applicationsOpen ? (
