@@ -32,7 +32,7 @@ export const HEALTH_ACCESS_PAGE_SIZE = 20
  */
 export const healthAccessLogQueryOptions = (applicationId: string, page = 0) =>
   queryOptions({
-    queryKey: [...eventOverviewKeys.healthAccessLog(applicationId), page] as const,
+    queryKey: eventOverviewKeys.healthAccessLogPage(applicationId, page),
     queryFn: async () =>
       pageSchema.parse(
         await api
