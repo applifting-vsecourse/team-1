@@ -11,7 +11,7 @@ import {
   type SubstituteTaken,
 } from "@/features/event-overview/components/SubstitutesPanel"
 import { SubstituteTaken as SubstituteTakenScreen } from "@/features/event-overview/components/SubstituteTaken"
-import { useWaitlistOffers } from "@/features/event-overview/hooks/useWaitlistOffers"
+import { useWaitlistOffers } from "@/features/event-overview/components/WaitlistRows/hooks/useWaitlistOffers"
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({

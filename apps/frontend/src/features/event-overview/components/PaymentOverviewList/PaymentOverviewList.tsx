@@ -6,7 +6,7 @@ import { usePagination } from "@/hooks/usePagination"
 
 import type { PaymentOverviewEntry } from "@/features/event-overview/api/paymentOverview"
 import { PaymentListPagination } from "@/features/event-overview/components/PaymentListPagination"
-import { PaymentOverviewRow } from "@/features/event-overview/components/PaymentOverviewRow"
+import { PaymentOverviewRow } from "@/features/event-overview/components/PaymentOverviewList/PaymentOverviewRow"
 import {
   MAX_REMINDER_SELECTION,
   type usePaymentReminderSelection,

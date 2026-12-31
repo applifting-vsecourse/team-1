@@ -27,7 +27,10 @@ import { RetainedRefundDialog } from "@/features/event-overview/components/cance
 import { OrganizerTermPaymentCard } from "@/features/event-overview/components/OrganizerTermPaymentCard"
 import { PaymentCancellation } from "@/features/event-overview/components/PaymentCancellation"
 import { PaymentCorrection } from "@/features/event-overview/components/PaymentCorrection"
-import { PaymentEditor, type RecordType } from "@/features/event-overview/components/PaymentEditor"
+import {
+  PaymentEditor,
+  type RecordType,
+} from "@/features/event-overview/components/PaymentEditor/PaymentEditor"
 import { SummaryItem } from "@/features/event-overview/components/PaymentSummaryItem"
 
 /** Needs attention first, then the paid terms, then the waitlisted ones. */

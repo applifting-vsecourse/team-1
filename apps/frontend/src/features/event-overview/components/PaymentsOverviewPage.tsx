@@ -31,7 +31,7 @@ import {
   type PaymentOverviewEntry,
 } from "@/features/event-overview/api/paymentOverview"
 import { PaymentFiltersSheet } from "@/features/event-overview/components/PaymentFiltersSheet"
-import { PaymentOverviewList } from "@/features/event-overview/components/PaymentOverviewList"
+import { PaymentOverviewList } from "@/features/event-overview/components/PaymentOverviewList/PaymentOverviewList"
 import { PaymentReminderBar } from "@/features/event-overview/components/PaymentReminderBar"
 import { PaymentReminderDialog } from "@/features/event-overview/components/PaymentReminderDialog"
 import { PaymentsViewNavigation } from "@/features/event-overview/components/PaymentsViewNavigation"

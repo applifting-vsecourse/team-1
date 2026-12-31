@@ -6,13 +6,15 @@ import { useApplicationListLink } from "@/lib/application-detail-link"
 import type { ListedApplication } from "@/features/event-overview/api/applications"
 import type { TermOccupancy } from "@/features/event-overview/api/occupancy"
 import {
+  ConfirmSubstituteDialog,
+  type SubstituteTaken,
+} from "@/features/event-overview/components/SubstitutesPanel"
+import {
   useWaitlistOffers,
   type WaitlistOffer,
-} from "@/features/event-overview/hooks/useWaitlistOffers"
+} from "@/features/event-overview/components/WaitlistRows/hooks/useWaitlistOffers"
+import { WaitlistRow } from "@/features/event-overview/components/WaitlistRows/WaitlistRow"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
-
-import { ConfirmSubstituteDialog, type SubstituteTaken } from "./SubstitutesPanel"
-import { WaitlistRow } from "./WaitlistRow"
 
 // Figma (Design system v2): Náhradníci · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-17417 (360 px: 28045-17768)
 export function WaitlistRows({

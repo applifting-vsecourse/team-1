@@ -18,13 +18,12 @@ import {
   type BulkEvaluationRestChoice,
   type BulkEvaluationResult,
 } from "@/features/event-overview/api/bulkEvaluation"
+import { BulkActionDialog } from "@/features/event-overview/components/BulkActionDialog/BulkActionDialog"
+import { BulkEvaluationPreviewContent } from "@/features/event-overview/components/BulkEvaluateDialog/BulkEvaluationPreviewContent"
 import {
   hasUncertainOutcome,
   RefreshAfterWrite,
 } from "@/features/event-overview/components/RefreshAfterWrite"
-
-import { BulkActionDialog } from "./BulkActionDialog"
-import { BulkEvaluationPreviewContent } from "./BulkEvaluationPreviewContent"
 
 // Figma: Vyhodnotit · volba nevybraná · desktop https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-22025 · mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-22099
 // Figma: Vyhodnotit · chybí volba · desktop https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-22176 · mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-22250

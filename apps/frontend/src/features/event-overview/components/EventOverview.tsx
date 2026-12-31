@@ -29,7 +29,7 @@ import { termLine } from "@/lib/term-label"
 
 import { attentionQueryOptions, type Attention } from "@/features/event-overview/api/attention"
 import { occupancyQueryOptions, type EventOccupancy } from "@/features/event-overview/api/occupancy"
-import { FreedBedBanner } from "@/features/event-overview/components/FreedBedBanner"
+import { FreedBedBanner } from "@/features/event-overview/components/FreedBedBanner/FreedBedBanner"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 type Translate = ReturnType<typeof useTranslation<"eventOverview">>["t"]

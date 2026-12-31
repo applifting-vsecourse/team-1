@@ -29,7 +29,7 @@ import {
   type Substitute,
   type SubstituteList,
 } from "@/features/event-overview/api/substitutes"
-import { BulkActionDialog } from "@/features/event-overview/components/BulkActionDialog"
+import { BulkActionDialog } from "@/features/event-overview/components/BulkActionDialog/BulkActionDialog"
 
 export type SubstituteTerm = { id: string; startsOn: string; endsOn: string }
 /** The bed is taken meanwhile: what the "bed already taken" screen needs to say. */

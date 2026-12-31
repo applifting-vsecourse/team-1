@@ -15,7 +15,7 @@ import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { OrganizerTermChange } from "@/features/event-overview/components/OrganizerTermChange"
 import { OrganizerWithdrawal } from "@/features/event-overview/components/OrganizerWithdrawal"
-import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor"
+import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor/PaymentEditor"
 import { TermStatusChange } from "@/features/event-overview/components/TermStatusChange"
 import { TermStatusRow } from "@/features/event-overview/components/TermStatusRow"
 

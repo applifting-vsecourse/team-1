@@ -5,7 +5,7 @@ import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components
 import { usePagination } from "@/hooks/usePagination"
 
 import type { Overpayment } from "@/features/event-overview/api/overpayments"
-import { OverpaymentRow } from "@/features/event-overview/components/OverpaymentRow"
+import { OverpaymentRow } from "@/features/event-overview/components/OverpaymentsTable/OverpaymentRow"
 import { PaymentListPagination } from "@/features/event-overview/components/PaymentListPagination"
 import { overpaymentRowKey } from "@/features/event-overview/lib/overpayment-selection"
 

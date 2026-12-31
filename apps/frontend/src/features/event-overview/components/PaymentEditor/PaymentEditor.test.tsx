@@ -14,12 +14,15 @@ import type {
   PaymentApplication,
   PaymentBankCandidate,
 } from "@/features/event-overview/api/payments"
-import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor"
+import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor/PaymentEditor"
 
 const { recordPayment, recordRefund, fetchBankCandidates, fetchPreview } = vi.hoisted(() => ({
   fetchPreview:
     vi.fn<
-      (amountCzk: number, termId?: string) => Promise<import("../api/payments").PaymentPreview>
+      (
+        amountCzk: number,
+        termId?: string,
+      ) => Promise<import("@/features/event-overview/api/payments").PaymentPreview>
     >(),
   recordPayment: vi.fn(),
   recordRefund: vi.fn(),

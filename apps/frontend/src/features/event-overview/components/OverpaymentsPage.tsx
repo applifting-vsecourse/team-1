@@ -14,7 +14,7 @@ import {
   type Overpayment,
 } from "@/features/event-overview/api/overpayments"
 import { OverpaymentsFilters } from "@/features/event-overview/components/OverpaymentsFilters"
-import { OverpaymentsTable } from "@/features/event-overview/components/OverpaymentsTable"
+import { OverpaymentsTable } from "@/features/event-overview/components/OverpaymentsTable/OverpaymentsTable"
 import { PaymentsViewNavigation } from "@/features/event-overview/components/PaymentsViewNavigation"
 import { RowPaymentEditor } from "@/features/event-overview/components/RowPaymentEditor"
 import {

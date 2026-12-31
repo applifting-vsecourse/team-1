@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 
 import type { PaymentBankCandidate } from "@/features/event-overview/api/payments"
-import { PaymentBankMatchDetails } from "@/features/event-overview/components/PaymentBankMatchDetails"
+import { PaymentBankMatchDetails } from "@/features/event-overview/components/PaymentEditor/PaymentBankMatchDetails"
 
 const NO_BANK_MATCH = "none"
 

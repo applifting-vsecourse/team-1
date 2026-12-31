@@ -11,10 +11,10 @@ import {
 import { cn } from "@/lib/utils"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
-import { PaymentBankMatches } from "@/features/event-overview/components/PaymentBankMatches"
 import { usePaymentEditor } from "@/features/event-overview/components/PaymentEditor/hooks/usePaymentEditor"
 import type { RecordType } from "@/features/event-overview/components/PaymentEditor/lib/payment-editor"
 import { PaymentAmountFields } from "@/features/event-overview/components/PaymentEditor/PaymentAmountFields"
+import { PaymentBankMatches } from "@/features/event-overview/components/PaymentEditor/PaymentBankMatches"
 import { PaymentEditorActions } from "@/features/event-overview/components/PaymentEditor/PaymentEditorActions"
 import { PaymentEditorPreview } from "@/features/event-overview/components/PaymentEditor/PaymentEditorPreview"
 import { PaymentScopeSummary } from "@/features/event-overview/components/PaymentEditor/PaymentScopeSummary"

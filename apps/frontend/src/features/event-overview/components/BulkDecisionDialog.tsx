@@ -10,7 +10,7 @@ import {
   BulkActionDialog,
   BulkDetail,
   BulkNames,
-} from "@/features/event-overview/components/BulkActionDialog"
+} from "@/features/event-overview/components/BulkActionDialog/BulkActionDialog"
 import {
   hasUncertainOutcome,
   RefreshAfterWrite,

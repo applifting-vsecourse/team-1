@@ -9,7 +9,7 @@ import { formatDate } from "@/lib/date"
 import { termLine } from "@/lib/term-label"
 
 import type { ListedApplication } from "@/features/event-overview/api/applications"
-import type { WaitlistOffer } from "@/features/event-overview/hooks/useWaitlistOffers"
+import type { WaitlistOffer } from "@/features/event-overview/components/WaitlistRows/hooks/useWaitlistOffers"
 
 const freeBedKind = ({ list, substitute }: WaitlistOffer) =>
   list.roomMode === "SHARED" ? "Shared" : substitute.gender === "FEMALE" ? "Female" : "Male"

@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 
 import type { PaymentOverviewEntry } from "@/features/event-overview/api/paymentOverview"
 import { OverpaymentTooltip } from "@/features/event-overview/components/OverpaymentTooltip"
-import { PaymentReminderCheckbox } from "@/features/event-overview/components/PaymentReminderCheckbox"
+import { PaymentReminderCheckbox } from "@/features/event-overview/components/PaymentOverviewList/PaymentReminderCheckbox"
 import { getDisplayedPaymentStatus } from "@/features/event-overview/lib/payment-overview-status"
 
 // Figma (Design system v2): Platby · přeplatek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-94266 (360 px: 28384-94638)
