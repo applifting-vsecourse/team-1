@@ -6,10 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
-import {
-  participantName,
-  useAssignmentLabels,
-} from "@/features/events/components/room-assignment-labels"
+import { NightlyRoomIcon } from "@/features/events/components/NightlyRoomIcon"
+import { participantName } from "@/features/events/components/room-assignment-labels"
 import { RoomProposalIndividualBadge } from "@/features/events/components/RoomProposalIndividualBadge"
 import { TeamChip } from "@/features/events/components/TeamChip"
 
@@ -33,7 +31,6 @@ export function RoomProposalRoomCard({
   onEdit: (id: string) => void
 }) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel } = useAssignmentLabels()
   const occupied = staying.length + proposed.length + (room.team?.length ?? 0)
   return (
     <Card className={cn("gap-3 py-4", !room.isLocked && "h-full")}>
@@ -51,7 +48,7 @@ export function RoomProposalRoomCard({
         >
           <h4>{room.name}</h4>
           <span className="flex flex-wrap gap-2">
-            {room.gender ? <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge> : null}
+            {room.gender ? <NightlyRoomIcon gender={room.gender} /> : null}
             {room.isLocked ? (
               <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
             ) : null}
