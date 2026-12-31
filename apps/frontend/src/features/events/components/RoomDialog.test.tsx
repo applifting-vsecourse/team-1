@@ -71,6 +71,21 @@ describe("room form", () => {
     expect(screen.queryByText(termDates)).not.toBeInTheDocument()
   })
 
+  it("omits the term heading from the edit form", () => {
+    renderDialog(event, {
+      id: "r1",
+      name: "Modrá",
+      capacity: 4,
+      extraBeds: 0,
+      beds: 4,
+      gender: "FEMALE",
+      individual: false,
+      isLocked: false,
+    })
+    const termDates = formatDateRange(event.startsOn, event.endsOn, { shouldShowYear: true })
+    expect(screen.getByRole("dialog", { name: "Edit room" })).not.toHaveTextContent(termDates)
+  })
+
   it("changes the form value using the room stepper and respects the minimum", async () => {
     const { user } = renderDialog()
     const down = screen.getByRole("button", { name: "Decrease bed count" })
