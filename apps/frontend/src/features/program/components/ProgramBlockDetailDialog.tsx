@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from "react"
-import { CalendarDays, Clock, MapPin, Pencil, StickyNote, Trash2 } from "lucide-react"
+import { CalendarDays, Clock, MapPin, StickyNote } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -97,7 +97,6 @@ export function ProgramBlockDetailDialog({
               className="border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive sm:mr-auto"
               onClick={onDelete}
             >
-              <Trash2 />
               {t("delete")}
             </Button>
             <Button
@@ -105,7 +104,6 @@ export function ProgramBlockDetailDialog({
               size="lg"
               onClick={onEdit}
             >
-              <Pencil />
               {t("edit")}
             </Button>
           </DialogFooter>

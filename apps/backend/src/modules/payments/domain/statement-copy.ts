@@ -56,10 +56,10 @@ const COPY: Record<Locale, Copy> = {
   },
 }
 
-const DELIMITER = ";"
-
-function cell(value: string): string {
-  return /[;"\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value
+function cell(value: string, delimiter: string): string {
+  return value.includes(delimiter) || /["\r\n]/.test(value)
+    ? `"${value.replace(/"/g, '""')}"`
+    : value
 }
 
 /** Same record boundaries as `splitCsv`: a newline outside quotes ends a record. */
@@ -93,6 +93,7 @@ export function annotateStatement(
   headerRecord: number,
   outcomes: ReadonlyMap<number, RowOutcome>,
   locale: Locale,
+  delimiter = ";",
 ): string {
   const copy = COPY[locale]
   const describe = (outcome: RowOutcome): string => {
@@ -101,11 +102,18 @@ export function annotateStatement(
     return outcome.kind === "duplicate" ? copy.duplicate : copy.ignored
   }
   const records = splitRecords(text)
-  const width = splitCsv(records[headerRecord]?.content ?? "", DELIMITER)[0]?.length ?? 0
-  // The parser accepts a row without its trailing empty columns; the result still goes under its header.
+  const width = splitCsv(records[headerRecord]?.content ?? "", delimiter)[0]?.length ?? 0
+  // Keep the result under its header even when a bank pads rows with extra delimiters.
   const added = (content: string, value: string): string => {
-    const missing = Math.max(width - (splitCsv(content, DELIMITER)[0]?.length ?? 0), 0)
-    return `${content}${DELIMITER.repeat(missing)}${DELIMITER}${cell(value)}`
+    const fields = splitCsv(content, delimiter)[0] ?? []
+    while (fields.length > width) {
+      const last = fields[fields.length - 1]
+      if (last.trim() || last.includes(delimiter)) break
+      content = content.slice(0, content.lastIndexOf(delimiter))
+      fields.pop()
+    }
+    const missing = Math.max(width - fields.length, 0)
+    return `${content}${delimiter.repeat(missing)}${delimiter}${cell(value, delimiter)}`
   }
   return records
     .map(({ content, eol }, index) => {

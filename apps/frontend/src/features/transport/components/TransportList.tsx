@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { SelectedLabel } from "@/components/atoms/SelectedLabel"
@@ -172,6 +173,7 @@ export function TransportList({
                     size="lg"
                     onClick={addTransport}
                   >
+                    <Plus aria-hidden />
                     {t("add")}
                   </Button>
                 ) : null
@@ -224,6 +226,7 @@ export function TransportList({
                   className="w-full max-w-58 sm:max-w-none"
                   onClick={addTransport}
                 >
+                  <Plus aria-hidden />
                   {t("add")}
                 </Button>
               }

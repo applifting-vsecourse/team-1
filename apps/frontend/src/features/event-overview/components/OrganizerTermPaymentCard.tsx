@@ -10,10 +10,13 @@ import { termDates, termName } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import { OverpaymentTooltip } from "@/features/event-overview/components/OverpaymentTooltip"
 import type { RecordType } from "@/features/event-overview/components/PaymentEditor"
 import { PaymentReminderRow } from "@/features/event-overview/components/PaymentReminderRow"
 import { SummaryItem } from "@/features/event-overview/components/PaymentSummaryItem"
+import { settledPaymentStatus } from "@/features/event-overview/lib/settled-payment-status"
 
+// Figma (Design system v2): Detail přihlášky · Platby · přeplatek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-95043 (360 px: 28384-95338)
 // Figma (Design system v2): Karta platby · Šestý týden (zrušený termín) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28383-94756 (částečně ponecháno: 28132-34626)
 // Figma (Design system v2): Karta platby · Letní týden · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28358-40869
 export function OrganizerTermPaymentCard({
@@ -31,7 +34,9 @@ export function OrganizerTermPaymentCard({
   const name = termName(term)
   const isUnpaidWaitlist = term.status === "WAITLISTED" && term.paidCzk === 0
   // A waitlisted term that holds money keeps its payment status (D-088).
-  const status = isUnpaidWaitlist ? "WAITLISTED" : term.paymentStatus
+  const status = isUnpaidWaitlist
+    ? "WAITLISTED"
+    : settledPaymentStatus(term.paymentStatus, term.dueCzk)
   const canRefund = term.refundableCzk > 0
   // A cancelled term holding money keeps part of it as income, or gives it back (D-266).
   const isCancelledWithMoney = term.status === "CANCELLED" && term.paidCzk !== 0
@@ -49,9 +54,12 @@ export function OrganizerTermPaymentCard({
             </p>
           ) : null}
         </div>
-        <Badge variant={paymentStatusBadge[status]}>
-          {t(`common:termPayment.status.${status}`)}
-        </Badge>
+        <span className="flex items-center gap-1">
+          <Badge variant={paymentStatusBadge[status]}>
+            {t(`common:termPayment.status.${status}`)}
+          </Badge>
+          <OverpaymentTooltip amountCzk={term.refundableCzk} />
+        </span>
       </div>
       <dl
         className={cn(

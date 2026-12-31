@@ -54,6 +54,13 @@ function renderSection(replies: { get: Reply; put?: Reply }) {
   return fetchMock
 }
 
+async function fillRequired() {
+  await userEvent.type(screen.getByLabelText("Name *"), "Skautský oddíl Jestřábi, z. s.")
+  await userEvent.type(screen.getByLabelText("Street and number *"), "Lesní 48")
+  await userEvent.type(screen.getByLabelText("Postal code *"), "60200")
+  await userEvent.type(screen.getByLabelText("City *"), "Brno")
+}
+
 describe("BillingDetailsSection", () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -66,7 +73,7 @@ describe("BillingDetailsSection", () => {
     expect(await screen.findByText("Not filled in yet.")).toBeInTheDocument()
     expect(screen.getByText(/Optional/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Fill in" }))
-    expect(screen.getByLabelText("Name")).toHaveValue("")
+    expect(screen.getByLabelText("Name *")).toHaveValue("")
     expect(screen.getByLabelText("VAT ID")).toHaveAttribute("placeholder", "E.g. CZ26543210")
   })
 
@@ -77,6 +84,7 @@ describe("BillingDetailsSection", () => {
     })
 
     await userEvent.click(await screen.findByRole("button", { name: "Fill in" }))
+    await fillRequired()
     await userEvent.type(screen.getByLabelText("Company ID"), "2654321")
     await userEvent.click(screen.getByRole("button", { name: "Save" }))
 
@@ -91,7 +99,7 @@ describe("BillingDetailsSection", () => {
     renderSection({ get: { body: empty }, put: { body: filled } })
 
     await userEvent.click(await screen.findByRole("button", { name: "Fill in" }))
-    await userEvent.type(screen.getByLabelText("Name"), "Skautský oddíl Jestřábi, z. s.")
+    await fillRequired()
     await userEvent.type(screen.getByLabelText("Company ID"), "26543210")
     await userEvent.click(screen.getByRole("button", { name: "Save" }))
 
@@ -111,8 +119,32 @@ describe("BillingDetailsSection", () => {
 
     expect(await screen.findByText("26543210")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Edit" }))
-    expect(screen.getByLabelText("Street and number")).toHaveValue("Lesní 48")
+    expect(screen.getByLabelText("Street and number *")).toHaveValue("Lesní 48")
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
     expect(screen.getByText("Lesní 48, 602 00 Brno")).toBeInTheDocument()
+  })
+
+  it("does not save without the name and the address, and cancels without errors", async () => {
+    const fetchMock = renderSection({ get: { body: empty } })
+
+    await userEvent.click(await screen.findByRole("button", { name: "Fill in" }))
+    expect(screen.getByText("* Required fields")).toBeInTheDocument()
+    for (const label of ["Name *", "Street and number *", "Postal code *", "City *"]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute("aria-required", "true")
+    }
+    expect(screen.getByLabelText("Company ID")).toHaveAttribute("aria-required", "false")
+    await userEvent.type(screen.getByLabelText("Name *"), "   ")
+    await userEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    expect(screen.getAllByRole("alert")).toHaveLength(4)
+    expect(screen.getByLabelText("City *")).toHaveAccessibleDescription("Fill in this field.")
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await userEvent.type(screen.getByLabelText("City *"), "Brno")
+    expect(screen.getAllByRole("alert")).toHaveLength(3)
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    expect(screen.getByText("Not filled in yet.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Fill in" }))
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 })

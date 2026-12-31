@@ -2,13 +2,11 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**381 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**382 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
-| ID | Rozhodnutí | Datum | Rozhodl | Navrhl |
-| --- | --- | --- | --- | --- |
-| [D-359](#d-359) | Ikony a text na tlačítkách | 2026-12-14 | `pm` | `pm` |
+_Nic._
 
 ## Nezapsaný dopad na dokumentaci
 
@@ -30,7 +28,6 @@
 | [D-334](#d-334) | Opakování akce řeší kopie celé akce | `docs/SLOVNIK.md` | pojem Areál: samostatně uložený areál se v US-81 nedělá |
 | [D-345](#d-345) | Vypnuté Platby: e-maily a text v Moje přihlášce | `docs/emaily/KATALOG.md` | které e-maily se při vypnutých Platbách neposílají nebo jdou bez platebních údajů |
 | [D-358](#d-358) | Jednotné zobrazení překročení hodnoty | `DESIGN.md` | vzor zobrazení překročení |
-| [D-359](#d-359) | Ikony a text na tlačítkách | `DESIGN.md` | pravidlo pro ikony a text na tlačítkách |
 | [D-390](#d-390) | Seznam účastníků a chat akce: oprávněný zájem, jen dospělí, modul Dokumenty a logistika | `docs/LEGAL.md` | zásady zpracování popíšou seznam účastníků, chat a právní základ oprávněný zájem; zvýšená verze |
 | [D-390](#d-390) | Seznam účastníků a chat akce: oprávněný zájem, jen dospělí, modul Dokumenty a logistika | `docs/PROJEKT.md` | seznam účastníků a chat akce, patří do modulu Dokumenty a logistika |
 | [D-391](#d-391) | Fakturační údaje organizace: uložit jde jen s názvem a úplnou adresou | `docs/PROJEKT.md` | povinná pole při uložení fakturačních údajů |
@@ -480,6 +477,7 @@
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
 | [D-398](#d-398) | Zálohy databáze: úložiště a uchování | 2026-12-30 | `pm` | technicke |
+| [D-359](#d-359) | Ikony a text na tlačítkách | 2026-12-14 | `pm` | design |
 | [D-329](#d-329) | Zálohy: přijatelná ztráta dat | 2026-12-10 | `pm` | byznys |
 | [D-218](#d-218) | Limity veřejné přihlášky: IP a e-mail přihlašovatele | 2026-11-28 | `pm` | technicke |
 | [D-135](#d-135) | Funkce jen pro staging a demo jsou v produkci vypnuté | 2026-11-09 | `pm` | technicke |
@@ -4453,12 +4451,12 @@
 
 ### D-359 – Ikony a text na tlačítkách
 
-- **Stav:** návrh, čeká na PM · **Typ:** design · **Oblast:** technický základ
+- **Stav:** platné · **Typ:** design · **Oblast:** technický základ
 - **Datum:** 2026-12-14 · **Rozhodl:** `pm` · **Navrhl:** `pm`
-- **Text:** Akce v řádcích jsou ikony s tooltipem, lišty a dialogy text, „Přidat“ vždy s +. Akce u termínů v detailu přihlášky jsou v menu ⋯, „Zaznamenat platbu“ zůstává textem. Účastnická část zůstává textová.
+- **Text:** Akce v řádcích jsou ikony s tooltipem, lišty a dialogy text, „Přidat“ vždy s +. Akce u termínů v detailu přihlášky jsou v menu ⋯, „Zaznamenat platbu“ zůstává textem. Potvrzovací tlačítko v patičce dialogu je bez +. Účastnická část zůstává textová.
 - **Dotčené US:** [#1207](https://github.com/applifting-vsecourse/team-1/issues/1207)
-- **Zdroj:** [rozhodnutí PM 14. 12. 2026, #1207](https://github.com/applifting-vsecourse/team-1/issues/1207)
-- **Dokumentace:** `DESIGN.md`: ceka, pravidlo pro ikony a text na tlačítkách
+- **Zdroj:** [rozhodnutí PM 14. 12. 2026, #1207; schváleno s návrhem 30. 12. 2026, #1479](https://github.com/applifting-vsecourse/team-1/issues/1207)
+- **Dokumentace:** `DESIGN.md`: hotovo (33475ea82), pravidlo pro ikony a text na tlačítkách
 
 <a id="d-360"></a>
 

@@ -11,7 +11,6 @@
     "cancelOpen": "Cancel participation",
     "cancelRequestTitle": "Request cancellation",
     "cancelScope": "What do you want to cancel?",
-    "cancelScopeHint": "One term or the whole application",
     "cancelTitle": "Cancel application",
     "confirmCancel": "Confirm cancellation",
     "confirmChange": "Confirm change",
@@ -111,12 +110,7 @@
     "terms": {
       "waitlistNote": "If no bed becomes free before the term starts, the application for this term will be cancelled."
     },
-    "title": "Application details",
-    "toEvaluate": {
-      "alertText": "You will get the payment details once your participation is confirmed.",
-      "alertTitle": "Don't pay yet.",
-      "note": "The organizer will review the application in each term separately. It is not a confirmed place or a waitlist spot yet."
-    }
+    "title": "Application details"
   },
   "edit": {
     "accommodationHeading": "Individual accommodation arrangements",
@@ -131,9 +125,8 @@
     "birthDateInvalid": "Enter a valid date of birth.",
     "cancel": "Cancel",
     "contactHeading": "Application contact",
-    "contactHint": "These changes update the application contact. You can change your sign-in email in account settings.",
+    "contactHint": "Change your sign-in e-mail in account settings.",
     "discard": "Discard changes",
-    "discardDescription": "Your changes to the application have not been saved. If you leave, you will lose your edits.",
     "discardTitle": "Discard changes?",
     "firstName": "First name *",
     "historyAccommodation": "accommodation request",
@@ -161,10 +154,8 @@
     "saveErrorTitle": "Changes couldn't be saved",
     "title": "Edit application",
     "toast": {
-      "organizerNotified": "The organizer received a notification.",
       "saved": "Changes saved"
-    },
-    "valuesPreserved": "Your entries have been kept."
+    }
   },
   "list": {
     "dueOn": "due {{date}}",
@@ -247,8 +238,8 @@
     "loadError": "Couldn't load change requests",
     "message": {
       "APPROVED": {
-        "cancel": "The organizer approved the request. You will also find the result in your e-mail.",
-        "change": "The organizer approved the change. You will also find the result in your e-mail."
+        "cancel": "The organizer approved the request.",
+        "change": "The organizer approved the change."
       },
       "REJECTED": {
         "cancel": "The organizer declined the request. Your original participation remains valid.",
@@ -304,7 +295,6 @@
     "cancel": "Cancel",
     "dateLabel": "Date",
     "delete": "Delete all details",
-    "deleteBody": "Both entered details about the participant's stay in this term will be deleted.",
     "deleteConfirm": "Delete details",
     "deleteTitle": "Delete arrival and departure?",
     "departure": "Departure",

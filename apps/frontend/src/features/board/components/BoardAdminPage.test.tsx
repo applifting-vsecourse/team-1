@@ -170,7 +170,7 @@ describe("BoardAdminPage", () => {
     serve()
     renderPage()
     const row = (await screen.findAllByRole("row"))[1]!
-    await userEvent.click(within(row).getByRole("button", { name: "Edit" }))
+    await userEvent.click(within(row).getByRole("button", { name: /^Edit: / }))
 
     const dialog = within(await screen.findByRole("dialog"))
     expect(await dialog.findByLabelText("Title")).toHaveValue("Změna programu")
@@ -195,7 +195,7 @@ describe("BoardAdminPage", () => {
     serve()
     renderPage()
     const row = (await screen.findAllByRole("row"))[2]!
-    await userEvent.click(within(row).getByRole("button", { name: "Delete" }))
+    await userEvent.click(within(row).getByRole("button", { name: /^Delete: / }))
 
     const dialog = within(await screen.findByRole("dialog"))
     expect(

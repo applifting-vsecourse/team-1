@@ -13,14 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
@@ -191,6 +184,7 @@ export function ApplicationFilters({
           side="bottom"
           aria-modal="true"
           showCloseButton={false}
+          aria-describedby={undefined}
           className="max-h-dvh gap-6 overflow-y-auto px-4 py-6"
         >
           <div className="flex items-center justify-between">
@@ -208,7 +202,6 @@ export function ApplicationFilters({
               </Button>
             </SheetClose>
           </div>
-          <SheetDescription>{t("applications.filtersImmediate")}</SheetDescription>
           <FilterFields
             options={options}
             filters={filters}

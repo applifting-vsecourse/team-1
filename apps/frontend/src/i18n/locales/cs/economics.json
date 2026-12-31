@@ -144,7 +144,7 @@
     "namePlaceholder": "Např. Pronájem areálu",
     "nameRequired": "Vyplňte název.",
     "participantPriceLabel": "Cena za účastníka (Kč) *",
-    "participantsNote": "Počítá potvrzené a archivované přihlášky v termínu ve všech termínech.",
+    "participantsNote": "Potvrzené a archivované přihlášky ve všech termínech.",
     "participantsResult": "Potvrzené účasti: {{participants}} · Plán: {{amount}}",
     "quantityInvalid": "Zadejte počet jako celé číslo, 0 nebo vyšší.",
     "quantityLabel": "Počet *",

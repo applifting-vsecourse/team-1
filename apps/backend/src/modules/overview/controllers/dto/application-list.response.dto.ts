@@ -32,6 +32,7 @@ export class ApplicationListResponseDto {
   @ApiProperty() amountDueCzk!: number
   @ApiProperty() amountPaidCzk!: number
   @ApiProperty() amountOwedCzk!: number
+  @ApiProperty() amountOverpaidCzk!: number
   @ApiProperty({ enum: ["NOTHING_DUE", "UNPAID", "PARTIALLY_PAID", "PAID", "OVERPAID"] })
   paymentStatus!: string
   @ApiProperty({ type: [ApplicationListTermDto] }) terms!: ApplicationListTermDto[]
