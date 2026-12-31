@@ -42,7 +42,11 @@ test.describe("Waitlist", () => {
       .toBeLessThanOrEqual(360)
 
     await menu.click()
-    await expect(page.getByRole("menuitem")).toHaveText(["Change status", "Change term", "Withdraw"])
+    await expect(page.getByRole("menuitem")).toHaveText([
+      "Change status",
+      "Change term",
+      "Withdraw",
+    ])
     await page.getByRole("menuitem", { name: "Change status" }).click()
     await expect(page.getByRole("dialog").getByRole("combobox")).toBeVisible()
   })
