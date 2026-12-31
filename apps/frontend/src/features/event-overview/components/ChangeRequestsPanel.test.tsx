@@ -81,7 +81,10 @@ beforeEach(() => {
 })
 
 describe("ChangeRequestsPanel", () => {
-  it("offers no free bed, not a negative count, for a term over its capacity", async () => {
+  it.each([
+    [-5, "Over capacity: 5"],
+    [0, null],
+  ])("offers no free bed, not a negative count, for %i free", async (free, warning) => {
     const answer = get.getMockImplementation() as (path: string) => { json: () => Promise<unknown> }
     get.mockImplementation((path: string) => ({
       json: async () => {
@@ -89,7 +92,7 @@ describe("ChangeRequestsPanel", () => {
         if (path.endsWith("occupancy")) {
           ;(
             body as { terms: { byGender: { MALE: { free: number } } }[] }
-          ).terms[0]!.byGender.MALE.free = -5
+          ).terms[0]!.byGender.MALE.free = free
         }
         return body
       },
@@ -103,6 +106,14 @@ describe("ChangeRequestsPanel", () => {
     await userEvent.setup().click(await screen.findByRole("heading", { name: "Adam Test" }))
     expect(await screen.findByText(/0 free beds/)).toBeInTheDocument()
     expect(screen.queryByText(/-5/)).not.toBeInTheDocument()
+    const dialog = screen.getByRole("dialog")
+    if (warning) {
+      expect(within(dialog).getByRole("button", { name: warning })).toBeInTheDocument()
+    } else {
+      expect(
+        within(dialog).queryByRole("button", { name: /Over capacity/ }),
+      ).not.toBeInTheDocument()
+    }
   })
 
   it("opens the review dialog and approves the request", async () => {
