@@ -79,7 +79,7 @@ export function TeamTable({ members, terms, onEdit, onRemove }: TeamListProps) {
                     <Button
                       type="button"
                       variant="ghost"
-                      size="icon-lg"
+                      size="icon-sm"
                       aria-label={t("list.edit", { name: member.name })}
                       onClick={() => onEdit(member)}
                     >
@@ -88,7 +88,7 @@ export function TeamTable({ members, terms, onEdit, onRemove }: TeamListProps) {
                     <Button
                       type="button"
                       variant="ghost"
-                      size="icon-lg"
+                      size="icon-sm"
                       aria-label={t("list.remove", { name: member.name })}
                       onClick={() => onRemove(member)}
                     >

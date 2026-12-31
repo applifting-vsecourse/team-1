@@ -92,7 +92,7 @@ export function SubstitutesPanel({
             })}
           </div>
         ) : null}
-        {hasFreeBeds ? (
+        {hasFreeBeds && (
           <div className="text-sm">
             {list.roomMode === "SHARED" ? (
               <p>{t("substitutes.freeShared", { count: free.MALE })}</p>
@@ -103,8 +103,6 @@ export function SubstitutesPanel({
               </>
             )}
           </div>
-        ) : (
-          <p>{t("substitutes.fullDetail")}</p>
         )}
         <a
           href="#term-waitlist"
@@ -156,10 +154,7 @@ export function SubstitutesPanel({
         aria-label={t("substitutes.list")}
         className="flex flex-col gap-6 rounded-lg border border-border-strong bg-card p-4 md:p-6 nested:border-border"
       >
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">{t("substitutes.title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("substitutes.intro")}</p>
-        </div>
+        <h2 className="text-lg font-semibold">{t("substitutes.title")}</h2>
         {groups.map((group) => (
           <SubstituteGroup
             key={group.key}

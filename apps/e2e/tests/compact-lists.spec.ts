@@ -228,6 +228,23 @@ for (const viewport of [
       ).toBeOK()
     })
 
+    test("keeps the term menu items easy to tap", async ({ page }) => {
+      test.skip(!touch, "The 44 px target is for phones")
+      const { eventPath } = await openEvent(page)
+      await page.goto(`${eventPath}/terms`)
+      await page
+        .getByRole("button", { name: /^Actions for / })
+        .first()
+        .tap()
+      const items = page.getByRole("menuitem")
+      await expect(items).toHaveCount(3)
+      for (const item of await items.all())
+        // Polled: the menu scales in, so the first box is smaller than the item.
+        await expect
+          .poll(async () => Math.round((await item.boundingBox())!.height))
+          .toBeGreaterThanOrEqual(44)
+    })
+
     test("shows the participant phone on the expanded ride", async ({ page, browser }) => {
       const { eventId, eventPath } = await openEvent(page)
       const endpoint = `${backend}/organizer/events/${eventId}/transport`
@@ -278,8 +295,17 @@ for (const viewport of [
       await expectFitsViewport(
         page,
         page.getByRole("menuitem", { name: "Edit", exact: true }),
-        page.getByRole("menuitem", { name: "Print list", exact: true }),
+        page.getByRole("menuitem", { name: "Print", exact: true }),
       )
+      if (touch) {
+        for (const action of ["Edit", "Print", "Delete"]) {
+          const item = page.getByRole("menuitem", { name: action, exact: true })
+          // Polled: the menu scales in, so the first box is smaller than the item.
+          await expect
+            .poll(async () => Math.round((await item.boundingBox())!.height))
+            .toBeGreaterThanOrEqual(44)
+        }
+      }
       await page.getByRole("menuitem", { name: "Edit", exact: true }).click()
       await expect(page.getByRole("menu")).toBeHidden()
 

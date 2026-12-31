@@ -329,7 +329,7 @@ describe("PaymentDetail", () => {
     expect(within(dialog).getByRole("button", { name: "Save correction" })).toBeDisabled()
     await user.clear(within(dialog).getByRole("textbox", { name: "New amount *" }))
     await user.type(within(dialog).getByRole("textbox", { name: "New amount *" }), "600")
-    expect(await within(dialog).findByText(/to.*777/)).toBeInTheDocument()
+    expect(await within(dialog).findByText(/Term debt: .*777/)).toBeInTheDocument()
     expect(post).toHaveBeenCalledWith(
       "organizer/applications/a1/payments/p1/preview",
       expect.objectContaining({ json: { amountCzk: 600, termId: "t1" } }),
@@ -374,14 +374,14 @@ describe("PaymentDetail", () => {
     const save = dialog.getByRole("button", { name: "Save correction" })
     await user.clear(amount)
     await user.type(amount, "600")
-    expect(await dialog.findByText(/to.*777/)).toBeVisible()
+    expect(await dialog.findByText(/Term debt: .*777/)).toBeVisible()
 
     const pending = Promise.withResolvers<unknown>()
     post.mockReturnValueOnce({ json: () => pending.promise })
     await user.type(amount, "1")
     expect(dialog.getByText("After correction")).toBeVisible()
     expect(dialog.getByText("Loading preview…")).toBeVisible()
-    expect(dialog.getByText(/to.*777/).parentElement).toHaveClass("invisible")
+    expect(dialog.getByText(/Term debt: .*777/).parentElement).toHaveClass("invisible")
     expect(save).toBeDisabled()
     await user.keyboard("{Enter}")
     expect(patch).not.toHaveBeenCalled()
@@ -390,7 +390,7 @@ describe("PaymentDetail", () => {
       amountOwedCzk: 888,
       terms: [{ termId: "t1", owedCzk: 888, changeCzk: 400 }],
     })
-    expect(await dialog.findByText(/to.*888/)).toBeVisible()
+    expect(await dialog.findByText(/Term debt: .*888/)).toBeVisible()
     expect(dialog.queryByText("Loading preview…")).not.toBeInTheDocument()
     expect(save).toBeEnabled()
   })
@@ -507,9 +507,7 @@ describe("PaymentDetail", () => {
     expect(whole.getByText("Left to pay").nextSibling).toHaveTextContent("1,200")
     expect(whole.queryByText("Overpayment")).toBeNull()
     expect(screen.getByRole("button", { name: "Record refund" })).toBeDisabled()
-    expect(
-      screen.getByText("A refund cannot be recorded: no term has an overpayment."),
-    ).toBeVisible()
+    expect(screen.getByText("No refund to record: no term is overpaid.")).toBeVisible()
     const cardOne = one.closest<HTMLElement>("[data-slot='card']")!
     const cardTwo = card("19–25 Jul 2027")
     expect(within(cardOne).getByText("Partly paid")).toBeInTheDocument()
@@ -699,16 +697,11 @@ describe("PaymentDetail", () => {
       within(dialog).getByRole("heading", { name: /Receipt dated.*12 Mar 2027/ }),
     ).toBeVisible()
     expect(within(dialog).getByText(/^Total/)).toHaveTextContent(/1,200/)
-    expect(within(dialog).getByText(/original record remains visible in the history/)).toBeVisible()
+    expect(within(dialog).getByText("The whole receipt will be cancelled")).toBeVisible()
     const parts = within(dialog).getAllByRole("listitem")
     expect(parts).toHaveLength(2)
     expect(parts[0]).toHaveTextContent(/400/)
     expect(parts[1]).toHaveTextContent(/800/)
-    expect(
-      within(dialog).getByText(
-        "If the receipt is split across several terms, all its rows are cancelled.",
-      ),
-    ).toBeVisible()
     expect(remove).not.toHaveBeenCalled()
   })
 
@@ -838,8 +831,10 @@ describe("PaymentDetail", () => {
       ),
     )
     setup()
-    expect(await screen.findByText("Overpaid")).toBeInTheDocument()
-    const card = screen.getByText("Overpaid").closest<HTMLElement>("[data-slot=card]")!
+    const triangle = await screen.findByRole("button", { name: /^Overpayment: CZK\s500$/ })
+    const card = triangle.closest<HTMLElement>("[data-slot=card]")!
+    expect(triangle.previousSibling).toHaveTextContent("Paid")
+    expect(screen.queryByText("Overpaid")).not.toBeInTheDocument()
     expect(within(card).getByText("Overpayment").nextSibling).toHaveTextContent("500")
     expect(within(card).getByText("Variable symbol")).toBeInTheDocument()
     // The overpaid term offers the refund, not a payment for the term; a further payment

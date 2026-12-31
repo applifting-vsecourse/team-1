@@ -72,7 +72,6 @@ export function PaymentCancellation({
         <Alert variant="destructive">
           <TriangleAlert aria-hidden />
           <AlertTitle className="line-clamp-none">{t("payment.cancelWholeReceipt")}</AlertTitle>
-          <AlertDescription>{t("payment.cancelAllAllocations")}</AlertDescription>
         </Alert>
         <section className="flex flex-col gap-2 rounded-lg border p-3">
           <h3 className="text-xl font-bold tracking-tight">
@@ -90,7 +89,6 @@ export function PaymentCancellation({
               )
             })}
           </ul>
-          <p>{t("payment.cancelKeepsHistory")}</p>
         </section>
         <p className="font-semibold">
           {t(balanceAfter < 0 ? "payment.cancelOverpaidPreview" : "payment.cancelPreview", {

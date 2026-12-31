@@ -105,7 +105,7 @@ function OptionsForm({ eventId, options }: { eventId: string; options: MealOptio
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-lg"
+                size="icon-sm"
                 aria-label={t("options.remove", { name: row.name })}
                 onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))}
               >

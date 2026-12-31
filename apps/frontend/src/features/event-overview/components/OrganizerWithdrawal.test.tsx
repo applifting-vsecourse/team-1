@@ -151,9 +151,7 @@ describe("OrganizerWithdrawal", () => {
         ),
     }))
     setup("t2")
-    expect(
-      await screen.findByText("No bed is assigned. The financial impact is zero."),
-    ).toBeVisible()
+    expect(await screen.findByText("No bed and no payment.")).toBeVisible()
     expect(screen.queryByText("The payment is not refunded automatically")).toBeNull()
     expect(screen.getByRole("button", { name: "Withdraw waitlisted participant" })).toBeEnabled()
   })
@@ -172,9 +170,7 @@ describe("OrganizerWithdrawal", () => {
         ),
     }))
     setup("t2")
-    expect(
-      await screen.findByText("No bed is assigned. The financial impact is zero."),
-    ).toBeVisible()
+    expect(await screen.findByText("No bed and no payment.")).toBeVisible()
     expect(screen.getByText("Awaiting evaluation")).toBeVisible()
     expect(screen.queryByText("The payment is not refunded automatically")).toBeNull()
     expect(screen.getByRole("button", { name: "Withdraw participant" })).toBeEnabled()
