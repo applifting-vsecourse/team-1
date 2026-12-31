@@ -6,6 +6,7 @@ import {
   planFeeDelete,
   planFeeWrite,
   planRetainedRefund,
+  RefundSource,
   RefundSplit,
   splitRefund,
   termOverpayment,
@@ -104,8 +105,14 @@ export class CancellationFeeService {
   previewRefund(overpaymentCzk: number, retainedCzk: number, amountCzk: number): RefundSplit {
     const split = splitRefund(overpaymentCzk, retainedCzk, amountCzk)
     this.assertOk(split)
-    const { fromRetainedCzk, overpaymentAfterCzk, retainedAfterCzk } = split as RefundSplit
-    return { fromRetainedCzk, overpaymentAfterCzk, retainedAfterCzk }
+    const { overpaymentAfterCzk, retainedAfterCzk, fromRetainedCzk } = split as RefundSplit
+    return {
+      overpaymentCzk,
+      retainedCzk,
+      fromRetainedCzk,
+      overpaymentAfterCzk,
+      retainedAfterCzk,
+    }
   }
 
   /** `term` is as read under the lock, before the refund row of `amountCzk` was inserted. */
@@ -113,8 +120,15 @@ export class CancellationFeeService {
     tx: Transaction,
     term: CancellationFeeContext,
     amountCzk: number,
+    /** The balances of the preview the organizer confirmed. */
+    confirmed: RefundSource,
     userId: string,
   ): Promise<void> {
+    if (
+      termOverpayment(term) !== confirmed.overpaymentCzk ||
+      term.retainedCzk !== confirmed.retainedCzk
+    )
+      throw new AppException(HttpStatus.CONFLICT, "REFUND_SPLIT_CHANGED")
     const { fromRetainedCzk } = this.previewRefund(
       termOverpayment(term),
       term.retainedCzk,

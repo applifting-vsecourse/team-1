@@ -39,8 +39,9 @@ export const overviewKeys = {
   ) => [...all(), "correctionPreview", applicationId, receiptId, amountCzk, termId] as const,
   paymentPreview: (applicationId: string, amountCzk?: number, termId?: string) =>
     [...overviewKeys.paymentsOf(applicationId), "preview", amountCzk, termId] as const,
+  // Outside `all()`: the refresh after a refund must not preview that same refund again.
   refundPreview: (applicationId: string, amountCzk: number, termId: string) =>
-    [...overviewKeys.paymentsOf(applicationId), "refundPreview", amountCzk, termId] as const,
+    ["refundPreview", applicationId, amountCzk, termId] as const,
   paymentBankCandidates: (applicationId: string, amountCzk?: number, termId?: string) =>
     [...overviewKeys.paymentsOf(applicationId), "bankCandidates", amountCzk, termId] as const,
   unmatchedTransactions: (eventId: string) => [...all(), "unmatchedTransactions", eventId] as const,

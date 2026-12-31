@@ -30,4 +30,19 @@ export class RecordRefundRequestDto {
   @IsOptional()
   @IsBoolean()
   fromRetained?: boolean
+
+  @ApiPropertyOptional({
+    description:
+      "Overpayment of the confirmed refund preview. Required with fromRetained; 409 REFUND_SPLIT_CHANGED when it no longer holds",
+  })
+  @IsOptional()
+  @IsInt()
+  expectedOverpaymentCzk?: number
+
+  @ApiPropertyOptional({
+    description: "Kept amount of the confirmed refund preview. Required with fromRetained",
+  })
+  @IsOptional()
+  @IsInt()
+  expectedRetainedCzk?: number
 }

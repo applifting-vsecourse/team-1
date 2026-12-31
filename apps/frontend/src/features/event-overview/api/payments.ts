@@ -110,6 +110,9 @@ export const correctionPreviewQueryOptions = (
   queryOptions({
     queryKey: overviewKeys.correctionPreview(applicationId, receiptId, amountCzk, termId),
     retry: false,
+    // Money is confirmed against it, so a cached answer is never good enough.
+    staleTime: 0,
+    gcTime: 0,
     queryFn: async ({ signal }) =>
       correctionPreviewSchema.parse(
         await api
@@ -231,6 +234,8 @@ export async function correctPayment(
 }
 
 const refundPreviewSchema = z.object({
+  overpaymentCzk: z.number().int(),
+  retainedCzk: z.number().int(),
   fromRetainedCzk: z.number().int(),
   overpaymentAfterCzk: z.number().int(),
   retainedAfterCzk: z.number().int(),
@@ -262,11 +267,23 @@ export async function recordRefund(
   requestId: string,
   amountCzk: number,
   termId: string,
-  /** Lets the refund continue into the kept amount once the overpayment is used up. */
-  isFromRetained = false,
+  /**
+   * Lets the refund continue into the kept amount once the overpayment is used up. Carries the
+   * balances of the confirmed preview; the server refuses the write when they changed.
+   */
+  confirmed?: { overpaymentCzk: number; retainedCzk: number },
 ) {
   await api.post(`${path(id)}/refunds`, {
-    json: { requestId, amountCzk, termId, ...(isFromRetained ? { fromRetained: true } : {}) },
+    json: {
+      requestId,
+      amountCzk,
+      termId,
+      ...(confirmed && {
+        fromRetained: true,
+        expectedOverpaymentCzk: confirmed.overpaymentCzk,
+        expectedRetainedCzk: confirmed.retainedCzk,
+      }),
+    },
   })
 }
 

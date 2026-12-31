@@ -50,6 +50,10 @@ export function RetainedRefundDialog({
       onSaved: onClose,
     })
 
+  // Once previewed, every amount comes from the preview: `term` is as it was on opening.
+  const overpaymentCzk = split?.overpaymentCzk ?? term.refundableCzk
+  const retainedCzk = split?.retainedCzk ?? term.retainedCzk
+
   return (
     <Dialog
       open
@@ -61,17 +65,17 @@ export function RetainedRefundDialog({
         <DialogTitle className="text-2xl/8">{t("cancellationFee.refundTitle")}</DialogTitle>
         <DialogDescription className="text-base text-foreground">
           {/* The split line repeats both amounts, so the context drops them once it shows. */}
-          {term.refundableCzk === 0
+          {overpaymentCzk === 0
             ? t("cancellationFee.contextKept", {
                 term: termLine(term),
-                amount: formatCzk(term.retainedCzk),
+                amount: formatCzk(retainedCzk),
               })
             : split
               ? termLine(term)
               : t("cancellationFee.contextBoth", {
                   term: termLine(term),
-                  overpayment: formatCzk(term.refundableCzk),
-                  kept: formatCzk(term.retainedCzk),
+                  overpayment: formatCzk(overpaymentCzk),
+                  kept: formatCzk(retainedCzk),
                 })}
         </DialogDescription>
         <Form {...form}>
@@ -113,13 +117,13 @@ export function RetainedRefundDialog({
             {split ? (
               <p
                 aria-live="polite"
-                className={term.refundableCzk > 0 ? undefined : "text-sm text-muted-foreground"}
+                className={overpaymentCzk > 0 ? undefined : "text-sm text-muted-foreground"}
               >
-                {term.refundableCzk > 0
+                {overpaymentCzk > 0
                   ? t("cancellationFee.refundSplit", {
-                      overpaymentFrom: formatCzk(term.refundableCzk),
+                      overpaymentFrom: formatCzk(overpaymentCzk),
                       overpaymentTo: formatCzk(split.overpaymentAfterCzk),
-                      keptFrom: formatCzk(term.retainedCzk),
+                      keptFrom: formatCzk(retainedCzk),
                       keptTo: formatCzk(split.retainedAfterCzk),
                     })
                   : t("cancellationFee.keptAfter", {

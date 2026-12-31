@@ -15,6 +15,7 @@ import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/
 import { useRefreshAfterCancellationFee } from "@/features/event-overview/components/cancellation-fee/useCancellationFeeSaved"
 
 export type RetainedRefundValues = { amount: string }
+type RefundSource = { overpaymentCzk: number; retainedCzk: number }
 
 /** The refund of a term with a kept amount: at most its overpayment and the kept amount together. */
 export function useRetainedRefundForm({
@@ -49,28 +50,31 @@ export function useRetainedRefundForm({
   })
   const typed = parseAmount(form.watch("amount"), language) ?? 0
   const isValid = typed > 0 && typed <= maximum
-  const preview = useQuery({
-    ...refundPreviewQueryOptions(application.id, typed, term.termId),
-    enabled: isValid,
-  })
   const mutation = useMutation({
-    mutationFn: (values: RetainedRefundValues) =>
+    mutationFn: ({ amount, confirmed }: RetainedRefundValues & { confirmed: RefundSource }) =>
       recordRefund(
         application.id,
         requestId.current,
         // The schema let only a readable number through.
-        parseAmount(values.amount, language)!,
+        parseAmount(amount, language)!,
         term.termId,
-        true,
+        confirmed,
       ),
+    // A refused write means the preview is out of date; the organizer confirms the new one.
+    onError: () => void preview.refetch(),
     onSettled: refresh,
   })
-  // Money moves only after the split of this very amount has been shown (D-392).
-  const split = isValid ? (preview.data ?? null) : null
+  const preview = useQuery({
+    ...refundPreviewQueryOptions(application.id, typed, term.termId),
+    enabled: isValid,
+  })
+  // Money moves only after the split of this very amount has been shown (D-392). Data of an
+  // earlier answer stays in the query while it reloads or fails, so it does not count.
+  const split = isValid && !preview.isFetching && !preview.isError ? (preview.data ?? null) : null
   const submit = form.handleSubmit(async (values) => {
     if (!split) return
     try {
-      await mutation.mutateAsync(values)
+      await mutation.mutateAsync({ ...values, confirmed: split })
     } catch {
       return
     }

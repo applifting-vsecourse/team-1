@@ -150,6 +150,7 @@ export class PaymentsController {
       body.amountCzk,
       body.termId ?? undefined,
       body.fromRetained,
+      { overpaymentCzk: body.expectedOverpaymentCzk, retainedCzk: body.expectedRetainedCzk },
     )
   }
 

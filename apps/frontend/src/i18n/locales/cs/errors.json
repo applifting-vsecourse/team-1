@@ -107,6 +107,7 @@
   "PUBLIC_PAGE_INCOMPLETE": "Před zveřejněním akce v katalogu vyplňte popis, místo konání a kontaktní e-mail.",
   "REFUND_EXCEEDS_OVERPAYMENT": "Částka převyšuje aktuální přeplatek. Obnovte detail a zkontrolujte vrácenou částku.",
   "REFUND_EXCEEDS_OVERPAYMENT_limit": "Maximální částka, kterou lze vrátit, je {{maximum}} Kč.",
+  "REFUND_SPLIT_CHANGED": "Částky se mezitím změnily. Zkontrolujte nové rozdělení a potvrďte znovu.",
   "REFUND_TERM_REQUIRED": "Vratka musí být vedená u konkrétního termínu.",
   "REGISTRATION_ALREADY_LAUNCHED": "Přihlášky už byly spuštěny.",
   "REGISTRATION_INVALID_TIME": "Zadejte platné datum a čas v časovém pásmu Praha.",

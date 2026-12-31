@@ -162,6 +162,8 @@ describe("RetainedRefundDialog", () => {
   it("refunds part of the kept amount from the kept amount", async () => {
     const user = userEvent.setup()
     const requests = respond({
+      overpaymentCzk: 0,
+      retainedCzk: 2000,
       fromRetainedCzk: 500,
       overpaymentAfterCzk: 0,
       retainedAfterCzk: 1500,
@@ -210,6 +212,8 @@ describe("RetainedRefundDialog", () => {
   it("shows how one refund splits between the overpayment and the kept amount", async () => {
     const user = userEvent.setup()
     const requests = respond({
+      overpaymentCzk: 1000,
+      retainedCzk: 2000,
       fromRetainedCzk: 500,
       overpaymentAfterCzk: 0,
       retainedAfterCzk: 1500,
@@ -236,7 +240,14 @@ describe("RetainedRefundDialog", () => {
     await user.click(screen.getByRole("button", { name: "Record refund" }))
 
     await waitFor(() => expect(requests).toHaveLength(1))
-    expect(requests[0]).toMatchObject({ body: { amountCzk: 1500, fromRetained: true } })
+    expect(requests[0]).toMatchObject({
+      body: {
+        amountCzk: 1500,
+        fromRetained: true,
+        expectedOverpaymentCzk: 1000,
+        expectedRetainedCzk: 2000,
+      },
+    })
   })
 
   it("refuses a refund above the overpayment and the kept amount together", async () => {
@@ -278,5 +289,92 @@ describe("RetainedRefundDialog", () => {
     expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible()
     expect(screen.getByRole("button", { name: "Record refund" })).toBeDisabled()
     expect(requests).toHaveLength(0)
+  })
+
+  /** Balances another organizer changed after the card was read. */
+  const changed = {
+    overpaymentCzk: 2000,
+    retainedCzk: 1000,
+    fromRetainedCzk: 0,
+    overpaymentAfterCzk: 500,
+    retainedAfterCzk: 1000,
+  }
+  const both = { ...kept, paidCzk: 3000, refundableCzk: 1000 }
+
+  it("shows the balances before and after from the same preview", async () => {
+    const user = userEvent.setup()
+    respond(changed)
+    wrap(
+      <RetainedRefundDialog
+        application={application}
+        term={both}
+        onClose={vi.fn()}
+      />,
+    )
+
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+
+    expect(
+      await screen.findByText(
+        `Overpayment: ${formatCzk(2000)} → ${formatCzk(500)} · Kept: ${formatCzk(1000)} → ${formatCzk(1000)}`,
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it("forgets the split when its reload fails and does not preview again after saving", async () => {
+    const user = userEvent.setup()
+    let writes = 0
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      if ((input as Request).url.includes("refund-preview")) {
+        return Promise.resolve(Response.json(writes === 0 ? changed : {}))
+      }
+      writes += 1
+      const refusal = { statusCode: 409, code: "REFUND_SPLIT_CHANGED", message: "changed" }
+      return Promise.resolve(Response.json(refusal, { status: 409 }))
+    })
+    wrap(
+      <RetainedRefundDialog
+        application={application}
+        term={both}
+        onClose={vi.fn()}
+      />,
+    )
+
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+    await screen.findByText(/Overpayment: .* → /)
+    await user.click(screen.getByRole("button", { name: "Record refund" }))
+
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible()
+    expect(screen.queryByText(/Overpayment: .* → /)).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Record refund" })).toBeDisabled()
+    expect(writes).toBe(1)
+  })
+
+  it("does not preview the refund again while the screen refreshes after saving", async () => {
+    const user = userEvent.setup()
+    let previews = 0
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      if (!(input as Request).url.includes("refund-preview")) {
+        return Promise.resolve(Response.json({}))
+      }
+      previews += 1
+      return Promise.resolve(Response.json(changed))
+    })
+    const onClose = vi.fn()
+    wrap(
+      <RetainedRefundDialog
+        application={application}
+        term={both}
+        onClose={onClose}
+      />,
+    )
+
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+    await screen.findByText(/Overpayment: .* → /)
+    const before = previews
+    await user.click(screen.getByRole("button", { name: "Record refund" }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(previews).toBe(before)
   })
 })

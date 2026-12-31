@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { Locale } from "@/core/email/locale"
 import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
+import { lockEventOfApplication, prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import {
   computePaymentDeadline,
@@ -217,6 +217,10 @@ export class PaymentsRepository {
   }
 
   /** The organization of an application of this participant; `null` for someone else's or a missing one. */
+  async hasTerm(termId: string, organizationId: string): Promise<boolean> {
+    return (await this.prisma.term.count({ where: { id: termId, organizationId } })) > 0
+  }
+
   async findOrganizationOfUser(userId: string, applicationId: string): Promise<string | null> {
     const application = await this.prisma.application.findFirst({
       where: { id: applicationId, userId },
@@ -248,6 +252,7 @@ export class PaymentsRepository {
     input: RecordPaymentInput,
   ): Promise<{ created: boolean; paid: PaidTermNotice[] }> {
     const { applicationId, organizationId, requestId, termId, isRefund = false } = input
+    await lockEventOfApplication(tx, applicationId)
     const locked = await tx.$queryRaw<
       { id: string }[]
     >`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`
@@ -352,7 +357,7 @@ export class PaymentsRepository {
     // application lock without first ensuring both writes have committed.
     const committed = await tx.payment.findFirst({ where, select: { id: true } })
     if (!committed) return null
-    await this.lockPaymentPeriod(tx, applicationId)
+    await lockEventOfApplication(tx, applicationId)
     const locked = await tx.$queryRaw<
       { id: string }[]
     >`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`
@@ -403,19 +408,6 @@ export class PaymentsRepository {
     await this.queuePaymentCorrection(tx, input, requestId, debt)
     await this.queuePaymentReceived(tx, input, paid)
     return { debt, paid }
-  }
-
-  /**
-   * A change of the payment period (event lock) must not land between reading the period and
-   * stamping the restart, or the e-mail and the app show different due dates. Shared, so payments
-   * don't queue behind each other; taken before the application lock, the order the event-lock
-   * holders use (event, then application).
-   */
-  private async lockPaymentPeriod(
-    tx: Prisma.TransactionClient,
-    applicationId: string,
-  ): Promise<void> {
-    await tx.$queryRaw`SELECT id FROM event WHERE id = (SELECT "eventId" FROM application WHERE id = ${applicationId}) FOR SHARE`
   }
 
   private async confirmedTermBalances(
@@ -732,7 +724,7 @@ export class PaymentsRepository {
           },
         })
     }
-    await this.lockPaymentPeriod(tx, applicationId)
+    await lockEventOfApplication(tx, applicationId)
     const locked = await tx.$queryRaw<
       { id: string }[]
     >`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`

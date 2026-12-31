@@ -74,6 +74,8 @@ describe("splitRefund (D-392)", () => {
   it("takes the overpayment first and the rest from the kept amount", () => {
     expect(split(1500)).toEqual({
       ok: true,
+      overpaymentCzk: 1000,
+      retainedCzk: 2000,
       fromRetainedCzk: 500,
       overpaymentAfterCzk: 0,
       retainedAfterCzk: 1500,

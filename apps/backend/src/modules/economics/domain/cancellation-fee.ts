@@ -33,7 +33,10 @@ export function checkCancellationFee(term: CancellationFeeTerm, amountCzk: numbe
   return { ok: true }
 }
 
-export type RefundSplit = {
+/** The two balances a refund is taken from. */
+export type RefundSource = { overpaymentCzk: number; retainedCzk: number }
+
+export type RefundSplit = RefundSource & {
   fromRetainedCzk: number
   overpaymentAfterCzk: number
   retainedAfterCzk: number
@@ -55,6 +58,8 @@ export function splitRefund(
   const fromRetainedCzk = amountCzk - fromOverpaymentCzk
   return {
     ok: true,
+    overpaymentCzk,
+    retainedCzk,
     fromRetainedCzk,
     overpaymentAfterCzk: overpaymentCzk - fromOverpaymentCzk,
     retainedAfterCzk: retainedCzk - fromRetainedCzk,
