@@ -8,7 +8,7 @@ import { formatCzk } from "@/lib/money"
 
 import { costOverviewQueryOptions, type CostOverview } from "@/features/economics/api/costs"
 
-import { EventResultPage } from "./EventResultPage"
+import { EventResultPage } from "./-EventResultPage"
 
 const overview: CostOverview = {
   itemCount: 1,
