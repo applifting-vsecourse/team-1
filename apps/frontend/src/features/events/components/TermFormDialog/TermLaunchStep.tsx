@@ -1,5 +1,5 @@
 import { useId, useState } from "react"
-import { CircleAlert } from "lucide-react"
+import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { DateCalendar } from "@/components/atoms/DateCalendar"
@@ -39,7 +39,7 @@ export function TermLaunchStep({
   return (
     <>
       <Alert variant="warning">
-        <CircleAlert />
+        <TriangleAlert />
         <AlertTitle>{t("terms.form.launchWarningTitle")}</AlertTitle>
         <AlertDescription>
           {t("terms.form.launchWarning", {
@@ -56,7 +56,7 @@ export function TermLaunchStep({
           isDisabled={isPending}
           selected={isoToLocalDate(launch.date)}
           onSelect={(day) => launch.change("date", localDateToIso(day))}
-          className="w-full"
+          className="w-full border-0 bg-transparent p-0"
           month={month}
           onMonthChange={setMonth}
           startMonth={today}
