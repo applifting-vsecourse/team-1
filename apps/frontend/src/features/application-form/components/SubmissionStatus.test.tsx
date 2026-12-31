@@ -397,7 +397,7 @@ describe("SubmissionStatus", () => {
   it("tells an applicant with an existing account to sign in", async () => {
     await renderStatus(data({ isNewAccount: false }))
 
-    expect(screen.getByText(/You already have an account for jana@example.com/)).toBeVisible()
+    expect(screen.getByText(/The application is in your account jana@example.com/)).toBeVisible()
     expect(screen.getByRole("link", { name: "Sign in to the application" })).toBeVisible()
   })
 
@@ -457,7 +457,7 @@ describe("SubmissionStatus", () => {
     it("shows no action while the session is loading, then the link for the signed-in owner", async () => {
       const updateParticipant = await renderStatus(data({ isNewAccount: false }), "loading")
 
-      expect(screen.getByText(/You already have an account/)).toBeVisible()
+      expect(screen.getByText(/The application is in your account/)).toBeVisible()
       expect(screen.queryByRole("link", { name: /sign in/i })).not.toBeInTheDocument()
       expect(screen.queryByRole("link", { name: "View application" })).not.toBeInTheDocument()
 

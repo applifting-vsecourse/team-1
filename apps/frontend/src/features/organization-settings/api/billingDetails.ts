@@ -35,7 +35,7 @@ export const billingDetailsQueryOptions = (organizationId: string) =>
       billingDetailsSchema.parse(await api.get(path(organizationId), { signal }).json()),
   })
 
-/** Every part is optional; the server checks only the formats of the ICO, DIC and postal code. */
+/** The server wants the name and the whole address, and checks the format of ICO, DIC and postal code. */
 export async function saveBillingDetails(
   organizationId: string,
   details: BillingDetailsInput,

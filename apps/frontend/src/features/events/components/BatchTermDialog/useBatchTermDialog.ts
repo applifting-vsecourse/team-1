@@ -46,13 +46,14 @@ export function useBatchTermDialog({
   const mutation = useBatchTermMutation(eventId)
   const isPending = mutation.isPending
 
-  const { hasPeriod, count, isValidCount, termPeriods, firstPaymentStart } = planBatchTermDates({
+  const { hasPeriod, count, isValidCount, termPeriods, firstPaymentPeriod } = planBatchTermDates({
     period,
     countText,
     isSeries,
     isFixedDateRequired: isPaymentDateFixed && !isPriceChange,
     today: todayIsoInAppZone(),
   })
+  const firstPaymentStart = firstPaymentPeriod?.startsOn
   const priceCzk = Number(price)
   const invalidPrice = termPriceError(price)
   const hasCountError = hasSubmitted && !isValidCount
@@ -122,7 +123,7 @@ export function useBatchTermDialog({
     isPriceChange,
     period,
     setPeriod,
-    isPaymentDateRequired: firstPaymentStart !== undefined,
+    firstPaymentPeriod,
     latestPaymentDate: latestPaymentDate(firstPaymentStart ?? ""),
     paymentDueOn,
     setPaymentDueOn,

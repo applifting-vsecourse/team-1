@@ -98,6 +98,16 @@ describe("annotateStatement", () => {
     )
   })
 
+  it("keeps the result aligned after an empty field and extra trailing delimiters", () => {
+    const text = 'ID operace;Datum;Objem;VS;Měna\n1;05.05.2026;100,50;12001;;""; ;'
+    expect(annotate(text, () => ({ kind: "duplicate" }), "en")).toBe(
+      [
+        "ID operace;Datum;Objem;VS;Měna;Matching result",
+        "1;05.05.2026;100,50;12001;;Skipped: already imported earlier",
+      ].join("\n"),
+    )
+  })
+
   it("marks a row that an earlier upload already imported", () => {
     const text = `${HEADER}\n1;05.05.2026;5;CZK;X;1;`
     expect(annotate(text, () => ({ kind: "duplicate" }), "en")).toContain(

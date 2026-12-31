@@ -104,13 +104,14 @@ export function BatchTermFields({
           </BatchTermFieldError>
         ) : null}
       </div>
-      {state.isPaymentDateRequired ? (
+      {state.firstPaymentPeriod ? (
         <PaymentDueDateField
           id={`${id}-payment-date`}
           label={t("paymentPeriod.date")}
           value={state.paymentDueOn}
           isDisabled={isPending}
           onChange={state.setPaymentDueOn}
+          period={state.firstPaymentPeriod}
           max={state.latestPaymentDate}
           error={
             state.paymentDateError ? t(state.paymentDateError, state.paymentDateErrorParams) : null
