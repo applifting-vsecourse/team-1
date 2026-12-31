@@ -574,6 +574,8 @@ describe("PaymentEditor", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(/Overpayment increase:.*500/),
     )
+    // An empty wrapper after the warning would double the gap in the form.
+    expect(screen.getByRole("alert").nextElementSibling).not.toBeEmptyDOMElement()
     expect(recordPayment).not.toHaveBeenCalled()
     await user.clear(input)
     await user.type(input, "4000")
