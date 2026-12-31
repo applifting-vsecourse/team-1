@@ -15,7 +15,7 @@ export function LockedRoomDeleteDialog({
   onCloseAutoFocus,
 }: {
   name: string
-  capacityImpact: string
+  capacityImpact?: string
   isPending: boolean
   error: Error | null
   onConfirm: () => void
@@ -32,8 +32,12 @@ export function LockedRoomDeleteDialog({
       description={
         <>
           {t("roomLock.deleteDescription", { room: name })}
-          <br />
-          {capacityImpact}
+          {capacityImpact ? (
+            <>
+              <br />
+              {capacityImpact}
+            </>
+          ) : null}
         </>
       }
       action={t("rooms.delete")}
