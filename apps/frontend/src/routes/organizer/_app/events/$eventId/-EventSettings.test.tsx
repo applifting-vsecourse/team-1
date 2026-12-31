@@ -13,8 +13,9 @@ import { notify } from "@/lib/notify"
 import { eventKeys } from "@/lib/queryKeys"
 
 import type { RegistrationPauseAction } from "@/features/events/api/registration-pause"
-import { EventSettings } from "@/features/events/components/EventSettings"
 import { EventSetup } from "@/features/events/components/EventSetup"
+
+import { EventSettings } from "./-EventSettings"
 
 // Radix's radio group measures things jsdom doesn't have.
 vi.stubGlobal(
