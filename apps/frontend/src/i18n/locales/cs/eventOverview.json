@@ -175,7 +175,7 @@
   },
   "bankStatement": {
     "back": "Zpět na platby",
-    "description": "Nahrajte výpis z banky ve formátu CSV. Platby se k přihláškám spárují podle variabilního symbolu.",
+    "description": "Platby se spárují podle variabilního symbolu.",
     "done": "Výpis byl zpracován",
     "mapping": {
       "amount": "Částka",
@@ -190,7 +190,6 @@
       "missing": "Chybí povinný sloupec: {{field}}",
       "mobileHint": "Vyberte ho v seznamu výše, bez něj se platby nespárují s přihláškami.",
       "none": "Nepřiřazovat",
-      "optional": "(nepovinné)",
       "payer": "Plátce",
       "paymentId": "ID platby",
       "pending": "Zpracovávám výpis…",
@@ -259,7 +258,6 @@
     },
     "upload": {
       "button": "Vybrat soubor",
-      "description": "Soubor se nemění, čtou se jen příchozí platby.",
       "note": "CSV, nejvýše 2 MB",
       "sending": "Zpracovávám výpis…",
       "title": "Vyberte výpis z banky",

@@ -175,7 +175,7 @@
   },
   "bankStatement": {
     "back": "Back to payments",
-    "description": "Upload a CSV bank statement. Payments are matched to applications by variable symbol.",
+    "description": "Payments are matched by variable symbol.",
     "done": "The statement was processed",
     "mapping": {
       "amount": "Amount",
@@ -190,7 +190,6 @@
       "missing": "Missing required column: {{field}}",
       "mobileHint": "Select it in the list above to match payments to applications.",
       "none": "Leave unmapped",
-      "optional": "(optional)",
       "payer": "Payer",
       "paymentId": "Payment ID",
       "pending": "Processing the statement…",
@@ -259,7 +258,6 @@
     },
     "upload": {
       "button": "Choose file",
-      "description": "The file stays unchanged; only incoming payments are read.",
       "note": "CSV, up to 2 MB",
       "sending": "Processing the statement…",
       "title": "Choose a bank statement",

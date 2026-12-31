@@ -10,7 +10,7 @@ export type StatementRow = {
   bookedOn: string
   /** Hundredths of CZK; negative = outgoing. */
   amountCents: number
-  /** Currency code of the statement row; null when the export has no such column. */
+  /** Currency code of the statement row; null when the bank leaves it unspecified. */
   currency: string | null
   variableSymbol: string | null
   counterpartyName: string | null
@@ -88,7 +88,9 @@ function currencyScope(label: string): "account" | "payment" | undefined {
   return undefined
 }
 
-function currencyColumns(headers: string[], amount: number): number[] {
+type CurrencyColumns = { all: number[]; selected: number[] }
+
+function currencyColumns(headers: string[], amount: number): CurrencyColumns {
   const candidates: number[] = []
   headers.forEach((header, index) => {
     const name = normalize(header)
@@ -98,30 +100,34 @@ function currencyColumns(headers: string[], amount: number): number[] {
       candidates.push(index)
   })
   const scope = currencyScope(headers[amount])
-  if (!scope || !candidates.length) return candidates
+  if (!scope) return { all: candidates, selected: candidates }
   const paired = candidates.filter((index) => currencyScope(headers[index]) === scope)
-  if (paired.length) return paired
-  const generic = candidates.filter((index) => !currencyScope(headers[index]))
-  if (!generic.length) throw new InvalidStatementError("Currency does not match the amount column")
-  return generic
+  const selected = paired.length
+    ? paired
+    : candidates.filter((index) => !currencyScope(headers[index]))
+  return { all: candidates, selected }
 }
 
-function readCurrency(row: string[], candidates: number[]): string | null {
-  if (!candidates.length) return null
-  // The order of the columns cannot tell us which side of a conversion was mapped.
-  let currency: string | undefined
-  for (const index of candidates) {
+function readCurrency(row: string[], { all, selected }: CurrencyColumns): string | null {
+  let currency: string | null = null
+  for (const index of selected) {
     const value = row[index]?.trim().toUpperCase()
     if (!value) continue
     if (!/^[A-Z]{3}$/.test(value) || (currency && currency !== value))
       throw new InvalidStatementError("Invalid or ambiguous currency")
     currency = value
   }
-  if (!currency) throw new InvalidStatementError("Missing currency")
+  // Only default to CZK when the bank gives no currency on either side of a conversion.
+  if (!currency && all.some((index) => row[index]?.trim()))
+    throw new InvalidStatementError("Currency does not match the amount column")
   return currency
 }
 
-type AutomaticHeader = { index: number; columns: Record<string, number>; currencies: number[] }
+type AutomaticHeader = {
+  index: number
+  columns: Record<string, number>
+  currencies: CurrencyColumns
+}
 
 /** The row with the required columns, found below the preamble of the Fio export. */
 function findHeader(rows: string[][]): AutomaticHeader | null {
@@ -234,6 +240,12 @@ function isTransactionHeader(row: string[]): boolean {
   return labels.some((label) => !account.test(label) && !metadata.test(label))
 }
 
+function populatedWidth(row: string[]): number {
+  let width = row.length
+  while (width && !row[width - 1].trim()) width--
+  return width
+}
+
 function findGenericTable(text: string, rows: string[][]): CsvRecords & { index: number } {
   let best: (CsvRecords & { index: number; matches: number }) | undefined
   for (const delimiter of [";", ",", "\t", "|"]) {
@@ -243,10 +255,13 @@ function findGenericTable(text: string, rows: string[][]): CsvRecords & { index:
     const index = records.findIndex(isTransactionHeader)
     if (index < 0 || index === records.length - 1) continue
     // Free text may contain another delimiter, even in several consecutive records.
-    const width = records[index].length
+    // Exports sometimes pad only the header or only the payments with empty cells.
+    const header = records[index]
+    const minWidth = populatedWidth(header)
     let matches = 0
     for (let i = index + 1; i < records.length; i++) {
-      if (records[i].length === width) matches++
+      const row = records[i]
+      if (row.length >= minWidth && populatedWidth(row) <= header.length) matches++
     }
     if (!best || matches > best.matches || (matches === best.matches && index < best.index))
       best = { rows: records, delimiter, index, matches }
@@ -263,7 +278,7 @@ export function readStatement(input: string): AutomaticCsv | GenericCsv {
   if (header) {
     // The short generic format shares Fio's four required labels.
     const fio =
-      header.currencies.length > 0 ||
+      header.currencies.all.length > 0 ||
       rows.slice(0, header.index).some((row) => row.some((value) => /\bfio\b/i.test(value)))
     return { kind: "automatic", rows, header, delimiter: ";", fio }
   }
@@ -299,13 +314,13 @@ function parseStatementRows(
   rows: string[][],
   headerIndex: number,
   columns: Record<string, number | undefined>,
-  currencies: number[],
+  currencies: CurrencyColumns,
   mapped = false,
 ): ParsedStatement {
   const occurrences = new Map<string, number>()
   const lastMappedIndex = Math.max(
     ...Object.values(columns).filter((value): value is number => value !== undefined),
-    currencies.reduce((last, index) => Math.max(last, index), -1),
+    currencies.all.reduce((last, index) => Math.max(last, index), -1),
   )
   const incoming: StatementRow[] = []
   const incomingRecords: number[] = []

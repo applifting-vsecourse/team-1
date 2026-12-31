@@ -103,9 +103,16 @@ export function annotateStatement(
   }
   const records = splitRecords(text)
   const width = splitCsv(records[headerRecord]?.content ?? "", delimiter)[0]?.length ?? 0
-  // The parser accepts a row without its trailing empty columns; the result still goes under its header.
+  // Keep the result under its header even when a bank pads rows with extra delimiters.
   const added = (content: string, value: string): string => {
-    const missing = Math.max(width - (splitCsv(content, delimiter)[0]?.length ?? 0), 0)
+    const fields = splitCsv(content, delimiter)[0] ?? []
+    while (fields.length > width) {
+      const last = fields[fields.length - 1]
+      if (last.trim() || last.includes(delimiter)) break
+      content = content.slice(0, content.lastIndexOf(delimiter))
+      fields.pop()
+    }
+    const missing = Math.max(width - fields.length, 0)
     return `${content}${delimiter.repeat(missing)}${delimiter}${cell(value, delimiter)}`
   }
   return records

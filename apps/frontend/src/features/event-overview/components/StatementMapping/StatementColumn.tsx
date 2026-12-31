@@ -51,7 +51,7 @@ export function StatementColumn({
         className="inline text-sm md:text-base md:font-normal"
       >
         {t(field)}
-        {!isRequired && <span className="text-muted-foreground"> {t("optional")}</span>}
+        {isRequired && <span aria-hidden> *</span>}
       </Label>
       <div className="min-w-0 space-y-2">
         <Select

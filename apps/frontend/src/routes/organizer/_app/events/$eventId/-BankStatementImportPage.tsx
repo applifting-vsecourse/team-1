@@ -43,7 +43,6 @@ export function BankStatementImportPage({ eventId }: { eventId: string }) {
       ) : (
         <UploadField
           title={t("bankStatement.upload.title")}
-          description={t("bankStatement.upload.description")}
           buttonLabel={t(
             upload.isPending ? "bankStatement.upload.sending" : "bankStatement.upload.button",
           )}

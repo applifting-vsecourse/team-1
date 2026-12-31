@@ -103,6 +103,22 @@ async function choose(name: string | RegExp, column: string) {
 afterEach(() => vi.restoreAllMocks())
 
 describe("BankStatementImportPage", () => {
+  it("explains matching once and marks only the three required columns", async () => {
+    renderPage(json(preview))
+    expect(await screen.findByText("Payments are matched by variable symbol.")).toBeVisible()
+    expect(screen.getByText("CSV, up to 2 MB")).toBeVisible()
+    expect(screen.queryByText(/The file stays unchanged/)).toBeNull()
+
+    await userEvent.upload(screen.getByTestId("upload-input"), csv)
+    await screen.findByText("Map statement columns")
+    for (const label of ["Date", "Amount", "Variable symbol"]) {
+      expect(screen.getByLabelText(label + " *")).toBeRequired()
+    }
+    for (const label of ["Payer", "Message", "Payment ID"]) {
+      expect(screen.getByLabelText(label)).not.toBeRequired()
+    }
+  })
+
   it("lists the unmatched payments with the reason; only a payment in whole crowns can be assigned", async () => {
     renderPage()
     const row = (await screen.findByText("Hana Novotná")).closest("tr")!

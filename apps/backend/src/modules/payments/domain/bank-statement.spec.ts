@@ -358,6 +358,19 @@ describe("mapped statements", () => {
     expect(result.incoming[3].currency).toBe("EUR")
   })
 
+  it("treats a blank currency like CZK for matching and identifying a payment", () => {
+    const statement = (currency: string): StatementRow => {
+      const csv = readStatement(`Datum;Částka;VS;Měna\n15.05.2026;100;12001;${currency}`)
+      if (csv.kind !== "generic") throw new Error("Expected generic statement")
+      return parseMappedStatement(csv, { date: 0, amount: 1, variableSymbol: 2 }).incoming[0]
+    }
+    const blank = statement("  ")
+    expect(blank.currency).toBeNull()
+    expect(blank.externalId).toBe(statement("CZK").externalId)
+    expect(blank.externalId).not.toBe(statement("EUR").externalId)
+    expect(() => statement("??")).toThrow(InvalidStatementError)
+  })
+
   it.each([
     ["Částka v měně platby", "Částka v měně účtu", "Měna účtu", "Měna platby"],
     [
@@ -442,6 +455,24 @@ describe("mapped statements", () => {
     expect(() => parseMappedStatement(csv, { date: 0, amount: 1, variableSymbol: 2 })).toThrow(
       InvalidStatementError,
     )
+  })
+
+  it.each([
+    ["", ";"],
+    ["", ";;"],
+    [";", ""],
+  ])("ignores padding in the header %j and rows %j when choosing the delimiter", (header, row) => {
+    const csv = readStatement(
+      [
+        "Datum;Částka;VS;Zůstatek" + header,
+        "15.05.2026;100,50;12001;2000,00" + row,
+        "16.05.2026;200,00;12002;2200,00" + row,
+      ].join("\n"),
+    )
+    if (csv.kind !== "generic") throw new Error("Expected generic statement")
+    expect(csv).toMatchObject({ delimiter: ";", index: 0 })
+    const result = parseMappedStatement(csv, { date: 0, amount: 1, variableSymbol: 2 })
+    expect(result.incoming.map((payment) => payment.amountCents)).toEqual([10050, 20000])
   })
 
   it.each([",", "\t", "|"])(

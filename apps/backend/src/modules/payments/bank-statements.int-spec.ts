@@ -986,6 +986,50 @@ describe("bank statement import (US-42)", () => {
     })
   })
 
+  it("previews and imports decimal commas when only data rows end in a semicolon", async () => {
+    const vs = numbers.first * 1000 + firstTerm.number
+    const header = "Datum;Částka;VS;Zůstatek"
+    const csv = [
+      header,
+      `15.05.2026;100,50;${vs};2000,00;`,
+      `16.05.2026;200,00;${vs};2200,00;`,
+    ].join("\n")
+    expect(await (await upload(csv)).json()).toMatchObject({
+      needsMapping: true,
+      headers: header.split(";"),
+    })
+    const columns = { date: 0, amount: 1, variableSymbol: 2 }
+    expect(await (await upload(csv, cookie, eventId, columns)).json()).toMatchObject({
+      matchedCount: 1,
+      matchedCzk: 200,
+      unmatchedCount: 1,
+      unmatchedCzk: 100.5,
+    })
+  })
+
+  it.each(["mapped", "fio"])(
+    "defaults only blank currencies to CZK in a %s import",
+    async (source) => {
+      const vs = String(numbers.first * 1000 + firstTerm.number)
+      const csv =
+        source === "fio"
+          ? statement(randomUUID(), [
+              [300, vs, ""],
+              [100, vs, "EUR"],
+            ])
+          : `Datum;Částka;VS;Měna\n15.05.2026;300;${vs};\n16.05.2026;100;${vs};EUR`
+      const columns = source === "mapped" ? { date: 0, amount: 1, variableSymbol: 2 } : undefined
+      const response = await upload(csv, cookie, eventId, columns)
+      expect(await response.json()).toMatchObject({
+        source,
+        matchedCount: 1,
+        matchedCzk: 300,
+        unmatchedCount: 1,
+        unmatchedCzk: 0,
+      })
+    },
+  )
+
   it("rejects a malformed first payment before saving an unfamiliar comma-separated statement", async () => {
     const vs = numbers.first * 1000 + firstTerm.number
     const id = randomUUID()
