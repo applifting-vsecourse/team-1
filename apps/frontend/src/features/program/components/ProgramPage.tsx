@@ -33,7 +33,7 @@ import { CopyProgramOverlaps } from "@/features/program/components/CopyProgramOv
 import { DeleteProgramBlockDialog } from "@/features/program/components/DeleteProgramBlockDialog"
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
 import { ProgramBlockDialog } from "@/features/program/components/ProgramBlockDialog"
-import { ProgramCalendar } from "@/features/program/components/ProgramCalendar"
+import { ProgramCalendar } from "@/features/program/components/ProgramCalendar/ProgramCalendar"
 import { useMovedBlockFocus } from "@/features/program/hooks/useMovedBlockFocus"
 import type { ProgramRange } from "@/features/program/hooks/useProgramRange"
 import { trackedOverlaps } from "@/features/program/lib/calendar"

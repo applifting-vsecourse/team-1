@@ -22,7 +22,7 @@ import { termDatesLine } from "@/lib/term-label"
 import { applicationProgramQueryOptions, type ProgramBlock } from "@/features/program/api/program"
 import { ParticipantProgramDayList } from "@/features/program/components/ParticipantProgramDayList"
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
-import { ProgramCalendar } from "@/features/program/components/ProgramCalendar"
+import { ProgramCalendar } from "@/features/program/components/ProgramCalendar/ProgramCalendar"
 
 // The program of the terms the participant is confirmed in: days and blocks by time, with a switch
 // between terms when there are more. Waitlisted, cancelled and archived terms have none.
