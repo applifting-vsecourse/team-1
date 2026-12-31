@@ -6,6 +6,7 @@ import { api } from "@/lib/api-client"
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
 const importResultSchema = z.object({
+  source: z.enum(["fio", "saved", "mapped"]).optional(),
   matchedCount: z.number().int(),
   matchedCzk: z.number().int(),
   unmatchedCount: z.number().int(),
@@ -18,6 +19,21 @@ const importResultSchema = z.object({
   annotatedCsv: z.string(),
 })
 export type StatementImportResult = z.infer<typeof importResultSchema>
+
+const previewSchema = z.object({
+  needsMapping: z.literal(true),
+  headers: z.array(z.string()),
+  rows: z.array(z.array(z.string())),
+})
+export type StatementPreview = z.infer<typeof previewSchema>
+export type StatementColumns = {
+  date: number
+  amount: number
+  variableSymbol: number
+  payer?: number
+  message?: number
+  paymentId?: number
+}
 
 export const UNMATCHED_REASONS = [
   "NO_VARIABLE_SYMBOL",
@@ -62,11 +78,13 @@ export const unmatchedTransactionsQueryOptions = (eventId: string) =>
 export async function uploadBankStatement(
   eventId: string,
   file: File,
-): Promise<StatementImportResult> {
-  return importResultSchema.parse(
+  columns?: StatementColumns,
+): Promise<StatementImportResult | StatementPreview> {
+  return z.union([previewSchema, importResultSchema]).parse(
     await api
       .post(`${path(eventId)}/bank-statements`, {
-        body: await file.text(),
+        searchParams: columns ? { columns: JSON.stringify(columns) } : undefined,
+        body: file,
         headers: { "Content-Type": "text/csv" },
       })
       .json(),

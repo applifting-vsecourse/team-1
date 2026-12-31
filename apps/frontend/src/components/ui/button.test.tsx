@@ -126,3 +126,14 @@ it("keeps an existing tooltip with additional help", async () => {
   await user.tab()
   expect(await screen.findByRole("tooltip")).toHaveTextContent("Actions for this row")
 })
+
+it("gives a row icon button a 44 px target on a phone", () => {
+  render(
+    <Button
+      size="icon-sm"
+      aria-label="Edit"
+    />,
+  )
+
+  expect(screen.getByRole("button", { name: "Edit" })).toHaveClass("size-8", "max-md:size-control")
+})

@@ -26,11 +26,15 @@ export class OrganizationBillingController {
   }
 
   @Put()
-  @ApiOperation({ summary: "Save the billing details; all optional, only formats are checked" })
+  @ApiOperation({
+    summary: "Save the billing details; name and address required, ICO and DIC optional",
+  })
   @ApiResponse({ status: 200, type: OrganizationBillingDetailsDto })
   @ApiResponse({
     status: 400,
-    description: "BILLING_ICO_INVALID, BILLING_DIC_INVALID or BILLING_POSTAL_CODE_INVALID.",
+    description:
+      "BILLING_DETAILS_INCOMPLETE, BILLING_ICO_INVALID, BILLING_DIC_INVALID or " +
+      "BILLING_POSTAL_CODE_INVALID.",
   })
   save(
     @User() user: Identity,

@@ -6,8 +6,8 @@ Tento dokument je konceptuální vrstva ([US-97](https://github.com/applifting-v
 
 | Údaj                                | Hodnota               |
 | ----------------------------------- | --------------------- |
-| Verze                               | 1.2                   |
-| Datum platnosti                     | 23. 12. 2026          |
+| Verze                               | 1.3                   |
+| Datum platnosti                     | 1. 1. 2027            |
 | Kontakt pro dotazy k osobním údajům | support@togena.com    |
 | Provozovatel Togeny                 | Togena Systems s.r.o. |
 
@@ -19,7 +19,9 @@ Kontakt `support@togena.com` a provozovatel Togena Systems s.r.o. jsou fiktivní
 
 ### Zásady zpracování osobních údajů platformy Togena
 
-Verze 1.2, platné od 23. 12. 2026.
+Verze 1.3, platné od 1. 1. 2027.
+
+Togena je školní projekt (4IT580). Texty a procesy nejsou konzultované s právníkem ani právně závazné. Uvedené údaje nejsou platné.
 
 #### 1. Kdo je kdo
 
@@ -34,7 +36,7 @@ Verze 1.2, platné od 23. 12. 2026.
 
 #### 3. Komu se údaje zpřístupňují
 
-Údaje přihlášek vidí jen organizátoři organizace, které akce patří. Údaje jedné organizace jsou odděleny od ostatních organizací. Údaje nepředáváme dalším stranám k jejich vlastním účelům. U zdravotních údajů účastníka včetně stravovacích omezení se zaznamenává, kdo a kdy je zadal nebo změnil a který organizátor je zobrazil. Záznam neobsahuje samotné údaje, vidí ho jen organizátoři organizace a uchovává se po dobu existence přihlášky.
+Údaje přihlášek vidí organizátoři organizace, které akce patří. Jakmile organizátor zveřejní rozdělení do pokojů, uvidí na stránce Moje přihláška křestní jméno a iniciály potvrzeného účastníka také přihlašovatelé ostatních potvrzených účastníků ve stejném pokoji. Další údaje z jeho přihlášky jim neukazujeme. Účastníka s individuálním ubytováním spolubydlícím neukazujeme vůbec. Údaje jedné organizace jsou odděleny od ostatních organizací. Údaje nepředáváme dalším stranám k jejich vlastním účelům. U zdravotních údajů účastníka včetně stravovacích omezení se zaznamenává, kdo a kdy je zadal nebo změnil a který organizátor je zobrazil. Záznam neobsahuje samotné údaje, vidí ho jen organizátoři organizace a uchovává se po dobu existence přihlášky.
 
 #### 4. Vaše práva
 
@@ -54,7 +56,9 @@ Tyto zásady mají verzi a datum platnosti. Při změně se zvýší verze a upr
 
 ### Togena personal data processing policy
 
-Version 1.2, effective 23 Dec 2026.
+Version 1.3, effective 1 Jan 2027.
+
+Togena is a school project (4IT580). The texts and processes have not been reviewed by a lawyer and are not legally binding. The details stated here are not valid.
 
 #### 1. Roles
 
@@ -69,7 +73,7 @@ Version 1.2, effective 23 Dec 2026.
 
 #### 3. Who can see the data
 
-Application data is visible only to organizers of the organization that owns the event. Data of one organization is separated from other organizations. We do not pass data to third parties for their own purposes. For a participant's health data, including dietary restrictions, we record who entered or changed it and when, and which organizer viewed it. The record does not contain the data itself, is visible only to organizers of the organization and is kept for as long as the application exists.
+Application data is visible to organizers of the organization that owns the event. Once the organizer publishes the room assignment, applicants of the other confirmed participants in the same room also see a confirmed participant's first name and initials on the My application page. We do not show them any other data from that participant's application. A participant with individual accommodation is not shown to roommates at all. Data of one organization is separated from other organizations. We do not pass data to third parties for their own purposes. For a participant's health data, including dietary restrictions, we record who entered or changed it and when, and which organizer viewed it. The record does not contain the data itself, is visible only to organizers of the organization and is kept for as long as the application exists.
 
 #### 4. Your rights
 
