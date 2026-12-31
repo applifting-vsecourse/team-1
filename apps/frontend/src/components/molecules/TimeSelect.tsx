@@ -14,6 +14,9 @@ const HALF_HOURS = Array.from({ length: 48 }, (_, index) => {
   return hours + (index % 2 === 0 ? ":00" : ":30")
 })
 
+// The shape of `HH:mm`, `H.mm` or `HHmm` while it is being typed; the range is checked on submit.
+const PARTIAL_TIME = /^\d{0,2}[:.]?\d{0,2}$/
+
 // Figma v2: Time field · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK?node-id=15271-7309
 export function TimeSelect({
   value,
@@ -50,7 +53,12 @@ export function TimeSelect({
         if (type === "text" && normalized && normalized !== value) onChange(normalized)
         props.onBlur?.(event)
       }}
-      onChange={(event) => onChange(event.target.value)}
+      onChange={(event) => {
+        const typed = event.target.value
+        // The native time input filters on its own; a text one has to be told.
+        if (type === "text" && !PARTIAL_TIME.test(typed.replace(/\s/g, ""))) return
+        onChange(typed)
+      }}
     />
   )
   if (!hasSuggestions) return field

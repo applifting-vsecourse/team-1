@@ -180,6 +180,21 @@ describe("EventSettings", () => {
     ).toBe(true)
   })
 
+  it("takes the launch time from the menu or as typed, and nothing but a time", async () => {
+    renderSettings(event)
+    const user = userEvent.setup()
+    const time = await screen.findByLabelText(/Launch time/)
+    const form = within(time.closest("form")!)
+
+    await user.click(form.getByRole("combobox", { name: "Choose a time from the list" }))
+    await user.click(await screen.findByRole("option", { name: "14:30" }))
+    expect(time).toHaveValue("14:30")
+
+    await user.clear(time)
+    await user.type(time, "ab0x8:1-5h9")
+    expect(time).toHaveValue("08:15")
+  })
+
   it("offers both modes with automatic preselected", async () => {
     renderSettings(event)
 
