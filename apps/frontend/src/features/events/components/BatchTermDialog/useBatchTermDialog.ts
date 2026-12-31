@@ -104,7 +104,8 @@ export function useBatchTermDialog({
     const newLaunch = isLaunchStep ? launch.check() : launch.chosen
     if (newLaunch === null) return
     const onError = (failure: Error) => {
-      if (launch.reload(failure)) setStepIndex(steps.indexOf("launch") - 1)
+      // Without the launch step the dialog is already where the organizer has to be.
+      if (launch.reload(failure) && isLaunchStep) setStepIndex(index - 1)
     }
     switch (action.kind) {
       case "price":

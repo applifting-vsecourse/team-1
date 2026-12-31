@@ -1229,6 +1229,26 @@ describe("EventTerms with a scheduled launch", () => {
     expect(dialog.getByLabelText("Payment due date *")).toHaveAttribute("aria-invalid", "true")
   })
 
+  it("offers the launch step when the launch was scheduled meanwhile", async () => {
+    let isScheduled = false
+    const user = renderScheduled(
+      (request) => {
+        if (request.method !== "POST") return undefined
+        isScheduled = true
+        return Response.json(
+          { statusCode: 400, code: "REGISTRATION_AFTER_TERM_START", message: "late" },
+          { status: 400 },
+        )
+      },
+      () => (isScheduled ? "2027-07-30T07:00:00.000Z" : null),
+    )
+    await openTermAction(user, "Duplicate")
+    const dialog = within(screen.getByRole("dialog", { name: "Duplicate term" }))
+    await user.click(dialog.getByRole("button", { name: "Duplicate" }))
+    await user.click(await dialog.findByRole("button", { name: "Next" }))
+    expect(await dialog.findByText("Change the registration launch date")).toBeVisible()
+  })
+
   it("returns to the form when the schedule was cancelled meanwhile", async () => {
     let isCancelled = false
     const user = renderScheduled(
