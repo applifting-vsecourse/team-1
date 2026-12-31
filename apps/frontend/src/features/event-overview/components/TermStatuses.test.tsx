@@ -12,8 +12,13 @@ import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
 import { TermStatuses } from "@/features/event-overview/components/TermStatuses"
 
-const { get, patch, post } = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn() }))
-vi.mock("@/lib/api-client", () => ({ api: { get, patch, post } }))
+const { get, patch, post, put } = vi.hoisted(() => ({
+  get: vi.fn(),
+  patch: vi.fn(),
+  post: vi.fn(),
+  put: vi.fn(),
+}))
+vi.mock("@/lib/api-client", () => ({ api: { get, patch, post, put } }))
 
 const term = (overrides: object = {}) => ({
   termId: "t1",
@@ -257,6 +262,15 @@ describe("TermStatuses", () => {
             ? Promise.resolve([term()])
             : path.endsWith("change-options")
               ? Promise.resolve([
+                  // The API marks the current term as selected.
+                  {
+                    id: "t1",
+                    name: null,
+                    startsOn: "2027-07-12",
+                    endsOn: "2027-07-18",
+                    selected: true,
+                    canAdd: false,
+                  },
                   {
                     id: "candidate",
                     name: null,
@@ -454,6 +468,164 @@ describe("TermStatuses", () => {
       }
     },
   )
+
+  const option = (id: string, isSelected: boolean) => ({
+    id,
+    name: null,
+    startsOn: "2027-07-12",
+    endsOn: "2027-07-18",
+    selected: isSelected,
+    canAdd: !isSelected,
+  })
+  const trigger = (name = "T1") => screen.getByRole("button", { name: `More actions: ${name}` })
+  const cancelled = term({ status: "CANCELLED", allowedStatuses: [] })
+
+  const added = {
+    termId: "t2",
+    priceCzk: 6900,
+    paidCzk: 0,
+    toPayCzk: 6900,
+    overpaymentCzk: 0,
+    fits: true,
+    genderCapacity: 50,
+    genderFree: 2,
+  }
+  const preview = {
+    gender: "MALE",
+    newPriceCzk: 6900,
+    amountToPayCzk: 6900,
+    overpaymentCzk: 0,
+    added: [added],
+    removed: [{ termId: "t1", paidCzk: 0, overpaymentCzk: 0 }],
+  }
+  const saved = { changed: true, changedAt: "2027-01-01T00:00:00Z", changedByName: null }
+
+  async function pickTerm(user: ReturnType<typeof userEvent.setup>) {
+    const dialog = await screen.findByRole("dialog")
+    await user.click(within(dialog).getByRole("combobox"))
+    // The only term on offer besides the current one.
+    await user.click(await screen.findByRole("option"))
+    return dialog
+  }
+
+  /**
+   * `/terms` answers `after()` once `change()` ran; the options follow late, so the row is without a
+   * menu for a while.
+   */
+  function reloading(before: object[], after: object[], options: (isAfter: boolean) => object[]) {
+    let isAfter = false
+    get.mockImplementation((path: string) => ({
+      json: async () => {
+        if (path.endsWith("/terms")) return isAfter ? after : before
+        if (path.endsWith("change-preview")) return preview
+        if (!path.endsWith("change-options")) return new Promise<never>(() => undefined)
+        if (isAfter) await new Promise((resolve) => setTimeout(resolve, 100))
+        return options(isAfter)
+      },
+    }))
+    return () => {
+      isAfter = true
+    }
+  }
+
+  it("ends a term change when the term being swapped is withdrawn meanwhile", async () => {
+    const withdraw = reloading(
+      [term({ status: "CONFIRMED", allowedStatuses: [] })],
+      [cancelled],
+      (isAfter) => [option("t1", !isAfter), option("t2", false)],
+    )
+    const { client } = setup()
+    const user = userEvent.setup()
+    await openMenu(user)
+    await user.click(screen.getByRole("menuitem", { name: "Change term" }))
+    expect(await screen.findByRole("dialog")).toBeVisible()
+
+    withdraw()
+    await client.invalidateQueries()
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await waitFor(() => expect(trigger()).toHaveFocus())
+  })
+
+  it("returns the focus to the term's ⋯ once a term change is reloaded", async () => {
+    const swap = reloading(
+      [term({ status: "CONFIRMED", allowedStatuses: [] })],
+      [cancelled, term({ termId: "t2", name: "T2", status: "CONFIRMED", allowedStatuses: [] })],
+      (isAfter) => [option("t1", !isAfter), option("t2", isAfter)],
+    )
+    put.mockImplementation(() => {
+      swap()
+      return { json: () => Promise.resolve(saved) }
+    })
+    setup()
+    const user = userEvent.setup()
+    await openMenu(user)
+    await user.click(screen.getByRole("menuitem", { name: "Change term" }))
+    const dialog = await pickTerm(user)
+    const submit = within(dialog).getByRole("button", { name: "Confirm the term change" })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await waitFor(() => expect(trigger()).toHaveFocus())
+  })
+
+  it("moves the focus to the card when adding the last term removes Add term", async () => {
+    const add = reloading([term()], [term(), term({ termId: "t2", name: "T2" })], (isAfter) => [
+      option("t1", true),
+      option("t2", isAfter),
+    ])
+    put.mockImplementation(() => {
+      add()
+      return { json: () => Promise.resolve(saved) }
+    })
+    setup()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Add term" }))
+    const dialog = await pickTerm(user)
+    const submit = within(dialog).getByRole("button", { name: "Add term" })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole("list").parentElement).toHaveFocus())
+  })
+
+  it("returns the focus to the new ⋯ after a cancellation through Change status", async () => {
+    const cancel = reloading([term({ allowedStatuses: ["CANCELLED"] })], [cancelled], (isAfter) => [
+      option("t1", !isAfter),
+    ])
+    patch.mockImplementation(() => {
+      cancel()
+      return Promise.resolve()
+    })
+    setup()
+    const user = userEvent.setup()
+    await openChangeStatus(user)
+    const dialog = await screen.findByRole("dialog")
+    await user.click(within(dialog).getByRole("button", { name: "Cancel participation in term" }))
+
+    await waitFor(() => expect(trigger()).toHaveFocus())
+  })
+
+  it("gives the focus back to the whole-application button after its dialog", async () => {
+    get.mockImplementation((path: string) => ({
+      json: () =>
+        path.endsWith("/terms")
+          ? Promise.resolve([term(), term({ termId: "t2", name: "T2" })])
+          : new Promise<never>(() => undefined),
+    }))
+    setup()
+    const user = userEvent.setup()
+    const button = await screen.findByRole("button", { name: "Withdraw the whole application" })
+    button.focus()
+    await user.keyboard("{Enter}")
+    expect(await screen.findByRole("dialog")).toBeVisible()
+    await user.keyboard("{Escape}")
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await waitFor(() => expect(button).toHaveFocus())
+  })
 
   it("offers restoration and no withdrawal for an eligible cancelled term", async () => {
     const cancelled = term({ status: "CANCELLED", allowedStatuses: [] })

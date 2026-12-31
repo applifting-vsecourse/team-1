@@ -66,7 +66,10 @@ export function TermStatuses({
                 variant="destructive"
                 size="lg"
                 className={NEGATIVE}
-                onClick={() => dialogs.setWithdrawal({ termId: null })}
+                onClick={(event) => {
+                  dialogs.focus.remember(event.currentTarget)
+                  dialogs.setWithdrawal({ termId: null })
+                }}
               >
                 {t("withdrawal.triggerWhole")}
               </Button>

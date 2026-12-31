@@ -150,10 +150,14 @@ export function OrganizerTermChange({
     }
   }
 
-  // Another action took the last term on offer: end this one, or its dialog would reopen on its own
-  // once a term is on offer again.
+  // Another action took the last term on offer, or withdrew the term being swapped: end this one, or
+  // its dialog would offer a swap that cannot happen, or reopen on its own once a term is on offer.
+  const isSourceGone = !isAddOnly && !current.some((row) => row.id === term.termId)
   const isOfferGone =
-    isOpen && options.data !== undefined && candidates.length === 0 && !mutation.isPending
+    isOpen &&
+    options.data !== undefined &&
+    (candidates.length === 0 || isSourceGone) &&
+    !mutation.isPending
   const [hasLostOffer, setHasLostOffer] = useState(false)
   if (isOfferGone) {
     setIsOpen(false)

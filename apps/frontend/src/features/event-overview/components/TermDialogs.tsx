@@ -6,7 +6,7 @@ import { PaymentEditor } from "@/features/event-overview/components/PaymentEdito
 import { TermStatusChange } from "@/features/event-overview/components/TermStatusChange"
 import type { useTermDialogs } from "@/features/event-overview/hooks/useTermDialogs"
 
-/** The dialogs the rows of the term card open. */
+/** Rendered outside the rows: a data reload may remove the menu that opened one of these dialogs. */
 export function TermDialogs({
   dialogs,
   applicationId,
@@ -53,6 +53,8 @@ export function TermDialogs({
           onClose={() => {
             dialogs.setChange(null)
             focus.restore()
+            // A cancelled term gets a new ⋯, not the one that opened the dialog.
+            dialogs.settleOnTerm(change.termId)
           }}
         />
       ) : null}
