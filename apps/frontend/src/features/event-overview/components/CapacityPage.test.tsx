@@ -178,7 +178,7 @@ describe("CapacityPage", () => {
       screen.getByRole("heading", { name: /Total term capacity/ }).parentElement,
     ).toHaveTextContent("7 / 10")
     expect(screen.getByText("Free places for women cannot be used for men.")).toBeVisible()
-    expect(screen.getByText(/3 places left in total, all for women/)).toBeVisible()
+    expect(screen.queryByText(/places left in total/)).not.toBeInTheDocument()
   })
 
   it("warns when more are confirmed than there are beds", async () => {
@@ -204,6 +204,9 @@ describe("CapacityPage", () => {
     const triangle = await screen.findByRole("button", { name: "Over capacity: 2" })
     expect(triangle.closest("a")).toBeNull()
     expect(screen.getByText("102 / 100")).not.toHaveClass("text-destructive")
+    // The free places column stops at zero; the triangle carries the excess.
+    expect(screen.queryByText("-2")).not.toBeInTheDocument()
+    expect(screen.getByText("0")).toBeVisible()
     expect(screen.getByRole("link", { name: /Letní turnus 1/ })).toHaveAttribute(
       "href",
       expect.stringContaining("termId=t1"),
@@ -262,7 +265,7 @@ describe("CapacityPage", () => {
       terms: gendered.terms.map((term) => ({ ...term, roomCount: 0 })),
     })
     expect(await screen.findByText("The event is not finished yet")).toBeTruthy()
-    expect(screen.getByText(/no rooms/)).toBeTruthy()
+    expect(screen.getByText("Rooms are missing.")).toBeTruthy()
     expect(screen.getByRole("link", { name: "Add room" })).toBeTruthy()
     expect(screen.queryByRole("link", { name: "Add term and price" })).toBeNull()
   })

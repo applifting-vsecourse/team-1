@@ -152,7 +152,9 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
   }
   const freePlaces = (item: EventChangeRequest, termId: string) => {
     const term = occupancy.data?.terms.find((term) => term.id === termId)
-    return term?.byGender ? term.byGender[item.participantGender].free : term?.free
+    const free = term?.byGender ? term.byGender[item.participantGender].free : term?.free
+    // A term over its capacity has no free bed; the API counts it below zero.
+    return free === undefined ? undefined : Math.max(0, free)
   }
   const reasonField = (
     <div className="flex flex-col gap-2">

@@ -209,7 +209,7 @@ describe("suitable substitutes (US-104)", () => {
     const women = screen.getByRole("region", { name: "Women" })
     expect(within(men).getByText(/1 free men's bed/)).toBeInTheDocument()
     expect(within(women).getByText(/1 free women's bed/)).toBeInTheDocument()
-    expect(within(men).getByText("Sorted: in order of receipt, oldest first")).toBeInTheDocument()
+    expect(within(men).getByText("Oldest first")).toBeInTheDocument()
     expect(within(men).getAllByText("Adam Test")).not.toHaveLength(0)
     expect(within(men).queryByText("Jana Test")).toBeNull()
     expect(within(women).getAllByText("Jana Test")).not.toHaveLength(0)

@@ -52,7 +52,9 @@ export function RegistrationScheduleForm({
           <TimeSelect
             id={`${id}-time`}
             required
-            hasSuggestions={false}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
             placeholder={t("registration.timePlaceholder")}
             disabled={isPending}
             aria-invalid={Boolean(message)}

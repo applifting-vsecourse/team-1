@@ -1,4 +1,4 @@
-import { Ellipsis, Pencil, Printer, Trash2 } from "lucide-react"
+import { Ellipsis } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import {
@@ -16,6 +16,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
+
+// The shared row-menu classes are 36 px high: a finger needs 44.
+const touchTarget = "max-md:min-h-control"
 
 export function TransportCardMenu({
   name,
@@ -58,32 +61,27 @@ export function TransportCardMenu({
         <DropdownMenuLabel className={cn(rowMenuLabelClassName, "wrap-anywhere")}>
           {name}
         </DropdownMenuLabel>
-        {canPrint && (
-          <>
-            <DropdownMenuItem
-              className={rowMenuItemClassName}
-              disabled={isPrintPreparing}
-              onSelect={onPrint}
-            >
-              <Printer aria-hidden />
-              {t("printChecklist.action")}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-          </>
-        )}
         <DropdownMenuItem
-          className={rowMenuItemClassName}
+          className={cn(rowMenuItemClassName, touchTarget)}
           onSelect={onEdit}
         >
-          <Pencil aria-hidden />
           {t("editAction")}
         </DropdownMenuItem>
+        {canPrint && (
+          <DropdownMenuItem
+            className={cn(rowMenuItemClassName, touchTarget)}
+            disabled={isPrintPreparing}
+            onSelect={onPrint}
+          >
+            {t("printChecklist.action")}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator />
         <DropdownMenuItem
-          className={rowMenuDeleteClassName}
+          className={cn(rowMenuDeleteClassName, touchTarget)}
           variant="destructive"
           onSelect={onDelete}
         >
-          <Trash2 aria-hidden />
           {t("deleteAction")}
         </DropdownMenuItem>
       </DropdownMenuContent>

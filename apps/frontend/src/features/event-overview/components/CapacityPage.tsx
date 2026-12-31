@@ -154,10 +154,7 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
   return (
     <Card className="gap-4 p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h3 className="text-lg font-semibold tracking-tight">{t("capacity.tableTitle")}</h3>
-          <p className="text-sm text-muted-foreground">{t("capacity.tableHint")}</p>
-        </div>
+        <h3 className="text-lg font-semibold tracking-tight">{t("capacity.tableTitle")}</h3>
         <ManageRoomsButton eventId={eventId} />
       </div>
       <div>
@@ -243,7 +240,9 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
                       label={t("capacity.freeColumn")}
                       className="lg:justify-end"
                     >
-                      <span className="text-sm font-medium tabular-nums">{term.free}</span>
+                      <span className="text-sm font-medium tabular-nums">
+                        {Math.max(0, term.free)}
+                      </span>
                     </Cell>
                   </>
                 )}
@@ -397,12 +396,6 @@ function TermDetail({ eventId, term }: { eventId: string; term: TermOccupancy })
           <AlertTitle className="line-clamp-none">
             {t(isWomenOnly ? "capacity.womenOnlyTitle" : "capacity.menOnlyTitle")}
           </AlertTitle>
-          <AlertDescription className="text-status-info">
-            {t("capacity.confirmedOnly")}{" "}
-            {isWomenOnly
-              ? t("capacity.remainingWomen", { count: byGender.FEMALE.free })
-              : t("capacity.remainingMen", { count: byGender.MALE.free })}
-          </AlertDescription>
         </Alert>
       ) : null}
     </>
@@ -437,8 +430,9 @@ function MetricCard({
   return (
     <Card className="gap-2 px-6">
       <h4 className="text-xs font-medium text-muted-foreground">{label}</h4>
-      <div className="flex items-center gap-2">
-        <p className="text-4xl font-bold tracking-tight tabular-nums">
+      <div className="@container flex items-center gap-2">
+        {/* Three cards from `md`: a narrow one takes smaller figures, so three digits and the triangle fit. */}
+        <p className="text-2xl font-bold tracking-tight whitespace-nowrap tabular-nums @[13rem]:text-4xl">
           {occupied} / {figures.capacity}
         </p>
         <OverCapacityTooltip excess={occupied - figures.capacity} />

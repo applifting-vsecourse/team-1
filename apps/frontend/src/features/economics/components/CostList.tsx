@@ -620,7 +620,8 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
               />
             </span>
           </div>
-          <div className="absolute top-0.5 right-9">
+          {/* Above the 44 px target of the over-plan triangle, so the menu keeps the whole of its own. */}
+          <div className="absolute top-0.5 right-9 z-20">
             <ItemMenu
               item={item}
               actions={actions}

@@ -506,9 +506,6 @@ export function ApplicationsPage({
                   />
                 </span>
                 <h2 className="text-lg font-semibold">{t("applications.emptyIndividualTitle")}</h2>
-                <p className="max-w-prose text-sm text-muted-foreground">
-                  {t("applications.emptyIndividualHint")}
-                </p>
                 <Button
                   variant="secondary"
                   size="lg"
@@ -529,9 +526,6 @@ export function ApplicationsPage({
                     ? t("queue.empty")
                     : t(hasFilters ? "applications.empty" : "applications.noApplications")}
                 </p>
-                {isQueue && !hasRemovableFilters && (
-                  <p className="text-sm text-muted-foreground">{t("queue.emptyHint")}</p>
-                )}
                 {hasRemovableFilters && (
                   <Button
                     variant="secondary"
@@ -604,7 +598,6 @@ export function ApplicationsPage({
             <AlertTitle className="line-clamp-none">
               {t("applications.waitlistNoteTitle")}
             </AlertTitle>
-            <AlertDescription>{t("applications.waitlistNote")}</AlertDescription>
           </Alert>
         )}
       </>
@@ -647,35 +640,33 @@ export function ApplicationsPage({
 function AutomaticCapacity({ term }: { term: TermOccupancy }) {
   const { t } = useTranslation("eventOverview")
   const groups = term.byGender
+  // Only a full pool needs explaining; otherwise the numbers in the title say it all.
   const description = groups
     ? groups.FEMALE.free <= 0 && groups.MALE.free > 0
       ? "womenFull"
       : groups.MALE.free <= 0 && groups.FEMALE.free > 0
         ? "menFull"
-        : "genderRule"
+        : null
     : term.free <= 0
       ? "sharedFull"
-      : "sharedRule"
+      : null
   return (
-    <div className="flex flex-col gap-3">
-      <Alert>
-        <AlertTitle>
-          {groups
-            ? t("automaticCapacity.genderTitle", {
-                women: groups.FEMALE.confirmed,
-                womenBeds: groups.FEMALE.capacity,
-                men: groups.MALE.confirmed,
-                menBeds: groups.MALE.capacity,
-              })
-            : t("automaticCapacity.sharedTitle", {
-                confirmed: term.confirmed,
-                beds: term.capacity,
-                count: term.capacity,
-              })}
-        </AlertTitle>
-        <AlertDescription>{t(`automaticCapacity.${description}`)}</AlertDescription>
-      </Alert>
-      <p className="text-sm text-muted-foreground">{t("automaticCapacity.receipt")}</p>
-    </div>
+    <Alert>
+      <AlertTitle>
+        {groups
+          ? t("automaticCapacity.genderTitle", {
+              women: groups.FEMALE.confirmed,
+              womenBeds: groups.FEMALE.capacity,
+              men: groups.MALE.confirmed,
+              menBeds: groups.MALE.capacity,
+            })
+          : t("automaticCapacity.sharedTitle", {
+              confirmed: term.confirmed,
+              beds: term.capacity,
+              count: term.capacity,
+            })}
+      </AlertTitle>
+      {description && <AlertDescription>{t(`automaticCapacity.${description}`)}</AlertDescription>}
+    </Alert>
   )
 }

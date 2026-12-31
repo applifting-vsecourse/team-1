@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next"
 import { ROUTES } from "@/app/routes"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -74,25 +74,29 @@ export function DeleteEventDialog({
         {isBlocked ? (
           <Alert
             variant="destructive"
-            className="border-destructive bg-card *:data-[slot=alert-description]:text-muted-foreground"
+            className="border-destructive bg-card"
           >
             <CircleAlert />
-            <AlertTitle className="line-clamp-none">{t("delete.blockedAlertTitle")}</AlertTitle>
-            <AlertDescription id="delete-event-description">
-              {t("delete.blockedAlertDescription")}
-            </AlertDescription>
+            <AlertTitle
+              id="delete-event-description"
+              className="line-clamp-none"
+            >
+              {t("delete.blockedAlertTitle")}
+            </AlertTitle>
           </Alert>
         ) : (
           <>
             <Alert
               variant="destructive"
-              className="border-destructive bg-card *:data-[slot=alert-description]:text-muted-foreground"
+              className="border-destructive bg-card"
             >
               <CircleAlert />
-              <AlertTitle className="line-clamp-none">{t("delete.alertTitle")}</AlertTitle>
-              <AlertDescription id="delete-event-description">
-                {t("delete.alertDescription")}
-              </AlertDescription>
+              <AlertTitle
+                id="delete-event-description"
+                className="line-clamp-none"
+              >
+                {t("delete.alertTitle")}
+              </AlertTitle>
             </Alert>
             {mutation.isError ? (
               <ErrorState

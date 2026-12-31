@@ -93,7 +93,7 @@ export function AssignmentOtherTerms({
             {isMove ? (
               <div
                 id={detailsId}
-                className="col-start-2"
+                className="col-start-2 empty:hidden"
               >
                 <RoomMoveTermDetails offer={offer} />
               </div>

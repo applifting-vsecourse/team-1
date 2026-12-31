@@ -167,13 +167,11 @@ describe("room form", () => {
       error === duplicate ? "ROOM_NAME_TAKEN" : undefined,
     )
     const { user, onClose } = renderDialog()
+    expect(screen.queryByText("For example 12.")).not.toBeInTheDocument()
+    expect(screen.getByLabelText("Capacity *")).not.toHaveAccessibleDescription()
     expect(
-      screen.queryByText("A unique name within the term, for example 12."),
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByText("At least 1 bed. Capacity is calculated from rooms."),
-    ).not.toBeInTheDocument()
-    expect(screen.queryByText("Women's or Men's.")).not.toBeInTheDocument()
+      screen.getByRole("combobox", { name: "Room gender *" }),
+    ).not.toHaveAccessibleDescription()
     await user.type(screen.getByLabelText("Room name *"), "12")
     await user.type(screen.getByLabelText("Capacity *"), "4")
     await user.click(screen.getByRole("button", { name: "Add room" }))

@@ -366,7 +366,7 @@ describe("PaymentsOverviewPage", () => {
     await userEvent.click(box)
     await userEvent.click(screen.getByRole("button", { name: "Send payment reminder" }))
     expect(
-      within(await screen.findByRole("dialog")).getByText(/already had a reminder/),
+      within(await screen.findByRole("dialog")).getByText("Getting the reminder again: 1"),
     ).toBeVisible()
   })
 
