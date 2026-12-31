@@ -45,9 +45,6 @@ const SECTION = "public-page"
 
 const MAX_EMAIL_LENGTH = 200
 
-const offeredOrganizationEmail = (email: string | null): string =>
-  email && email.length <= MAX_EMAIL_LENGTH ? email : ""
-
 const valuesOf = (event: OrganizerEvent): PublicPageInput => ({
   name: event.name,
   description: event.description ?? "",
@@ -170,17 +167,10 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const change = (patch: Partial<PublicPageInput>) =>
     setValues((current) => ({ ...current, ...patch }))
 
-  const emailSuggestion =
-    event.contactEmail === null
-      ? offeredOrganizationEmail(event.organizationContactEmail)
-      : undefined
-  const shouldShowEmailHint = Boolean(emailSuggestion) && !values.contactEmail
-
-  const field = (name: PublicPageField, id: string, hintId?: string) => ({
+  const field = (name: PublicPageField, id: string) => ({
     id,
     "aria-invalid": errors[name] ? true : undefined,
-    "aria-describedby":
-      [errors[name] && `${id}-error`, hintId].filter(Boolean).join(" ") || undefined,
+    "aria-describedby": errors[name] ? `${id}-error` : undefined,
   })
   const fieldError = (name: PublicPageField, id: string) => (
     <FieldError
@@ -328,25 +318,12 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="public-page-email">{t("publicPage.contactEmail")}</Label>
                   <Input
-                    {...field(
-                      "contactEmail",
-                      "public-page-email",
-                      shouldShowEmailHint ? "public-page-email-hint" : undefined,
-                    )}
+                    {...field("contactEmail", "public-page-email")}
                     type="email"
                     value={values.contactEmail}
-                    placeholder={emailSuggestion}
                     maxLength={MAX_EMAIL_LENGTH}
                     onChange={(e) => change({ contactEmail: e.target.value })}
                   />
-                  {shouldShowEmailHint && (
-                    <p
-                      id="public-page-email-hint"
-                      className="text-sm text-muted-foreground"
-                    >
-                      {t("publicPage.contactEmailHint")}
-                    </p>
-                  )}
                   {fieldError("contactEmail", "public-page-email")}
                 </div>
                 <div className="flex flex-col gap-2">
