@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import { Search, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -11,11 +11,9 @@ import { Pagination } from "@/components/molecules/Pagination"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { eventKeys } from "@/lib/queryKeys"
 
 import {
   roomAssignmentsQueryOptions,
-  setTeamBed,
   type AssignmentParticipant,
   type AssignmentRoom,
   type AssignmentTeamMember,
@@ -25,7 +23,6 @@ import { RoomCard, RoomTableRow } from "@/features/events/components/AssignmentP
 import { useRoomAssignmentActions } from "@/features/events/components/RoomAssignmentActions"
 import { RoomDndLayer, useRoomDnd } from "@/features/events/components/RoomDnd"
 import { RoomWarningsSummary, warningsOfRoom } from "@/features/events/components/RoomWarnings"
-import { TeamAssignDialog } from "@/features/events/components/TeamAssignDialog"
 import { CountBadge, UnassignedPanel } from "@/features/events/components/UnassignedPanel"
 import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomPaging"
 
@@ -70,25 +67,8 @@ export function RoomAssignmentsCard({
   paging?: RoomPaging
 }) {
   const { t } = useTranslation("events")
-  const client = useQueryClient()
   const query = useQuery(roomAssignmentsQueryOptions(term.eventId, term.termId))
   const [placement, setPlacement] = useState<{ roomId: string; termId: string; sequence: number }>()
-  const [teamDialog, setTeamDialog] = useState<{
-    member: AssignmentTeamMember
-    roomId: string | null
-  } | null>(null)
-  const removeTeam = useMutation({
-    networkMode: "always",
-    mutationFn: ({
-      member,
-      confirmedRoomIds,
-    }: {
-      member: AssignmentTeamMember
-      confirmedRoomIds: string[]
-    }) =>
-      setTeamBed(term.eventId, term.termId, member.teamMemberTermId, null, false, confirmedRoomIds),
-    onSuccess: () => client.invalidateQueries({ queryKey: eventKeys.detail(term.eventId) }),
-  })
   const actions = useRoomAssignmentActions(term, (room) =>
     setPlacement((previous) => ({
       roomId: room.id,
@@ -172,21 +152,8 @@ export function RoomAssignmentsCard({
     onRemoveParticipant: (participant: AssignmentParticipant) =>
       actions.removeFromRoom(participant, room),
     onToggleLock: (participant: AssignmentParticipant) => actions.toggleLock(participant, room),
-    onMoveTeam: (member: AssignmentTeamMember) => setTeamDialog({ member, roomId: room.id }),
-    onRemoveTeam: (member: AssignmentTeamMember) =>
-      actions.confirmRoomChange(
-        { rooms: [room], name: member.name, kind: "remove" },
-        (confirmedRoomIds) =>
-          removeTeam.mutate(
-            { member, confirmedRoomIds },
-            {
-              onError: (error) => {
-                actions.notifyFailure(error)
-                void actions.refresh()
-              },
-            },
-          ),
-      ),
+    onMoveTeam: (member: AssignmentTeamMember) => actions.openTeam(member, room.id),
+    onRemoveTeam: (member: AssignmentTeamMember) => actions.changeTeamBed(member, room),
   })
 
   const roomsEmpty = (
@@ -236,7 +203,7 @@ export function RoomAssignmentsCard({
             className="xl:sticky xl:top-20 xl:w-72"
             onAssign={(participant) => actions.openAssign(participant, null)}
             unassignedTeam={unassignedTeam}
-            onAssignTeam={(member) => setTeamDialog({ member, roomId: null })}
+            onAssignTeam={actions.openTeam}
           />
           <div
             ref={listRef}
@@ -322,17 +289,6 @@ export function RoomAssignmentsCard({
           </div>
         </div>
         {actions.dialogs(data.rooms)}
-        {teamDialog ? (
-          <TeamAssignDialog
-            key={teamDialog.member.teamMemberTermId}
-            eventId={term.eventId}
-            termId={term.termId}
-            member={teamDialog.member}
-            currentRoomId={teamDialog.roomId}
-            rooms={data.rooms}
-            onClose={() => setTeamDialog(null)}
-          />
-        ) : null}
       </div>
     </RoomDndLayer>
   )

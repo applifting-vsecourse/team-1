@@ -607,6 +607,7 @@
     "teamBadge": "Tým",
     "teamConfirm": "Přesto přiřadit",
     "teamDescription": "Vyberte pokoj pro {{name}}.",
+    "teamDragAria": "Přetáhnout člena týmu {{name}}",
     "teamGroup": "Organizační tým",
     "teamMenu": "Akce pro člena týmu {{name}}",
     "teamMoveTitle": "Přesunout člena týmu",
