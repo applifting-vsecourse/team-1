@@ -164,7 +164,7 @@ function PaymentDetailUnderTest() {
   )
 }
 
-function setup() {
+function setup(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   const root = createRootRoute({ component: PaymentDetailUnderTest })
   const route = createRoute({ getParentRoute: () => root, path: "/" })
   const router = createRouter({
@@ -172,9 +172,7 @@ function setup() {
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
@@ -784,6 +782,41 @@ describe("PaymentDetail", () => {
       /After cancellation, overpayment remaining:.*500/,
     )
   })
+
+  it.each(["Record", "Edit"])(
+    "refreshes the limit without replacing the %s draft",
+    async (action) => {
+      const user = userEvent.setup()
+      const client = new QueryClient()
+      const retainedCzk = action === "Edit" ? 500 : 0
+      const payment = (paidCzk: number) => {
+        const base = application([{ ...first, status: "CANCELLED", paidCzk }])
+        const refundableCzk = paidCzk - retainedCzk
+        return {
+          ...base,
+          terms: [
+            {
+              ...base.terms[0]!,
+              retainedCzk,
+              retainedOn: retainedCzk ? "2026-03-05" : null,
+              refundableCzk,
+              owedCzk: -refundableCzk,
+            },
+          ],
+        }
+      }
+      respondWith(() => payment(2000))
+      setup(client)
+      await user.click(await screen.findByRole("button", { name: action + " kept amount" }))
+      const field = screen.getByLabelText("Kept amount *")
+      await user.clear(field)
+      await user.type(field, "2500")
+      await user.tab()
+      client.setQueryData(paymentQueryOptions("a1").queryKey, payment(3000))
+      expect(await screen.findByText(/(At most|Overpayment): CZK 3,000/)).toBeVisible()
+      expect(screen.getByLabelText("Kept amount *")).toHaveValue("2,500")
+    },
+  )
 
   it("offers to keep part of a cancelled term's overpayment and to refund it", async () => {
     const cancelled: TermInput = { ...first, status: "CANCELLED", paidCzk: 2000 }
