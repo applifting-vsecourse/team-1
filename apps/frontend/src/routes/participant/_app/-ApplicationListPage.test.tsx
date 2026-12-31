@@ -17,7 +17,8 @@ import {
   myApplicationsQueryOptions,
   type MyApplication,
 } from "@/features/participant/api/applications"
-import { ApplicationList } from "@/features/participant/components/ApplicationList"
+
+import { ApplicationListPage as ApplicationList } from "./-ApplicationListPage"
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({ api: { get } }))
