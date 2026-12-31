@@ -93,7 +93,8 @@ export function PaymentAmountFields({
               className="pr-12"
               aria-invalid={isAmountInvalid}
               aria-describedby={
-                isAmountInvalid ? "payment-amount-hint payment-amount-error" : "payment-amount-hint"
+                cn(isRefund && "payment-amount-hint", isAmountInvalid && "payment-amount-error") ||
+                undefined
               }
               onChange={(event) => onAmountChange(event.target.value)}
             />
@@ -104,12 +105,14 @@ export function PaymentAmountFields({
               {t("payment.currency")}
             </span>
           </div>
-          <p
-            id="payment-amount-hint"
-            className="text-sm text-muted-foreground"
-          >
-            {t(isRefund ? "payment.refundHint" : "payment.paymentHint")}
-          </p>
+          {isRefund ? (
+            <p
+              id="payment-amount-hint"
+              className="text-sm text-muted-foreground"
+            >
+              {t("payment.refundHint")}
+            </p>
+          ) : null}
           {isAmountInvalid ? (
             <p
               id="payment-amount-error"
