@@ -1,6 +1,6 @@
-import { useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { onlineManager, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
@@ -13,6 +13,7 @@ import { notify } from "@/lib/notify"
 
 import { recordRefund, refundPreviewQueryOptions } from "@/features/event-overview/api/payments"
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { useRefreshAfterCancellationFee } from "@/features/event-overview/components/cancellation-fee/useCancellationFeeSaved"
 import { hasUncertainOutcome } from "@/features/event-overview/components/RefreshAfterWrite"
 
@@ -52,7 +53,23 @@ export function useRetainedRefundForm({
   })
   const typed = parseAmount(form.watch("amount"), language) ?? 0
   const isValid = typed > 0 && typed <= API_MAX_CZK
+  // A split read before the connection dropped is not one to confirm: read it again. The reset
+  // query waits offline and loads once the network is back.
+  const client = useQueryClient()
+  useEffect(
+    () =>
+      onlineManager.subscribe((isOnline) => {
+        if (isOnline) return
+        void client.resetQueries({
+          queryKey: overviewKeys.all(),
+          predicate: (query) => query.queryKey[1] === overviewKeys.refundPreviewSegment,
+        })
+      }),
+    [client],
+  )
   const mutation = useMutation({
+    // Money is never queued to be sent later without a new confirmation.
+    networkMode: "always",
     mutationFn: ({ amount, confirmed }: RetainedRefundValues & { confirmed: RefundSource }) =>
       recordRefund(
         application.id,
@@ -91,12 +108,23 @@ export function useRetainedRefundForm({
         { amount: formatCzk(maximum) },
       )
     : null
+  const hasLimitMoved = limitMessage !== null && maximum !== term.refundableCzk + term.retainedCzk
+  // Once anything contradicts the amounts read on opening, they never come back.
+  const [isOutdated, setOutdated] = useState(false)
+  const isContradicted =
+    hasLimitMoved ||
+    (split !== null &&
+      (split.overpaymentCzk !== term.refundableCzk || split.retainedCzk !== term.retainedCzk)) ||
+    (mutation.isError && !isUncertain) ||
+    (previewError instanceof HTTPError && !hasUncertainOutcome(previewError) && !limitMessage)
+  if (isContradicted && !isOutdated) setOutdated(true)
   // A refusal of the server (4xx) would only repeat.
   const isRetryable =
     previewError !== null &&
     (!(previewError instanceof HTTPError) || hasUncertainOutcome(previewError))
   const submit = form.handleSubmit(async (values) => {
-    if (!split) return
+    // Checked here too: the connection may be gone before the screen says so.
+    if (!split || !onlineManager.isOnline()) return
     try {
       await mutation.mutateAsync({ ...values, confirmed: split })
     } catch {
@@ -114,7 +142,8 @@ export function useRetainedRefundForm({
     /** Not a form error: revalidating the field, as on blur, would drop it. */
     limitMessage,
     /** Something was recorded meanwhile, so the amounts read on opening no longer hold. */
-    hasLimitMoved: limitMessage !== null && maximum !== term.refundableCzk + term.retainedCzk,
+    hasLimitMoved,
+    isOutdated,
     /** Why there is no split to confirm; the limit of the refund shows under the field instead. */
     previewProblem:
       isPaused || (previewError && !limitMessage)

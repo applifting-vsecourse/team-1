@@ -1,14 +1,21 @@
 import type { ReactNode } from "react"
-import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+} from "@tanstack/react-query"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { api } from "@/lib/api-client"
 import { todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk as formatMoney } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
 import { CancellationFeeDialog } from "./CancellationFeeDialog"
 import { DeleteCancellationFeeDialog } from "./DeleteCancellationFeeDialog"
@@ -577,6 +584,159 @@ describe("RetainedRefundDialog", () => {
     expect(message).toBeInTheDocument()
     expect(field).toHaveAttribute("aria-invalid", "true")
     expect(field.getAttribute("aria-describedby")?.split(" ")).toContain(message.id)
+  })
+
+  /** The balances the dialog was opened with, so the preview proves nothing outdated. */
+  const unchanged = { ...changed, overpaymentCzk: 1000, retainedCzk: 2000 }
+  const expectNoAmounts = () => {
+    expect(screen.getByRole("dialog")).not.toHaveTextContent(`Overpayment: ${formatCzk(1000)}`)
+    expect(screen.getByRole("dialog")).not.toHaveTextContent(`Kept: ${formatCzk(2000)}`)
+  }
+
+  it.each([
+    ["an empty submit", 3000, "3500"],
+    ["a lower limit than on opening", 2500, "2800"],
+  ])("explains the limit after leaving the field (%s)", async (_, limit, amount) => {
+    const user = userEvent.setup()
+    respondOverLimit(limit)
+    open()
+    await user.click(submit())
+    const field = screen.getByLabelText("Refund *")
+    await user.type(field, amount)
+    const message = await screen.findByText(new RegExp(`together: ${formatCzk(limit)}`))
+    await user.tab()
+
+    expect(message).toBeInTheDocument()
+    expect(field).toHaveAttribute("aria-invalid", "true")
+  })
+
+  it("does not queue the refund when the connection drops after the preview", async () => {
+    const user = userEvent.setup()
+    let isHeld = false
+    let release: () => void = vi.fn()
+    const sent = serve({
+      preview: () =>
+        isHeld
+          ? new Promise<Response>((resolve) => {
+              release = () => resolve(Response.json(changed))
+            })
+          : Response.json(changed),
+    })
+    const { onClose } = open()
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+    await screen.findByText(/Overpayment: .* → /)
+
+    onlineManager.setOnline(false)
+    await waitFor(() => expect(submit()).toBeDisabled())
+    expect(splitLine()).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText("Refund *"), "{Enter}")
+
+    isHeld = true
+    const before = sent.previews
+    onlineManager.setOnline(true)
+    await waitFor(() => expect(sent.previews).toBeGreaterThan(before))
+    // The split read before the drop is not enough to confirm.
+    expect(submit()).toBeDisabled()
+    release()
+    await waitFor(() => expect(submit()).toBeEnabled())
+    expect(sent.writes).toBe(0)
+
+    onlineManager.setOnline(false)
+    await user.click(screen.getByRole("button", { name: "Back" }))
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it("checks the connection right before recording", async () => {
+    const user = userEvent.setup()
+    const sent = serve({ preview: () => Response.json(changed) })
+    open()
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+    await screen.findByText(/Overpayment: .* → /)
+    // Offline before the screen could react to it.
+    vi.spyOn(onlineManager, "isOnline").mockReturnValue(false)
+    await user.click(submit())
+
+    // Nothing sent and nothing waiting to be sent: the dialog is not pending.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Back" })).toBeEnabled())
+    expect(sent.writes).toBe(0)
+  })
+
+  it.each([
+    [
+      "network error",
+      () => Promise.reject(new TypeError("Failed to fetch")),
+      "Your device is offline.",
+    ],
+    ["server error", () => new Response(null, { status: 500 }), "Something went wrong."],
+  ])("says a failed refresh (%s) once and in words", async (_, failure, text) => {
+    const user = userEvent.setup()
+    let isDown = false
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    serve({
+      preview: () => Response.json(changed),
+      write: () => (isDown ? failure() : new Response(null, { status: 504 })),
+    })
+    const unsubscribe = new QueryObserver(client, {
+      queryKey: [...overviewKeys.all(), "probe"],
+      queryFn: () => (isDown ? api.get("probe").json() : Promise.resolve(1)),
+    }).subscribe(vi.fn())
+    const { onClose } = open(client)
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+    await screen.findByText(/Overpayment: .* → /)
+    await user.click(submit())
+    const refresh = await screen.findByRole("button", { name: "Refresh overview" })
+    isDown = true
+    await user.click(refresh)
+
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(text))
+    expect(screen.getAllByRole("alert")).toHaveLength(1)
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("probe")
+    expect(onClose).not.toHaveBeenCalled()
+    unsubscribe()
+  })
+
+  it("keeps outdated amounts away while the amount is retyped after a moved limit", async () => {
+    const user = userEvent.setup()
+    respondOverLimit(2500)
+    open()
+    const field = screen.getByLabelText("Refund *")
+    await user.type(field, "2800")
+    await screen.findByText(new RegExp(`together: ${formatCzk(2500)}`))
+    await user.clear(field)
+
+    expectNoAmounts()
+  })
+
+  it("keeps the amounts away after a refused write and a new amount", async () => {
+    const user = userEvent.setup()
+    serve({
+      preview: () => Response.json(unchanged),
+      write: () => refusal("REFUND_SPLIT_CHANGED"),
+    })
+    open()
+    const field = screen.getByLabelText("Refund *")
+    await user.type(field, "1500")
+    await screen.findByText(/Overpayment: .* → /)
+    await user.click(submit())
+    await screen.findByRole("alert")
+    await user.clear(field)
+
+    expectNoAmounts()
+  })
+
+  it.each([
+    ["a preview with other balances", () => Response.json(changed), /Overpayment: .* → /],
+    ["a refused preview", () => refusal("CANCELLATION_FEE_NOT_FOUND"), /No kept amount/],
+  ])("keeps the amounts away after %s and a new amount", async (_, preview, shown) => {
+    const user = userEvent.setup()
+    serve({ preview })
+    open()
+    const field = screen.getByLabelText("Refund *")
+    await user.type(field, "1500")
+    await screen.findByText(shown)
+    await user.clear(field)
+
+    expectNoAmounts()
   })
 
   it("starts over when closed and opened again", async () => {

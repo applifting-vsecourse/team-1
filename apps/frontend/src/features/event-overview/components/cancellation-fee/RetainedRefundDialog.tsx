@@ -1,8 +1,8 @@
-import { useId } from "react"
+import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
-import { Alert, AlertTitle } from "@/components/ui/alert"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -52,6 +52,7 @@ export function RetainedRefundDialog({
     isAwaitingSplit,
     limitMessage,
     hasLimitMoved,
+    isOutdated,
     previewProblem,
     error,
     forgetError,
@@ -64,6 +65,7 @@ export function RetainedRefundDialog({
   })
 
   const limitId = useId()
+  const [refreshError, setRefreshError] = useState<string>()
 
   // Once previewed, every amount comes from the preview: `term` is as it was on opening.
   const overpaymentCzk = split?.overpaymentCzk ?? term.refundableCzk
@@ -81,7 +83,7 @@ export function RetainedRefundDialog({
         <DialogDescription className="text-base text-foreground">
           {/* The split line repeats both amounts, so the context drops them once it shows. */}
           {/* The amounts read on opening are not repeated once they can no longer be trusted. */}
-          {isUncertain || hasLimitMoved || previewProblem || error
+          {isUncertain || hasLimitMoved || previewProblem || error || (!split && isOutdated)
             ? termLine(term)
             : overpaymentCzk === 0
               ? t("cancellationFee.contextKept", {
@@ -180,6 +182,7 @@ export function RetainedRefundDialog({
             {isUncertain ? (
               <Alert variant="destructive">
                 <AlertTitle>{t("eventOverview:payment.uncertainRecord")}</AlertTitle>
+                {refreshError ? <AlertDescription>{refreshError}</AlertDescription> : null}
               </Alert>
             ) : null}
             {error ? (
@@ -205,6 +208,7 @@ export function RetainedRefundDialog({
                 <RefreshAfterWrite
                   label={t("eventOverview:payment.refreshOverview")}
                   onRefreshed={onClose}
+                  onError={setRefreshError}
                 />
               ) : (
                 <PendingButton
