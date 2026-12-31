@@ -26,9 +26,9 @@ import {
   type TransportSummary,
 } from "@/features/transport/api/transport"
 import { DeleteTransportDialog } from "@/features/transport/components/DeleteTransportDialog"
-import { StayChanges } from "@/features/transport/components/StayChanges"
+import { StayChanges } from "@/features/transport/components/StayChanges/StayChanges"
 import { TermTransportRoster } from "@/features/transport/components/TermTransportRoster/TermTransportRoster"
-import { TransportCard } from "@/features/transport/components/TransportCard"
+import { TransportCard } from "@/features/transport/components/TransportCard/TransportCard"
 import { TransportDialog } from "@/features/transport/components/TransportDialog"
 import { TransportTermSelect } from "@/features/transport/components/TransportList/TransportTermSelect"
 import { useTransportSpreadsheetExport } from "@/features/transport/hooks/useTransportSpreadsheetExport"

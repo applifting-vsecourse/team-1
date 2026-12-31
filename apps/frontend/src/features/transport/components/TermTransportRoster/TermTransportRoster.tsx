@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
 import { type TermTransport } from "@/features/transport/api/transport"
-import { useTermTransportRoster } from "@/features/transport/hooks/useTermTransportRoster"
+import { useTermTransportRoster } from "@/features/transport/components/TermTransportRoster/hooks/useTermTransportRoster"
 
 import { AssignTransportDialog } from "./AssignTransportDialog"
 import { TermTransportRosterTable } from "./TermTransportRosterTable"

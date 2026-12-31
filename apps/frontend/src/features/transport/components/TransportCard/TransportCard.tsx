@@ -7,11 +7,10 @@ import { cn } from "@/lib/utils"
 
 import type { TransportSummary } from "@/features/transport/api/transport"
 import { TransportCapacity } from "@/features/transport/components/TransportCapacity"
-
-import { TransportCardMenu } from "./TransportCardMenu"
-import { TransportCardParticipantCount } from "./TransportCardParticipantCount"
-import { TransportCardSummary } from "./TransportCardSummary"
-import { TransportParticipantsPreview } from "./TransportParticipantsPreview"
+import { TransportCardParticipantCount } from "@/features/transport/components/TransportCard/TransportCardParticipantCount"
+import { TransportCardSummary } from "@/features/transport/components/TransportCard/TransportCardSummary"
+import { TransportParticipantsPreview } from "@/features/transport/components/TransportCard/TransportParticipantsPreview"
+import { TransportCardMenu } from "@/features/transport/components/TransportCardMenu"
 
 const desktopLayout = () => window.matchMedia?.("(width >= 64rem)")
 const isDesktopLayout = () => desktopLayout()?.matches ?? true

@@ -3,7 +3,6 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
-import { z } from "zod"
 
 import { formatDate } from "@/lib/date"
 import { notify } from "@/lib/notify"
@@ -15,22 +14,15 @@ import {
   type TransportKind,
   type TransportSummary,
 } from "@/features/transport/api/transport"
-import { dayOf, fromDateTimeValue, toDateTimeValue } from "@/features/transport/lib/departure"
+import { fromDateTimeValue } from "@/features/transport/lib/departure"
+import {
+  createTransportSchema,
+  toTransportInput,
+  transportDefaults,
+  type TransportValues,
+} from "@/features/transport/lib/transport-form"
 
-export type TransportValues = {
-  name: string
-  departurePlace: string
-  departureAt: string
-  capacity: string
-  instructions: string
-}
-
-/** The largest whole number the database column holds. */
-// Mirrors MAX_CAPACITY in the backend transport domain: there is no package shared by the apps.
-const MAX_CAPACITY = 2_147_483_647
-
-const isCapacity = (value: string) =>
-  value === "" || (/^\d+$/.test(value) && Number(value) > 0 && Number(value) <= MAX_CAPACITY)
+export type { TransportValues }
 
 type TransportDialogInput = {
   eventId: string
@@ -53,7 +45,6 @@ export function useTransportDialog({
 }: TransportDialogInput) {
   const { t } = useTranslation("transport")
   const client = useQueryClient()
-  const required = t("required")
   const [kind, setKind] = useState(initialKind)
   const isRide = kind === "SCHEDULED"
   const [step, setStep] = useState(1)
@@ -71,49 +62,24 @@ export function useTransportDialog({
   const isAddConfirmation = isAdding && step === total
   const canSubmit = !isAdding || isAddConfirmation
   const hasOptions = isAddConfirmation || (isRideEdit && !isDepartureStep) || (!isAdding && !isRide)
-  const schema = z
-    .object({
-      name: isRide ? z.string().trim().min(1, required).max(100, t("tooLong")) : z.string(),
-      departurePlace: isRide
-        ? z.string().trim().min(1, required).max(200, t("tooLong"))
-        : z.string(),
-      departureAt: z.string(),
-      capacity: isRide ? z.string().trim().refine(isCapacity, t("capacityInvalid")) : z.string(),
-      instructions: z.string().trim().max(2000, t("tooLong")),
-    })
-    .superRefine((values, context) => {
-      if (!isRide) return
-      if (fromDateTimeValue(values.departureAt) === null) {
-        context.addIssue({ code: "custom", path: ["departureAt"], message: t("whenInvalid") })
-      } else if (dayOf(values.departureAt) > term.endsOn) {
-        context.addIssue({
-          code: "custom",
-          path: ["departureAt"],
-          message: t("afterTermEnd", { date: formatDate(term.endsOn) }),
-        })
-      }
-    })
+  const schema = createTransportSchema({
+    isRide,
+    termEndsOn: term.endsOn,
+    messages: {
+      required: t("required"),
+      tooLong: t("tooLong"),
+      capacityInvalid: t("capacityInvalid"),
+      whenInvalid: t("whenInvalid"),
+      afterTermEnd: t("afterTermEnd", { date: formatDate(term.endsOn) }),
+    },
+  })
   const form = useForm<TransportValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: transport?.name ?? "",
-      departurePlace: transport?.departurePlace ?? "",
-      departureAt: transport?.departureAt ? toDateTimeValue(transport.departureAt) : "",
-      capacity: String(transport?.capacity ?? ""),
-      instructions: transport?.instructions ?? "",
-    },
+    defaultValues: transportDefaults(transport),
   })
   const mutation = useMutation({
     mutationFn: (values: TransportValues) => {
-      const input = isRide
-        ? {
-            name: values.name,
-            departurePlace: values.departurePlace,
-            departureAt: fromDateTimeValue(values.departureAt) ?? "",
-            capacity: values.capacity === "" ? null : Number(values.capacity),
-            instructions: values.instructions,
-          }
-        : { instructions: values.instructions }
+      const input = toTransportInput(values, isRide)
       return saveTransport(
         eventId,
         input,

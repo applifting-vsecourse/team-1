@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 
-import { ApplicationTransport } from "@/features/transport/components/ApplicationTransport"
+import { ApplicationTransport } from "@/features/transport/components/ApplicationTransport/ApplicationTransport"
 
 vi.stubGlobal(
   "ResizeObserver",

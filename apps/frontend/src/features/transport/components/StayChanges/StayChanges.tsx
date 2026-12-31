@@ -17,8 +17,7 @@ import {
 } from "@/components/ui/table"
 
 import { stayChangesQueryOptions, type StayChange } from "@/features/transport/api/transport"
-
-import { StayChangeTime } from "./StayChangeTime"
+import { StayChangeTime } from "@/features/transport/components/StayChanges/StayChangeTime"
 
 type ParticipantStay = Pick<StayChange, "name" | "applicationId"> &
   Partial<Record<StayChange["kind"], string>>

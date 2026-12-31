@@ -10,8 +10,8 @@ import {
   transportKeys,
   type TermTransport,
 } from "@/features/transport/api/transport"
-import { useAssignTermTransport } from "@/features/transport/hooks/useAssignTermTransport"
-import { normalizeSearch } from "@/features/transport/lib/normalizeSearch"
+import { useAssignTermTransport } from "@/features/transport/components/TermTransportRoster/hooks/useAssignTermTransport"
+import { normalizeSearch } from "@/features/transport/components/TermTransportRoster/lib/normalizeSearch"
 
 export function useTermTransportRoster(eventId: string, term: TermTransport) {
   const { t } = useTranslation("transport")
