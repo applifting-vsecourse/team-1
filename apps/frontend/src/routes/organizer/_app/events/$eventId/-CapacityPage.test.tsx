@@ -12,8 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { i18n } from "@/i18n"
 import { roomCapacityIncreaseKey } from "@/lib/room-capacity-increase"
-
-import { CapacityPage } from "@/features/event-overview/components/CapacityPage"
+import { CapacityPage } from "@/routes/organizer/_app/events/$eventId/-CapacityPage"
 
 const figures = (overrides: object) => ({
   capacity: 0,
