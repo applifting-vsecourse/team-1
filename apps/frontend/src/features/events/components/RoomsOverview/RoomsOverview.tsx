@@ -2,31 +2,22 @@ import { useRef, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import { Card } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
 
 import {
   roomAssignmentsQueryOptions,
   type AssignmentRoom,
 } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
-import { RoomAssignmentDialogs } from "@/features/events/components/RoomAssignmentDialogs"
-import { RoomDndLayer } from "@/features/events/components/RoomDndLayer/RoomDndLayer"
 import { useBulkRoomRemoval } from "@/features/events/components/RoomsOverview/hooks/useBulkRoomRemoval"
-import { confirmedWithoutRoom } from "@/features/events/components/RoomsOverview/lib/room-overview"
-import { UnassignedPanel } from "@/features/events/components/UnassignedPanel/UnassignedPanel"
 import { useRoomAssignmentActions } from "@/features/events/hooks/useRoomAssignmentActions"
 import { useRoomDnd } from "@/features/events/hooks/useRoomDnd"
 import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomPaging"
-import { occupiedBeds } from "@/features/events/lib/room-assignment-labels"
 import { warningsOfRoom } from "@/features/events/lib/room-warnings"
 
 import { BulkRoomRemoval } from "./BulkRoomRemoval"
-import { NoOverviewRooms } from "./NoOverviewRooms"
 import { OverviewPending } from "./OverviewPending"
-import { OverviewPrintHeader } from "./OverviewPrintHeader"
-import { OverviewRoomList } from "./OverviewRoomList"
+import { OverviewSheet } from "./OverviewSheet"
 import type { RoomControls } from "./types"
-import { WithoutRoomCard } from "./WithoutRoomCard"
 
 // Pokoje (dříve Přehled ubytování): who sleeps where in one term, printable on A4: the rooms as cards
 // like in the room assignment (name, gender, occupancy bar, extra beds) with their beds (people with
@@ -93,10 +84,6 @@ export function RoomsOverview({
       />
     )
   }
-  const hasRooms = data.rooms.length > 0
-  const withoutRoom = confirmedWithoutRoom(data.unassigned)
-  const hasUnassigned =
-    data.unassigned.length > 0 || Boolean(canEdit && data.unassignedTeam?.length)
   const skipped = new Set(bulk.result?.skipped.map((room) => room.id))
   const controlsOf = (room: AssignmentRoom): RoomControls => ({
     term,
@@ -122,60 +109,23 @@ export function RoomsOverview({
     onRemove: (participant) => actions.removeFromRoom(participant, room),
     onToggleLock: (participant) => actions.toggleLock(participant, room),
   })
-  const body = (
-    <section
-      className={cn("flex flex-col gap-6 print:text-black", isPrintOnly && "hidden print:flex")}
-      data-print-area
-    >
-      <OverviewPrintHeader
-        term={term}
-        rooms={data.rooms}
-      />
-      {hasRooms ? (
-        <OverviewRoomList
-          rooms={data.rooms}
-          pages={pages}
-          selection={canSelect ? bulk : undefined}
-          listRef={listRef}
-          isInRoomList={isInRoomList}
-          isPrintOnly={isPrintOnly}
-          controlsOf={controlsOf}
-        />
-      ) : (
-        <NoOverviewRooms
-          isInRoomList={isInRoomList}
-          isReadOnly={isReadOnly}
-          onAddRoom={onAddRoom}
-        />
-      )}
-      {!isPrintOnly && (hasRooms || hasUnassigned) ? (
-        <UnassignedPanel
-          eventId={term.eventId}
-          className={cn("print:hidden", isInRoomList && "rounded-none border-x-0 border-b-0")}
-          highlightedParticipant={highlightedParticipant}
-          isFullWidth
-          unassigned={data.unassigned}
-          unassignedTeam={canEdit ? data.unassignedTeam : undefined}
-          onAssignTeam={canEdit ? actions.openTeam : undefined}
-          isNobodyAssigned={data.rooms.every((room) => occupiedBeds(room) === 0)}
-          hasRooms={hasRooms}
-          isDragActive={dnd.dragged !== null && dnd.dragged.fromRoomId !== null}
-          onAssign={canEdit ? (person) => actions.openAssign(person, null) : undefined}
-        />
-      ) : null}
-      {/* The paper lists the confirmed people without a room as before. */}
-      {hasRooms && withoutRoom.length > 0 ? <WithoutRoomCard people={withoutRoom} /> : null}
-      {canEdit ? (
-        <RoomAssignmentDialogs
-          term={term}
-          rooms={data.rooms}
-          actions={actions}
-        />
-      ) : null}
-    </section>
-  )
-  const interactiveBody = canEdit ? <RoomDndLayer dnd={dnd}>{body}</RoomDndLayer> : body
-  if (!listHeader) return interactiveBody
+  const sheet = {
+    term,
+    data,
+    actions,
+    dnd,
+    pages,
+    selection: canSelect ? bulk : undefined,
+    listRef,
+    controlsOf,
+    canEdit,
+    isPrintOnly,
+    isInRoomList,
+    isReadOnly,
+    highlightedParticipant,
+    onAddRoom,
+  }
+  if (!listHeader) return <OverviewSheet {...sheet} />
   return (
     <div className="flex flex-col gap-6 print:contents">
       <BulkRoomRemoval
@@ -186,7 +136,7 @@ export function RoomsOverview({
       >
         <Card className="gap-0 pt-0 print:contents">
           {listHeader}
-          {interactiveBody}
+          <OverviewSheet {...sheet} />
         </Card>
       </BulkRoomRemoval>
     </div>

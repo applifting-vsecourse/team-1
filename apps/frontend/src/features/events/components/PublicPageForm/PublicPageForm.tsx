@@ -1,5 +1,3 @@
-import { useState, type FormEvent } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Link, useBlocker } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
@@ -10,13 +8,9 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { SETTINGS_CARD_CLASS } from "@/components/molecules/SettingsCard"
 import { Accordion, AccordionContent, AccordionItem } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
-import { notify } from "@/lib/notify"
-import { eventKeys } from "@/lib/queryKeys"
 
-import { savePublicPage, type OrganizerEvent } from "@/features/events/api/events"
-import { useEventPhoto } from "@/features/events/components/PublicPageForm/hooks/useEventPhoto"
-import { usePublicPageValues } from "@/features/events/components/PublicPageForm/hooks/usePublicPageValues"
-import { validatePublicPage } from "@/features/events/components/PublicPageForm/lib/public-page"
+import type { OrganizerEvent } from "@/features/events/api/events"
+import { usePublicPageForm } from "@/features/events/components/PublicPageForm/hooks/usePublicPageForm"
 
 import { CatalogSection } from "./CatalogSection"
 import { ContactSection } from "./ContactSection"
@@ -39,35 +33,18 @@ const SECTION = "public-page"
 // Figma (Design system v2): Nastavení akce · Veřejné údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-98307 (360 px: 28384-98796)
 export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation(["events", "common"])
-  const queryClient = useQueryClient()
-  const [openSection, setOpenSection] = useState("")
-  const { values, changes, isDirty, change, acceptSaved, reset } = usePublicPageValues(event)
-  const [hasSubmitted, setHasSubmitted] = useState(false)
-  // Errors show after the first try to save and then follow the fields as they are fixed.
-  const errors = hasSubmitted ? validatePublicPage(values) : {}
-
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: eventKeys.detail(event.id) }),
-      queryClient.invalidateQueries({ queryKey: eventKeys.all() }),
-    ])
-
-  const photo = useEventPhoto(event, refresh)
-  const save = useMutation({
-    mutationFn: () => savePublicPage(event.id, changes),
-    onSuccess: async (saved) => {
-      // Started terms outrank every other reason the event is not in the catalog (D-284).
-      if (saved.allTermsStarted) {
-        notify.success(t("publicPage.saved"), t("publicPage.allTermsStarted"))
-      } else {
-        notify.success(t("publicPage.saved"))
-      }
-      acceptSaved(saved)
-      setHasSubmitted(false)
-      setOpenSection("")
-      await refresh()
-    },
-  })
+  const {
+    openSection,
+    setOpenSection,
+    values,
+    errors,
+    isDirty,
+    change,
+    photo,
+    save,
+    submit,
+    cancel,
+  } = usePublicPageForm(event)
   // A search or hash change keeps the form mounted, so only leaving the page asks.
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname,
@@ -92,10 +69,9 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
           <form
             noValidate
             className="flex flex-col gap-4"
-            onSubmit={(e: FormEvent) => {
-              e.preventDefault()
-              setHasSubmitted(true)
-              if (Object.keys(validatePublicPage(values)).length === 0) save.mutate()
+            onSubmit={(submitEvent) => {
+              submitEvent.preventDefault()
+              submit()
             }}
           >
             <ContentSection
@@ -156,13 +132,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
                 variant="outline"
                 size="lg"
                 className="md:flex-1"
-                onClick={() => {
-                  reset()
-                  setHasSubmitted(false)
-                  photo.clearError()
-                  save.reset()
-                  setOpenSection("")
-                }}
+                onClick={cancel}
               >
                 {t("publicPage.cancel")}
               </Button>

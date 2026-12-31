@@ -1,20 +1,17 @@
 import { useRef, useState } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { apiErrorCode } from "@/lib/api-client"
-import { notify } from "@/lib/notify"
-import { eventKeys } from "@/lib/queryKeys"
 
-import { saveRoomGroup, type RoomGroupOptions } from "@/features/events/api/room-assignments"
+import type { RoomGroupOptions } from "@/features/events/api/room-assignments"
 import { AssignmentSaveError } from "@/features/events/components/AssignmentSaveError"
 import { useRoomGroupSteps } from "@/features/events/components/RoomGroupDialog/hooks/useRoomGroupSteps"
+import { useSaveRoomGroup } from "@/features/events/components/RoomGroupDialog/hooks/useSaveRoomGroup"
 import { RoomGroupConfirmation } from "@/features/events/components/RoomGroupDialog/RoomGroupConfirmation"
 import type { RoomGroupDialogProps } from "@/features/events/components/RoomGroupDialog/RoomGroupDialog"
 import { RoomGroupPicker } from "@/features/events/components/RoomGroupDialog/RoomGroupPicker"
 import { participantName } from "@/features/events/lib/room-assignment-labels"
-import { joinList } from "@/features/events/lib/room-assignment-terms"
-import { groupCommand, groupTerms } from "@/features/events/lib/room-group-selection"
+import { groupTerms } from "@/features/events/lib/room-group-selection"
 
 export function LoadedRoomGroup({
   options: loadedOptions,
@@ -22,7 +19,6 @@ export function LoadedRoomGroup({
   ...props
 }: RoomGroupDialogProps & { options: RoomGroupOptions; onReload: () => Promise<void> }) {
   const { t } = useTranslation("events")
-  const client = useQueryClient()
   // Keep the choices and confirmations tied to the snapshot the organizer opened.
   const [options] = useState(loadedOptions)
   const terms = groupTerms(options)
@@ -43,30 +39,14 @@ export function LoadedRoomGroup({
     if (isClosing.current) props.onCloseAutoFocus(event)
     else event.preventDefault()
   }
-  const mutation = useMutation({
-    mutationFn: () =>
-      saveRoomGroup(props.eventId, props.termId, props.roomId, groupCommand(destinations)),
-    onSuccess: () => {
-      const ids = new Set(
-        destinations.flatMap(({ people }) => people.map(({ applicationId }) => applicationId)),
-      )
-      const names = joinList(
-        options.participants
-          .filter(({ applicationId }) => ids.has(applicationId))
-          .map(participantName),
-        t("roomAssignments.and"),
-      )
-      notify.success(
-        t("roomGroup.success"),
-        t("roomGroup.successDetail", {
-          names,
-          room: props.roomName,
-          terms: t("roomGroup.termContext", { count: destinations.length }),
-        }),
-      )
-      close()
-      void client.invalidateQueries({ queryKey: eventKeys.detail(props.eventId) })
-    },
+  const mutation = useSaveRoomGroup({
+    eventId: props.eventId,
+    termId: props.termId,
+    roomId: props.roomId,
+    roomName: props.roomName,
+    participants: options.participants,
+    destinations,
+    onSaved: close,
   })
   const [isReloading, setIsReloading] = useState(false)
   const errorCode = apiErrorCode(mutation.error)

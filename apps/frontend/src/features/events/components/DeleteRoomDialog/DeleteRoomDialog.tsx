@@ -1,15 +1,12 @@
-import { useMutation, useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogFooter } from "@/components/ui/dialog"
-import { apiErrorCode } from "@/lib/api-client"
 
-import { roomAssignmentsQueryOptions } from "@/features/events/api/room-assignments"
-import { deleteRoom, type Room, type TermRooms } from "@/features/events/api/rooms"
-import { occupiedBeds } from "@/features/events/lib/room-assignment-labels"
+import type { Room, TermRooms } from "@/features/events/api/rooms"
+import { useDeleteRoom } from "@/features/events/components/DeleteRoomDialog/hooks/useDeleteRoom"
 
 import { LockedRoomDeleteDialog } from "./LockedRoomDeleteDialog"
 import { OccupiedRoomNotice } from "./OccupiedRoomNotice"
@@ -30,38 +27,12 @@ export function DeleteRoomDialog({
   onSaved: () => Promise<void>
 }) {
   const { t } = useTranslation(["events", "errors"])
-  const mutation = useMutation({
-    mutationFn: (isLockConfirmed: boolean) =>
-      isLockConfirmed
-        ? deleteRoom(term.eventId, term.termId, room.id, true)
-        : deleteRoom(term.eventId, term.termId, room.id),
-    onSuccess: async () => {
-      await onSaved()
-      onClose()
-    },
+  const { mutation, errorCode, isOccupied, confirmed, capacityImpact } = useDeleteRoom({
+    term,
+    room,
+    onSaved,
+    onDeleted: onClose,
   })
-  const { data: assignments } = useQuery(roomAssignmentsQueryOptions(term.eventId, term.termId))
-  const assignment = assignments?.rooms.find((candidate) => candidate.id === room.id)
-  const isOccupied =
-    (assignment !== undefined && occupiedBeds(assignment) > 0) ||
-    apiErrorCode(mutation.error) === "ROOM_HAS_ASSIGNMENTS"
-  const confirmed =
-    assignments &&
-    [
-      ...assignments.unassigned,
-      ...assignments.rooms.flatMap((candidate) => candidate.participants),
-    ].filter((person) => person.status === "CONFIRMED").length
-  const before =
-    term.roomMode === "GENDERED" && room.gender ? term.capacity[room.gender] : term.capacity.total
-  const capacityImpact = t(
-    term.roomMode === "SHARED"
-      ? "rooms.deleteImpact"
-      : room.gender === "FEMALE"
-        ? "rooms.deleteFemaleImpact"
-        : "rooms.deleteMaleImpact",
-    { before, after: before - room.beds },
-  )
-  const errorCode = apiErrorCode(mutation.error)
   if ((room.isLocked === true || errorCode === "ROOM_LOCKED") && !isOccupied) {
     return (
       <LockedRoomDeleteDialog
