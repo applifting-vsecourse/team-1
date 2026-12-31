@@ -13,9 +13,9 @@ import type { SheetData } from "write-excel-file/browser"
 
 import { i18n } from "@/i18n"
 import { spreadsheetDate } from "@/lib/spreadsheet-date"
+import { PaymentsOverviewPage } from "@/routes/organizer/_app/events/$eventId/-PaymentsOverviewPage"
 
 import { type PaymentOverviewEntry } from "@/features/event-overview/api/paymentOverview"
-import { PaymentsOverviewPage } from "@/features/event-overview/components/PaymentsOverviewPage"
 
 const { writeXlsxFile } = vi.hoisted(() => ({
   writeXlsxFile:

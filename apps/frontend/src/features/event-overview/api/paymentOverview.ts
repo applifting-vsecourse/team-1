@@ -53,7 +53,8 @@ const paymentOverviewSchema = z.object({
   ),
 })
 
-export type PaymentOverviewEntry = z.infer<typeof paymentOverviewSchema>["entries"][number]
+export type PaymentOverview = z.infer<typeof paymentOverviewSchema>
+export type PaymentOverviewEntry = PaymentOverview["entries"][number]
 
 export const paymentOverviewQueryOptions = (eventId: string) =>
   queryOptions({
