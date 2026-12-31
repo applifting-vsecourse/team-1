@@ -125,7 +125,8 @@ function Filled({
   team?: number
 }) {
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-2">
+    // Stacked rows keep their 44 px tooltip targets apart.
+    <span className="flex min-w-0 flex-1 items-center gap-2 max-lg:min-h-control">
       <CapacityProgress
         confirmed={confirmed}
         team={team}
@@ -187,7 +188,7 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
               key={term.id}
               className="border-b border-border last:border-b-0"
             >
-              {/* The term's link stretches over the row (its ::after); the over-capacity triangle sits above it. */}
+              {/* The term's link stretches over the row (its ::after): above the bar and arrow, under the triangle. */}
               <div
                 className={cn(
                   "relative -mx-3 grid grid-cols-1 gap-x-4 gap-y-2 rounded-md px-3 py-3 hover:bg-muted/50 lg:mx-0 lg:grid-cols-none lg:items-center lg:py-2.5",
@@ -198,7 +199,7 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
                   to={ROUTES.organizer.eventCapacity}
                   params={{ eventId }}
                   search={{ termId: term.id }}
-                  className="pr-8 outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring lg:pr-0"
+                  className="pr-8 outline-none after:absolute after:inset-0 after:z-[1] after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring lg:pr-0"
                 >
                   <TermLabel term={term} />
                 </Link>

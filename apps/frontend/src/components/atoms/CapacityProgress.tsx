@@ -39,7 +39,9 @@ export function CapacityProgress({
       className={cn(
         "motion-safe:[&_[data-slot=progress-indicator]]:duration-[600ms]",
         occupied > capacity && "[&_[data-slot=progress-indicator]]:bg-destructive",
+        // Over the limit the whole bar is red (D-358), the team segment would cover it.
         teamShare > 0 &&
+          occupied <= capacity &&
           "[&_[data-slot=progress-indicator]]:bg-[linear-gradient(to_right,currentColor_calc(var(--capacity-team-start)_-_var(--capacity-separator)),var(--color-accent)_calc(var(--capacity-team-start)_-_var(--capacity-separator))_var(--capacity-team-start),var(--color-status-attention)_var(--capacity-team-start))]",
         occupied > capacity ? "text-destructive" : "text-primary",
         className,

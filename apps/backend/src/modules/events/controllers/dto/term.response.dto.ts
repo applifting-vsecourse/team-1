@@ -35,6 +35,9 @@ export class TermResponseDto {
   @ApiProperty()
   confirmedCount!: number
 
+  @ApiProperty({ description: "Beds taken by the organizing team." })
+  teamCount!: number
+
   @ApiProperty()
   waitlistedCount!: number
 
@@ -60,6 +63,7 @@ export class TermResponseDto {
       roomCount: term.roomCount,
       capacity: term.capacity,
       confirmedCount: term.confirmedCount,
+      teamCount: term.teamCount,
       waitlistedCount: term.waitlistedCount,
       toEvaluateCount: term.toEvaluateCount,
       cancelledAt: term.cancelledAt?.toISOString() ?? null,

@@ -184,6 +184,18 @@ describe("organizing team (integration)", () => {
     expect(await freeFemale()).toBe(before)
   })
 
+  it("reports the team beds of each term in the list of terms", async () => {
+    const teamCounts = async () =>
+      ((await (await request("/terms")).json()) as { id: string; teamCount: number }[]).find(
+        ({ id }) => id === termIds[0],
+      )!.teamCount
+    const added = await addMember()
+    expect(await teamCounts()).toBe(0)
+
+    await bed(added.terms[0]!.teamMemberTermId, { roomId: femaleRoomId })
+    expect(await teamCounts()).toBe(1)
+  })
+
   it("counts assigned team beds for every night of the term", async () => {
     const added = await addMember()
     await addMember({ name: "Petr Veselý", email: "petr@example.cz" })

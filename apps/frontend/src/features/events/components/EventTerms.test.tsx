@@ -60,6 +60,7 @@ const term = (overrides: object) => ({
   roomCount: 2,
   capacity: 60,
   confirmedCount: 0,
+  teamCount: 0,
   waitlistedCount: 0,
   toEvaluateCount: 0,
   cancelledAt: null,
@@ -364,7 +365,12 @@ describe("EventTerms", () => {
       ),
     ).toBeVisible()
 
-    fireEvent.change(dueDate, { target: { value: "2026-12-16" } })
+    await user.click(dialog.getByRole("button", { name: "Choose a date in the calendar" }))
+    expect(screen.getByText("Term 17–21 Dec 2026")).toBeVisible()
+    expect(screen.getByText(/Payment is due by 16 Dec 2026/)).toBeVisible()
+    const dueCalendar = within(screen.getByRole("grid"))
+    expect(dueCalendar.getByText("17")).toBeDisabled()
+    await user.click(dueCalendar.getByText("16"))
     await user.click(dialog.getByRole("button", { name: "Next" }))
     await user.click(dialog.getByRole("button", { name: "Create series" }))
     await waitFor(() => expect(posts(fetchMock)).toHaveLength(1))
@@ -571,7 +577,12 @@ describe("EventTerms", () => {
       ),
     ).toBeVisible()
     expect(sentBodies).toHaveLength(0)
-    fireEvent.change(dueDate, { target: { value: "2027-07-18" } })
+    await user.click(dialog.getByRole("button", { name: "Choose a date in the calendar" }))
+    expect(screen.getByText("Term 19–25 Jul 2027")).toBeVisible()
+    expect(screen.getByText(/Payment is due by 18 Jul 2027/)).toBeVisible()
+    const dueCalendar = within(screen.getByRole("grid"))
+    expect(dueCalendar.getByText("19")).toBeDisabled()
+    await user.click(dueCalendar.getByText("18"))
     await user.click(save)
     await waitFor(() =>
       expect(sentBodies).toEqual([expect.objectContaining({ paymentDueOn: "2027-07-18" })]),
@@ -579,7 +590,8 @@ describe("EventTerms", () => {
   })
 
   it("marks a term with more confirmed than beds with a triangle and a red bar, and leaves a normal one alone", async () => {
-    renderTerms([term({ id: "t1", confirmedCount: 63 }), terms[1]])
+    // The organizing team counts (D-372): 59 participants and 4 members on 60 beds.
+    renderTerms([term({ id: "t1", confirmedCount: 59, teamCount: 4 }), terms[1]])
 
     const over = await screen.findByText("Beds: 63 / 60")
     expect(over).not.toHaveClass("text-destructive")
