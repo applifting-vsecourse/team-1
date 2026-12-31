@@ -34,6 +34,7 @@ import {
 import type { TermRooms } from "@/features/events/api/rooms"
 import { BulkRoomDeleteDialog } from "@/features/events/components/BulkRoomDeleteDialog"
 import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
+import { RoomAssignmentDialogs } from "@/features/events/components/RoomAssignmentDialogs"
 import { RoomDndLayer } from "@/features/events/components/RoomDndLayer/RoomDndLayer"
 import { RoomDragHandle } from "@/features/events/components/RoomDragHandle"
 import { RoomRequirementsWarning } from "@/features/events/components/RoomRequirementsWarning"
@@ -373,7 +374,13 @@ export function RoomsOverview({
       )}
       {/* The paper lists the confirmed people without a room as before. */}
       {hasRooms && withoutRoom.length > 0 ? <WithoutRoomCard people={withoutRoom} /> : null}
-      {canEdit ? actions.dialogs(data.rooms) : null}
+      {canEdit ? (
+        <RoomAssignmentDialogs
+          term={term}
+          rooms={data.rooms}
+          actions={actions}
+        />
+      ) : null}
     </section>
   )
   const interactiveBody = canEdit ? <RoomDndLayer dnd={dnd}>{body}</RoomDndLayer> : body

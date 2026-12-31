@@ -14,3 +14,9 @@ export function hasRoomRequirementsWarning(room: AssignmentRoom): boolean {
     (participant) => participant.isLocked && participant.requirementsWarning,
   )
 }
+
+/** Individual rooms have no gender in either mode; with only those the mode is not shared. */
+export function hasOnlySharedRooms(rooms: AssignmentRoom[]): boolean {
+  const regularRooms = rooms.filter((room) => !room.individual)
+  return regularRooms.length > 0 && regularRooms.every((room) => room.gender === null)
+}

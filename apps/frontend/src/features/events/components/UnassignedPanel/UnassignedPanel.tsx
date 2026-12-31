@@ -1,25 +1,16 @@
-import { useNavigate, useSearch } from "@tanstack/react-router"
-import { Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { Pagination } from "@/components/molecules/Pagination"
-import { Input } from "@/components/ui/input"
-import { usePagination } from "@/hooks/usePagination"
 import { cn } from "@/lib/utils"
 
 import type {
   AssignmentTeamMember,
   UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
-import { CountBadge } from "@/features/events/components/CountBadge"
-import { participantName } from "@/features/events/lib/room-assignment-labels"
 
 import { UnassignedDropZone } from "./UnassignedDropZone"
-import { UnassignedRow } from "./UnassignedRow"
-import { UnassignedTeamRow } from "./UnassignedTeamRow"
-
-/** The unassigned list is paged and searchable: a camp can have hundreds of people. */
-const UNASSIGNED_PAGE_SIZE = 10
+import { UnassignedHeader } from "./UnassignedHeader"
+import { UnassignedParticipants } from "./UnassignedParticipants"
+import { UnassignedTeamGroup } from "./UnassignedTeamGroup"
 
 /**
  * The panel of the participants without a room (confirmed and to evaluate): search, rows to drag or
@@ -57,23 +48,6 @@ export function UnassignedPanel({
   className?: string
 }) {
   const { t } = useTranslation("events")
-  const { personQ: search = "", personPage = 1 } = useSearch({ strict: false })
-  const navigate = useNavigate()
-  const shouldShowSearch = unassigned.length > UNASSIGNED_PAGE_SIZE || search !== ""
-  const found = unassigned.filter((participant) =>
-    participantName(participant).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
-  )
-  const paging = usePagination(found, search, UNASSIGNED_PAGE_SIZE, {
-    page: personPage - 1,
-    setPage: (index) => {
-      void navigate({
-        to: ".",
-        resetScroll: false,
-        search: (previous) => ({ ...previous, personPage: index > 0 ? index + 1 : undefined }),
-      })
-    },
-  })
-  const rows = isFullWidth ? found : paging.pageItems
   const count = unassigned.length + unassignedTeam.length
   const hasUnassignedTeam = unassignedTeam.length > 0
   return (
@@ -85,126 +59,31 @@ export function UnassignedPanel({
         className,
       )}
     >
-      <div className="flex flex-col gap-1 px-3 pt-3 pb-2.5">
-        <div className="flex items-center gap-2">
-          <h4 className="flex-1 text-sm font-semibold">
-            {t(
-              hasUnassignedTeam
-                ? "roomAssignments.unassignedPeopleTitle"
-                : "roomAssignments.unassignedTitle",
-            )}
-          </h4>
-          <span
-            aria-label={t(
-              hasUnassignedTeam
-                ? "roomAssignments.unassignedPeopleStatus"
-                : "roomAssignments.unassignedStatus",
-              { count },
-            )}
-          >
-            <CountBadge
-              count={count}
-              isAllDone={count === 0 && !isNobodyAssigned}
-            />
-          </span>
-        </div>
-      </div>
-      {unassignedTeam.length > 0 && onAssignTeam ? (
-        <section
-          aria-label={t("roomAssignments.teamGroup")}
-          className="border-t border-border pb-1"
-        >
-          <h5 className="px-3 pt-3 pb-1 text-sm font-semibold">{t("roomAssignments.teamGroup")}</h5>
-          <ul>
-            {unassignedTeam.map((member) => (
-              <UnassignedTeamRow
-                key={member.teamMemberTermId}
-                member={member}
-                isDisabled={!hasRooms}
-                onAssign={() => onAssignTeam(member)}
-              />
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      {unassignedTeam.length > 0 && onAssignTeam ? (
-        <h5 className="border-t border-border px-3 pt-3 pb-1 text-sm font-semibold">
-          {t("roomAssignments.participantsGroup")}
-        </h5>
+      <UnassignedHeader
+        count={count}
+        hasTeam={hasUnassignedTeam}
+        isAllDone={count === 0 && !isNobodyAssigned}
+      />
+      {hasUnassignedTeam && onAssignTeam ? (
+        <UnassignedTeamGroup
+          members={unassignedTeam}
+          isDisabled={!hasRooms}
+          onAssign={onAssignTeam}
+        />
       ) : null}
       {unassigned.length === 0 ? (
         <p className="border-t border-border px-3 pt-3 pb-4 text-sm text-muted-foreground">
           {t(isNobodyAssigned ? "roomAssignments.noConfirmed" : "roomAssignments.allAssigned")}
         </p>
       ) : (
-        <>
-          {shouldShowSearch ? (
-            <div className="relative border-t border-border px-3 py-2">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-5.5 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
-              <Input
-                type="search"
-                aria-label={t("roomAssignments.searchPeopleLabel")}
-                placeholder={t("roomAssignments.searchPeoplePlaceholder")}
-                className="h-9 pl-8 sm:max-w-80"
-                value={search}
-                onChange={(event) => {
-                  const value = event.currentTarget.value
-                  void navigate({
-                    to: ".",
-                    resetScroll: false,
-                    search: (previous) => ({
-                      ...previous,
-                      personQ: value || undefined,
-                      personPage: undefined,
-                    }),
-                    replace: true,
-                  })
-                }}
-              />
-            </div>
-          ) : null}
-          {found.length === 0 ? (
-            <p className="border-t border-border px-3 pt-3 pb-4 text-sm text-muted-foreground">
-              {t("roomAssignments.noPersonMatch")}
-            </p>
-          ) : null}
-          <ul
-            className={cn(
-              // Narrow list: the search row has its own bottom edge when it is shown.
-              !isFullWidth && shouldShowSearch && "border-t border-border",
-              // Full width: every row draws its own top edge, so a grid of columns has one line.
-              isFullWidth &&
-                "grid sm:grid-cols-2 lg:grid-cols-3 [&>li]:border-t [&>li]:border-border",
-            )}
-          >
-            {rows.map((participant, index) => (
-              <UnassignedRow
-                eventId={eventId}
-                key={participant.applicationTermId}
-                participant={participant}
-                isHighlighted={participant.applicationTermId === highlightedParticipant}
-                isFirst={isFullWidth || index === 0}
-                isDisabled={!hasRooms}
-                onAssign={onAssign ? () => onAssign(participant) : undefined}
-              />
-            ))}
-          </ul>
-          {!isFullWidth && paging.pageCount > 1 ? (
-            <div className="border-t border-border px-2 py-3">
-              <Pagination
-                isCompact
-                page={paging.page}
-                pageCount={paging.pageCount}
-                pageSize={paging.pageSize}
-                total={paging.total}
-                onPageChange={paging.setPage}
-              />
-            </div>
-          ) : null}
-        </>
+        <UnassignedParticipants
+          eventId={eventId}
+          unassigned={unassigned}
+          isFullWidth={isFullWidth}
+          isDisabled={!hasRooms}
+          highlightedParticipant={highlightedParticipant}
+          onAssign={onAssign}
+        />
       )}
     </UnassignedDropZone>
   )
