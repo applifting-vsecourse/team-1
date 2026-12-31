@@ -36,13 +36,13 @@ import { termDatesLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import { kitchenSummaryQueryOptions, type KitchenTerm } from "@/features/meals/api/meals"
+import { KitchenDailyMeals } from "@/features/meals/components/KitchenDailyMeals/KitchenDailyMeals"
+import { OrganizerMealRoster } from "@/features/meals/components/OrganizerMealRoster"
 import { useKitchenPrint } from "@/features/meals/hooks/useKitchenPrint"
 import { useKitchenSpreadsheetExport } from "@/features/meals/hooks/useKitchenSpreadsheetExport"
 import { getKitchenParticipantNotes } from "@/features/meals/lib/kitchen-participant-notes"
 
-import { KitchenDailyMeals } from "./KitchenDailyMeals"
 import { AddScheduledMeal, MealScheduleEditor } from "./MealScheduleEditor"
-import { OrganizerMealRoster } from "./OrganizerMealDetails"
 
 /** A small table inside a section: the header row names the columns, the cells wrap on a phone. */
 function KitchenTable({

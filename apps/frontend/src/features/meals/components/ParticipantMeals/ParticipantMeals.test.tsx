@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { OwnMeals } from "@/features/meals/api/meals"
-import { ParticipantMeals } from "@/features/meals/components/ParticipantMeals"
+import { ParticipantMeals } from "@/features/meals/components/ParticipantMeals/ParticipantMeals"
 
 const { close, success } = vi.hoisted(() => ({ close: vi.fn(), success: vi.fn() }))
 vi.mock("@tanstack/react-router", () => ({

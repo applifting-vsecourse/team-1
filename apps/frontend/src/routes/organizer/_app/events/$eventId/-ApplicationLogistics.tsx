@@ -13,7 +13,7 @@ import { termLine } from "@/lib/term-label"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { OnBehalfLinks } from "@/features/event-overview/components/OnBehalfLinks"
 import type { OrganizerMealState } from "@/features/meals/api/meals"
-import { OrganizerMealRow } from "@/features/meals/components/OrganizerMealDetails"
+import { OrganizerMealRow } from "@/features/meals/components/OrganizerMealRow/OrganizerMealRow"
 import type { ApplicationTransport } from "@/features/transport/api/transport"
 
 /** Meals, health and the participant’s transport and room per term (D-332). */
