@@ -6,12 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { renderTestRoute } from "@/test/render-test-route"
 
-import {
-  SubstitutesPanel,
-  type SubstituteTaken,
-} from "@/features/event-overview/components/SubstitutesPanel"
+import { SubstitutesPanel } from "@/features/event-overview/components/SubstitutesPanel/SubstitutesPanel"
 import { SubstituteTaken as SubstituteTakenScreen } from "@/features/event-overview/components/SubstituteTaken"
 import { useWaitlistOffers } from "@/features/event-overview/components/WaitlistRows/hooks/useWaitlistOffers"
+import type { SubstituteTaken } from "@/features/event-overview/lib/substitutes"
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({

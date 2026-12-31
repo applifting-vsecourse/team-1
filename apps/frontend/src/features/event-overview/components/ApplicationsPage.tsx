@@ -41,10 +41,7 @@ import { BulkEvaluateDialog } from "@/features/event-overview/components/BulkEva
 import { BulkSelectionBar } from "@/features/event-overview/components/BulkSelectionBar"
 import { ChangeRequestsPanel } from "@/features/event-overview/components/ChangeRequestsPanel"
 import { SubstituteHistory } from "@/features/event-overview/components/SubstituteHistory"
-import {
-  SubstitutesPanel,
-  type SubstituteTaken as SubstituteTakenData,
-} from "@/features/event-overview/components/SubstitutesPanel"
+import { SubstitutesPanel } from "@/features/event-overview/components/SubstitutesPanel/SubstitutesPanel"
 import { SubstituteTaken } from "@/features/event-overview/components/SubstituteTaken"
 import { UnfinishedEvent } from "@/features/event-overview/components/UnfinishedEvent"
 import { WaitlistRows } from "@/features/event-overview/components/WaitlistRows/WaitlistRows"
@@ -52,6 +49,7 @@ import { useApplicationPrint } from "@/features/event-overview/hooks/useApplicat
 import { useApplicationsSpreadsheetExport } from "@/features/event-overview/hooks/useApplicationsSpreadsheetExport"
 import type { ApplicationDecisionDialogProps } from "@/features/event-overview/lib/application-decision"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
+import type { SubstituteTaken as SubstituteTakenData } from "@/features/event-overview/lib/substitutes"
 
 const mobileLayout = () => window.matchMedia?.("(width < 48rem)")
 function subscribeToLayout(onChange: () => void) {
