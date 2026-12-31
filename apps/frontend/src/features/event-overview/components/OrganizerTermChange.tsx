@@ -186,20 +186,22 @@ export function OrganizerTermChange({
         <DialogContent
           className="sm:max-w-130 [&>[data-slot=dialog-close]]:top-6 [&>[data-slot=dialog-close]]:text-muted-foreground"
           closeButtonDisabled={mutation.isPending}
+          // Only restoring has a description; this tells Radix that adding deliberately has none.
+          {...(isRestore ? null : { "aria-describedby": undefined })}
         >
           <DialogHeader className="min-h-control justify-center">
             <DialogTitle>{actionLabel}</DialogTitle>
           </DialogHeader>
-          <DialogDescription className="flex flex-col gap-1">
-            {application ? (
-              <span className="font-semibold">
-                {application.firstName} {application.lastName}
-              </span>
-            ) : null}
-            {isRestore ? (
+          {isRestore ? (
+            <DialogDescription className="flex flex-col gap-1">
+              {application ? (
+                <span className="font-semibold">
+                  {application.firstName} {application.lastName}
+                </span>
+              ) : null}
               <span className="text-sm text-muted-foreground">{termLine(term)}</span>
-            ) : null}
-          </DialogDescription>
+            </DialogDescription>
+          ) : null}
           {!isRestore ? (
             <div className="flex flex-col gap-2">
               <Label htmlFor={selectId}>{t("termChange.add.term")}</Label>
