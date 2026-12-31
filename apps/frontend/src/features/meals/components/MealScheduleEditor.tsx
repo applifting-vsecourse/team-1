@@ -116,7 +116,7 @@ export function MealScheduleEditor({ eventId }: { eventId: string }) {
                 trigger={
                   <Button
                     variant="ghost"
-                    size="icon-lg"
+                    size="icon-sm"
                     aria-label={t("schedule.editMeal", { name: label(meal) })}
                   >
                     <Pencil />
@@ -125,7 +125,7 @@ export function MealScheduleEditor({ eventId }: { eventId: string }) {
               />
               <Button
                 variant="ghost"
-                size="icon-lg"
+                size="icon-sm"
                 disabled={remove.isPending}
                 aria-label={t("schedule.deleteMeal", { name: label(meal) })}
                 onClick={() =>
@@ -407,7 +407,7 @@ function TermMealDialog({
       <DialogTrigger asChild>
         <Button
           variant="ghost"
-          size="icon-lg"
+          size="icon-sm"
           className="shrink-0"
           aria-label={t("schedule.editTerm", { name: termLine(term) })}
         >

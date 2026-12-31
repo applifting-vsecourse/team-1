@@ -611,18 +611,18 @@ describe("KitchenSummary", () => {
 
       expect(await screen.findByText("Loading…")).toBeVisible()
       expect(screen.queryByText("Peanuts")).not.toBeInTheDocument()
-      expect(screen.queryByRole("button", { name: "Print summary" })).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: "Print" })).not.toBeInTheDocument()
       expect(screen.queryByRole("button", { name: "Export" })).not.toBeInTheDocument()
 
       pendingRead.resolve()
-      expect(await screen.findByRole("button", { name: "Print summary" })).toBeVisible()
+      expect(await screen.findByRole("button", { name: "Print" })).toBeVisible()
       expect(screen.getAllByText("Peanuts").length).toBeGreaterThan(0)
     })
 
     it("records the print before printing, once", async () => {
       const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
       renderPage()
-      await userEvent.setup().click(await screen.findByRole("button", { name: "Print summary" }))
+      await userEvent.setup().click(await screen.findByRole("button", { name: "Print" }))
       await waitFor(() => expect(print).toHaveBeenCalledOnce())
 
       expect(posted()).toHaveLength(1)
@@ -642,7 +642,7 @@ describe("KitchenSummary", () => {
       const pendingRecord = Promise.withResolvers<void>()
       renderPage(terms, pendingRecord.promise)
       const user = userEvent.setup()
-      await user.click(await screen.findByRole("button", { name: "Print summary" }))
+      await user.click(await screen.findByRole("button", { name: "Print" }))
       await waitFor(() => expect(posted()).toHaveLength(1))
 
       const select = screen.getByRole("combobox", { name: "Term" })
@@ -654,11 +654,9 @@ describe("KitchenSummary", () => {
       pendingRecord.resolve()
 
       // A second click must print the new term with its own audit request.
-      await waitFor(() =>
-        expect(screen.getByRole("button", { name: "Print summary" })).toBeVisible(),
-      )
+      await waitFor(() => expect(screen.getByRole("button", { name: "Print" })).toBeVisible())
       expect(print).not.toHaveBeenCalled()
-      await user.click(screen.getByRole("button", { name: "Print summary" }))
+      await user.click(screen.getByRole("button", { name: "Print" }))
       await waitFor(() => expect(print).toHaveBeenCalledOnce())
       expect(posted()[1]?.body).toMatchObject({
         action: "PRINT",
@@ -671,14 +669,14 @@ describe("KitchenSummary", () => {
       const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
       renderPage()
       const user = userEvent.setup()
-      await user.click(await screen.findByRole("button", { name: "Print summary" }))
+      await user.click(await screen.findByRole("button", { name: "Print" }))
       await waitFor(() => expect(print).toHaveBeenCalledOnce())
       print.mockClear()
       vi.mocked(globalThis.fetch).mockImplementation(() =>
         Promise.resolve(new Response("{}", { status: 500 })),
       )
 
-      await user.click(screen.getByRole("button", { name: "Print summary" }))
+      await user.click(screen.getByRole("button", { name: "Print" }))
 
       await waitFor(() =>
         expect(notifyError).toHaveBeenCalledWith(
@@ -696,7 +694,7 @@ describe("KitchenSummary", () => {
           ?.classList.contains("print:[&_[data-sensitive]]:hidden")
       })
       renderPage()
-      await screen.findByRole("button", { name: "Print summary" })
+      await screen.findByRole("button", { name: "Print" })
 
       const event = new KeyboardEvent("keydown", { key: "p", ctrlKey: true, cancelable: true })
       window.dispatchEvent(event)
@@ -709,7 +707,7 @@ describe("KitchenSummary", () => {
 
     it("leaves the restrictions out of a print the browser menu starts", async () => {
       renderPage()
-      await screen.findByRole("button", { name: "Print summary" })
+      await screen.findByRole("button", { name: "Print" })
 
       expect(document.querySelector("[data-print-area]")).toHaveClass(
         "print:[&_[data-sensitive]]:hidden",
@@ -731,7 +729,7 @@ describe("KitchenSummary", () => {
     const user = userEvent.setup()
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
     renderPage()
-    await user.click(await screen.findByRole("button", { name: "Print summary" }))
+    await user.click(await screen.findByRole("button", { name: "Print" }))
     await waitFor(() => expect(print).toHaveBeenCalledOnce())
     const printArea = document.querySelector<HTMLElement>("[data-print-area]")!
     expect(within(printArea).getByText("Summer camp")).toBeInTheDocument()
@@ -808,7 +806,7 @@ describe("KitchenSummary", () => {
     renderPage()
     await user.click(await screen.findByRole("radio", { name: "Edit meal preferences" }))
     expect(await screen.findByText("9 confirmed participants")).toBeVisible()
-    expect(screen.queryByRole("button", { name: "Print summary" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Print" })).not.toBeInTheDocument()
     expect(screen.queryByRole("combobox", { name: "Grouping" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Set up meal options" })).toBeVisible()
