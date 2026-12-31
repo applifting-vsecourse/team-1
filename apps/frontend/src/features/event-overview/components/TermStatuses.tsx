@@ -16,7 +16,7 @@ import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { OrganizerTermChange } from "@/features/event-overview/components/OrganizerTermChange/OrganizerTermChange"
 import { OrganizerWithdrawal } from "@/features/event-overview/components/OrganizerWithdrawal/OrganizerWithdrawal"
 import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor/PaymentEditor"
-import { TermStatusChange } from "@/features/event-overview/components/TermStatusChange"
+import { TermStatusChange } from "@/features/event-overview/components/TermStatusChange/TermStatusChange"
 import { TermStatusRow } from "@/features/event-overview/components/TermStatusRow"
 
 /** Leaving a term is a destructive action: solid red with a visibly darker hover. */
