@@ -17,8 +17,8 @@ import type { SheetData } from "write-excel-file/browser"
 import { i18n } from "@/i18n"
 import { formatDate, formatDateRange } from "@/lib/date"
 import { notify } from "@/lib/notify"
+import { ApplicationsPage } from "@/routes/organizer/_app/events/$eventId/-ApplicationsPage"
 
-import { ApplicationsPage } from "@/features/event-overview/components/ApplicationsPage"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 const { get, patch, apiErrorCode } = vi.hoisted(() => ({

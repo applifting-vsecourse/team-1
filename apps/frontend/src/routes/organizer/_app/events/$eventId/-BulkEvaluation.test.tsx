@@ -13,8 +13,8 @@ import { HTTPError, TimeoutError } from "ky"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { i18n } from "@/i18n"
+import { ApplicationsPage } from "@/routes/organizer/_app/events/$eventId/-ApplicationsPage"
 
-import { ApplicationsPage } from "@/features/event-overview/components/ApplicationsPage"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 const { get, post, notifySuccess } = vi.hoisted(() => ({

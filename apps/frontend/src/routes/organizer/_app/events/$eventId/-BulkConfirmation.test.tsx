@@ -11,7 +11,8 @@ import { configure, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { ApplicationsPage } from "@/features/event-overview/components/ApplicationsPage"
+import { ApplicationsPage } from "@/routes/organizer/_app/events/$eventId/-ApplicationsPage"
+
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
