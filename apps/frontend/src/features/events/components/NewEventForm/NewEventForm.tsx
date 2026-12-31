@@ -1,22 +1,10 @@
-import { useQuery } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
 import { CircleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { ROUTES } from "@/app/routes"
 import { PendingButton } from "@/components/atoms/PendingButton"
-import { ErrorState } from "@/components/molecules/ErrorState"
-import { LoadingState } from "@/components/molecules/LoadingState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { DialogClose } from "@/components/ui/dialog"
 import {
   Form,
   FormControl,
@@ -34,75 +22,15 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { ALL_MODULES_ON } from "@/lib/event-modules"
-import { formatCzk } from "@/lib/money"
 
-import { eventsQueryOptions, type OrganizerEvent } from "@/features/events/api/events"
-import {
-  myOrganizationsQueryOptions,
-  type OrganizationSummary,
-} from "@/features/events/api/organizations"
-import { EventModuleList } from "@/features/events/components/EventModuleList"
-import { useCreateEvent } from "@/features/events/hooks/useCreateEvent"
-import { useNewEventForm } from "@/features/events/hooks/useNewEventForm"
+import type { OrganizerEvent } from "@/features/events/api/events"
+import type { OrganizationSummary } from "@/features/events/api/organizations"
+import { useNewEventForm } from "@/features/events/components/NewEventForm/hooks/useNewEventForm"
+import { type useCreateEvent } from "@/features/events/hooks/useCreateEvent"
 
-/**
- * Name, organization, venue and description of a new event in a dialog, with
- * Cancel / Create at the bottom (stacked on a phone, the primary on top). No intro text (Figma F5).
- * Terms, prices and rooms come later.
- */
-// Figma (Design system v2): F5 / Dialog Vytvořit akci · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15398-322 (mobile 15398-382; error 15398-425 / 15398-489)
-export function NewEventPage() {
-  const { t } = useTranslation("events")
-  const navigate = useNavigate()
-  const create = useCreateEvent()
-  const organizations = useQuery(myOrganizationsQueryOptions())
-  // Which organization has no event yet, so this one would be its free one (D-322).
-  const events = useQuery({ ...eventsQueryOptions(), refetchOnMount: "always" })
-  const freshEvents = events.isFetchedAfterMount ? events.data : undefined
-  const error = organizations.error ?? events.error
+import { NewEventModules } from "./NewEventModules"
 
-  return (
-    <Dialog
-      open
-      onOpenChange={(isOpen) => {
-        if (!isOpen && !create.isPending) {
-          void navigate({ to: ROUTES.organizer.events, replace: true })
-        }
-      }}
-    >
-      <DialogContent
-        showCloseButton={!create.isPending}
-        aria-describedby={undefined}
-        className="max-h-[90dvh] overflow-y-auto sm:max-w-160"
-      >
-        <DialogHeader>
-          <DialogTitle>{t("new.title")}</DialogTitle>
-        </DialogHeader>
-        {!error && !(organizations.data && freshEvents) ? <LoadingState /> : null}
-        {error ? (
-          <ErrorState
-            title={t("list.errorTitle")}
-            error={error}
-            onRetry={() => {
-              void organizations.refetch()
-              void events.refetch()
-            }}
-          />
-        ) : null}
-        {organizations.data && freshEvents ? (
-          <NewEventCard
-            organizations={organizations.data}
-            events={freshEvents}
-            create={create}
-          />
-        ) : null}
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function NewEventCard({
+export function NewEventForm({
   organizations,
   events,
   create,
@@ -202,28 +130,12 @@ function NewEventCard({
             </FormItem>
           )}
         />
-        {/* Figma (Design system v2): #1144 / Vytvořit akci · první akce organizace zdarma · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-272999 (360 px: node-id=28351-273107) */}
-        <fieldset className="flex flex-col gap-2 border-t border-border pt-4">
-          <legend className="float-left mb-2 flex w-full items-center gap-2 text-lg font-semibold">
-            {t("modules.title")}
-            {isFree ? <Badge variant="neutral">{t("fee.free")}</Badge> : null}
-          </legend>
-          <p className="text-sm text-muted-foreground">
-            {isFree ? t("modules.freeIntro") : t("modules.intro")}
-          </p>
-          <EventModuleList
-            idPrefix="new-event-modules"
-            value={isFree ? ALL_MODULES_ON : modules}
-            onChange={setModules}
-            lockedOn={isFree ? ALL_MODULES_ON : undefined}
-            isFree={isFree}
-            isDisabled={create.isPending}
-          />
-          <p className="text-sm text-muted-foreground">
-            {t("modules.vatNote")}{" "}
-            {isFree ? t("modules.freeFee", { fee: formatCzk(0) }) : t("modules.creationNote")}
-          </p>
-        </fieldset>
+        <NewEventModules
+          isFree={isFree}
+          modules={modules}
+          onChange={setModules}
+          isDisabled={create.isPending}
+        />
         <p className="text-sm text-muted-foreground">{t("new.form.required")}</p>
 
         {create.isError ? (

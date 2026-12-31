@@ -13,7 +13,8 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { notify } from "@/lib/notify"
 
 import type { OrganizerEvent } from "@/features/events/api/events"
-import { NewEventPage } from "@/features/events/components/NewEventForm"
+
+import { NewEventPage } from "./-NewEventPage"
 
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } })

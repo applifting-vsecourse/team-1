@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { OrganizerEvent } from "@/features/events/api/events"
-import { PaymentReminderForm } from "@/features/events/components/PaymentReminderForm"
+import { PaymentReminderForm } from "@/features/events/components/PaymentReminderForm/PaymentReminderForm"
 
 const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({ api: { get, put } }))

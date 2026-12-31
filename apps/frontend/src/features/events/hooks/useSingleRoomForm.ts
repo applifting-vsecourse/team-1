@@ -8,6 +8,14 @@ import { apiErrorCode } from "@/lib/api-client"
 
 import { saveRoom, type Room, type TermRooms } from "@/features/events/api/rooms"
 
+/** The form as typed; the bed count is a text until it is checked. */
+export type SingleRoomValues = {
+  name: string
+  capacity: string
+  gender: "FEMALE" | "MALE"
+  isIndividual: boolean
+}
+
 export function useSingleRoomForm({
   term,
   room,
@@ -42,7 +50,7 @@ export function useSingleRoomForm({
     gender: z.enum(["FEMALE", "MALE"]),
     isIndividual: z.boolean(),
   })
-  const form = useForm<z.infer<typeof schema>>({
+  const form = useForm<SingleRoomValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       name: room?.name ?? "",
@@ -52,7 +60,7 @@ export function useSingleRoomForm({
     },
   })
   const mutation = useMutation({
-    mutationFn: async (values: z.infer<typeof schema>) => {
+    mutationFn: async (values: SingleRoomValues) => {
       await saveRoom(
         term.eventId,
         term.termId,
