@@ -110,7 +110,13 @@ export function ApplicationListRow({
               </Button>
             </div>
             {application.individualAccommodation && (
-              <Badge variant="secondary">{t("applications.individualAccommodation")}</Badge>
+              // Beside a checkbox the column can be narrower than this text.
+              <Badge
+                variant="secondary"
+                className="max-w-full whitespace-normal"
+              >
+                {t("applications.individualAccommodation")}
+              </Badge>
             )}
             {hasManyTerms && (
               <ApplicationTerms
