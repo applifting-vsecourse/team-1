@@ -1,4 +1,3 @@
-import { ListChecks } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { MoneyAmount } from "@/components/atoms/MoneyAmount"
@@ -48,10 +47,10 @@ export function PaymentsListHeader({
         {canSelect ? (
           <Button
             variant="outline"
+            size="lg"
             aria-pressed={isSelecting}
             onClick={onToggleSelecting}
           >
-            <ListChecks aria-hidden />
             {t(isSelecting ? "paymentReminder.stopSelecting" : "paymentReminder.startSelecting")}
           </Button>
         ) : null}

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
-import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -60,7 +59,6 @@ export function PaymentsActions({
             to={ROUTES.organizer.eventPaymentsImport}
             params={{ eventId }}
           >
-            <Plus aria-hidden />
             {t("paymentsOverview.uploadStatement")}
           </Link>
         </Button>

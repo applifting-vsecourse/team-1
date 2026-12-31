@@ -1,4 +1,4 @@
-import { BedDouble, FilterX } from "lucide-react"
+import { BedDouble } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -21,10 +21,6 @@ export function ApplicationsEmptyIndividual({ onClear }: { onClear: () => void }
         className="mt-2 border border-border"
         onClick={onClear}
       >
-        <FilterX
-          className="size-4 shrink-0"
-          aria-hidden="true"
-        />
         {t("applications.clearSearchAndFilters")}
       </Button>
     </div>
