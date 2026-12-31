@@ -89,7 +89,7 @@ export function useBatchTermDialog({
       mutation.reset()
       return setOnLaunch(true)
     }
-    const newLaunch = isLaunchStep ? launch.check() : undefined
+    const newLaunch = isLaunchStep ? launch.check() : launch.chosen
     if (newLaunch === null) return
     const onError = (failure: Error) => {
       if (launch.reload(failure)) setOnLaunch(false)
@@ -127,6 +127,7 @@ export function useBatchTermDialog({
 
   const goBack = () => {
     if (isLaunchStep) {
+      launch.reset()
       mutation.reset()
       setOnLaunch(false)
     } else if (isReviewing) {

@@ -57,11 +57,16 @@ export function useLaunchReschedule({
     isMove: Boolean(movedTermId),
     isNewTerm: !movedTermId && newTerms.some((term) => term === limitingTerm),
     error,
+    /**
+     * Sent even when a background refetch has taken the step away, so the server refuses the
+     * write instead of the chosen time being dropped.
+     */
+    chosen: values.date ? { registrationAt: `${values.date}T${time}` } : undefined,
     change(field: "date" | "time", value: string) {
       setValues((previous) => ({ ...previous, [field]: value }))
       setError(null)
     },
-    /** Entering the step: the dates may have changed since the day was picked. */
+    /** Entering or leaving the step: the dates may have changed since the day was picked. */
     reset() {
       setValues((previous) => ({ ...previous, date: "" }))
       setError(null)
@@ -81,6 +86,7 @@ export function useLaunchReschedule({
      */
     reload(failure: Error) {
       if (!apiErrorCode(failure)?.startsWith("REGISTRATION_")) return false
+      setValues((previous) => ({ ...previous, date: "" }))
       void event.refetch()
       return true
     },

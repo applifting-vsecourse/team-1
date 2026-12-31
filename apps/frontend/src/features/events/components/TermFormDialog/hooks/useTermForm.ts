@@ -133,7 +133,7 @@ export function useTermForm({
       setStepIndex(index + 1)
       return
     }
-    const newLaunch = step === "launch" ? launch.check() : undefined
+    const newLaunch = step === "launch" ? launch.check() : launch.chosen
     if (newLaunch === null) return
     mutation.mutate(
       {
@@ -155,6 +155,7 @@ export function useTermForm({
   }
 
   function goBack() {
+    if (step === "launch") launch.reset()
     setStepIndex(index - 1)
     mutation.reset()
   }

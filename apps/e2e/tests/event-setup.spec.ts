@@ -137,11 +137,15 @@ test.describe("Event setup", () => {
     await launchForm.getByLabel("Launch date").fill(`01/06/${TERM_YEAR}`)
     await launchForm.getByLabel("Launch time").fill("09:00")
     await launchForm.getByRole("button", { name: "Schedule launch" }).click()
-    await expect(page.getByText(`1 Jun ${TERM_YEAR} at 09:00 (Prague)`, { exact: true })).toBeVisible()
+    await expect(
+      page.getByText(`1 Jun ${TERM_YEAR} at 09:00 (Prague)`, { exact: true }),
+    ).toBeVisible()
     await page.getByRole("button", { name: "Change time" }).click()
     await launchForm.getByLabel("Launch time").fill("10:30")
     await launchForm.getByRole("button", { name: "Save changes" }).click()
-    await expect(page.getByText(`1 Jun ${TERM_YEAR} at 10:30 (Prague)`, { exact: true })).toBeVisible()
+    await expect(
+      page.getByText(`1 Jun ${TERM_YEAR} at 10:30 (Prague)`, { exact: true }),
+    ).toBeVisible()
     await page.getByRole("button", { name: "Cancel schedule" }).click()
     await expect(page.getByRole("button", { name: "Schedule launch" })).toBeVisible()
   })

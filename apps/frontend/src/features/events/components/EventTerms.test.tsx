@@ -1,4 +1,9 @@
-import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+  focusManager,
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query"
 import {
   createMemoryHistory,
   createRootRoute,
@@ -1139,6 +1144,26 @@ describe("EventTerms with a scheduled launch", () => {
     await user.click(dialog.getByRole("button", { name: "Add term" }))
     expect(await dialog.findByRole("alert")).toBeVisible()
     expect(dialog.getByRole("spinbutton", { name: /price/i })).toHaveValue(5200)
+  })
+
+  it("still sends the chosen time when a background reload takes the step away", async () => {
+    let isCancelled = false
+    const user = renderScheduled(undefined, () => (isCancelled ? null : "2027-07-30T07:00:00.000Z"))
+    await openTermAction(user, "Duplicate")
+    const dialog = within(screen.getByRole("dialog", { name: "Duplicate term" }))
+    await user.click(await dialog.findByRole("button", { name: "Next" }))
+    await chooseLaunchDay(user, "10")
+    isCancelled = true
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+    await waitFor(() =>
+      expect(dialog.queryByText("Change the registration launch date")).not.toBeInTheDocument(),
+    )
+    await user.click(dialog.getByRole("button", { name: "Duplicate" }))
+    await waitFor(() =>
+      expect(sentBodies).toEqual([expect.objectContaining({ registrationAt: "2027-07-10T" })]),
+    )
+    focusManager.setFocused(undefined)
   })
 
   it("returns to the form when the schedule was cancelled meanwhile", async () => {
