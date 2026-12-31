@@ -31,7 +31,7 @@ import { CopyProgramDayDialog } from "@/features/program/components/CopyProgramD
 import { CopyProgramDialog } from "@/features/program/components/CopyProgramDialog/CopyProgramDialog"
 import { CopyProgramOverlaps } from "@/features/program/components/CopyProgramOverlaps"
 import { DeleteProgramBlockDialog } from "@/features/program/components/DeleteProgramBlockDialog"
-import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
+import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog/ProgramBlockDetailDialog"
 import { ProgramBlockDialog } from "@/features/program/components/ProgramBlockDialog/ProgramBlockDialog"
 import { ProgramCalendar } from "@/features/program/components/ProgramCalendar/ProgramCalendar"
 import { useMovedBlockFocus } from "@/features/program/hooks/useMovedBlockFocus"

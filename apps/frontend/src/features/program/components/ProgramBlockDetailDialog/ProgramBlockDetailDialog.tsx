@@ -1,4 +1,3 @@
-import type { ComponentType, ReactNode } from "react"
 import { CalendarDays, Clock, MapPin, StickyNote } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -13,6 +12,8 @@ import {
 
 import type { ProgramBlock } from "@/features/program/api/program"
 import { formatDay, formatDuration, timeRange } from "@/features/program/lib/days"
+
+import { ProgramBlockDetailRow } from "./ProgramBlockDetailRow"
 
 // All about one block of the program: name on top, then day, time, place and note, each on its own row
 // with an icon. The organizer also gets edit and delete, the participant only reads.
@@ -56,36 +57,36 @@ export function ProgramBlockDetailDialog({
           <DialogDescription className="sr-only">{t("detailHint")}</DialogDescription>
         </div>
         <dl className="flex flex-col">
-          <Row
+          <ProgramBlockDetailRow
             icon={CalendarDays}
             label={t("dayLabel")}
           >
             {formatDay(block.date)}
-          </Row>
-          <Row
+          </ProgramBlockDetailRow>
+          <ProgramBlockDetailRow
             icon={Clock}
             label={t("timeLabel")}
           >
             {timeRange(block)}
             <span className="font-normal text-muted-foreground"> · {formatDuration(block)}</span>
-          </Row>
+          </ProgramBlockDetailRow>
           {block.place ? (
-            <Row
+            <ProgramBlockDetailRow
               icon={MapPin}
               label={t("placeLabel")}
             >
               {block.place}
-            </Row>
+            </ProgramBlockDetailRow>
           ) : null}
           {block.description ? (
-            <Row
+            <ProgramBlockDetailRow
               icon={StickyNote}
               label={t("descriptionLabel")}
             >
               <span className="font-normal whitespace-pre-line text-muted-foreground">
                 {block.description}
               </span>
-            </Row>
+            </ProgramBlockDetailRow>
           ) : null}
         </dl>
         {onEdit && onDelete ? (
@@ -112,32 +113,5 @@ export function ProgramBlockDetailDialog({
         )}
       </DialogContent>
     </Dialog>
-  )
-}
-
-function Row({
-  icon: Icon,
-  label,
-  children,
-}: {
-  icon: ComponentType<{ "aria-hidden"?: boolean; className?: string }>
-  label: string
-  children: ReactNode
-}) {
-  return (
-    <div className="flex items-start gap-4 border-t px-6 py-4">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground">
-        <Icon
-          aria-hidden
-          className="size-5"
-        />
-      </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <dt className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-          {label}
-        </dt>
-        <dd className="text-sm font-medium break-words">{children}</dd>
-      </div>
-    </div>
   )
 }
