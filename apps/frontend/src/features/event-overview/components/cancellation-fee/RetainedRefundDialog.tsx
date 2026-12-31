@@ -109,7 +109,7 @@ export function RetainedRefundDialog({
             {split ? (
               <p
                 aria-live="polite"
-                className="text-sm text-muted-foreground"
+                className={term.refundableCzk > 0 ? undefined : "text-sm text-muted-foreground"}
               >
                 {term.refundableCzk > 0
                   ? t("cancellationFee.refundSplit", {
