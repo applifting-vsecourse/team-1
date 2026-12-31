@@ -438,6 +438,8 @@ function MetricCard({
             Math.max(occupied, figures.capacity) < 1000
               ? "text-2xl @[13rem]:text-4xl"
               : "text-xl @[12rem]:text-2xl @[17rem]:text-4xl",
+            // One height for both sizes, so the card stays as tall when the figures pass 999.
+            "leading-8 @[13rem]:leading-10",
           )}
         >
           {occupied} / {figures.capacity}

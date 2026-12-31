@@ -103,11 +103,16 @@ describe("ChangeRequestsPanel", () => {
         <ChangeRequestsPanel eventId="e1" />
       </QueryClientProvider>,
     )
-    await userEvent.setup().click(await screen.findByRole("heading", { name: "Adam Test" }))
+    const row = await screen.findByRole("heading", { name: "Adam Test" })
+    const focus = vi.spyOn(HTMLElement.prototype, "focus")
+    await userEvent.setup().click(row)
     expect(await screen.findByText(/0 free beds/)).toBeInTheDocument()
     expect(screen.queryByText(/-5/)).not.toBeInTheDocument()
     const dialog = screen.getByRole("dialog")
     expect(within(dialog).getByRole("link", { name: "Application detail" })).toHaveFocus()
+    // The link stands at the end; scrolling to it would hide whose request this is.
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+    focus.mockRestore()
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
     if (warning) {
       expect(within(dialog).getByRole("button", { name: warning })).toBeInTheDocument()

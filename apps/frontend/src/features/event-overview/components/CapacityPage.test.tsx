@@ -188,7 +188,11 @@ describe("CapacityPage", () => {
     const term = { ...shared.terms[0], capacity, confirmed: capacity + 15, free: -15 }
     renderPage({ ...shared, terms: [term] }, 200, { termId: "t1" })
 
-    expect(await screen.findByText(`${capacity + 15} / ${capacity}`)).toHaveClass(size)
+    expect(await screen.findByText(`${capacity + 15} / ${capacity}`)).toHaveClass(
+      size,
+      "leading-8",
+      "@[13rem]:leading-10",
+    )
   })
 
   it("warns when more are confirmed than there are beds", async () => {

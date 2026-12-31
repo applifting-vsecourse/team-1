@@ -217,7 +217,8 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
               if (request.kind === "HEALTH") return
               // The over-capacity triangle stands first and focusing it would open its tooltip.
               event.preventDefault()
-              detailRef.current?.focus()
+              // The link stands at the end: scrolling to it would hide whose request this is.
+              detailRef.current?.focus({ preventScroll: true })
             }}
           >
             <DialogHeader className="text-left">
