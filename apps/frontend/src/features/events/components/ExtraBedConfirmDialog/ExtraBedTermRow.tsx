@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 
 import { RoomMoveTermDetails } from "@/features/events/components/RoomMoveTermDetails"
-import { type OtherTermOffer } from "@/features/events/lib/room-assignment-terms"
+import type { OtherTermOffer } from "@/features/events/lib/room-assignment-terms"
 
 export function ExtraBedTermRow({
   id,

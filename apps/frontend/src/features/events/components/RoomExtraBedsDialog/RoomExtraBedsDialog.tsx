@@ -1,5 +1,4 @@
-import { useId, useState } from "react"
-import { useMutation } from "@tanstack/react-query"
+import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -15,12 +14,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { notify } from "@/lib/notify"
 
-import { setExtraBeds, type Room, type TermRooms } from "@/features/events/api/rooms"
+import type { Room, TermRooms } from "@/features/events/api/rooms"
 import { RoomBedCountField } from "@/features/events/components/RoomBedCountField"
+import { useExtraBedsForm } from "@/features/events/components/RoomExtraBedsDialog/hooks/useExtraBedsForm"
 
-const MAX_EXTRA_BEDS = 2147483647
+import { MAX_EXTRA_BEDS } from "./constants"
+
 // Characters a number input accepts besides digits that never make a valid count here.
 const BLOCKED_KEYS = ["-", "+", "e", "E"]
 
@@ -42,30 +42,12 @@ export function RoomExtraBedsDialog({
   const fieldId = useId()
   const hintId = `${fieldId}-hint`
   const errorId = `${fieldId}-error`
-  const [value, setValue] = useState(String(room.extraBeds || 1))
-  const [error, setError] = useState<string | null>(null)
-  const mutation = useMutation({
-    mutationFn: (extraBeds: number) => setExtraBeds(term.eventId, term.termId, room.id, extraBeds),
-    onSuccess: onSaved,
+  const { value, change, error, submit, remove, isPending, saveError } = useExtraBedsForm({
+    term,
+    room,
+    onClose,
+    onSaved,
   })
-  const save = async (extraBeds: number) => {
-    try {
-      await mutation.mutateAsync(extraBeds)
-    } catch {
-      return
-    }
-    notify.success(t("rooms.extraBedsSaved"))
-    onClose()
-  }
-  const submit = () => {
-    if (!/^\d+$/.test(value.trim()) || Number(value) < 1 || Number(value) > MAX_EXTRA_BEDS) {
-      setError(t("rooms.extraBedsError"))
-      return
-    }
-    setError(null)
-    void save(Number(value))
-  }
-  const isPending = mutation.isPending
   return (
     <Dialog
       open
@@ -120,10 +102,7 @@ export function RoomExtraBedsDialog({
                   event.preventDefault()
                 }
               }}
-              onValueChange={(next) => {
-                setValue(next)
-                setError(null)
-              }}
+              onValueChange={change}
             />
             <DialogDescription
               id={hintId}
@@ -141,10 +120,10 @@ export function RoomExtraBedsDialog({
               </p>
             ) : null}
           </fieldset>
-          {mutation.isError ? (
+          {saveError ? (
             <ErrorState
               title={t("rooms.saveFailed")}
-              error={mutation.error}
+              error={saveError}
             />
           ) : null}
           <DialogFooter className="sm:*:flex-none">
@@ -155,9 +134,7 @@ export function RoomExtraBedsDialog({
                 size="lg"
                 className="text-destructive sm:mr-auto"
                 disabled={isPending}
-                onClick={() => {
-                  void save(0)
-                }}
+                onClick={remove}
               >
                 {t("rooms.extraBedsRemove")}
               </Button>

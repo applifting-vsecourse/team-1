@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { Room, TermRooms } from "@/features/events/api/rooms"
-import { RoomExtraBedsDialog } from "@/features/events/components/RoomExtraBedsDialog"
+import { RoomExtraBedsDialog } from "@/features/events/components/RoomExtraBedsDialog/RoomExtraBedsDialog"
 
 const { put, patch, post } = vi.hoisted(() => ({ put: vi.fn(), patch: vi.fn(), post: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({

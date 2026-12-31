@@ -11,7 +11,7 @@ import type {
   RoomWarning,
   UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
-import type { ExtraBedRequest } from "@/features/events/components/ExtraBedConfirmDialog"
+import type { ExtraBedRequest } from "@/features/events/components/ExtraBedConfirmDialog/ExtraBedConfirmDialog"
 import { participantName } from "@/features/events/lib/room-assignment-labels"
 
 import { useAssignmentLabels } from "./useAssignmentLabels"

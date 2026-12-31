@@ -11,23 +11,22 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { cn } from "@/lib/utils"
 
 import type {
   AssignmentOtherTerm,
   AssignmentRoom,
   RoomMoveOption,
 } from "@/features/events/api/room-assignments"
-import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
+import { AssignmentSaveError } from "@/features/events/components/AssignmentSaveError"
 import {
   useSaveRoomSelection,
   type RoomSelectionResult,
 } from "@/features/events/hooks/useSaveRoomSelection"
 import { freeBedCount } from "@/features/events/lib/room-assignment-labels"
-import { otherTermOffers, termLine } from "@/features/events/lib/room-assignment-terms"
+import { otherTermOffers } from "@/features/events/lib/room-assignment-terms"
 
-import { AssignmentSaveError } from "./AssignmentSaveError"
-import { ExtraBedTermRow } from "./ExtraBedTermRow"
+import { ExtraBedSummary } from "./ExtraBedSummary"
+import { ExtraBedTerms } from "./ExtraBedTerms"
 
 /** Who goes into the full room, and whether they are moved from another room. */
 export type ExtraBedRequest = {
@@ -61,7 +60,6 @@ export function ExtraBedConfirmDialog({
   onDone: (result: RoomSelectionResult) => void
 }) {
   const { t } = useTranslation("events")
-  const { roomTitle } = useAssignmentLabels()
   const { room, name } = request
   const offers = otherTermOffers(request.alsoInTerms, room.name)
   const hasTerms = request.moveSourceRoomId
@@ -94,20 +92,6 @@ export function ExtraBedConfirmDialog({
   })
   const isPending = mutation.isPending
   const isBedAdded = isFullHere || checked.some(({ state }) => state === "full")
-  const rows: [string, string, boolean?][] = [
-    [t("extraBedDialog.person"), name],
-    [t("extraBedDialog.room"), roomTitle(room)],
-    ...(hasTerms
-      ? []
-      : ([
-          [t("extraBedDialog.term"), termLine(term)],
-          [
-            t("extraBedDialog.bedsAfter"),
-            t("extraBedDialog.bedsAfterValue", { beds: room.beds }),
-            true,
-          ],
-        ] as [string, string, boolean?][])),
-  ]
   // With one term the text under the table is the only one, so it describes the dialog.
   const Explain = hasTerms ? "p" : DialogDescription
   const toggleTerm = (id: string, isChecked: boolean) =>
@@ -135,47 +119,20 @@ export function ExtraBedConfirmDialog({
           </DialogDescription>
         ) : null}
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
-          <dl className="flex flex-col divide-y divide-border rounded-lg border border-border text-sm">
-            {rows.map(([label, value, isKey]) => (
-              <div
-                key={label}
-                className="flex items-start justify-between gap-4 px-4 py-2.5"
-              >
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd
-                  className={cn("text-right break-words", isKey ? "font-semibold" : "font-medium")}
-                >
-                  {value}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <ExtraBedSummary
+            name={name}
+            room={room}
+            term={hasTerms ? undefined : term}
+          />
           {hasTerms ? (
-            <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
-              <p className="text-sm font-medium">{t("extraBedDialog.terms")}</p>
-              <ul className="flex flex-col gap-3">
-                <ExtraBedTermRow
-                  id={term.termId}
-                  label={t("extraBedDialog.thisTerm", { term: termLine(term) })}
-                  kind={isFullHere ? "bed" : "free"}
-                  isChecked
-                  isDisabled
-                  onChange={toggleTerm}
-                />
-                {offers.map((offer) => (
-                  <ExtraBedTermRow
-                    key={offer.other.termId}
-                    id={offer.other.termId}
-                    label={termLine(offer.other)}
-                    kind={offer.state === "full" ? "bed" : offer.state}
-                    isChecked={isOn(offer)}
-                    isDisabled={offer.state === "missing"}
-                    moveOffer={request.moveSourceRoomId ? offer : undefined}
-                    onChange={toggleTerm}
-                  />
-                ))}
-              </ul>
-            </div>
+            <ExtraBedTerms
+              term={term}
+              isFullHere={isFullHere}
+              offers={offers}
+              isOn={isOn}
+              isMoveOffered={Boolean(request.moveSourceRoomId)}
+              onToggle={toggleTerm}
+            />
           ) : null}
           <Explain className="text-sm text-muted-foreground">
             {t(hasTerms ? "extraBedDialog.explainTerms" : "extraBedDialog.explain")}

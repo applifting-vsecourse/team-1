@@ -1,26 +1,19 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { AlertTriangle } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogClose, DialogContent, DialogFooter } from "@/components/ui/dialog"
 import { apiErrorCode } from "@/lib/api-client"
-import { formatDateRange } from "@/lib/date"
 
 import { roomAssignmentsQueryOptions } from "@/features/events/api/room-assignments"
 import { deleteRoom, type Room, type TermRooms } from "@/features/events/api/rooms"
-import { LockedRoomDeleteDialog } from "@/features/events/components/LockedRoomDeleteDialog"
 import { occupiedBeds } from "@/features/events/lib/room-assignment-labels"
+
+import { LockedRoomDeleteDialog } from "./LockedRoomDeleteDialog"
+import { OccupiedRoomNotice } from "./OccupiedRoomNotice"
+import { RoomDeleteImpact } from "./RoomDeleteImpact"
 
 // Figma: Obsazený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK?node-id=22592-87503 (mobile 22592-87651)
 export function DeleteRoomDialog({
@@ -60,8 +53,6 @@ export function DeleteRoomDialog({
     ].filter((person) => person.status === "CONFIRMED").length
   const before =
     term.roomMode === "GENDERED" && room.gender ? term.capacity[room.gender] : term.capacity.total
-  const occupiedBy = room.occupiedBy ?? { FEMALE: 0, MALE: 0 }
-  const occupied = occupiedBy.FEMALE + occupiedBy.MALE
   const capacityImpact = t(
     term.roomMode === "SHARED"
       ? "rooms.deleteImpact"
@@ -100,59 +91,17 @@ export function DeleteRoomDialog({
         }
       >
         {isOccupied ? (
-          <>
-            <DialogTitle className="text-2xl">{t("rooms.deleteConfirm")}</DialogTitle>
-            <DialogDescription>
-              {room.name} · {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
-            </DialogDescription>
-            <dl className="grid gap-4">
-              <div className="grid gap-2">
-                <dt className="text-sm text-muted-foreground">{t("rooms.deleteRoomCapacity")}</dt>
-                <dd className="font-semibold">{t("roomWarnings.beds", { count: room.beds })}</dd>
-              </div>
-              {confirmed !== undefined && (
-                <div className="grid gap-2">
-                  <dt className="text-sm text-muted-foreground">{t("rooms.deleteAttendance")}</dt>
-                  <dd className="font-semibold">{t("rooms.deletePeople", { count: confirmed })}</dd>
-                </div>
-              )}
-            </dl>
-            <Alert variant="destructive">
-              <AlertTriangle aria-hidden />
-              <AlertTitle>{t("rooms.deleteBlocked")}</AlertTitle>
-              <AlertDescription>{t("errors:ROOM_HAS_ASSIGNMENTS")}</AlertDescription>
-            </Alert>
-          </>
+          <OccupiedRoomNotice
+            term={term}
+            room={room}
+            confirmed={confirmed}
+          />
         ) : (
-          <>
-            <p className="text-xs font-medium text-muted-foreground uppercase">
-              {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
-            </p>
-            <div className="flex items-center justify-between gap-4 pr-8">
-              <DialogTitle>{t("rooms.deleteTitle", { name: room.name })}</DialogTitle>
-            </div>
-            {/* An empty individual room changes no capacity, so there is nothing to warn about. */}
-            {!room.individual || occupied > 0 ? (
-              <Alert className="border-status-warning bg-status-warning-bg p-6">
-                <AlertTitle className="line-clamp-none text-lg text-status-warning">
-                  {room.individual
-                    ? t("rooms.deleteIndividualImpact", {
-                        femaleBefore: term.capacity.FEMALE,
-                        femaleAfter: term.capacity.FEMALE - occupiedBy.FEMALE,
-                        maleBefore: term.capacity.MALE,
-                        maleAfter: term.capacity.MALE - occupiedBy.MALE,
-                      })
-                    : capacityImpact}
-                </AlertTitle>
-                {room.individual ? (
-                  // Its beds count into the capacity only while occupied.
-                  <AlertDescription>
-                    {t("rooms.deleteIndividualHint", { count: occupied })}
-                  </AlertDescription>
-                ) : null}
-              </Alert>
-            ) : null}
-          </>
+          <RoomDeleteImpact
+            term={term}
+            room={room}
+            capacityImpact={capacityImpact}
+          />
         )}
         {mutation.isError && !isOccupied ? (
           <ErrorState

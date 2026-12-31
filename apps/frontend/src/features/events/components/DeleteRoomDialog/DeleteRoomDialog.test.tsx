@@ -7,7 +7,7 @@ import { footerButtonNames } from "@/test/dialog-footer"
 
 import { organizerEventKeys } from "@/features/events/api/queryKeys"
 import type { Room, TermRooms } from "@/features/events/api/rooms"
-import { DeleteRoomDialog } from "@/features/events/components/DeleteRoomDialog"
+import { DeleteRoomDialog } from "@/features/events/components/DeleteRoomDialog/DeleteRoomDialog"
 
 vi.mock("@/lib/api-client", () => ({ api: {}, apiErrorCode: () => undefined }))
 

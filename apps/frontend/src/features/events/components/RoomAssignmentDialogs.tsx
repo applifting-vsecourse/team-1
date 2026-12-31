@@ -4,10 +4,10 @@ import { notify } from "@/lib/notify"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
 import { AssignRoomDialog } from "@/features/events/components/AssignRoomDialog/AssignRoomDialog"
-import { type useRoomAssignmentActions } from "@/features/events/hooks/useRoomAssignmentActions"
+import type { useRoomAssignmentActions } from "@/features/events/hooks/useRoomAssignmentActions"
 
 import { AcknowledgeWarningDialog } from "./AcknowledgeWarningDialog"
-import { ExtraBedConfirmDialog } from "./ExtraBedConfirmDialog"
+import { ExtraBedConfirmDialog } from "./ExtraBedConfirmDialog/ExtraBedConfirmDialog"
 import { TeamAssignDialog } from "./TeamAssignDialog"
 
 /** The dialogs the room assignment actions open, the same in both views of the accommodation. */

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { organizerEventKeys } from "@/features/events/api/queryKeys"
 import { termsQueryOptions, type EventTerm } from "@/features/events/api/terms"
-import { CancelTermDialog } from "@/features/events/components/CancelTermDialog"
+import { CancelTermDialog } from "@/features/events/components/CancelTermDialog/CancelTermDialog"
 
 const term = {
   id: "t1",
