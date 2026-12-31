@@ -19,15 +19,17 @@ import {
   type AssignmentTeamMember,
   type RoomWarning,
 } from "@/features/events/api/room-assignments"
-import { RoomCard, RoomTableRow } from "@/features/events/components/AssignmentParts"
-import { RoomDndLayer, useRoomDnd } from "@/features/events/components/RoomDnd"
-import { RoomWarningsSummary, warningsOfRoom } from "@/features/events/components/RoomWarnings"
-import {
-  CountBadge,
-  UnassignedPanel,
-} from "@/features/events/components/UnassignedPanel/UnassignedPanel"
+import { CountBadge } from "@/features/events/components/CountBadge"
+import { RoomDndLayer } from "@/features/events/components/RoomDndLayer/RoomDndLayer"
+import { UnassignedPanel } from "@/features/events/components/UnassignedPanel/UnassignedPanel"
 import { useRoomAssignmentActions } from "@/features/events/hooks/useRoomAssignmentActions"
+import { useRoomDnd } from "@/features/events/hooks/useRoomDnd"
 import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomPaging"
+import { warningsOfRoom } from "@/features/events/lib/room-warnings"
+
+import { RoomCard } from "./RoomCard"
+import { RoomTableRow } from "./RoomTableRow"
+import { RoomWarningsSummary } from "./RoomWarningsSummary"
 
 type Term = { eventId: string; termId: string; startsOn: string; endsOn: string }
 
@@ -150,13 +152,15 @@ export function RoomAssignmentsCard({
       actions.acknowledge(warning, target),
     isDragActive: dnd.dragged !== null,
     actions: roomActions(room.id),
-    onMoveParticipant: (participant: AssignmentParticipant) =>
-      actions.openAssign(participant, room.id),
-    onRemoveParticipant: (participant: AssignmentParticipant) =>
-      actions.removeFromRoom(participant, room),
-    onToggleLock: (participant: AssignmentParticipant) => actions.toggleLock(participant, room),
-    onMoveTeam: (member: AssignmentTeamMember) => actions.openTeam(member, room.id),
-    onRemoveTeam: (member: AssignmentTeamMember) => actions.changeTeamBed(member, room),
+    peopleActions: {
+      onMoveParticipant: (participant: AssignmentParticipant) =>
+        actions.openAssign(participant, room.id),
+      onRemoveParticipant: (participant: AssignmentParticipant) =>
+        actions.removeFromRoom(participant, room),
+      onToggleLock: (participant: AssignmentParticipant) => actions.toggleLock(participant, room),
+      onMoveTeam: (member: AssignmentTeamMember) => actions.openTeam(member, room.id),
+      onRemoveTeam: (member: AssignmentTeamMember) => actions.changeTeamBed(member, room),
+    },
   })
 
   const roomsEmpty = (

@@ -1,25 +1,18 @@
-import { useState, type ReactNode } from "react"
+import { useState } from "react"
 import {
-  DndContext,
-  DragOverlay,
   MouseSensor,
-  pointerWithin,
   TouchSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core"
-import { createPortal } from "react-dom"
 
 import type { AssignmentRoom, RoomAssignments } from "@/features/events/api/room-assignments"
-import {
-  ParticipantGhost,
-  type DragData,
-  type ParticipantDrag,
-} from "@/features/events/components/AssignmentParts"
-import type { useRoomAssignmentActions } from "@/features/events/hooks/useRoomAssignmentActions"
 import { freeBedCount } from "@/features/events/lib/room-assignment-labels"
+import type { DragData, ParticipantDrag } from "@/features/events/lib/room-drag"
+
+import type { useRoomAssignmentActions } from "./useRoomAssignmentActions"
 
 /**
  * Dragging a person onto a room (or out of one onto the unassigned) is the same in both
@@ -117,25 +110,3 @@ export function useRoomDnd(
 }
 
 export type RoomDnd = ReturnType<typeof useRoomDnd>
-
-/** The drag and drop context of a view with the ghost that follows the pointer. */
-export function RoomDndLayer({ dnd, children }: { dnd: RoomDnd; children: ReactNode }) {
-  return (
-    <DndContext
-      sensors={dnd.sensors}
-      collisionDetection={pointerWithin}
-      onDragStart={dnd.onDragStart}
-      onDragEnd={dnd.onDragEnd}
-      onDragCancel={dnd.onDragCancel}
-    >
-      {children}
-      {/* In a portal: inside the card an ancestor offset the fixed overlay to a screen corner. */}
-      {createPortal(
-        <DragOverlay dropAnimation={null}>
-          {dnd.dragged ? <ParticipantGhost name={dnd.dragged.name} /> : null}
-        </DragOverlay>,
-        document.body,
-      )}
-    </DndContext>
-  )
-}

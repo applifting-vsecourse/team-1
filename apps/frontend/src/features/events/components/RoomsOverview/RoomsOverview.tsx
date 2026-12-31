@@ -32,15 +32,11 @@ import {
   type UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
-import type { DragData } from "@/features/events/components/AssignmentParts"
 import { BulkRoomDeleteDialog } from "@/features/events/components/BulkRoomDeleteDialog"
 import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
-import { RoomDndLayer, useRoomDnd } from "@/features/events/components/RoomDnd"
+import { RoomDndLayer } from "@/features/events/components/RoomDndLayer/RoomDndLayer"
 import { RoomDragHandle } from "@/features/events/components/RoomDragHandle"
-import {
-  hasRoomRequirementsWarning,
-  RoomRequirementsWarning,
-} from "@/features/events/components/RoomRequirementsWarning"
+import { RoomRequirementsWarning } from "@/features/events/components/RoomRequirementsWarning"
 import {
   confirmedWithoutRoom,
   overviewBeds,
@@ -48,22 +44,22 @@ import {
   type OverviewBed,
 } from "@/features/events/components/RoomsOverview/lib/room-overview"
 import { RoomStatusIcon } from "@/features/events/components/RoomStatusIcon"
-import {
-  RoomWarningMark,
-  RoomWarningStrip,
-  warningsOfRoom,
-} from "@/features/events/components/RoomWarnings"
+import { RoomWarningMark } from "@/features/events/components/RoomWarningMark"
+import { RoomWarningStrip } from "@/features/events/components/RoomWarningStrip/RoomWarningStrip"
 import { TeamBedRow } from "@/features/events/components/TeamBedRow"
 import { UnassignedPanel } from "@/features/events/components/UnassignedPanel/UnassignedPanel"
 import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
 import { useBulkRoomRemoval } from "@/features/events/hooks/useBulkRoomRemoval"
 import { useRoomAssignmentActions } from "@/features/events/hooks/useRoomAssignmentActions"
+import { useRoomDnd } from "@/features/events/hooks/useRoomDnd"
 import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomPaging"
 import {
   focusHighlightedParticipant,
   participantHighlightClass,
 } from "@/features/events/lib/participant-highlight"
 import { occupiedBeds, participantName } from "@/features/events/lib/room-assignment-labels"
+import type { DragData } from "@/features/events/lib/room-drag"
+import { hasRoomRequirementsWarning, warningsOfRoom } from "@/features/events/lib/room-warnings"
 
 import { RoomRemovalResult } from "./RoomRemovalResult"
 import { RoomSelectionBar } from "./RoomSelectionBar"

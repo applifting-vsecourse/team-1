@@ -2,7 +2,9 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
-import { RoomWarningsSummary, RoomWarningStrip } from "@/features/events/components/RoomWarnings"
+import { RoomWarningStrip } from "@/features/events/components/RoomWarningStrip/RoomWarningStrip"
+
+import { RoomWarningsSummary } from "./RoomWarningsSummary"
 
 const person = {
   id: "p1",

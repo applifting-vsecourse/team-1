@@ -3,7 +3,6 @@ import { Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Pagination } from "@/components/molecules/Pagination"
-import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { usePagination } from "@/hooks/usePagination"
 import { cn } from "@/lib/utils"
@@ -12,24 +11,15 @@ import type {
   AssignmentTeamMember,
   UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
-import { UnassignedDropZone, UnassignedRow } from "@/features/events/components/AssignmentParts"
-import { UnassignedTeamRow } from "@/features/events/components/UnassignedPanel/UnassignedTeamRow"
+import { CountBadge } from "@/features/events/components/CountBadge"
 import { participantName } from "@/features/events/lib/room-assignment-labels"
 
-/** The unassigned list is paged and searchable: a camp can have hundreds of people. */
-export const UNASSIGNED_PAGE_SIZE = 10
+import { UnassignedDropZone } from "./UnassignedDropZone"
+import { UnassignedRow } from "./UnassignedRow"
+import { UnassignedTeamRow } from "./UnassignedTeamRow"
 
-/** The count of the unassigned, a bit louder than a plain badge but never a warning. */
-export function CountBadge({ count, isAllDone }: { count: number; isAllDone: boolean }) {
-  return (
-    <Badge
-      variant={isAllDone ? "success" : "default"}
-      className="px-3 py-1 text-sm font-semibold"
-    >
-      {count}
-    </Badge>
-  )
-}
+/** The unassigned list is paged and searchable: a camp can have hundreds of people. */
+const UNASSIGNED_PAGE_SIZE = 10
 
 /**
  * The panel of the participants without a room (confirmed and to evaluate): search, rows to drag or
