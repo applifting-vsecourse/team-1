@@ -209,7 +209,7 @@ describe("suitable substitutes (US-104)", () => {
     const women = screen.getByRole("region", { name: "Women" })
     expect(within(men).getByText(/1 free men's bed/)).toBeInTheDocument()
     expect(within(women).getByText(/1 free women's bed/)).toBeInTheDocument()
-    expect(within(men).getByText("Sorted: in order of receipt, oldest first")).toBeInTheDocument()
+    expect(within(men).getByText("Oldest first")).toBeInTheDocument()
     expect(within(men).getAllByText("Adam Test")).not.toHaveLength(0)
     expect(within(men).queryByText("Jana Test")).toBeNull()
     expect(within(women).getAllByText("Jana Test")).not.toHaveLength(0)
@@ -240,7 +240,6 @@ describe("suitable substitutes (US-104)", () => {
     expect(await screen.findByRole("heading", { name: "Capacity is full" })).toBeVisible()
     expect(screen.getByText("Men · Occupied: 50 / 50")).toBeVisible()
     expect(screen.getByText("Women · Occupied: 3 / 3")).toBeVisible()
-    expect(screen.getByText("The remaining substitutes stay on the waitlist.")).toBeVisible()
     expect(screen.queryByRole("button", { name: /Confirm/ })).toBeNull()
   })
 
@@ -259,7 +258,9 @@ describe("suitable substitutes (US-104)", () => {
     )
     const dialog = await screen.findByRole("dialog")
     expect(within(dialog).getByText("Confirm Petr Test?")).toBeInTheDocument()
-    expect(within(dialog).getByText(/takes the last free men's bed/)).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/Takes the last free men's bed in .*Amount due:/),
+    ).toBeInTheDocument()
     expect(post).not.toHaveBeenCalled()
     await user.click(within(dialog).getByRole("button", { name: "Confirm attendance" }))
     expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/substitutes/a2/confirm")
@@ -277,9 +278,7 @@ describe("suitable substitutes (US-104)", () => {
     expect(
       await screen.findByText("The bed has meanwhile been taken by another organizer."),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText("Adam Test stays a substitute. The capacity is not exceeded."),
-    ).toBeInTheDocument()
+    expect(screen.getByText("Adam Test stays on the waitlist.")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Show current substitutes" }))
     expect((await screen.findAllByText("Petr Test")).length).toBeGreaterThan(0)
   })

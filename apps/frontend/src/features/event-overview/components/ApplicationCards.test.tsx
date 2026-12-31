@@ -41,6 +41,7 @@ const application = (overrides: Partial<ListedApplication> = {}): ListedApplicat
   amountDueCzk: 1000,
   amountPaidCzk: 400,
   amountOwedCzk: 600,
+  amountOverpaidCzk: 0,
   paymentStatus: "PARTIALLY_PAID",
   terms: [term(1, "CONFIRMED")],
   ...overrides,
@@ -101,12 +102,32 @@ describe("application cards on a phone", () => {
     setup([
       application(),
       application({ id: "a2", amountOwedCzk: 0, paymentStatus: "PAID" }),
-      application({ id: "a3", amountOwedCzk: -100, paymentStatus: "OVERPAID" }),
+      application({
+        id: "a3",
+        amountOwedCzk: 0,
+        amountOverpaidCzk: 100,
+        paymentStatus: "OVERPAID",
+      }),
     ])
     const [owing, paid, overpaid] = await screen.findAllByRole("listitem")
     expect(within(owing!).getByText(/Debt:/)).toHaveTextContent("600")
     expect(within(paid!).queryByText(/Debt:/)).not.toBeInTheDocument()
     expect(within(overpaid!).queryByText(/Debt:/)).not.toBeInTheDocument()
+  })
+
+  it("shows the overpayment of a cancelled term, which has nothing due", async () => {
+    setup([
+      application({
+        amountDueCzk: 0,
+        amountOwedCzk: 0,
+        amountOverpaidCzk: 400,
+        paymentStatus: "OVERPAID",
+        terms: [term(1, "CANCELLED")],
+      }),
+    ])
+    const row = await screen.findByRole("listitem")
+    expect(within(row).getByText("Nothing due")).toBeVisible()
+    expect(within(row).getByRole("button", { name: /^Overpayment: CZK\s400$/ })).toBeVisible()
   })
 
   it("has no payment action, only the arrow into the detail", async () => {

@@ -3,14 +3,7 @@ import { SlidersHorizontal, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 
 type FilterChip = { key: string; name: string; clear: () => void }
 
@@ -51,6 +44,7 @@ export function PaymentFiltersSheet({
         <SheetContent
           side="bottom"
           showCloseButton={false}
+          aria-describedby={undefined}
           className="max-h-dvh gap-6 overflow-y-auto px-4 py-6"
         >
           <div className="flex items-center justify-between">
@@ -65,7 +59,6 @@ export function PaymentFiltersSheet({
               </Button>
             </SheetClose>
           </div>
-          <SheetDescription>{t("applications.filtersImmediate")}</SheetDescription>
           {children}
         </SheetContent>
       </Sheet>

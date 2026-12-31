@@ -26,6 +26,7 @@ import {
 import { formatDateRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { applicationKeys, participantKeys } from "@/lib/queryKeys"
+import { cn } from "@/lib/utils"
 
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import {
@@ -95,7 +96,12 @@ export function TermStatusChange({
     >
       <DialogContent
         showCloseButton={!mutation.isPending}
-        className="max-h-[calc(100dvh-2rem)] gap-6 overflow-y-auto p-6 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:content-start sm:max-w-150"
+        className={cn(
+          "max-h-[calc(100dvh-2rem)] gap-6 overflow-y-auto p-6 sm:max-w-150",
+          term.status === "WAITLISTED"
+            ? "max-sm:top-auto max-sm:bottom-4 max-sm:translate-y-0"
+            : "max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:content-start",
+        )}
         onEscapeKeyDown={(event) => {
           if (mutation.isPending) event.preventDefault()
         }}
@@ -152,7 +158,6 @@ export function TermStatusChange({
             </SelectContent>
           </Select>
         </div>
-        {term.status === "WAITLISTED" ? <p>{t("termStatus.allowedChanges")}</p> : null}
         {isOverCapacity ? (
           <>
             <Alert variant="destructive">

@@ -53,7 +53,6 @@ describe("ParticipantEditDialog", () => {
     expect(within(dialog).getByText("Gender (can't be changed)")).toBeVisible()
     expect(within(dialog).getByText("rodice.novakovi@email.cz")).toBeVisible()
     expect(within(dialog).queryByRole("textbox", { name: /e-mail/i })).not.toBeInTheDocument()
-    expect(within(dialog).getByText(/The applicant will not get an e-mail/)).toBeVisible()
   })
 
   it("saves the changes, refreshes the detail, shows a toast and closes", async () => {

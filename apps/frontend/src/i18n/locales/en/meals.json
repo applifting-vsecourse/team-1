@@ -45,7 +45,7 @@
     "notes": "Allergies and notes",
     "participantNotesTitle": "Allergies and other requests",
     "personDiet": "Participant / diet",
-    "print": "Print summary",
+    "print": "Print",
     "printDetails": "Term: {{dates}} · {{diners}}",
     "printNotRecorded": "The print could not be recorded, so the summary was not printed.",
     "regularCombination": "Regular",

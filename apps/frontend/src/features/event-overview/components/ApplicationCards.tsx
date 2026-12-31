@@ -96,10 +96,7 @@ export function ApplicationCards({
                 filters={filters}
               />
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                {/* The frame shows the payment only beside a confirmed term; for the others it would only read "unpaid". */}
-                {hasPayments && row.terms.some((term) => term.status === "CONFIRMED") && (
-                  <ApplicationPaymentStatus application={row} />
-                )}
+                {hasPayments && <ApplicationPaymentStatus application={row} />}
                 {hasPayments && row.amountOwedCzk > 0 && (
                   <span className="font-medium">
                     {t("applications.owed")}: <MoneyAmount amountCzk={row.amountOwedCzk} />

@@ -158,7 +158,7 @@ export function PaymentDetail({
               id="refund-unavailable"
               className="text-center text-sm text-muted-foreground"
             >
-              {t("payment.refundUnavailableHint")}
+              {t("payment.refundUnavailable")}
             </p>
           )}
         </div>

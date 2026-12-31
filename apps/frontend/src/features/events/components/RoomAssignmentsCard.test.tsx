@@ -103,6 +103,18 @@ const otherTerm = {
   endsOn: "2027-07-25",
   rooms: [{ id: "r3-t2", name: "Room C", gender: "FEMALE" as const, beds: 3, freeBeds: 2 }],
 }
+const member = {
+  teamMemberTermId: "stay",
+  teamMemberId: "member",
+  name: "Marie Veselá",
+  function: "Garant",
+  gender: "FEMALE" as const,
+}
+const bedPath = "organizer/events/e1/team/terms/t1/stays/stay/bed"
+const teamDrag = (fromRoomId: string | null) => ({
+  active: { data: { current: { member, name: member.name, fromRoomId } } },
+})
+
 const base = (): RoomAssignments => ({
   eventId: "e1",
   termId: "t1",
@@ -169,7 +181,7 @@ const dragFrom = (applicationTermId: string, name: string, fromRoomId: string | 
   active: { data: { current: { applicationTermId, name, fromRoomId } } },
 })
 const overRoom = (roomId: string) => ({ over: { data: { current: { roomId } } } })
-const drop = (from: ReturnType<typeof dragFrom>, roomId: string) => {
+const drop = (from: ReturnType<typeof dragFrom | typeof teamDrag>, roomId: string) => {
   act(() => dnd.props?.onDragStart(from))
   act(() => dnd.props?.onDragEnd({ ...from, ...overRoom(roomId) }))
 }
@@ -499,7 +511,6 @@ describe("room assignment", () => {
       fullEverywhere([{ name: "Room B", beds: 1, freeBeds: 0 }])
       const { user, dialog } = await dropOnRoomB()
       expect(within(dialog).getAllByText("Extra bed +1")).toHaveLength(2)
-      expect(within(dialog).getAllByText("Beds after assigning: 1 + 1 extra bed")).toHaveLength(2)
       expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
       const boxes = within(dialog).getAllByRole("checkbox")
       expect(boxes[0]!).toBeDisabled()
@@ -921,6 +932,9 @@ describe("room assignment", () => {
     drop(dragFrom("p4", "Nikola Králová", null), "r2")
     const dialog = await screen.findByRole("dialog", { name: "Room B is full" })
     expect(within(dialog).getByText("1 + 1 extra bed")).toBeInTheDocument()
+    expect(dialog).toHaveAccessibleDescription(
+      "After you confirm, the room gets an extra bed (+1 bed) in this term.",
+    )
     expect(put).not.toHaveBeenCalled()
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -1063,7 +1077,8 @@ describe("room assignment", () => {
       expect(screen.queryByText("confirmed without a bed")).not.toBeInTheDocument()
       const table = screen.getByRole("table")
       expect(within(table).getByText("Overcrowded room · Occupancy: 2 / 1.")).toBeInTheDocument()
-      expect(within(table).getByText("Overcrowded")).toBeInTheDocument()
+      expect(within(table).queryByText("Overcrowded")).not.toBeInTheDocument()
+      expect(within(table).getByRole("button", { name: "Over capacity: 1" })).toBeInTheDocument()
     })
 
     it("confirms a warning with a note the organizer types", async () => {
@@ -1105,6 +1120,9 @@ describe("room assignment", () => {
       const table = await screen.findByRole("table")
       // No strip with text: just a small mark; the note shows only on hover or focus.
       expect(within(table).queryByText("Note: Family with a child")).not.toBeInTheDocument()
+      expect(
+        within(table).queryByRole("button", { name: /^Over capacity/ }),
+      ).not.toBeInTheDocument()
       const mark = within(table).getByRole("button", { name: "Overcrowding confirmed" })
       await user.hover(mark)
       expect((await screen.findAllByText("Note: Family with a child")).length).toBeGreaterThan(0)
@@ -1168,6 +1186,38 @@ describe("room assignment", () => {
         "Participant moved to the room",
         "Jana Nováková · Room C · Women's",
       ),
+    )
+  })
+
+  it("drops an unassigned team member using the team stay, never an application", async () => {
+    data.unassignedTeam = [member]
+    renderCard()
+    expect(
+      await screen.findByRole("button", { name: "Drag team member Marie Veselá" }),
+    ).toBeVisible()
+    drop(teamDrag(null), "r1")
+    await waitFor(() => expect(put).toHaveBeenCalledWith(bedPath, { json: { roomId: "r1" } }))
+  })
+
+  it("confirms locks once and requires explicit approval after a team capacity warning", async () => {
+    data.rooms[0]!.team = [member]
+    data.rooms[0]!.isLocked = true
+    put.mockRejectedValueOnce({ code: "TEAM_BED_OVER_CAPACITY" })
+    const user = renderCard()
+    await screen.findByText("Barbora Šimková")
+    drop(teamDrag("r1"), "r1")
+    drop(teamDrag("r1"), "r2")
+    const warning = await screen.findByRole("dialog", { name: "Room A is locked" })
+    expect(put).not.toHaveBeenCalled()
+    await user.click(within(warning).getByRole("button", { name: "Move" }))
+    const confirm = await screen.findByRole("button", { name: "Assign anyway" })
+    expect(put).toHaveBeenCalledTimes(1)
+    expect(put).toHaveBeenCalledWith(bedPath, { json: { roomId: "r2", confirmedRoomIds: ["r1"] } })
+    await user.click(confirm)
+    await waitFor(() =>
+      expect(put).toHaveBeenLastCalledWith(bedPath, {
+        json: { roomId: "r2", confirmOverCapacity: true, confirmedRoomIds: ["r1"] },
+      }),
     )
   })
 
@@ -1320,12 +1370,10 @@ describe("room assignment", () => {
     expect(await screen.findByText("No participant with this name.")).toBeInTheDocument()
   })
 
-  it("says it is optional while nobody is assigned, without a warning", async () => {
+  it("says when the room warnings appear while nobody is assigned", async () => {
     data = { ...base(), rooms: base().rooms.map((item) => ({ ...item, participants: [] })) }
     renderCard()
-    expect(
-      await screen.findByText("Assigning rooms is optional. You can do it any time, even on site."),
-    ).toBeInTheDocument()
+    expect(await screen.findByText("Shown after the first assignment.")).toBeInTheDocument()
   })
 
   it("shows the empty states: no rooms, no confirmed, all assigned", async () => {

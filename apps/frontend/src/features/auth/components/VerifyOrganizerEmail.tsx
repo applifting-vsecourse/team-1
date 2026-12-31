@@ -136,7 +136,6 @@ export function VerifyOrganizerEmail({ email, error }: Props) {
             </div>
           ) : null}
           <p>{t("registration.verifyDescription")}</p>
-          <p className="text-muted-foreground">{t("registration.verifyRestriction")}</p>
         </>
       )}
       {failure ? (

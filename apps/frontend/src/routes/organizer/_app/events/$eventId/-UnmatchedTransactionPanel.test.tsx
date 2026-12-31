@@ -10,7 +10,7 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { BankStatementImportPage } from "@/features/event-overview/components/BankStatementImportPage"
+import { BankStatementImportPage } from "./-BankStatementImportPage"
 
 const transaction = (id: string, overrides: Record<string, unknown> = {}) => ({
   id,

@@ -1042,7 +1042,7 @@ describe("CostsPage · calculated items", () => {
     expect(dialog.queryByRole("status")).not.toBeInTheDocument()
     expect(dialog.queryByLabelText("Quantity *")).not.toBeInTheDocument()
     expect(
-      dialog.getByText("Counts confirmed and archived applications in a term across all terms."),
+      dialog.getByText("Confirmed and archived applications in all terms."),
     ).toBeInTheDocument()
     await user.type(dialog.getByLabelText("Name *"), "Meals")
     await user.click(dialog.getByRole("combobox", { name: "Category *" }))
@@ -1240,7 +1240,7 @@ describe("CostsPage · calculated items", () => {
 
     expect(plain(dialog.getByRole("status"))).toBe("Potvrzené účasti: 96 · Plán: 200 640 Kč")
     expect(
-      dialog.getByText("Počítá potvrzené a archivované přihlášky v termínu ve všech termínech."),
+      dialog.getByText("Potvrzené a archivované přihlášky ve všech termínech."),
     ).toBeInTheDocument()
     await user.click(dialog.getByRole("radio", { name: "Cena × počet" }))
     await user.type(dialog.getByLabelText("Počet *"), "8")

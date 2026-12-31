@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Copy } from "lucide-react"
+import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -118,7 +118,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
       ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: programKeys.event(eventId) })
-      notify.success(t("saved"), t("savedDescription"))
+      notify.success(t("saved"))
     },
     onError: (error) => notify.error(t("saveFailed"), error.message),
   })
@@ -218,7 +218,6 @@ export function ProgramPage({ eventId }: { eventId: string }) {
                 size="lg"
                 onClick={openCopy}
               >
-                <Copy aria-hidden />
                 {t("copy.open")}
               </Button>
             ) : undefined
@@ -228,7 +227,6 @@ export function ProgramPage({ eventId }: { eventId: string }) {
               className={sectionMenuItemClassName}
               onSelect={openCopy}
             >
-              <Copy aria-hidden />
               {t("copy.open")}
             </DropdownMenuItem>
           }
@@ -243,6 +241,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
                 setEditor({ date })
               }}
             >
+              <Plus aria-hidden />
               {t("add")}
             </Button>
           }

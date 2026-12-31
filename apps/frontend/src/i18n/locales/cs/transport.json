@@ -36,20 +36,19 @@
     "type": "Typ"
   },
   "delete": "Smazat dopravu",
-  "deleteAck": "Rozumím, že účastníci o vybranou dopravu přijdou.",
+  "deleteAck": "Rozumím.",
   "deleteAction": "Smazat",
   "deleteDescription": "Doprava „{{name}}“ bude nenávratně smazána.",
   "deleteFailed": "Dopravu se nepodařilo smazat",
   "deleteTitle": "Smazat dopravu?",
   "deleteUnusedAction": "Smazat způsob",
-  "deleteUnusedEffect": "Po smazání nebude v nabídce dopravy.",
   "deleteUnusedInfo": "Tuto volbu zatím nevybral žádný účastník.",
   "deleteUnusedTitle": "Smazat způsob dopravy?",
   "deleteWarningTitle": "Pozor, doprava má účastníky",
-  "deleteWarning_few": "Tuto dopravu si vybrali {{count}} účastníci. Po smazání nebudou mít vybranou žádnou dopravu a budou si ji muset vybrat znovu. Systém je o tom neinformuje.",
-  "deleteWarning_many": "Tuto dopravu si vybralo {{count}} účastníků. Po smazání nebudou mít vybranou žádnou dopravu a budou si ji muset vybrat znovu. Systém je o tom neinformuje.",
-  "deleteWarning_one": "Tuto dopravu si vybral {{count}} účastník. Po smazání nebude mít vybranou žádnou dopravu a bude si ji muset vybrat znovu. Systém ho o tom neinformuje.",
-  "deleteWarning_other": "Tuto dopravu si vybralo {{count}} účastníků. Po smazání nebudou mít vybranou žádnou dopravu a budou si ji muset vybrat znovu. Systém je o tom neinformuje.",
+  "deleteWarning_few": "Vybralo si ji účastníků: {{count}}. Budou si muset vybrat znovu, systém je neupozorní.",
+  "deleteWarning_many": "Vybralo si ji účastníků: {{count}}. Budou si muset vybrat znovu, systém je neupozorní.",
+  "deleteWarning_one": "Vybralo si ji účastníků: {{count}}. Budou si muset vybrat znovu, systém je neupozorní.",
+  "deleteWarning_other": "Vybralo si ji účastníků: {{count}}. Budou si muset vybrat znovu, systém je neupozorní.",
   "deleted": "Doprava smazána",
   "deleting": "Mažu…",
   "departureColumn": "Odjezd",
@@ -59,8 +58,7 @@
   "editOwnTitle": "Upravit vlastní dopravu",
   "editTitle": "Upravit dopravu",
   "empty": "Zatím tu nejsou žádné spoje.",
-  "exceededBy": "Překročení: {{count}}",
-  "exceededWarning": "Kapacita tohoto spoje je plná. Po výběru bude překročena, překročení: {{count}}.",
+  "exceededWarning": "Spoj je plný. Nad kapacitu po výběru: {{count}}",
   "instructionsLabel": "Pokyny pro účastníky s touto dopravou",
   "instructionsPlaceholder": "Čas srazu, adresa, parkování, zavazadla…",
   "instructionsShowLess": "Zobrazit méně",
@@ -82,7 +80,7 @@
   "placeColumn": "Místo odjezdu",
   "placeLabel": "Místo srazu *",
   "printChecklist": {
-    "action": "Vytisknout seznam",
+    "action": "Vytisknout",
     "phone": "Telefon účastníka",
     "title": "Seznam pro spoj"
   },
@@ -136,7 +134,7 @@
     "participants": "Účastníci",
     "stay": "Příjezdy a odjezdy"
   },
-  "whenHint": "Datum a čas napište nebo vyberte z kalendáře. Např. 12. 7. 2027 8:00.",
+  "whenHint": "Např. 12. 7. 2027 8:00",
   "whenInvalid": "Zadejte platné datum a čas.",
   "whenLabel": "Datum a čas odjezdu *"
 }

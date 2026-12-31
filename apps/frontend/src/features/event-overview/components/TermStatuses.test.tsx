@@ -406,9 +406,11 @@ describe("designed status states", () => {
     setup()
     const user = userEvent.setup()
     await user.click(await screen.findByRole("button", { name: "Change status" }))
+    // A phone gets a compact card, not a screen-high sheet with empty space.
+    expect(screen.getByRole("dialog")).not.toHaveClass("max-sm:h-dvh")
     expect(screen.getByRole("button", { name: "Save status" })).toBeDisabled()
     expect(patch).not.toHaveBeenCalled()
-    expect(screen.getByText(/Occupancy: 50\/50 → 51\/50/)).toBeVisible()
+    expect(screen.getByText(/Occupancy: 50 \/ 50 → 51 \/ 50/)).toBeVisible()
     await user.click(
       screen.getByRole("checkbox", { name: "I knowingly confirm the application over capacity." }),
     )
@@ -418,6 +420,19 @@ describe("designed status states", () => {
         json: { status: "CONFIRMED", confirmOverCapacity: true },
       }),
     )
+  })
+  it.each([
+    ["WAITLISTED", false],
+    ["TO_EVALUATE", true],
+    ["CONFIRMED", true],
+  ] as const)("fills the phone screen for %s: %s", async (status, isFullScreen) => {
+    const allowedStatuses = ["WAITLISTED", "CONFIRMED", "CANCELLED"]
+    get.mockReturnValue({
+      json: () => Promise.resolve([term({ status, owedCzk: 500, allowedStatuses })]),
+    })
+    setup()
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Change status" }))
+    expect(screen.getByRole("dialog").classList.contains("max-sm:h-dvh")).toBe(isFullScreen)
   })
   it("keeps the selected state after an error and allows retry", async () => {
     get.mockReturnValue({ json: () => Promise.resolve([term()]) })
