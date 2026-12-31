@@ -49,10 +49,7 @@ export function CancellationStartForm({ event }: { event: OrganizerEvent }) {
           t("cancellationStart.savedDate", { date: formatDate(saved.cancellationStartsOn) }),
         )
       } else {
-        notify.success(
-          t("cancellationStart.clearedTitle"),
-          t("cancellationStart.clearedDescription"),
-        )
+        notify.success(t("cancellationStart.clearedTitle"))
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: eventKeys.detail(event.id) }),

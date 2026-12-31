@@ -152,7 +152,6 @@ export function TermStatusChange({
             </SelectContent>
           </Select>
         </div>
-        {term.status === "WAITLISTED" ? <p>{t("termStatus.allowedChanges")}</p> : null}
         {isOverCapacity ? (
           <>
             <Alert variant="destructive">

@@ -14,8 +14,6 @@
   "notFilled": "Přihlašovatel zatím žádné zdravotní omezení neposkytl.",
   "notFilledHint": "Chybějící údaj neznamená, že účastník nemá žádná zdravotní omezení.",
   "noteLabel": "Zdravotní omezení účastníka",
-  "organizerAccessText": "Zdravotní omezení není dostupné ostatním uživatelům. Potravinové alergie jsou uvedené ve stravování.",
-  "organizerAccessTitle": "Přístup pouze pro organizátora",
   "organizerCardTitle": "Zdravotní omezení účastníka",
   "organizerConsent": "Potvrzuji, že mám od přihlašovatele výslovný souhlas se zpracováním zdravotního omezení účastníka.",
   "organizerNoRestriction": "Účastník potvrdil, že nemá žádné zdravotní omezení.",

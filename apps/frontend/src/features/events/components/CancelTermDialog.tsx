@@ -138,7 +138,6 @@ export function CancelTermDialog({
             <Alert variant="destructive">
               <CircleAlert />
               <AlertTitle>{t("terms.cancelDialog.warningTitle")}</AlertTitle>
-              <AlertDescription>{t("terms.cancelDialog.warningText")}</AlertDescription>
             </Alert>
             <div className="flex flex-col gap-2 rounded-lg border px-4 py-3">
               <p className="text-2xl font-bold tracking-tight">
@@ -151,8 +150,6 @@ export function CancelTermDialog({
                   toEvaluate: t("terms.cancelDialog.toEvaluate", { count: term.toEvaluateCount }),
                 })}
               </p>
-              <p className="text-sm text-muted-foreground">{t("terms.cancelDialog.unchanged")}</p>
-              <p className="text-sm text-muted-foreground">{t("terms.cancelDialog.emails")}</p>
               {hasPayments ? (
                 <p className="text-sm text-muted-foreground">{t("terms.cancelDialog.refunds")}</p>
               ) : null}

@@ -4,13 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { DialogStep } from "@/components/molecules/DialogStep"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Form } from "@/components/ui/form"
 import { cn } from "@/lib/utils"
 
@@ -54,7 +48,6 @@ export function TermFormDialog({
     state
   const fields = { form, startsOn, endsOn, isPending }
   const isNarrow = isPaymentDateFixed || step === "launch"
-  const description = isNarrow ? null : t("terms.form.description")
   const stepTitle =
     step === "due"
       ? t("terms.form.dueStep")
@@ -70,7 +63,7 @@ export function TermFormDialog({
     >
       <DialogContent
         className={cn("gap-4 p-4 sm:p-6", isNarrow ? "sm:max-w-lg" : "max-sm:px-3 sm:max-w-200")}
-        aria-describedby={description ? "term-form-description" : undefined}
+        aria-describedby={undefined}
         closeButtonDisabled={isPending}
         onInteractOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => {
@@ -81,9 +74,6 @@ export function TermFormDialog({
           <DialogTitle className="text-lg tracking-tight">
             {term ? t("terms.form.editTitle") : t("terms.form.addTitle")}
           </DialogTitle>
-          {description ? (
-            <DialogDescription id="term-form-description">{description}</DialogDescription>
-          ) : null}
         </DialogHeader>
         <Form {...form}>
           <form
