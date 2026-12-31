@@ -10,8 +10,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
-import { ProgramPage } from "@/features/program/components/ProgramPage"
 import { HOUR_HEIGHT, toMinutes } from "@/features/program/lib/calendar"
+
+import { ProgramPage } from "./-ProgramPage"
 
 vi.stubGlobal(
   "ResizeObserver",
