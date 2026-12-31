@@ -590,7 +590,7 @@ describe("designed status states", () => {
       json: () => Promise.resolve([term({ status, owedCzk: 500, allowedStatuses })]),
     })
     setup()
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Change status" }))
+    await openChangeStatus(userEvent.setup())
     expect(screen.getByRole("dialog").classList.contains("max-sm:h-dvh")).toBe(isFullScreen)
   })
   it("keeps the selected state after an error and allows retry", async () => {

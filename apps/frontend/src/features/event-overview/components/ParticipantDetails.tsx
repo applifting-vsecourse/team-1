@@ -65,6 +65,8 @@ export function ParticipantDetails({ application, hasIconEdit }: ParticipantDeta
           <Button
             variant="ghost"
             size="icon-sm"
+            // A long name would run the tooltip off a phone screen.
+            tooltipClassName="max-w-[calc(100vw-2rem)] wrap-anywhere"
             aria-label={t("detail.participant.editNamed", {
               name: `${application.firstName} ${application.lastName}`,
             })}

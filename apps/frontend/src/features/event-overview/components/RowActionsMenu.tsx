@@ -39,6 +39,8 @@ export function RowActionsMenu({
           type="button"
           variant="ghost"
           size="icon-sm"
+          // A long name would run the tooltip off a phone screen.
+          tooltipClassName="max-w-[calc(100vw-2rem)] wrap-anywhere"
           aria-label={label}
         >
           <Ellipsis aria-hidden />
