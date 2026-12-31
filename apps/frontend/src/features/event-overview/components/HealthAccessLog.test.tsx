@@ -125,4 +125,59 @@ describe("HealthAccessLog", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }))
     expect(await screen.findByText(/Nobody has entered/)).toBeInTheDocument()
   })
+
+  /** Answers by the requested page, as the server does; `total` may grow between requests. */
+  const serve = (log: { total: number; holdFirstPage?: boolean }) => {
+    get.mockImplementation((_: string, { searchParams }: { searchParams: { page: number } }) => ({
+      json: () => {
+        if (searchParams.page === 1 && log.holdFirstPage) return new Promise(() => undefined)
+        const from = (searchParams.page - 1) * 20
+        const length = Math.max(0, Math.min(20, log.total - from))
+        return Promise.resolve({
+          total: log.total,
+          items: Array.from({ length }, (_, index) => entry(`e${from + index}`)),
+        })
+      },
+    }))
+  }
+  const open = (name: string) => userEvent.setup().click(screen.getByRole("button", { name }))
+  const lastParams = () => (get.mock.lastCall as [string, { searchParams: object }])[1].searchParams
+
+  it("does not pin the later pages to a row of the page just left", async () => {
+    const log = { total: 41, holdFirstPage: false }
+    serve(log)
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+    render(
+      <QueryClientProvider client={client}>
+        <HealthAccessLog applicationId="a1" />
+      </QueryClientProvider>,
+    )
+    await screen.findByRole("list")
+    await open("Page 3")
+    await screen.findByText("41–41 / 41")
+
+    // The first page has left the cache and does not arrive.
+    log.holdFirstPage = true
+    await open("Page 1")
+    await open("Page 2")
+
+    expect(lastParams()).toEqual({ page: 1 })
+  })
+
+  it("starts from the first page again once a late write shifts the rows", async () => {
+    const log = { total: 22 }
+    serve(log)
+    setup()
+    await screen.findByRole("list")
+
+    // A record with an older time committed after the first page was read.
+    log.total = 23
+    await open("Page 2")
+
+    expect(await screen.findByText("1–20 / 23")).toBeInTheDocument()
+    expect(within(await screen.findByRole("list")).getAllByRole("listitem")).toHaveLength(20)
+    await open("Page 2")
+    expect(await screen.findByText("21–23 / 23")).toBeInTheDocument()
+    expect(lastParams()).toEqual({ page: 2, upTo: "e0" })
+  })
 })

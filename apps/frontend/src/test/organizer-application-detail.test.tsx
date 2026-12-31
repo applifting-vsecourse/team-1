@@ -272,6 +272,24 @@ it("refreshes the audit trail when focus returns with the meals row closed", asy
   }
 })
 
+it("drops the count of the access records once the access is refused", async () => {
+  renderDetail(() => Promise.resolve([]))
+  expect(await screen.findByRole("link", { name: /Entries: 0/ })).toBeVisible()
+
+  get.mockImplementation(() => ({ json: () => Promise.reject(new Error("403")) }))
+  try {
+    act(() => focusManager.setFocused(false))
+    act(() => focusManager.setFocused(true))
+    await waitFor(
+      () => expect(screen.queryByRole("link", { name: /Entries:/ })).not.toBeInTheDocument(),
+      { timeout: 5000 },
+    )
+    expect(screen.getByRole("link", { name: /Access to health data/ })).toBeVisible()
+  } finally {
+    act(() => focusManager.setFocused(undefined))
+  }
+})
+
 it.each([false, true])(
   "reads the restrictions on every editor opening (row open: %s)",
   async (isOpen) => {

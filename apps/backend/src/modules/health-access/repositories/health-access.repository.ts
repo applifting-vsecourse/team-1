@@ -60,23 +60,27 @@ export class HealthAccessRepository {
         ],
       }),
     }
-    const [total, items] = await Promise.all([
-      this.prisma.healthAccessLog.count({ where }),
-      this.prisma.healthAccessLog.findMany({
-        where,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        take: HEALTH_ACCESS_PAGE_SIZE,
-        skip: (page - 1) * HEALTH_ACCESS_PAGE_SIZE,
-        select: {
-          id: true,
-          kind: true,
-          subject: true,
-          actorName: true,
-          createdAt: true,
-          term: { select: { name: true, startsOn: true, endsOn: true } },
-        },
-      }),
-    ])
+    // One snapshot: the count alone decides whether there is a next page.
+    const [total, items] = await this.prisma.$transaction(
+      [
+        this.prisma.healthAccessLog.count({ where }),
+        this.prisma.healthAccessLog.findMany({
+          where,
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          take: HEALTH_ACCESS_PAGE_SIZE,
+          skip: (page - 1) * HEALTH_ACCESS_PAGE_SIZE,
+          select: {
+            id: true,
+            kind: true,
+            subject: true,
+            actorName: true,
+            createdAt: true,
+            term: { select: { name: true, startsOn: true, endsOn: true } },
+          },
+        }),
+      ],
+      { isolationLevel: "RepeatableRead" },
+    )
     return { total, items }
   }
 }

@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { Pagination } from "@/components/molecules/Pagination"
 import { Card } from "@/components/ui/card"
 import {
   Table,
@@ -22,6 +21,7 @@ import {
   healthAccessLogQueryOptions,
   type HealthAccessEntry,
 } from "@/features/event-overview/api/healthAccessLog"
+import { PaymentListPagination } from "@/features/event-overview/components/PaymentListPagination"
 
 /**
  * Who viewed, printed, exported, entered or changed the health and meal restrictions of one application,
@@ -30,11 +30,21 @@ import {
 // Figma (Design system v2): Přístupy ke zdravotním údajům · seznam · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28460-65850 (360 px: node-id=28460-66522; empty: node-id=28461-65581, 360 px: node-id=28461-65839)
 export function HealthAccessLog({ applicationId }: { applicationId: string }) {
   const { t } = useTranslation("eventOverview")
-  const [{ page, upTo }, setView] = useState<{ page: number; upTo?: string }>({ page: 0 })
-  const { data, isPending, isPlaceholderData, error, refetch } = useQuery({
+  // `upTo` and `total` are what the first page showed when it was left.
+  const [{ page, upTo, total }, setView] = useState<{
+    page: number
+    upTo?: string
+    total?: number
+  }>({ page: 0 })
+  const { data, isPending, isFetching, isPlaceholderData, error, refetch } = useQuery({
     ...healthAccessLogQueryOptions(applicationId, page, upTo),
     placeholderData: keepPreviousData,
   })
+  // A write committed late can carry a time older than `upTo` and shift the rows of the later
+  // pages; the growing count gives it away, so start again from the first page.
+  if (page > 0 && !isFetching && !isPlaceholderData && data && data.total !== total) {
+    setView({ page: 0 })
+  }
   if (isPending) return <LoadingState />
   if (error) {
     return (
@@ -108,23 +118,21 @@ export function HealthAccessLog({ applicationId }: { applicationId: string }) {
           </ul>
         </>
       )}
-      {pageCount > 1 ? (
-        <div className="border-t border-border p-4">
-          <Pagination
-            page={page}
-            pageCount={pageCount}
-            pageSize={HEALTH_ACCESS_PAGE_SIZE}
-            total={data.total}
-            onPageChange={(next) =>
-              // The first page is always the newest; leaving it pins the others to what it showed.
-              setView({
-                page: next,
-                upTo: next === 0 ? undefined : page === 0 ? data.items[0]?.id : upTo,
-              })
-            }
-          />
-        </div>
-      ) : null}
+      <PaymentListPagination
+        className="border-t border-border p-4 md:px-4"
+        page={page}
+        pageCount={pageCount}
+        pageSize={HEALTH_ACCESS_PAGE_SIZE}
+        total={data.total}
+        onPageChange={(next) => {
+          // The first page is always the newest; leaving it pins the others to what it showed.
+          if (next === 0) return setView({ page: 0 })
+          if (page > 0) return setView({ page: next, upTo, total })
+          // Until the first page arrives, `data` is still the page left behind.
+          if (isPlaceholderData) return
+          setView({ page: next, upTo: data.items[0]?.id, total: data.total })
+        }}
+      />
     </Card>
   )
 }

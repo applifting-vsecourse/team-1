@@ -5,9 +5,12 @@ import { describe, expect, it, vi } from "vitest"
 import { HealthAccessSubtitle } from "@/features/event-overview/components/HealthAccessSubtitle"
 
 const { queryFn } = vi.hoisted(() => ({ queryFn: vi.fn() }))
-vi.mock("@/features/event-overview/api/payments", () => ({
-  paymentQueryOptions: () => ({ queryKey: ["payment"], queryFn }),
-}))
+vi.mock("@/features/event-overview/api/payments", async () => {
+  const { overviewKeys } = await import("@/features/event-overview/api/queryKeys")
+  return {
+    paymentQueryOptions: (id: string) => ({ queryKey: overviewKeys.paymentsOf(id), queryFn }),
+  }
+})
 
 describe("HealthAccessSubtitle", () => {
   it("drops the name once a refetch is refused", async () => {

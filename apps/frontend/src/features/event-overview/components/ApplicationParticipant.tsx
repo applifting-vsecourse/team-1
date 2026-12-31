@@ -39,7 +39,8 @@ export function ApplicationParticipant({
           <LinkRow
             title={t("healthAccess.title")}
             description={
-              healthAccess.data
+              // A refused refetch keeps the earlier data; the count must go with the access.
+              healthAccess.isSuccess
                 ? t("healthAccess.count", { count: healthAccess.data.total })
                 : undefined
             }
