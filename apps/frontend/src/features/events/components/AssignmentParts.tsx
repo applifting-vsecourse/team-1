@@ -43,8 +43,9 @@ import { ParticipantChipMenu } from "./ParticipantChipMenu"
 import { RoomDragHandle } from "./RoomDragHandle"
 import { TeamChip } from "./TeamChip"
 
-/** What is being dragged: a participant of the unassigned list, or one taken out of a room. */
-export type DragData = { applicationTermId: string; name: string; fromRoomId: string | null }
+export type ParticipantDrag = { applicationTermId: string; name: string; fromRoomId: string | null }
+export type DragData =
+  ParticipantDrag | { member: AssignmentTeamMember; name: string; fromRoomId: string | null }
 
 /** The chip that follows the pointer while dragging. */
 export function ParticipantGhost({ name }: { name: string }) {
@@ -289,7 +290,11 @@ function Chips({
           scope={scope}
           actions={
             onMoveTeam && onRemoveTeam
-              ? { onMove: () => onMoveTeam(member), onRemove: () => onRemoveTeam(member) }
+              ? {
+                  roomId: room.id,
+                  onMove: () => onMoveTeam(member),
+                  onRemove: () => onRemoveTeam(member),
+                }
               : undefined
           }
         />
