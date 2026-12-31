@@ -16,6 +16,7 @@ export function useTeamBedAssignment({
   termId,
   member,
   currentRoomId,
+  overCapacity,
   rooms,
   onClose,
 }: {
@@ -23,13 +24,17 @@ export function useTeamBedAssignment({
   termId: string
   member: AssignmentTeamMember
   currentRoomId: string | null
+  overCapacity?: { roomId: string; confirmedRoomIds: string[] }
   rooms: AssignmentRoom[]
   onClose: () => void
 }) {
   const client = useQueryClient()
-  const [selectedId, setSelectedId] = useState("")
+  const [selectedId, setSelectedId] = useState(overCapacity?.roomId ?? "")
+  const [isFromDrop, setIsFromDrop] = useState(Boolean(overCapacity))
   const roomLock = useRoomLockConfirmation()
-  const [confirmedLocks, setConfirmedLocks] = useState<string[]>([])
+  const [confirmedLocks, setConfirmedLocks] = useState<string[]>(
+    overCapacity?.confirmedRoomIds ?? [],
+  )
   const mutation = useMutation({
     networkMode: "always",
     mutationFn: ({
@@ -58,11 +63,13 @@ export function useTeamBedAssignment({
       onClose()
     },
   })
-  const isConfirmationNeeded = apiErrorCode(mutation.error) === "TEAM_BED_OVER_CAPACITY"
+  const isConfirmationNeeded =
+    isFromDrop || apiErrorCode(mutation.error) === "TEAM_BED_OVER_CAPACITY"
   const isMove = currentRoomId !== null
   const current = rooms.find(({ id }) => id === currentRoomId)
   const selected = rooms.find(({ id }) => id === selectedId)
   const select = (id: string) => {
+    setIsFromDrop(false)
     setSelectedId(id)
     setConfirmedLocks([])
     mutation.reset()
@@ -80,6 +87,7 @@ export function useTeamBedAssignment({
       (confirmedRoomIds) => {
         const allConfirmedRoomIds = [...confirmedLocks, ...confirmedRoomIds]
         setConfirmedLocks(allConfirmedRoomIds)
+        setIsFromDrop(false)
         mutation.mutate({
           isConfirmed: isConfirmationNeeded,
           confirmedRoomIds: allConfirmedRoomIds,
