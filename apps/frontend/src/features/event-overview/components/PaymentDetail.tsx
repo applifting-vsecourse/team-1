@@ -26,7 +26,7 @@ import { DeleteCancellationFeeDialog } from "@/features/event-overview/component
 import { RetainedRefundDialog } from "@/features/event-overview/components/cancellation-fee/RetainedRefundDialog"
 import { OrganizerTermPaymentCard } from "@/features/event-overview/components/OrganizerTermPaymentCard"
 import { PaymentCancellation } from "@/features/event-overview/components/PaymentCancellation"
-import { PaymentCorrection } from "@/features/event-overview/components/PaymentCorrection"
+import { PaymentCorrection } from "@/features/event-overview/components/PaymentCorrection/PaymentCorrection"
 import {
   PaymentEditor,
   type RecordType,

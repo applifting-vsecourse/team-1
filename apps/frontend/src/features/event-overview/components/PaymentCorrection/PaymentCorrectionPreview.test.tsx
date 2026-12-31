@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import type { PaymentTerm } from "@/features/event-overview/api/payments"
-import { PaymentCorrectionPreview } from "@/features/event-overview/components/PaymentCorrectionPreview"
+import { PaymentCorrectionPreview } from "@/features/event-overview/components/PaymentCorrection/PaymentCorrectionPreview"
 
 const terms = [
   { termId: "t1", startsOn: "2027-07-12", endsOn: "2027-07-18" },
