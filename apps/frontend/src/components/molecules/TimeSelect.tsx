@@ -54,10 +54,11 @@ export function TimeSelect({
         props.onBlur?.(event)
       }}
       onChange={(event) => {
-        const typed = event.target.value
         // The native time input filters on its own; a text one has to be told.
-        if (type === "text" && !PARTIAL_TIME.test(typed.replace(/\s/g, ""))) return
-        onChange(typed)
+        if (type !== "text") return onChange(event.target.value)
+        // Spaces are dropped, not refused, so a pasted `8 : 30` still goes in.
+        const typed = event.target.value.replace(/\s/g, "")
+        if (PARTIAL_TIME.test(typed)) onChange(typed)
       }}
     />
   )

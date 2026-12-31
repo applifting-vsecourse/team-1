@@ -241,6 +241,10 @@ describe("EventSettings", () => {
     await user.clear(time)
     await user.type(time, "ab0x8:1-5h9")
     expect(time).toHaveValue("08:15")
+
+    await user.clear(time)
+    await user.type(time, "0 8:1 5")
+    expect(time).toHaveValue("08:15")
   })
 
   it("offers both modes with automatic preselected", async () => {
