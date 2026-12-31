@@ -14,10 +14,9 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { SubmissionStatus as Data } from "@/features/application-form/api/submissionStatus"
-import {
-  SubmissionStatus,
-  type SignedInParticipant,
-} from "@/features/application-form/components/SubmissionStatus"
+import type { SignedInParticipant } from "@/features/application-form/components/AccountBlock/lib/account-action"
+
+import { SubmissionStatusPage as SubmissionStatus } from "./-SubmissionStatusPage"
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({ api: { get } }))
