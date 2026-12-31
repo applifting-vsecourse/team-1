@@ -1,7 +1,7 @@
 import type { Ref } from "react"
 import { useTranslation } from "react-i18next"
 
-import { SettingsRow } from "@/components/molecules/SettingsRows"
+import { SettingsRow } from "@/components/molecules/SettingsRow"
 import { Button } from "@/components/ui/button"
 
 import type { SessionUser } from "@/features/auth/api/authSessionQueryOptions"

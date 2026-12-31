@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 
-import { LogoSymbol } from "@/components/atoms/Logo"
+import { LogoSymbol } from "@/components/atoms/LogoSymbol"
 import type { Checklist } from "@/components/molecules/PrintChecklist"
 import { cn } from "@/lib/utils"
 

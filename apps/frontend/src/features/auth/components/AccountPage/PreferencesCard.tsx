@@ -1,7 +1,8 @@
 import { Globe } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { SettingsRow, SettingsSection } from "@/components/molecules/SettingsRows"
+import { SettingsRow } from "@/components/molecules/SettingsRow"
+import { SettingsSection } from "@/components/molecules/SettingsSection"
 import { ThemeSegmentedControl } from "@/components/molecules/ThemeSegmentedControl"
 import {
   Select,

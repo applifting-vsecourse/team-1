@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next"
 
 import { BrandPageHeader } from "@/components/molecules/BrandPageHeader"
 import { DiscardChangesDialog } from "@/components/molecules/DiscardChangesDialog"
-import { SettingsRow, SettingsSection } from "@/components/molecules/SettingsRows"
+import { SettingsRow } from "@/components/molecules/SettingsRow"
+import { SettingsSection } from "@/components/molecules/SettingsSection"
 import { Button } from "@/components/ui/button"
 import { useConnectionFeedback } from "@/hooks/useConnectionFeedback"
 
