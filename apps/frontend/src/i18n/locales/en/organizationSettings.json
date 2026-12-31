@@ -3,6 +3,7 @@
     "cancel": "Cancel",
     "edit": "Edit",
     "empty": "Not filled in yet.",
+    "fieldRequired": "Fill in this field.",
     "fields": {
       "address": "Address",
       "city": "City",
@@ -17,6 +18,7 @@
     "hint": "Optional. We print them on the invoice for the event fee.",
     "loadFailed": "Billing details could not be loaded",
     "notFilled": "Not filled in",
+    "requiredNote": "* Required fields",
     "save": "Save",
     "saved": "Billing details are saved.",
     "title": "Billing details"

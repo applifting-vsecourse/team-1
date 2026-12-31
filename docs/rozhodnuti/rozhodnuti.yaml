@@ -6138,6 +6138,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-399
   z_otazek: []
   dokumentace: []
 - id: D-296
@@ -7110,24 +7112,25 @@ rozhodnuti:
     stav: ceka
 - id: D-359
   nazev: Ikony a text na tlačítkách
-  text: Akce v řádcích jsou ikony s tooltipem, lišty a dialogy text, „Přidat“ vždy s +. Akce u termínů v detailu přihlášky jsou v menu ⋯, „Zaznamenat platbu“ zůstává textem. Účastnická část zůstává textová.
+  text: Akce v řádcích jsou ikony s tooltipem, lišty a dialogy text, „Přidat“ vždy s +. Akce u termínů v detailu přihlášky jsou v menu ⋯, „Zaznamenat platbu“ zůstává textem. Potvrzovací tlačítko v patičce dialogu je bez +. Účastnická část zůstává textová.
   typ: design
   oblast: technický základ
   datum: '2026-12-14'
   zdroj:
-  - popis: 'rozhodnutí PM 14. 12. 2026, #1207'
+  - popis: 'rozhodnutí PM 14. 12. 2026, #1207; schváleno s návrhem 30. 12. 2026, #1479'
     url: https://github.com/applifting-vsecourse/team-1/issues/1207
   us:
   - label: '#1207'
     url: https://github.com/applifting-vsecourse/team-1/issues/1207
   rozhodl:
   - pm
-  stav: navrh
+  stav: platne
   z_otazek: []
   dokumentace:
   - soubor: DESIGN.md
     popis: pravidlo pro ikony a text na tlačítkách
-    stav: ceka
+    stav: hotovo
+    commit: 33475ea82
   navrhl: pm
 - id: D-360
   nazev: 'Nedokončená akce: jednotné znění „Akce zatím není připravená“'
@@ -7985,6 +7988,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-397
   meni:
   - D-319
   - D-326
@@ -8030,3 +8035,82 @@ rozhodnuti:
     popis: 'pravidlo pro opakování údajů v oddílu Copy'
     stav: ceka
   poznamka: 'U „Přidat termín“ se rozhodnutí liší od návrhu v auditu: dialog se otevírá jen z detailu jedné přihlášky.'
+- id: D-396
+  nazev: 'Rozpočtová rezerva: smazání, uzavření a odškrtnutí'
+  text: 'Doplňuje D-388. Smazat jde jen rezerva bez čerpání, jinak aplikace vysvětlí, proč to nejde. K uzavřené nákladové položce nejde výdaj z rezervy přidat, upravit ani smazat, dokud se položka znovu neotevře; stejně tak v uzavřené rezervě, dokud se znovu neotevře rezerva. Při úpravě výdaje jde „Hradit z rozpočtové rezervy“ odškrtnout a výdaj se vrátí k položce nebo mezi výdaje bez položky.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-12-30'
+  zdroj:
+  - popis: 'dotaz vývojáře v #953, rozhodnutí PM 30. 12. 2026'
+    url: https://github.com/applifting-vsecourse/team-1/issues/953#issuecomment-8221806642
+  us:
+  - label: '#953'
+    url: https://github.com/applifting-vsecourse/team-1/issues/953
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-397
+  nazev: 'Požadované dokumenty: po kom se chtějí a co jde smazat'
+  text: 'Požadovaný dokument se chce jen po potvrzených, ne po přihláškách k vyhodnocení a náhradnících; platí i pro kartu a filtr „Chybí dokument“. Organizátor může soubor nahraný přihlašovatelem smazat v jakémkoli stavu a dokument je pak znovu nevyřízený. Celý požadavek na dokument jde v Nastavení akce smazat, jen dokud ho nikdo nenahrál ani neodevzdal na papíře; jinak aplikace vysvětlí, proč to nejde.'
+  typ: produkt
+  oblast: logistika
+  datum: '2026-12-30'
+  zdroj:
+  - popis: 'nejasnosti v popisu PR #1437, rozhodnutí PM 30. 12. 2026'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1437
+  us:
+  - label: '#62'
+    url: https://github.com/applifting-vsecourse/team-1/issues/62
+  - label: '#63'
+    url: https://github.com/applifting-vsecourse/team-1/issues/63
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-394
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: 'po kom se požadovaný dokument chce a co jde smazat'
+    stav: ceka
+- id: D-398
+  nazev: 'Zálohy databáze: úložiště a uchování'
+  text: 'Zálohy se ukládají do Backblaze B2 v bezplatném limitu. Půlhodinové zálohy se drží 3 dny, potom zůstává jedna denně do 30. dne. Účet založí vývojář, který zálohy staví, na týmový e-mail, ne na osobní. Produkce zatím nemá termín; přístup k databázi se vyřeší při jejím zakládání a #76 zůstává do té doby otevřený.'
+  typ: technicke
+  oblast: technický základ
+  datum: '2026-12-30'
+  zdroj:
+  - popis: 'dotaz vývojáře v PR #1237, rozhodnutí PM 30. 12. 2026'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1237#issuecomment-8234661251
+  us:
+  - label: '#76'
+    url: https://github.com/applifting-vsecourse/team-1/issues/76
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-399
+  nazev: 'Dialogy neříkají, že přihlašovatel dostane e-mail'
+  text: 'Věta o tom, že přihlašovatel dostane e-mail, se maže ze všech dialogů organizátora včetně potvrzení, zamítnutí a zařazení mezi náhradníky v seznamu přihlášek. Odesílání e-mailů se nemění.'
+  typ: design
+  oblast: design
+  datum: '2026-12-30'
+  zdroj:
+  - popis: 'otázka z auditu textů v #629, rozhodnutí PM 30. 12. 2026'
+    url: https://github.com/applifting-vsecourse/team-1/issues/629#issuecomment-7050957412
+  us:
+  - label: '#629'
+    url: https://github.com/applifting-vsecourse/team-1/issues/629
+  - label: '#1023'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1023
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-295
+  z_otazek: []
+  dokumentace: []

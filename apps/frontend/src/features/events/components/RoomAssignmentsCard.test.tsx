@@ -103,6 +103,18 @@ const otherTerm = {
   endsOn: "2027-07-25",
   rooms: [{ id: "r3-t2", name: "Room C", gender: "FEMALE" as const, beds: 3, freeBeds: 2 }],
 }
+const member = {
+  teamMemberTermId: "stay",
+  teamMemberId: "member",
+  name: "Marie Veselá",
+  function: "Garant",
+  gender: "FEMALE" as const,
+}
+const bedPath = "organizer/events/e1/team/terms/t1/stays/stay/bed"
+const teamDrag = (fromRoomId: string | null) => ({
+  active: { data: { current: { member, name: member.name, fromRoomId } } },
+})
+
 const base = (): RoomAssignments => ({
   eventId: "e1",
   termId: "t1",
@@ -169,7 +181,7 @@ const dragFrom = (applicationTermId: string, name: string, fromRoomId: string | 
   active: { data: { current: { applicationTermId, name, fromRoomId } } },
 })
 const overRoom = (roomId: string) => ({ over: { data: { current: { roomId } } } })
-const drop = (from: ReturnType<typeof dragFrom>, roomId: string) => {
+const drop = (from: ReturnType<typeof dragFrom | typeof teamDrag>, roomId: string) => {
   act(() => dnd.props?.onDragStart(from))
   act(() => dnd.props?.onDragEnd({ ...from, ...overRoom(roomId) }))
 }
@@ -1172,6 +1184,38 @@ describe("room assignment", () => {
         "Participant moved to the room",
         "Jana Nováková · Room C · Women's",
       ),
+    )
+  })
+
+  it("drops an unassigned team member using the team stay, never an application", async () => {
+    data.unassignedTeam = [member]
+    renderCard()
+    expect(
+      await screen.findByRole("button", { name: "Drag team member Marie Veselá" }),
+    ).toBeVisible()
+    drop(teamDrag(null), "r1")
+    await waitFor(() => expect(put).toHaveBeenCalledWith(bedPath, { json: { roomId: "r1" } }))
+  })
+
+  it("confirms locks once and requires explicit approval after a team capacity warning", async () => {
+    data.rooms[0]!.team = [member]
+    data.rooms[0]!.isLocked = true
+    put.mockRejectedValueOnce({ code: "TEAM_BED_OVER_CAPACITY" })
+    const user = renderCard()
+    await screen.findByText("Barbora Šimková")
+    drop(teamDrag("r1"), "r1")
+    drop(teamDrag("r1"), "r2")
+    const warning = await screen.findByRole("dialog", { name: "Room A is locked" })
+    expect(put).not.toHaveBeenCalled()
+    await user.click(within(warning).getByRole("button", { name: "Move" }))
+    const confirm = await screen.findByRole("button", { name: "Assign anyway" })
+    expect(put).toHaveBeenCalledTimes(1)
+    expect(put).toHaveBeenCalledWith(bedPath, { json: { roomId: "r2", confirmedRoomIds: ["r1"] } })
+    await user.click(confirm)
+    await waitFor(() =>
+      expect(put).toHaveBeenLastCalledWith(bedPath, {
+        json: { roomId: "r2", confirmOverCapacity: true, confirmedRoomIds: ["r1"] },
+      }),
     )
   })
 

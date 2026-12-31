@@ -131,10 +131,7 @@ describe("EditApplicationPage", () => {
       },
     })
     expect(await screen.findByRole("heading", { name: "Application detail" })).toBeInTheDocument()
-    expect(notify.success).toHaveBeenCalledWith(
-      "Changes saved",
-      "The organizer received a notification.",
-    )
+    expect(notify.success).toHaveBeenCalledWith("Changes saved")
   })
 
   it("saves without a phone: it is optional", async () => {

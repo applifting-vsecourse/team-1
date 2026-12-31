@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -122,9 +122,6 @@ export function ProgramBlockDialog({
                         .join(", "),
                     })}
                   </AlertTitle>
-                  <AlertDescription className="text-foreground">
-                    {t("overlapWarningHint")}
-                  </AlertDescription>
                 </Alert>
               )}
               <p className="text-xs text-muted-foreground">* {t("required")}</p>

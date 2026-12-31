@@ -1,8 +1,10 @@
 import {
+  canInviteAccount,
   canRemoveMember,
   invitationRefusal,
   InvitationTimes,
   isInvitationPending,
+  returningMembership,
 } from "./invitation"
 
 const now = new Date("2026-12-17T12:00:00Z")
@@ -17,9 +19,36 @@ describe("organizer invitations", () => {
     expect(isInvitationPending({ ...pending, cancelledAt: now }, now)).toBe(false)
   })
 
-  it("refuses an e-mail with an account or with a pending invitation", () => {
+  it("only lets an organizer without a membership return", () => {
+    const organizer = { id: "u", accountType: "ORGANIZER", hasMembership: false }
+    expect(canInviteAccount(organizer)).toBe(true)
+    expect(canInviteAccount({ ...organizer, hasMembership: true })).toBe(false)
+    expect(canInviteAccount({ ...organizer, accountType: "PARTICIPANT" })).toBe(false)
+  })
+
+  it("clears lost access and verifies only the matching, unassigned organizer", () => {
+    const account = { id: "u", accountType: "ORGANIZER", hasMembership: false }
+    expect(returningMembership(account, "u", "org")).toEqual({
+      userId: "u",
+      organizationId: "org",
+      accessRemovedAt: null,
+      isEmailVerified: true,
+    })
+    expect(returningMembership(null, "u", "org")).toBeNull()
+    expect(returningMembership(account, "other", "org")).toBeNull()
+    expect(returningMembership({ ...account, hasMembership: true }, "u", "org")).toBeNull()
+    expect(returningMembership({ ...account, accountType: "PARTICIPANT" }, "u", "org")).toBeNull()
+  })
+
+  it("refuses a blocked account or a pending invitation", () => {
     const refusal = (isRegistered: boolean, invitations = [pending]): string | null =>
-      invitationRefusal({ isRegistered, invitations, now })
+      invitationRefusal({
+        account: isRegistered
+          ? { id: "u", accountType: "PARTICIPANT", hasMembership: false }
+          : null,
+        invitations,
+        now,
+      })
     expect(refusal(true, [])).toBe("EMAIL_ALREADY_REGISTERED")
     expect(refusal(false)).toBe("INVITATION_ALREADY_SENT")
     expect(refusal(false, [{ ...pending, cancelledAt: now }])).toBeNull()

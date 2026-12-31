@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input"
 
 import { TermRangeCalendar } from "@/features/events/components/TermRangeCalendar"
 
-import type { TermFormValues } from "./TermFormDialog"
+import type { TermFormValues } from "./TermFormDialog/hooks/useTermForm"
 
 export function TermDateAndPriceFields({
   form,

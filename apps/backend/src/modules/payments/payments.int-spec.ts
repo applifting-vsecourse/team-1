@@ -398,6 +398,33 @@ describe("organizer payments (US-44)", () => {
     })
   })
 
+  it("uses each term's latest confirmation, falling back to evaluation without a status change", async () => {
+    await prisma.applicationTerm.updateMany({
+      where: { applicationId },
+      data: { evaluatedAt: new Date("2026-01-01T12:00:00Z") },
+    })
+    await prisma.applicationTerm.update({
+      where: { applicationId_termId: { applicationId, termId: termIds[1] } },
+      data: {
+        status: "CONFIRMED",
+        paymentPeriodStartedAt: new Date("2026-01-02T12:00:00Z"),
+        statusChanges: {
+          create: {
+            organizationId,
+            fromStatus: "WAITLISTED",
+            toStatus: "CONFIRMED",
+            createdAt: new Date("2026-01-05T12:00:00Z"),
+          },
+        },
+      },
+    })
+
+    expect((await summary()).terms.map((term) => term.paymentDueAt)).toEqual([
+      "2026-01-11T12:00:00.000Z",
+      "2026-01-15T12:00:00.000Z",
+    ])
+  })
+
   it("records the full frozen confirmed price when amount is omitted, with the session's author", async () => {
     expect((await request("POST", "", {})).status).toBe(204)
     expect(await summary()).toMatchObject({
@@ -558,7 +585,10 @@ describe("organizer payments (US-44)", () => {
     const previousStart = new Date("2026-01-01T12:00:00Z")
     await prisma.applicationTerm.updateMany({
       where: { applicationId, termId: firstTermId() },
-      data: { paymentPeriodStartedAt: previousStart },
+      data: {
+        evaluatedAt: new Date("2025-12-31T12:00:00Z"),
+        paymentPeriodStartedAt: previousStart,
+      },
     })
     await request("POST", "", { amountCzk: 1000, termId: firstTermId() })
     const [original] = (await summary()).payments
