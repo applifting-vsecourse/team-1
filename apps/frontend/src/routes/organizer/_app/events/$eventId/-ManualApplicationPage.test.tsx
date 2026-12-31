@@ -10,8 +10,9 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { ManualApplicationPage } from "@/routes/organizer/_app/events/$eventId/-ManualApplicationPage"
+
 import type { EventOccupancy } from "@/features/event-overview/api/occupancy"
-import { ManualApplicationPage } from "@/features/event-overview/components/ManualApplicationPage"
 
 const { get, post } = vi.hoisted(() => ({
   get: vi.fn(),
