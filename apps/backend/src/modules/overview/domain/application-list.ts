@@ -9,6 +9,7 @@ import {
   computeApplicationPaid,
 } from "@/modules/applications/domain/payment-details"
 import {
+  computeApplicationOverpaid,
   computeApplicationOwed,
   computeApplicationPayable,
   computeApplicationPaymentStatus,
@@ -113,6 +114,7 @@ export type ApplicationListEntry = Omit<
   amountDueCzk: number
   amountPaidCzk: number
   amountOwedCzk: number
+  amountOverpaidCzk: number
   paymentStatus: PaymentStatus
 }
 
@@ -260,6 +262,7 @@ export function applicationList(
         amountDueCzk,
         amountPaidCzk,
         amountOwedCzk: computeApplicationOwed(row.terms),
+        amountOverpaidCzk: computeApplicationOverpaid(row.terms),
         paymentStatus: computeApplicationPaymentStatus(row.terms),
       }
     })

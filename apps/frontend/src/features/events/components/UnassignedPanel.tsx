@@ -118,9 +118,6 @@ export function UnassignedPanel({
             />
           </span>
         </div>
-        {unassigned.length > 0 && isNobodyAssigned && hasRooms ? (
-          <p className="text-sm text-muted-foreground">{t("roomAssignments.optionalNote")}</p>
-        ) : null}
       </div>
       {unassignedTeam.length > 0 && onAssignTeam ? (
         <section

@@ -128,8 +128,9 @@ describe("DeleteEventSection", () => {
 
     const dialog = screen.getByRole("dialog")
     expect(await within(dialog).findByText("The event cannot be deleted")).toBeInTheDocument()
-    expect(dialog).toHaveTextContent("The event already has an application.")
-    expect(dialog).toHaveTextContent("A new application was submitted in the meantime.")
+    expect(dialog).toHaveAccessibleDescription(
+      "An application arrived in the meantime, the event can no longer be deleted.",
+    )
     expect(within(dialog).queryByRole("button", { name: "Delete event" })).not.toBeInTheDocument()
     // The footer button and the corner X of the dialog both close it.
     const closeButtons = within(dialog).getAllByRole("button", { name: "Close" })

@@ -197,6 +197,7 @@ E-maily se lokálně vypisují do terminálu backendu.
 - https://team-1.vsepractical.applifting.dev — po každém merge do `main` se sestaví a nasadí (`.github/workflows/deploy.yml`, několik minut).
 - Logy: https://logs.vsepractical.applifting.dev, databáze: https://db.vsepractical.applifting.dev (přístupy má tech lead).
 - Env proměnné stagingu spravuje kurz (Coolify), my k nim přístup nemáme.
+- Zálohy databáze a obnova: [`docs/ZALOHY.md`](docs/ZALOHY.md).
 - Při každém startu backend aplikuje migrace a spustí seed. Seed se přeskočí, když v DB už je organizace, takže data z dema zůstanou. Účty jsou stejné jako lokálně (viz výše), jen bez admina.
 - **Reset stagingu na čistá ukázková data:** v [Admineru](https://db.vsepractical.applifting.dev) spusť `TRUNCATE organization CASCADE;` a pak v GitHub Actions ručně spusť workflow **Build & Deploy** (Run workflow). Seed po startu vymaže zbytek a vytvoří data znovu.
 - Frontend má URL API zapečenou při buildu (`VITE_*` jsou build args).

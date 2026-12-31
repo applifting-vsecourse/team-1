@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
 import { CopyButton } from "@/components/atoms/CopyButton"
@@ -11,7 +11,6 @@ import { Input } from "@/components/ui/input"
 export function RegistrationShareLink({ link, isPaused }: { link: string; isPaused: boolean }) {
   const { t } = useTranslation("events")
   const headingId = useId()
-  const [isCopied, setIsCopied] = useState(false)
 
   return (
     <Card className="gap-3 p-4">
@@ -34,7 +33,6 @@ export function RegistrationShareLink({ link, isPaused }: { link: string; isPaus
           label={t("overview.copyLink")}
           successMessage={t("overview.copied")}
           errorMessage={t("overview.copyFailed")}
-          onCopyResult={setIsCopied}
           showLabel
           showIcon={false}
           variant="outline"
@@ -54,7 +52,6 @@ export function RegistrationShareLink({ link, isPaused }: { link: string; isPaus
           </a>
         </Button>
       </div>
-      {isCopied && <p className="text-sm text-primary">{t("overview.copiedHint")}</p>}
     </Card>
   )
 }

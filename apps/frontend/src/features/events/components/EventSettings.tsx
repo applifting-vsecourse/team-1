@@ -9,7 +9,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { SettingsCard } from "@/components/molecules/SettingsCard"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -255,7 +255,6 @@ function LockedMode({ mode }: { mode: EvaluationMode }) {
         className="mt-auto"
       >
         <TriangleAlert aria-hidden />
-        <AlertTitle>{t("evaluationMode.lockNotice")}</AlertTitle>
         <AlertDescription>{t("evaluationMode.lockedReason")}</AlertDescription>
       </Alert>
     </SettingsCard>
@@ -328,7 +327,7 @@ function ChooseMode({ eventId, saved }: { eventId: string; saved: EvaluationMode
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="text-sm">
-                    {t(`evaluationMode.${value === "AUTOMATIC" ? "automaticInfo" : "manualInfo"}`)}
+                    {t(`evaluationMode.${value === "AUTOMATIC" ? "automaticHint" : "manualHint"}`)}
                   </PopoverContent>
                 </Popover>
               </Label>
