@@ -259,7 +259,7 @@ describe("EventSidebarNav", () => {
     expect(offer).not.toBeInTheDocument()
   })
 
-  it("shows failed direct saves even after Escape and outside clicks while saving", async () => {
+  it("previews the price from the menu without applications and cancels without saving", async () => {
     const user = userEvent.setup()
     renderSidebar("/organizer/events/e1", {
       ...event,
@@ -268,16 +268,25 @@ describe("EventSidebarNav", () => {
     await user.hover(await screen.findByRole("button", { name: "Economics" }))
     const offer = await screen.findByRole("dialog", { name: "Economics" })
     const enable = within(offer).getByRole("button", { name: "Enable module" })
-    const save = Promise.withResolvers<Response>()
-    vi.mocked(globalThis.fetch).mockReturnValueOnce(save.promise)
+    const current = {
+      participants: 0,
+      pricePerParticipantCzk: 45,
+      feeCzk: 0,
+      isFree: false,
+      modules: [],
+    }
+    vi.mocked(globalThis.fetch)
+      .mockClear()
+      .mockResolvedValueOnce(
+        Response.json({ current, proposed: { ...current, pricePerParticipantCzk: 65 } }),
+      )
     await user.click(enable)
-    await waitFor(() => expect(enable).toBeDisabled())
-    await user.keyboard("{Escape}")
-    await user.click(screen.getByText(event.name))
-    save.resolve(Response.json({}, { status: 409 }))
-    expect(await screen.findByText("Could not save the modules")).toBeVisible()
-    expect(enable).toBeEnabled()
-    await user.keyboard("{Escape}")
-    expect(offer).not.toBeInTheDocument()
+    const dialog = await screen.findByRole("dialog", { name: "Enable the Economics module?" })
+    expect(await within(dialog).findByText(/45 → CZK 65/)).toBeVisible()
+    expect(within(dialog).getByText(/Once the event receives its first application/)).toBeVisible()
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
+    await waitFor(() => expect(enable).toHaveFocus())
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+    expect(dialog).not.toBeInTheDocument()
   })
 })
