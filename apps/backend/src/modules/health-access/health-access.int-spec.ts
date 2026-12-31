@@ -470,6 +470,36 @@ describe("access log of health and meal restrictions (integration)", () => {
     expect((await request(`${path}?page=x`, organizer)).status).toBe(400)
   })
 
+  it("keeps the later pages still while new records are written", async () => {
+    const { organizationId } = await prisma.application.findUniqueOrThrow({
+      where: { id: applicationId },
+    })
+    const record = (actorName: string, createdAt: Date) => ({
+      organizationId,
+      applicationId,
+      actorName,
+      createdAt,
+      kind: "VIEWED" as const,
+      subject: "HEALTH" as const,
+    })
+    const base = Date.now() - 60_000
+    await prisma.healthAccessLog.createMany({
+      data: Array.from({ length: 21 }, (_, index) =>
+        record(`Org ${index}`, new Date(base + index * 1000)),
+      ),
+    })
+    const path = `/organizer/applications/${applicationId}/health-access-log`
+    const first = await (await request(path, organizer)).json()
+    await prisma.healthAccessLog.create({ data: record("Later", new Date()) })
+
+    const second = await (
+      await request(`${path}?page=2&upTo=${first.items[0].id}`, organizer)
+    ).json()
+    expect(second.total).toBe(21)
+    expect(second.items.map((item: { author: string }) => item.author)).toEqual(["Org 0"])
+    expect((await request(`${path}?page=2&upTo=unknown`, organizer)).status).toBe(403)
+  })
+
   it("keeps the log from another organization, a participant and a visitor", async () => {
     const path = `/organizer/applications/${applicationId}/health-access-log`
     expect((await request(path, foreignOrganizer)).status).toBe(403)

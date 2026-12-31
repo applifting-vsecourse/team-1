@@ -6,7 +6,8 @@ import { paymentQueryOptions } from "@/features/event-overview/api/payments"
 /** Whose records the access page lists; empty until the application is loaded (or may not be). */
 export function HealthAccessSubtitle({ applicationId }: { applicationId: string }) {
   const { t } = useTranslation("eventOverview")
-  const { data } = useQuery(paymentQueryOptions(applicationId))
-  if (!data) return null
+  const { data, isSuccess } = useQuery(paymentQueryOptions(applicationId))
+  // A refused refetch keeps the earlier data; the name must go with the access.
+  if (!isSuccess) return null
   return `${data.firstName} ${data.lastName} · ${t("payment.applicationCode", { code: data.code })}`
 }

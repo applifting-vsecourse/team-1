@@ -22,18 +22,26 @@ export class OrganizerHealthAccessController {
     summary: "Who viewed, printed, exported, entered or changed the health and meal restrictions",
   })
   @ApiQuery({ name: "page", required: false, type: Number, description: "Starts at 1." })
+  @ApiQuery({
+    name: "upTo",
+    required: false,
+    type: String,
+    description: "Id of the newest record of the first page; later records are left out.",
+  })
   @ApiResponse({ status: 200, type: HealthAccessPageDto })
   @ApiResponse({ status: 403, description: "Application of another organization" })
   async list(
     @User() user: Identity,
     @Param("applicationId") applicationId: string,
     @Query("page", new ParseIntPipe({ optional: true })) page?: number,
+    @Query("upTo") upTo?: string,
   ): Promise<HealthAccessPageDto> {
     // The upper bound keeps an absurd number from overflowing the database offset.
     const log = await this.access.list(
       user,
       applicationId,
       Math.min(Math.max(page ?? 1, 1), 100_000),
+      upTo,
     )
     return {
       total: log.total,

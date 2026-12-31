@@ -28,16 +28,17 @@ export const HEALTH_ACCESS_PAGE_SIZE = 20
 
 /**
  * `GET /api/organizer/applications/:id/health-access-log` — who did what with the restrictions, newest first.
- * Reading the audit trail is independent of reading the underlying restrictions. `page` starts at 0 here.
+ * Reading the audit trail is independent of reading the underlying restrictions. `page` starts at 0 here;
+ * `upTo` is the newest record of the first page, which later pages are counted from.
  */
-export const healthAccessLogQueryOptions = (applicationId: string, page = 0) =>
+export const healthAccessLogQueryOptions = (applicationId: string, page = 0, upTo?: string) =>
   queryOptions({
-    queryKey: eventOverviewKeys.healthAccessLogPage(applicationId, page),
+    queryKey: eventOverviewKeys.healthAccessLogPage(applicationId, page, upTo),
     queryFn: async () =>
       pageSchema.parse(
         await api
           .get(`organizer/applications/${encodeURIComponent(applicationId)}/health-access-log`, {
-            searchParams: { page: page + 1 },
+            searchParams: { page: page + 1, ...(upTo && { upTo }) },
           })
           .json(),
       ),

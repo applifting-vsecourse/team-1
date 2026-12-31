@@ -85,8 +85,23 @@ describe("HealthAccessLog", () => {
 
     await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(4))
     expect(get).toHaveBeenLastCalledWith("organizer/applications/a1/health-access-log", {
-      searchParams: { page: 2 },
+      searchParams: { page: 2, upTo: "e0" },
     })
+  })
+
+  it("does not show the rows of the previous page under the next one", async () => {
+    const items = Array.from({ length: 20 }, (_, index) => entry(`e${index}`))
+    get
+      .mockReturnValueOnce({ json: () => Promise.resolve({ total: 24, items }) })
+      // The second page never arrives.
+      .mockReturnValueOnce({ json: () => new Promise(() => undefined) })
+    setup()
+    await screen.findByRole("list")
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Page 2" }))
+
+    expect(screen.queryByRole("list")).not.toBeInTheDocument()
+    expect(screen.getByRole("status")).toBeInTheDocument()
   })
 
   it("says that nobody has entered or viewed anything yet", async () => {

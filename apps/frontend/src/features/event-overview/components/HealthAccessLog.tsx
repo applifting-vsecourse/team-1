@@ -30,9 +30,9 @@ import {
 // Figma (Design system v2): Přístupy ke zdravotním údajům · seznam · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28460-65850 (360 px: node-id=28460-66522; empty: node-id=28461-65581, 360 px: node-id=28461-65839)
 export function HealthAccessLog({ applicationId }: { applicationId: string }) {
   const { t } = useTranslation("eventOverview")
-  const [page, setPage] = useState(0)
-  const { data, isPending, error, refetch } = useQuery({
-    ...healthAccessLogQueryOptions(applicationId, page),
+  const [{ page, upTo }, setView] = useState<{ page: number; upTo?: string }>({ page: 0 })
+  const { data, isPending, isPlaceholderData, error, refetch } = useQuery({
+    ...healthAccessLogQueryOptions(applicationId, page, upTo),
     placeholderData: keepPreviousData,
   })
   if (isPending) return <LoadingState />
@@ -70,37 +70,44 @@ export function HealthAccessLog({ applicationId }: { applicationId: string }) {
 
   return (
     <Card className="gap-0 overflow-hidden p-0">
-      <div className="max-md:hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-48 px-4">{t("healthAccess.column.when")}</TableHead>
-              <TableHead className="px-4">{t("healthAccess.column.what")}</TableHead>
-              <TableHead className="w-60 px-4">{t("healthAccess.column.who")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+      {/* The previous rows stay in the query only to keep the pagination; never show them as the new page. */}
+      {isPlaceholderData ? (
+        <LoadingState />
+      ) : (
+        <>
+          <div className="max-md:hidden">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-48 px-4">{t("healthAccess.column.when")}</TableHead>
+                  <TableHead className="px-4">{t("healthAccess.column.what")}</TableHead>
+                  <TableHead className="w-60 px-4">{t("healthAccess.column.who")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.items.map((entry) => (
+                  <TableRow key={entry.id}>
+                    <TableCell className="h-14 px-4">{formatDateTime(entry.at)}</TableCell>
+                    <TableCell className="px-4 whitespace-normal">{describe(entry)}</TableCell>
+                    <TableCell className="px-4 whitespace-normal">{entry.author}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <ul className="divide-y divide-border md:hidden">
             {data.items.map((entry) => (
-              <TableRow key={entry.id}>
-                <TableCell className="h-14 px-4">{formatDateTime(entry.at)}</TableCell>
-                <TableCell className="px-4 whitespace-normal">{describe(entry)}</TableCell>
-                <TableCell className="px-4 whitespace-normal">{entry.author}</TableCell>
-              </TableRow>
+              <li
+                key={entry.id}
+                className="flex flex-col gap-0.5 px-4 py-3 text-sm wrap-anywhere"
+              >
+                <p className="font-semibold">{describe(entry)}</p>
+                <p className="text-muted-foreground">{who(entry)}</p>
+              </li>
             ))}
-          </TableBody>
-        </Table>
-      </div>
-      <ul className="divide-y divide-border md:hidden">
-        {data.items.map((entry) => (
-          <li
-            key={entry.id}
-            className="flex flex-col gap-0.5 px-4 py-3 text-sm wrap-anywhere"
-          >
-            <p className="font-semibold">{describe(entry)}</p>
-            <p className="text-muted-foreground">{who(entry)}</p>
-          </li>
-        ))}
-      </ul>
+          </ul>
+        </>
+      )}
       {pageCount > 1 ? (
         <div className="border-t border-border p-4">
           <Pagination
@@ -108,7 +115,13 @@ export function HealthAccessLog({ applicationId }: { applicationId: string }) {
             pageCount={pageCount}
             pageSize={HEALTH_ACCESS_PAGE_SIZE}
             total={data.total}
-            onPageChange={setPage}
+            onPageChange={(next) =>
+              // The first page is always the newest; leaving it pins the others to what it showed.
+              setView({
+                page: next,
+                upTo: next === 0 ? undefined : page === 0 ? data.items[0]?.id : upTo,
+              })
+            }
           />
         </div>
       ) : null}
