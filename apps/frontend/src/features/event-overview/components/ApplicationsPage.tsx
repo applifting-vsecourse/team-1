@@ -31,7 +31,7 @@ import type { BulkEvaluationResult } from "@/features/event-overview/api/bulkEva
 import { occupancyQueryOptions, type TermOccupancy } from "@/features/event-overview/api/occupancy"
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { ApplicationDecisionDialog } from "@/features/event-overview/components/ApplicationDecisionDialog/ApplicationDecisionDialog"
-import { ApplicationFilters } from "@/features/event-overview/components/ApplicationFilters"
+import { ApplicationFilters } from "@/features/event-overview/components/ApplicationFilters/ApplicationFilters"
 import { ApplicationListRow } from "@/features/event-overview/components/ApplicationListRow/ApplicationListRow"
 import { ApplicationPrintTermDialog } from "@/features/event-overview/components/ApplicationPrintTermDialog"
 import { ApplicationSelectRow } from "@/features/event-overview/components/ApplicationSelectRow"
