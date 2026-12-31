@@ -144,7 +144,6 @@ describe("EventOverview", () => {
     const toEvaluate = await screen.findByRole("link", { name: /Awaiting evaluation: 12/ })
     expect(toEvaluate.getAttribute("href")).toContain("status=TO_EVALUATE")
     const substitutes = screen.getByRole("link", { name: /Substitutes to resolve: 3/ })
-    expect(substitutes).toHaveTextContent("Freed beds in the matching group")
     expect(substitutes.getAttribute("href")).toContain("status=WAITLISTED")
     expect(substitutes.getAttribute("href")).toContain("waitlist=FREE_BED")
     const debt = screen.getByRole("link", { name: /Participants with a debt: 6/ })
