@@ -8,6 +8,7 @@ import { usePragueToday } from "@/features/events/hooks/usePragueToday"
 import { hasTermBegun } from "@/features/events/lib/payment-date"
 import {
   checkLaunchTime,
+  currentLaunchError,
   isLaunchTooLate,
   nearestUpcomingTerm,
   pragueLaunchFields,
@@ -51,7 +52,7 @@ export function useLaunchReschedule({
   // Every step and limit of both dialogs depends on the day, and they can stay open over midnight.
   const today = usePragueToday()
   const [values, setValues] = useState<Values>({ date: "", time: null, shown: null })
-  const [error, setError] = useState<LaunchTimeError | null>(null)
+  const [shownError, setError] = useState<LaunchTimeError | null>(null)
 
   const scheduled = event.data?.scheduledRegistrationAt
   const planned = scheduled ? pragueLaunchFields(new Date(scheduled)).time : ""
@@ -69,6 +70,8 @@ export function useLaunchReschedule({
   const terms = [...others, ...newTerms]
   const limitingTerm = nearestUpcomingTerm(terms, today)
   const newStart = nearestUpcomingTerm(newTerms, today)?.startsOn
+  // The dialog stayed open over midnight: such a day is neither sent nor a sign of a changed plan.
+  const hasDayPassed = Boolean(values.date) && values.date < today
 
   return {
     isNeeded: isLaunchTooLate(
@@ -77,20 +80,22 @@ export function useLaunchReschedule({
       today,
     ),
     today,
-    date: values.date,
+    date: hasDayPassed ? "" : values.date,
+    /** The chosen day is over; the organizer is told and picks a new one if it is still needed. */
+    hasDayPassed,
     time,
     scheduled,
     newStart,
     limitingTerm,
     isMove: Boolean(movedTerm),
     isNewTerm: !movedTerm && newTerms.some((term) => term === limitingTerm),
-    error,
+    error: currentLaunchError(shownError, values.date, today, limitingTerm),
     /**
      * Sent even when a background refetch has taken the step away, so the server refuses the
      * write instead of the chosen time being dropped.
      */
     chosen:
-      values.date && values.shown
+      values.date && !hasDayPassed && values.shown
         ? {
             registrationAt: `${values.date}T${time}`,
             previousRegistrationAt: values.shown.scheduled,

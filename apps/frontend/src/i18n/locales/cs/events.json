@@ -1180,6 +1180,8 @@
       "endsOn": "Datum konce *",
       "fieldRequired": "Vyplňte toto pole.",
       "lastPayment": "Splatnost nejpozději {{date}}, den před začátkem termínu.",
+      "launchDayPassed": "Vybraný den spuštění už uplynul. Vyberte nový.",
+      "launchDayPassedUnused": "Vybraný den spuštění už uplynul. Naplánované spuštění se nezmění.",
       "launchStep": "Spuštění přihlášek",
       "launchWarning": "Nový termín začíná {{start}}. Naplánované spuštění {{dateTime}} by bylo až po začátku.",
       "launchWarningMoved": "Termín nově začíná {{start}}. Naplánované spuštění {{dateTime}} by bylo až po začátku.",

@@ -246,6 +246,35 @@ describe("EventSettings", () => {
     await waitFor(() => expect(day()).toBeDisabled(), { timeout: 2000 })
   })
 
+  it("drops the range error once midnight makes the typed day allowed", async () => {
+    vi.setSystemTime(new Date("2027-06-01T21:59:00Z"))
+    const summary = {
+      name: null,
+      paymentDueOn: null,
+      roomMode: "SHARED",
+      roomCount: 1,
+      capacity: 4,
+      confirmedCount: 0,
+    }
+    renderSettings({
+      ...event,
+      terms: [
+        { ...summary, id: "t1", startsOn: "2027-06-02", endsOn: "2027-06-05" },
+        { ...summary, id: "t2", startsOn: "2027-06-19", endsOn: "2027-06-25" },
+      ],
+    })
+    const user = userEvent.setup()
+    const date = await screen.findByLabelText(/Launch date/)
+    await user.type(date, "03/06/2027")
+    await user.type(screen.getByLabelText(/Launch time/), "09:00")
+    await user.click(screen.getByRole("button", { name: "Schedule launch" }))
+    expect(date).toHaveAttribute("aria-invalid", "true")
+
+    vi.setSystemTime(new Date("2027-06-01T22:01:00Z"))
+    await waitFor(() => expect(date).toHaveAttribute("aria-invalid", "false"), { timeout: 2000 })
+    expect(screen.queryByText(/Choose a day from/)).not.toBeInTheDocument()
+  })
+
   it("loads the terms again when the server says the launch is too late", async () => {
     let reads = 0
     renderSettings(event)

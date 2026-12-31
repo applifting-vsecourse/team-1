@@ -21,6 +21,7 @@ import {
   useBatchTermDialog,
   type BatchTermDialogProps,
 } from "@/features/events/components/BatchTermDialog/useBatchTermDialog"
+import { LaunchDayPassedAlert } from "@/features/events/components/TermFormDialog/LaunchDayPassedAlert"
 import { TermLaunchStep } from "@/features/events/components/TermFormDialog/TermLaunchStep"
 
 export type { BatchTermAction } from "@/features/events/components/BatchTermDialog/useBatchTermDialog"
@@ -125,6 +126,7 @@ export function BatchTermDialog(props: BatchTermDialogProps) {
               state={state}
             />
           )}
+          {!isLaunchStep && launch.hasDayPassed ? <LaunchDayPassedAlert /> : null}
           {error || (isReviewing && state.paymentDateError) ? (
             <Alert variant="destructive">
               <CircleAlert />

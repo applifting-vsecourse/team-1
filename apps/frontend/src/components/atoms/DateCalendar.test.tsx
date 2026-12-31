@@ -37,4 +37,21 @@ describe("DateCalendar", () => {
     view.rerender(calendar(new Date(2027, 8, 1), new Date(2030, 11, 1)))
     expect(screen.getByRole("button", { name: "September 2027" })).toBeVisible()
   })
+
+  it("marks the given today, not the one of the browser's time zone", () => {
+    render(
+      <DateCalendar
+        mode="single"
+        required
+        selected={undefined}
+        onSelect={vi.fn()}
+        month={new Date(2027, 5, 1)}
+        onMonthChange={vi.fn()}
+        startMonth={new Date(2027, 5, 1)}
+        endMonth={new Date(2027, 5, 1)}
+        today={new Date(2027, 5, 2)}
+      />,
+    )
+    expect(screen.getByRole("button", { name: /^Today/ })).toHaveTextContent("2")
+  })
 })

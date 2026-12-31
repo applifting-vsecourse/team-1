@@ -43,6 +43,24 @@ export function nearestUpcomingTerm<T extends { startsOn: string }>(
     .sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0]
 }
 
+/** With a term, the launch day is from today to the day before it; a past day is as wrong as a late one. */
+export const isLaunchDayAllowed = (
+  date: string,
+  today: string,
+  upcoming: { startsOn: string } | undefined,
+) => !upcoming || (date >= today && date < upcoming.startsOn)
+
+/** A shown range error ends once the day or the terms move on and the chosen day is allowed. */
+export const currentLaunchError = (
+  shown: LaunchTimeError | null,
+  date: string,
+  today: string,
+  upcoming: { startsOn: string } | undefined,
+) =>
+  shown === "REGISTRATION_AFTER_TERM_START" && isLaunchDayAllowed(date, today, upcoming)
+    ? null
+    : shown
+
 export type LaunchTimeError =
   "REGISTRATION_INVALID_TIME" | "REGISTRATION_TIME_IN_PAST" | "REGISTRATION_AFTER_TERM_START"
 
@@ -56,8 +74,7 @@ export function checkLaunchTime(
   if (!isIsoDate(date) || !parsedTime) return { error: "REGISTRATION_INVALID_TIME" }
   const now = pragueLaunchFields(at)
   const upcoming = nearestUpcomingTerm(terms, now.date)
-  // With a term, a past day is outside the allowed days as much as a late one.
-  if (upcoming && (date < now.date || date >= upcoming.startsOn)) {
+  if (!isLaunchDayAllowed(date, now.date, upcoming)) {
     return { error: "REGISTRATION_AFTER_TERM_START" }
   }
   const scheduledFor = `${date}T${parsedTime}`

@@ -40,6 +40,8 @@ type DateFieldProps = Omit<
   min?: string
   unavailablePeriod?: { startsOn: string; endsOn: string }
   max?: string
+  /** The day marked as today, `yyyy-MM-dd`; by default the one of the browser's time zone. */
+  today?: string
   /** Replaces the texts under the calendar grid. */
   footer?: ReactNode
   /**
@@ -77,6 +79,7 @@ export function DateField({
   onChange,
   min,
   max,
+  today: givenToday,
   hasTime = false,
   openOn,
   unavailablePeriod,
@@ -113,7 +116,7 @@ export function DateField({
   const to = unavailablePeriod && isoToLocalDate(unavailablePeriod.endsOn)
   const period = from && to && from <= to ? { from, to } : undefined
   const maxDate = max ? isoToLocalDate(max) : undefined
-  const today = new Date()
+  const today = isoToLocalDate(givenToday ?? "") ?? new Date()
   const thisYear = today.getFullYear()
   const firstYear = Math.min(
     minDate?.getFullYear() ?? thisYear - DEFAULT_YEAR_SPAN,
@@ -246,6 +249,7 @@ export function DateField({
           footer={footer}
           min={minDate}
           max={maxDate}
+          today={today}
         />
         {hasTime ? (
           <div

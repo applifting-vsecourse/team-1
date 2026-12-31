@@ -207,6 +207,25 @@ describe("TermsService", () => {
     expect(repository.update).toHaveBeenLastCalledWith(tx, "org-a", "e1", "t1", saved, undefined)
   })
 
+  describe("starts that can overtake the scheduled launch (D-400)", () => {
+    beforeEach(() => jest.useFakeTimers({ now: new Date("2027-06-15T10:00:00Z") }))
+    afterEach(() => jest.useRealTimers())
+
+    it.each([
+      ["a move to an earlier day", "2027-07-12", "2027-07-05", ["2027-07-05"]],
+      ["a term starting today moved to the future", "2027-06-15", "2027-07-05", ["2027-07-05"]],
+      ["an upcoming term moved to a later day", "2027-07-12", "2027-07-19", []],
+    ])("passes on %s", async (_, from, startsOn, expected) => {
+      const current = term({ startsOn: from, endsOn: "2027-07-25" })
+      repository.findForUpdate.mockResolvedValue({ ...current, isPaymentDateFixed: false })
+      await service.update(organizer, "e1", "t1", { ...input, startsOn, endsOn: "2027-07-25" })
+      expect(eventSetup.rescheduleForNewStarts).toHaveBeenCalledWith(tx, "e1", expected, {
+        registrationAt: undefined,
+        previousRegistrationAt: undefined,
+      })
+    })
+  })
+
   it("checks meal bounds and clears stays in the same transaction when shortened to one day", async () => {
     repository.findForUpdate.mockResolvedValue({ ...term({}), isPaymentDateFixed: false })
     const dates = { ...input, endsOn: input.startsOn }

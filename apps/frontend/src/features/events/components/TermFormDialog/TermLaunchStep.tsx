@@ -32,6 +32,9 @@ export function TermLaunchStep({
   const max = latest ? isoToLocalDate(latest) : undefined
   const from = term && isoToLocalDate(term.startsOn)
   const to = term && isoToLocalDate(term.endsOn)
+  const message = launch.hasDayPassed
+    ? t("terms.form.launchDayPassed")
+    : launch.error && errorText(launch.error)
   const [month, setMonth] = useState(max ?? new Date())
   if (!term || !scheduled || !newStart || !today || !max || !from) return null
   return (
@@ -60,6 +63,7 @@ export function TermLaunchStep({
           startMonth={today}
           endMonth={to ?? from}
           min={today}
+          today={today}
           max={max}
           unavailablePeriod={to ? { from, to } : undefined}
           footer={
@@ -81,19 +85,23 @@ export function TermLaunchStep({
           placeholder={t("registration.timePlaceholder")}
           disabled={isPending}
           // Only the date is wrong when it falls outside the allowed days.
-          aria-invalid={Boolean(launch.error) && launch.error !== "REGISTRATION_AFTER_TERM_START"}
-          aria-describedby={launch.error ? `${id}-error ${id}-zone` : `${id}-zone`}
+          aria-invalid={
+            Boolean(launch.error) &&
+            !launch.hasDayPassed &&
+            launch.error !== "REGISTRATION_AFTER_TERM_START"
+          }
+          aria-describedby={message ? `${id}-error ${id}-zone` : `${id}-zone`}
           value={launch.time}
           onChange={(value) => launch.change("time", value)}
         />
       </div>
-      {launch.error && (
+      {message && (
         <p
           id={`${id}-error`}
           role="alert"
           className="text-sm text-field-error"
         >
-          {errorText(launch.error)}
+          {message}
         </p>
       )}
       <p

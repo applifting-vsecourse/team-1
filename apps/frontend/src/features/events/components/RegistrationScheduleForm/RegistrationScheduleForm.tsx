@@ -44,6 +44,7 @@ export function RegistrationScheduleForm({
             aria-describedby={description}
             value={date}
             min={today}
+            today={today}
             // Without a term the field's default span of years would cap the picker.
             max={latest ?? "9999-12-31"}
             unavailablePeriod={upcoming}

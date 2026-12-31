@@ -10,6 +10,7 @@ import { useRegistrationLaunch } from "@/features/events/hooks/useRegistrationLa
 import { latestPaymentDate } from "@/features/events/lib/payment-date"
 import {
   checkLaunchTime,
+  currentLaunchError,
   nearestUpcomingTerm,
   pragueLaunchFields,
   type LaunchTimeError,
@@ -23,11 +24,12 @@ export function useRegistrationScheduleForm(event: OrganizerEvent, finishEditing
       ? pragueLaunchFields(new Date(event.scheduledRegistrationAt))
       : { date: "", time: "" },
   )
-  const [error, setError] = useState<LaunchTimeError | null>(null)
+  const [shownError, setError] = useState<LaunchTimeError | null>(null)
   const mutation = useRegistrationLaunch(event.id)
   const today = usePragueToday()
   const upcoming = nearestUpcomingTerm(event.terms, today)
   const latest = upcoming && latestPaymentDate(upcoming.startsOn)
+  const error = currentLaunchError(shownError, values.date, today, upcoming)
 
   function rangeMessage() {
     if (!upcoming || !latest) return errorText("REGISTRATION_AFTER_TERM_START")

@@ -1180,6 +1180,8 @@
       "endsOn": "End date *",
       "fieldRequired": "Fill in this field.",
       "lastPayment": "Payment is due by {{date}}, the day before the term starts.",
+      "launchDayPassed": "The chosen launch day has passed. Choose a new one.",
+      "launchDayPassedUnused": "The chosen launch day has passed. The scheduled launch will not change.",
       "launchStep": "Registration launch",
       "launchWarning": "The new term starts on {{start}}. The launch scheduled for {{dateTime}} would be after the start.",
       "launchWarningMoved": "The term now starts on {{start}}. The launch scheduled for {{dateTime}} would be after the start.",

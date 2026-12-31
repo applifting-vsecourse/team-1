@@ -1,5 +1,5 @@
 import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -202,11 +202,13 @@ function renderLaunchDialog({
   scheduled = "2027-06-28T07:00:00.000Z",
   isPaymentDateFixed = false,
   respond = () => new Response("{}", { status: 500 }),
+  onSaved = vi.fn(),
 }: {
   edited?: EventTerm | null
   scheduled?: string | null
   isPaymentDateFixed?: boolean
-  respond?: (request: Request) => Response
+  respond?: (request: Request) => Response | Promise<Response>
+  onSaved?: () => void
 } = {}) {
   vi.spyOn(globalThis, "fetch").mockImplementation((input) =>
     Promise.resolve(respond(input as Request)),
@@ -227,7 +229,7 @@ function renderLaunchDialog({
         term={edited}
         isPaymentDateFixed={isPaymentDateFixed}
         onClose={vi.fn()}
-        onSaved={vi.fn()}
+        onSaved={onSaved}
         onCancelTerm={vi.fn()}
       />
     </QueryClientProvider>,
@@ -359,6 +361,66 @@ describe("new launch time step", () => {
       timeout: 2000,
     })
     expect(screen.getByRole("button", { name: "Add term" })).toBeEnabled()
+  })
+
+  it("keeps the write when the field it disables loses focus", async () => {
+    let answer: (response: Response) => void = () => undefined
+    const { user } = renderLaunchDialog({
+      respond: () => new Promise<Response>((resolve) => (answer = resolve)),
+    })
+    await fillNewTerm(user)
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    await user.click(screen.getByText("18"))
+    const time = screen.getByLabelText(/Launch time/)
+    await user.clear(time)
+    await user.type(time, "0830{Enter}")
+    await waitFor(() => expect(time).toBeDisabled())
+    // Chromium blurs a field that gets disabled; jsdom does not.
+    fireEvent.blur(time)
+    expect(time).toBeDisabled()
+
+    answer(rejection("REGISTRATION_TIME_IN_PAST"))
+    expect(await screen.findByText("Enter a time in the future.")).toBeVisible()
+  })
+
+  it("asks for a new day once the chosen one is over", async () => {
+    vi.setSystemTime(new Date("2027-06-18T21:59:00Z"))
+    const { user } = renderLaunchDialog()
+    await fillNewTerm(user)
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    await user.click(screen.getByText("18"))
+    vi.setSystemTime(new Date("2027-06-18T22:01:00Z"))
+    expect(
+      await screen.findByText(/launch day has passed. Choose/, {}, { timeout: 2000 }),
+    ).toBeVisible()
+    expect(screen.getByLabelText(/Launch time/)).toHaveAttribute("aria-invalid", "false")
+    expect(screen.getByRole("button", { name: "Add term" })).toBeDisabled()
+
+    await user.click(screen.getByText("20"))
+    expect(screen.queryByText(/launch day has passed/)).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Add term" })).toBeEnabled()
+  })
+
+  it("does not send a day that passed together with the step", async () => {
+    const bodies: unknown[] = []
+    vi.setSystemTime(new Date("2027-06-25T21:50:00Z"))
+    const { user } = renderLaunchDialog({
+      respond: async (request) => {
+        bodies.push(await request.json())
+        return new Response("{}", { status: 500 })
+      },
+    })
+    await fillNewTerm(user)
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    await user.click(within(screen.getByRole("grid")).getByText("25"))
+    vi.setSystemTime(new Date("2027-06-25T22:01:00Z"))
+    expect(
+      await screen.findByText(/The scheduled launch will not change/, {}, { timeout: 2000 }),
+    ).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "Add term" }))
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).not.toHaveProperty("registrationAt")
+    expect(bodies[0]).not.toHaveProperty("previousRegistrationAt")
   })
 
   it("stops offering to save a due date picked before midnight", async () => {

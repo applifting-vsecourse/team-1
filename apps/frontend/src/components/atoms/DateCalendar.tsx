@@ -46,6 +46,8 @@ type Props = (PropsRangeRequired | PropsSingleRequired) & {
   min?: Date
   unavailablePeriod?: { from: Date; to: Date }
   max?: Date
+  /** The day marked as today; by default the one of the browser's time zone. */
+  today?: Date
   /** Replaces the texts under the grid. */
   footer?: ReactNode
 }

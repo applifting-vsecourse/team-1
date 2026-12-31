@@ -13,6 +13,7 @@ import { FixedDateTermFields } from "@/features/events/components/FixedDateTermF
 import { TermDateAndPriceFields } from "@/features/events/components/TermDateAndPriceFields"
 
 import { useTermForm } from "./hooks/useTermForm"
+import { LaunchDayPassedAlert } from "./LaunchDayPassedAlert"
 import { TermDueStep } from "./TermDueStep"
 import { TermFormFooter } from "./TermFormFooter"
 import { TermLaunchStep } from "./TermLaunchStep"
@@ -118,6 +119,7 @@ export function TermFormDialog({
                 <AlertDescription>{t("terms.form.clearStayWarning")}</AlertDescription>
               </Alert>
             ) : null}
+            {step !== "launch" && state.launch.hasDayPassed ? <LaunchDayPassedAlert /> : null}
             {error ? (
               <Alert variant="destructive">
                 <CircleAlert />
