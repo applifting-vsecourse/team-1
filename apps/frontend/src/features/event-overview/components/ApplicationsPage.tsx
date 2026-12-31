@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { BedDouble, FilterX, Plus, Printer, Search } from "lucide-react"
+import { BedDouble, Plus, Printer, Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -512,10 +512,6 @@ export function ApplicationsPage({
                   className="mt-2 border border-border"
                   onClick={clearEmptySearch}
                 >
-                  <FilterX
-                    className="size-4 shrink-0"
-                    aria-hidden="true"
-                  />
                   {t("applications.clearSearchAndFilters")}
                 </Button>
               </div>
@@ -533,10 +529,6 @@ export function ApplicationsPage({
                     className="h-auto min-h-control cursor-pointer border border-border whitespace-normal transition-colors hover:border-input hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent active:border-primary active:bg-accent/80"
                     onClick={clearEmptySearch}
                   >
-                    <FilterX
-                      className="size-4 shrink-0"
-                      aria-hidden="true"
-                    />
                     {t("applications.clearSearchAndFilters")}
                   </Button>
                 )}
