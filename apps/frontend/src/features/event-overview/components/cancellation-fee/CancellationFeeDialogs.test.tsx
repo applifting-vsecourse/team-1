@@ -231,6 +231,8 @@ describe("RetainedRefundDialog", () => {
         `Overpayment: ${formatCzk(1000)} → ${formatCzk(0)} · Kept: ${formatCzk(2000)} → ${formatCzk(1500)}`,
       ),
     ).toBeInTheDocument()
+    // Each amount shows once: the split line replaces the ones in the context.
+    expect(screen.getByRole("dialog")).not.toHaveTextContent(`Overpayment: ${formatCzk(1000)} ·`)
     await user.click(screen.getByRole("button", { name: "Record refund" }))
 
     await waitFor(() => expect(requests).toHaveLength(1))

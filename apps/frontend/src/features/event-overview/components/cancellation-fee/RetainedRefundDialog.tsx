@@ -60,16 +60,19 @@ export function RetainedRefundDialog({
       <DialogContent className="gap-4 sm:max-w-160">
         <DialogTitle className="text-2xl/8">{t("cancellationFee.refundTitle")}</DialogTitle>
         <DialogDescription className="text-base text-foreground">
-          {term.refundableCzk > 0
-            ? t("cancellationFee.contextBoth", {
-                term: termLine(term),
-                overpayment: formatCzk(term.refundableCzk),
-                kept: formatCzk(term.retainedCzk),
-              })
-            : t("cancellationFee.contextKept", {
+          {/* The split line repeats both amounts, so the context drops them once it shows. */}
+          {term.refundableCzk === 0
+            ? t("cancellationFee.contextKept", {
                 term: termLine(term),
                 amount: formatCzk(term.retainedCzk),
-              })}
+              })
+            : split
+              ? termLine(term)
+              : t("cancellationFee.contextBoth", {
+                  term: termLine(term),
+                  overpayment: formatCzk(term.refundableCzk),
+                  kept: formatCzk(term.retainedCzk),
+                })}
         </DialogDescription>
         <Form {...form}>
           <form
