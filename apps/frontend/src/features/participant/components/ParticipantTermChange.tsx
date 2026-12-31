@@ -312,7 +312,6 @@ export function ParticipantTermChange({
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-sm text-muted-foreground">{t("change.cancelScopeHint")}</p>
           </div>
         )}
         {canSubmit && application.modules.payments ? (
