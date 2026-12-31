@@ -47,7 +47,7 @@ export function MealOptionsForm({ eventId, options }: { eventId: string; options
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-lg"
+                size="icon-sm"
                 aria-label={t("options.remove", { name: row.name })}
                 onClick={() => remove(row.key)}
               >

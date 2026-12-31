@@ -59,6 +59,7 @@ describe("organizer meal editor", () => {
       </QueryClientProvider>,
     )
     const edit = screen.getByRole("button", { name: /Edit meals for Adam/ })
+    expect(edit).toHaveAttribute("data-size", "icon-sm")
 
     await user.click(edit)
     await screen.findByRole("checkbox", { name: "Vegetarian" })
