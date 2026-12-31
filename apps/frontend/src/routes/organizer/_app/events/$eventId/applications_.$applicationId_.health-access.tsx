@@ -18,7 +18,7 @@ export const Route = createFileRoute(
   component: HealthAccessPage,
 })
 
-// Figma (Design system v2): #1432 Přístupy ke zdravotním údajům · seznam · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28460-65850 (360 px: node-id=28460-66522)
+// Figma (Design system v2): Přístupy ke zdravotním údajům · seznam · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28460-65850 (360 px: node-id=28460-66522)
 function HealthAccessPage() {
   const { t } = useTranslation("eventOverview")
   const { eventId, applicationId } = Route.useParams()

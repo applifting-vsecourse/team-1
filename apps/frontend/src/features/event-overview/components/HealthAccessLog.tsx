@@ -27,7 +27,7 @@ import {
  * Who viewed, printed, exported, entered or changed the health and meal restrictions of one application,
  * newest first. The record says what was done, never the data. A table from `md`, stacked rows below.
  */
-// Figma (Design system v2): #1432 Přístupy ke zdravotním údajům · seznam · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28460-65850 (360 px: node-id=28460-66522; empty: node-id=28461-65581, 360 px: node-id=28461-65839)
+// Figma (Design system v2): Přístupy ke zdravotním údajům · seznam · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28460-65850 (360 px: node-id=28460-66522; empty: node-id=28461-65581, 360 px: node-id=28461-65839)
 export function HealthAccessLog({ applicationId }: { applicationId: string }) {
   const { t } = useTranslation("eventOverview")
   const [page, setPage] = useState(0)
