@@ -2,7 +2,6 @@ import { Lock } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import {
-  hasOfferLock,
   singleLockedRoom,
   type OtherTermOffer,
 } from "@/features/events/components/room-assignment-terms"
@@ -15,7 +14,10 @@ export function RoomMoveTermDetails({
   shouldShowCapacity?: boolean
 }) {
   const { t } = useTranslation("events")
-  const lockedRoom = singleLockedRoom(offer)
+  const lockedRoom = offer.state === "missing" ? undefined : singleLockedRoom(offer)
+  const hasCapacityNote = shouldShowCapacity && offer.state !== "free"
+  // An empty wrapper would still take a gap in the rows around it.
+  if (!offer.currentAssignment && !hasCapacityNote && !lockedRoom) return null
   return (
     <div className="flex flex-col gap-1 text-sm text-muted-foreground">
       {offer.currentAssignment ? (
@@ -25,17 +27,13 @@ export function RoomMoveTermDetails({
         <p>{t("roomAssignments.alsoMoveMissing")}</p>
       ) : null}
       {shouldShowCapacity && offer.state === "full" ? <p>{t("roomAssignments.alsoFull")}</p> : null}
-      {offer.state !== "missing" && hasOfferLock(offer) ? (
+      {lockedRoom ? (
         <p className="flex items-start gap-1.5">
           <Lock
             aria-hidden
             className="mt-0.5 size-4 shrink-0"
           />
-          <span>
-            {lockedRoom
-              ? t("roomLock.otherRoomNote", { room: lockedRoom.name })
-              : t("roomLock.otherTermLocksNote")}
-          </span>
+          <span>{t("roomLock.otherRoomNote", { room: lockedRoom.name })}</span>
         </p>
       ) : null}
     </div>

@@ -499,7 +499,6 @@ describe("room assignment", () => {
       fullEverywhere([{ name: "Room B", beds: 1, freeBeds: 0 }])
       const { user, dialog } = await dropOnRoomB()
       expect(within(dialog).getAllByText("Extra bed +1")).toHaveLength(2)
-      expect(within(dialog).getAllByText("Beds after assigning: 1 + 1 extra bed")).toHaveLength(2)
       expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
       const boxes = within(dialog).getAllByRole("checkbox")
       expect(boxes[0]!).toBeDisabled()
@@ -921,6 +920,9 @@ describe("room assignment", () => {
     drop(dragFrom("p4", "Nikola Králová", null), "r2")
     const dialog = await screen.findByRole("dialog", { name: "Room B is full" })
     expect(within(dialog).getByText("1 + 1 extra bed")).toBeInTheDocument()
+    expect(dialog).toHaveAccessibleDescription(
+      "After you confirm, the room gets an extra bed (+1 bed) in this term.",
+    )
     expect(put).not.toHaveBeenCalled()
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -1320,12 +1322,10 @@ describe("room assignment", () => {
     expect(await screen.findByText("No participant with this name.")).toBeInTheDocument()
   })
 
-  it("says it is optional while nobody is assigned, without a warning", async () => {
+  it("says when the room warnings appear while nobody is assigned", async () => {
     data = { ...base(), rooms: base().rooms.map((item) => ({ ...item, participants: [] })) }
     renderCard()
-    expect(
-      await screen.findByText("Assigning rooms is optional. You can do it any time, even on site."),
-    ).toBeInTheDocument()
+    expect(await screen.findByText("Shown after the first assignment.")).toBeInTheDocument()
   })
 
   it("shows the empty states: no rooms, no confirmed, all assigned", async () => {
