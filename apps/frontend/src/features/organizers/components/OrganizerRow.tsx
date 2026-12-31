@@ -73,16 +73,10 @@ export function OrganizerRow({ name, email, isYou = false, status, action }: Org
             <DropdownMenuItem
               className={cn(
                 sectionMenuItemClassName,
-                "min-h-10 gap-3",
-                action.isDestructive &&
-                  "text-field-error! focus:text-field-error! *:[svg]:text-field-error!",
+                action.isDestructive && "text-field-error! focus:text-field-error!",
               )}
               onSelect={action.onSelect}
             >
-              <action.icon
-                aria-hidden
-                className="size-5"
-              />
               {action.label}
             </DropdownMenuItem>
           </DropdownMenuContent>

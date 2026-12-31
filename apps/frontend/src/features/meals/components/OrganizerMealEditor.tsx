@@ -39,9 +39,8 @@ export function OrganizerMealEditor({
       <DialogTrigger asChild>
         <Button
           variant="ghost"
-          size="icon"
-          className="size-control shrink-0"
-          title={label}
+          size="icon-sm"
+          className="shrink-0"
           aria-label={label}
         >
           <Pencil aria-hidden />
