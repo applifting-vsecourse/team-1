@@ -104,7 +104,7 @@ for (const device of ["desktop", "360 px phone"]) {
           }
         }
         if (!isPhone) {
-          await menu.focus()
+          await menu.hover()
           await expect(page.getByRole("tooltip", { name: /^More actions: / })).toBeVisible()
         }
         await payAndReopenDetails(page, activate, reducedMotion === "reduce")
