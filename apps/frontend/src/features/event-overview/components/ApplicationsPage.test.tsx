@@ -64,6 +64,7 @@ const application = {
   amountDueCzk: 1000,
   amountPaidCzk: 400,
   amountOwedCzk: 600,
+  amountOverpaidCzk: 0,
   paymentStatus: "PARTIALLY_PAID",
   terms: [
     {
@@ -459,12 +460,19 @@ describe("ApplicationsPage", () => {
         submittedAt: "2026-11-17T12:00:00Z",
       }
       setup([application, older], false, undefined, { terms: [shared] }, { term: "t1" }, true)
-      expect(await screen.findByText("Shared capacity: 2/2 beds")).toBeVisible()
+      expect(await screen.findByText("Shared capacity: 2 / 2")).toBeVisible()
       const rows = within(screen.getByRole("list", { name: "Applications" })).getAllByRole(
         "listitem",
       )
       expect(rows[0]).toHaveTextContent("Eva Test")
       expect(rows[1]).toHaveTextContent("Jana Test")
+    })
+
+    it("shows only the numbers while a bed is free", async () => {
+      const term = { ...shared, ...figures(2, 1) }
+      setup([application], false, undefined, { terms: [term] }, { term: "t1" }, true)
+      const title = await screen.findByText("Shared capacity: 1 / 2")
+      expect(title.parentElement).toHaveTextContent(/^Shared capacity: 1 \/ 2$/)
     })
 
     it("keeps separate pools for women and men", async () => {
@@ -475,8 +483,8 @@ describe("ApplicationsPage", () => {
         byGender: { FEMALE: figures(50, 50), MALE: figures(50, 48) },
       }
       setup([application], false, undefined, { terms: [term] }, { term: "t1" }, true)
-      expect(await screen.findByText("Capacity by gender: women 50/50 · men 48/50")).toBeVisible()
-      expect(screen.getByText(/The women’s beds are full/)).toBeVisible()
+      expect(await screen.findByText("Women: 50 / 50 · Men: 48 / 50")).toBeVisible()
+      expect(screen.getByText(/Women’s capacity is full/)).toBeVisible()
     })
 
     // The selected tab names the section, so the h2 is only for screen readers and the one primary
@@ -500,8 +508,8 @@ describe("ApplicationsPage", () => {
     it("leaves a manual event’s order and heading in place", async () => {
       setup([application], false, undefined, { terms: [shared] }, { term: "t1" })
       await screen.findAllByText("Jana Test")
-      expect(screen.queryByText("Shared capacity: 2/2 beds")).not.toBeInTheDocument()
-      expect(screen.getByText("Sorted: most recently received applications")).toBeVisible()
+      expect(screen.queryByText("Shared capacity: 2 / 2")).not.toBeInTheDocument()
+      expect(screen.getByText("Newest first")).toBeVisible()
     })
   })
   describe("individual accommodation (US-38)", () => {
@@ -537,7 +545,6 @@ describe("ApplicationsPage", () => {
           name: "Nobody has asked for individual accommodation yet",
         }),
       ).toBeVisible()
-      expect(screen.getByText(/as soon as an applicant makes it/)).toBeVisible()
       expect(screen.getByRole("button", { name: "Clear search and filters" })).toBeVisible()
     })
 
@@ -915,7 +922,7 @@ describe("ApplicationsPage", () => {
     })
     expect((await screen.findAllByText(/Waitlisted · 1/)).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Waitlisted · 2/).length).toBeGreaterThan(0)
-    expect(screen.getByText("Sorted: waitlist order")).toBeInTheDocument()
+    expect(screen.getByText("Waitlist order")).toBeInTheDocument()
     expect(screen.getByRole("status")).toHaveTextContent(/not a confirmed place/)
   })
   it("opens the waitlist view for the filters of the card Substitutes to resolve (#397)", async () => {
@@ -1049,6 +1056,30 @@ describe("ApplicationsPage", () => {
       await userEvent.setup().click(within(row).getByText("Confirmed", { exact: true }))
       expect(await screen.findByText("Application detail page")).toBeInTheDocument()
     })
+    it("shows an overpayment as a triangle that opens its amount, not the detail", async () => {
+      setup(
+        [
+          {
+            ...application,
+            amountOwedCzk: 0,
+            amountOverpaidCzk: 500,
+            paymentStatus: "OVERPAID",
+          },
+        ],
+        false,
+        undefined,
+        null,
+        {},
+      )
+      const row = (await screen.findByRole("link", { name: "Jana Test" })).closest("li")!
+      expect(within(row).getByText("Paid", { exact: true })).toBeVisible()
+      expect(within(row).queryByText("Overpaid")).not.toBeInTheDocument()
+      await userEvent
+        .setup()
+        .click(within(row).getByRole("button", { name: /^Overpayment: CZK\s500$/ }))
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(/Overpayment: CZK\s500/)
+      expect(screen.queryByText("Application detail page")).not.toBeInTheDocument()
+    })
     it("keeps the detail link as the keyboard path", async () => {
       setup([application], false, undefined, null, {})
       const user = userEvent.setup()
@@ -1112,7 +1143,7 @@ describe("ApplicationsPage", () => {
       const row = (await screen.findByRole("link", { name: "Jana Test" })).closest("li")!
       expect(within(row).getByRole("link", { name: "Jana Test" })).toBeVisible()
       expect(within(row).getByText("Awaiting evaluation")).toBeInTheDocument()
-      expect(screen.getByText("Sorted: in order of receipt, oldest first")).toBeInTheDocument()
+      expect(screen.getByText("Oldest first")).toBeInTheDocument()
       expect(screen.getByRole("heading", { name: "Applications", level: 2 })).toHaveClass("sr-only")
       const calls = get.mock.calls as [string, { searchParams: URLSearchParams }][]
       const search = calls.find(([path]) => path.endsWith("applications"))![1].searchParams
@@ -1129,7 +1160,7 @@ describe("ApplicationsPage", () => {
       expect(select).toHaveTextContent(label)
       await userEvent.setup().hover(select.parentElement!)
       expect(await screen.findByRole("tooltip")).toHaveTextContent(
-        /The status is set by the chosen view/,
+        /Status is set by the view above the table/,
       )
     })
 
@@ -1138,7 +1169,7 @@ describe("ApplicationsPage", () => {
       const user = userEvent.setup()
       await user.click(await screen.findByRole("button", { name: "Filters (1)" }))
       const sheet = within(screen.getByRole("dialog", { name: "Filters" }))
-      expect(sheet.getByText(/The status is set by the chosen view/)).toBeVisible()
+      expect(sheet.getByText(/Status is set by the view above the table/)).toBeVisible()
 
       await user.click(sheet.getByRole("button", { name: "Clear filters" }))
       expect(change).toHaveBeenLastCalledWith({ status: "TO_EVALUATE" })

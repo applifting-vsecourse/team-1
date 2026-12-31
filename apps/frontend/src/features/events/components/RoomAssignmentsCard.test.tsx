@@ -1077,7 +1077,8 @@ describe("room assignment", () => {
       expect(screen.queryByText("confirmed without a bed")).not.toBeInTheDocument()
       const table = screen.getByRole("table")
       expect(within(table).getByText("Overcrowded room · Occupancy: 2 / 1.")).toBeInTheDocument()
-      expect(within(table).getByText("Overcrowded")).toBeInTheDocument()
+      expect(within(table).queryByText("Overcrowded")).not.toBeInTheDocument()
+      expect(within(table).getByRole("button", { name: "Over capacity: 1" })).toBeInTheDocument()
     })
 
     it("confirms a warning with a note the organizer types", async () => {
@@ -1119,6 +1120,9 @@ describe("room assignment", () => {
       const table = await screen.findByRole("table")
       // No strip with text: just a small mark; the note shows only on hover or focus.
       expect(within(table).queryByText("Note: Family with a child")).not.toBeInTheDocument()
+      expect(
+        within(table).queryByRole("button", { name: /^Over capacity/ }),
+      ).not.toBeInTheDocument()
       const mark = within(table).getByRole("button", { name: "Overcrowding confirmed" })
       await user.hover(mark)
       expect((await screen.findAllByText("Note: Family with a child")).length).toBeGreaterThan(0)

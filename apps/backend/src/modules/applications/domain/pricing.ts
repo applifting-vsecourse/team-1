@@ -189,6 +189,14 @@ export function computeApplicationOwed(terms: PricedTerm[]): number {
   return computeApplicationPayable(terms)
 }
 
+/** Overpayments of the terms added up; a debt of another term does not lower them (D-088). */
+export function computeApplicationOverpaid(terms: PricedTerm[]): number {
+  return terms.reduce(
+    (sum, term) => sum + Math.max(0, -computeTermOwed(term, term.payments, term.retainedCzk)),
+    0,
+  )
+}
+
 /** A confirmed term in debt makes the application unpaid whatever another term was overpaid (D-088). */
 export function computeApplicationPaymentStatus(terms: PricedTerm[]): PaymentStatus {
   const owed = computeApplicationOwed(terms)
@@ -196,8 +204,7 @@ export function computeApplicationPaymentStatus(terms: PricedTerm[]): PaymentSta
     const paid = computeAmountPaid(terms.flatMap((term) => term.payments))
     return paid === 0 ? "UNPAID" : "PARTIALLY_PAID"
   }
-  if (terms.some((term) => computeTermOwed(term, term.payments, term.retainedCzk) < 0))
-    return "OVERPAID"
+  if (computeApplicationOverpaid(terms) > 0) return "OVERPAID"
   return computeAmountDue(terms) === 0 ? "NOTHING_DUE" : "PAID"
 }
 

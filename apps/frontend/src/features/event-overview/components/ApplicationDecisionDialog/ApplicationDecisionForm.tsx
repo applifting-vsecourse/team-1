@@ -46,13 +46,11 @@ export function ApplicationDecisionForm({
 
   const hasTerms = terms.length > 0
   const description =
-    status === "CONFIRMED"
-      ? "confirmDescription"
-      : status === "WAITLISTED"
-        ? "waitlistDescription"
-        : isChoice
-          ? "rejectSeveralDescription"
-          : "rejectOneDescription"
+    status === "WAITLISTED"
+      ? "waitlistDescription"
+      : isChoice
+        ? "rejectSeveralDescription"
+        : "rejectOneDescription"
 
   return (
     <Dialog
@@ -62,6 +60,8 @@ export function ApplicationDecisionForm({
       }}
     >
       <DialogContent
+        // The confirmation has no description; Radix warns unless told so.
+        {...(hasTerms && status === "CONFIRMED" && { "aria-describedby": undefined })}
         closeButtonDisabled={mutation.isPending}
         className="max-sm:top-auto max-sm:bottom-4 max-sm:translate-y-0 sm:max-w-160"
         onPointerDownOutside={(event) => {
@@ -90,7 +90,9 @@ export function ApplicationDecisionForm({
           />
         ))}
         {hasTerms ? (
-          <DialogDescription>{t(`applicationDecision.${description}`)}</DialogDescription>
+          status !== "CONFIRMED" && (
+            <DialogDescription>{t(`applicationDecision.${description}`)}</DialogDescription>
+          )
         ) : (
           <Alert variant="destructive">
             <DialogDescription asChild>

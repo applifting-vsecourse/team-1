@@ -818,7 +818,6 @@
     "note": "Note: {{note}}",
     "overcrowded": "Overcrowded room · Occupancy: {{people}} / {{beds}}.",
     "overcrowdedAcknowledged": "Overcrowding confirmed",
-    "overcrowdedLabel": "Overcrowded",
     "sharedNote": "Mixed genders are not checked in shared rooms.",
     "summaryTitle": "Room rules summary",
     "violations_few": "rules broken",
@@ -1125,7 +1124,6 @@
       "consent_many": "I agree to cancel the term and {{count}} applications in it.",
       "consent_one": "I agree to cancel the term and {{count}} application in it.",
       "consent_other": "I agree to cancel the term and {{count}} applications in it.",
-      "emails": "We will send the applicant one e-mail for each affected application.",
       "reason": "Reason for cancelling",
       "reasonHelper": "The reason is saved for the organizers.",
       "refreshFailedTitle": "Could not refresh the application counts",
@@ -1139,7 +1137,6 @@
       "toEvaluate_many": "{{count}} to evaluate",
       "toEvaluate_one": "{{count}} to evaluate",
       "toEvaluate_other": "{{count}} to evaluate",
-      "unchanged": "Other terms and archived applications stay unchanged.",
       "unverifiedAlertText": "No response arrived. Before you repeat the action, check whether the term has already been cancelled.",
       "unverifiedAlertTitle": "Check the term status.",
       "unverifiedTitle": "The result of the cancellation cannot be verified",
@@ -1148,7 +1145,6 @@
       "waitlisted_many": "{{count}} waitlisted",
       "waitlisted_one": "{{count}} waitlisted",
       "waitlisted_other": "{{count}} waitlisted",
-      "warningText": "This term and the participation in it will be cancelled.",
       "warningTitle": "This cannot be undone"
     },
     "cancelledResult": {
@@ -1156,11 +1152,9 @@
       "applications_many": "{{count}} applications in this term were cancelled.",
       "applications_one": "{{count}} application in this term was cancelled.",
       "applications_other": "{{count}} applications in this term were cancelled.",
-      "emails": "We sent one e-mail for each affected application.",
       "payments": "Go to term payments",
       "refunds": "You process any refunds manually in Payments.",
-      "title": "Term cancelled",
-      "unchanged": "Other terms stay unchanged. You can find the cancellation in the application history."
+      "title": "Term cancelled"
     },
     "edit": "Edit",
     "empty": "The event has no term yet.",
@@ -1173,7 +1167,6 @@
       "confirmedDue": "The due date for previously confirmed applications will stay the same.",
       "currencyCode": "CZK",
       "dateFormat": "Enter the date as DD/MM/YYYY.",
-      "description": "Fill in the period and price per person. Terms are sorted by start date.",
       "dueStep": "Payment due date",
       "editTitle": "Edit term and price",
       "endBeforeStart": "The end must be after the start.",

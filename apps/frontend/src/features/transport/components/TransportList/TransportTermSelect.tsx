@@ -31,9 +31,10 @@ export function TransportTermSelect({
           >
             <span className="flex flex-wrap items-center gap-x-3">
               {termDatesLine({ ...item, name: item.termName })}
-              {/* The same `exceededBy` the card of the overview counts, so the two cannot differ. */}
+              {/* The same `exceededBy` the card of the overview counts, so the two cannot differ.
+                  Only in the open list: the field has one line, and the ride below carries the triangle. */}
               {item.transports.some(({ exceededBy }) => exceededBy > 0) && (
-                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap in-data-[slot=select-trigger]:hidden">
                   <TriangleAlert
                     aria-hidden
                     className="size-4 text-status-warning"

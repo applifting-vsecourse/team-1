@@ -818,7 +818,6 @@
     "note": "Poznámka: {{note}}",
     "overcrowded": "Přeplněný pokoj · Obsazenost: {{people}} / {{beds}}.",
     "overcrowdedAcknowledged": "Přeplnění potvrzeno",
-    "overcrowdedLabel": "Přeplněný",
     "sharedNote": "Ve společných pokojích se smíšené pohlaví nehlídá.",
     "summaryTitle": "Souhrn pravidel pokojů",
     "violations_few": "porušení pravidel",
@@ -1125,7 +1124,6 @@
       "consent_many": "Souhlasím se zrušením termínu a {{count}} přihlášek v něm.",
       "consent_one": "Souhlasím se zrušením termínu a {{count}} přihlášky v něm.",
       "consent_other": "Souhlasím se zrušením termínu a {{count}} přihlášek v něm.",
-      "emails": "Přihlašovatelům odešleme jeden e-mail za každou dotčenou přihlášku.",
       "reason": "Důvod zrušení",
       "reasonHelper": "Důvod bude uložen pro organizátory.",
       "refreshFailedTitle": "Nepodařilo se obnovit počty přihlášek",
@@ -1139,7 +1137,6 @@
       "toEvaluate_many": "{{count}} k vyhodnocení",
       "toEvaluate_one": "{{count}} k vyhodnocení",
       "toEvaluate_other": "{{count}} k vyhodnocení",
-      "unchanged": "Ostatní termíny a archivované přihlášky se nemění.",
       "unverifiedAlertText": "Odpověď nepřišla. Než akci zopakujete, ověřte, jestli už byl termín zrušen.",
       "unverifiedAlertTitle": "Zkontrolujte stav termínu.",
       "unverifiedTitle": "Výsledek zrušení nelze ověřit",
@@ -1148,7 +1145,6 @@
       "waitlisted_many": "{{count}} náhradníků",
       "waitlisted_one": "{{count}} náhradník",
       "waitlisted_other": "{{count}} náhradníků",
-      "warningText": "Zruší se tento termín a účast v něm.",
       "warningTitle": "Zrušení nelze vrátit"
     },
     "cancelledResult": {
@@ -1156,11 +1152,9 @@
       "applications_many": "{{count}} přihlášek v tomto termínu bylo zrušeno.",
       "applications_one": "{{count}} přihláška v tomto termínu byla zrušena.",
       "applications_other": "{{count}} přihlášek v tomto termínu bylo zrušeno.",
-      "emails": "Odeslali jsme jeden e-mail za každou dotčenou přihlášku.",
       "payments": "Přejít na platby termínu",
       "refunds": "Případné vratky zpracujete ručně v Platbách.",
-      "title": "Termín byl zrušen",
-      "unchanged": "Ostatní termíny zůstávají beze změny. Zrušení najdete v historii přihlášek."
+      "title": "Termín byl zrušen"
     },
     "edit": "Upravit",
     "empty": "Akce zatím nemá žádný termín.",
@@ -1173,7 +1167,6 @@
       "confirmedDue": "U dříve potvrzených přihlášek se splatnost nezmění.",
       "currencyCode": "CZK",
       "dateFormat": "Zadejte datum ve tvaru D. M. RRRR.",
-      "description": "Vyplňte období a cenu za osobu. Termíny se řadí podle data začátku.",
       "dueStep": "Splatnost",
       "editTitle": "Upravit termín a cenu",
       "endBeforeStart": "Konec musí být po začátku.",
