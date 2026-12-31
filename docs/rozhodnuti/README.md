@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**383 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**385 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -123,6 +123,8 @@ _Nic._
 | [D-397](#d-397) | Požadované dokumenty: po kom se chtějí a co jde smazat | 2026-12-30 | mění [D-394](#d-394) |
 | [D-399](#d-399) | Dialogy neříkají, že přihlašovatel dostane e-mail | 2026-12-30 | mění [D-295](#d-295) |
 | [D-400](#d-400) | Naplánované spuštění přihlášek: nejbližší nezahájený termín a další cesty | 2026-12-31 | mění [D-387](#d-387) |
+| [D-401](#d-401) | Zálohuje se staging a kdy se zavře ticket záloh | 2026-12-31 | mění [D-350](#d-350), mění [D-398](#d-398) |
+| [D-402](#d-402) | Zapnutí modulu se vždy potvrzuje dialogem s cenou | 2026-12-31 | mění [D-343](#d-343) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -369,6 +371,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-402](#d-402) | Zapnutí modulu se vždy potvrzuje dialogem s cenou | 2026-12-31 | `pm` | produkt |
 | [D-393](#d-393) | Vyúčtování poplatku: zaokrouhlení DPH, konec akce, pozdější změny a účet | 2026-12-30 | `pm` | byznys |
 | [D-391](#d-391) | Fakturační údaje organizace: uložit jde jen s názvem a úplnou adresou | 2026-12-29 | `pm` | byznys |
 | [D-381](#d-381) | Auditní log: stravování až při skutečném zobrazení | 2026-12-21 | `pm` | byznys |
@@ -478,6 +481,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-401](#d-401) | Zálohuje se staging a kdy se zavře ticket záloh | 2026-12-31 | `pm` | technicke |
 | [D-398](#d-398) | Zálohy databáze: úložiště a uchování | 2026-12-30 | `pm` | technicke |
 | [D-359](#d-359) | Ikony a text na tlačítkách | 2026-12-14 | `pm` | design |
 | [D-329](#d-329) | Zálohy: přijatelná ztráta dat | 2026-12-10 | `pm` | byznys |
@@ -4294,6 +4298,7 @@ _Nic._
 - **Text:** Data vypnutého modulu se jen skryjí a po zapnutí se vrátí, bez potvrzovacího dialogu. Po zapnutí Plateb u akce s přihláškami vidí přihlašovatelé platební údaje v Moje přihlášce, splatnost se počítá od potvrzení termínu a hromadný e-mail se neposílá. Pro rozepsanou přihlášku platí nastavení modulů v době po jejím odeslání. První akci zdarma #20 neřeší (patří do #1144).
 - **Dotčené US:** [US-20](https://github.com/applifting-vsecourse/team-1/issues/20)
 - **Zdroj:** [rozhodnutí PM 11. 12. 2026, #20](https://github.com/applifting-vsecourse/team-1/issues/20)
+- **Změněno v:** [D-402](#d-402)
 
 <a id="d-344"></a>
 
@@ -4366,6 +4371,7 @@ _Nic._
 - **Text:** Zálohy databáze se zapnou až v produkci, staging se nezálohuje. Zásady zpracování osobních údajů se nemění.
 - **Dotčené US:** [#76](https://github.com/applifting-vsecourse/team-1/issues/76)
 - **Zdroj:** [rozhodnutí PM 14. 12. 2026, #76](https://github.com/applifting-vsecourse/team-1/issues/76)
+- **Změněno v:** [D-401](#d-401)
 
 <a id="d-351"></a>
 
@@ -4947,6 +4953,7 @@ _Nic._
 - **Text:** Zálohy se ukládají do Backblaze B2 v bezplatném limitu. Půlhodinové zálohy se drží 3 dny, potom zůstává jedna denně do 30. dne. Účet založí vývojář, který zálohy staví, na týmový e-mail, ne na osobní. Produkce zatím nemá termín; přístup k databázi se vyřeší při jejím zakládání a #76 zůstává do té doby otevřený.
 - **Dotčené US:** [#76](https://github.com/applifting-vsecourse/team-1/issues/76)
 - **Zdroj:** [dotaz vývojáře v PR #1237, rozhodnutí PM 30. 12. 2026](https://github.com/applifting-vsecourse/team-1/pull/1237#issuecomment-8234661251)
+- **Změněno v:** [D-401](#d-401)
 
 <a id="d-399"></a>
 
@@ -4970,3 +4977,25 @@ _Nic._
 - **Zdroj:** [otázky z PR #1503, rozhodnutí PM 31. 12. 2026](https://github.com/applifting-vsecourse/team-1/pull/1503#issuecomment-8252345215)
 - **Mění:** [D-387](#d-387)
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (7838f9909), sekce 5: povolené dny naplánovaného spuštění
+
+<a id="d-401"></a>
+
+### D-401 – Zálohuje se staging a kdy se zavře ticket záloh
+
+- **Stav:** platné · **Typ:** technicke · **Oblast:** technický základ
+- **Datum:** 2026-12-31 · **Rozhodl:** `pm`
+- **Text:** Zálohuje se staging, protože jiné prostředí nebude a při prezentaci slouží jako produkce. Zálohuje ho backend, přístup k databázi zvenku proto není potřeba. Ticket #76 se zavře, až v úložišti přibývají zálohy, je v něm nastavené mazání po 30 dnech a jedna záloha se obnovila lokálně; obnova přímo do stagingu se nevyžaduje. Úložiště a doba uchování z D-398 platí dál.
+- **Dotčené US:** [#76](https://github.com/applifting-vsecourse/team-1/issues/76)
+- **Zdroj:** [dotaz vývojáře v PR #1523, rozhodnutí PM 31. 12. 2026](https://github.com/applifting-vsecourse/team-1/pull/1523#issuecomment-8261423607)
+- **Mění:** [D-350](#d-350), [D-398](#d-398)
+
+<a id="d-402"></a>
+
+### D-402 – Zapnutí modulu se vždy potvrzuje dialogem s cenou
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platforma
+- **Datum:** 2026-12-31 · **Rozhodl:** `pm`
+- **Text:** Každé zapnutí modulu se potvrzuje dialogem s cenou, i u akce bez přihlášky, a to stejně z menu akce i z Nastavení. U akce bez přihlášky dialog říká, že modul půjde vypnout, jen dokud akce nebude mít žádnou přihlášku; u akce s přihláškou, že už vypnout nepůjde. Vypnutí modulu se nemění.
+- **Dotčené US:** [#1529](https://github.com/applifting-vsecourse/team-1/issues/1529)
+- **Zdroj:** [business review 31. 12. 2026, #1529](https://github.com/applifting-vsecourse/team-1/issues/1529)
+- **Mění:** [D-343](#d-343)

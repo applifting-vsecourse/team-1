@@ -6844,6 +6844,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-402
   z_otazek: []
   dokumentace: []
 - id: D-344
@@ -6968,6 +6970,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-401
   z_otazek: []
   dokumentace: []
 - id: D-351
@@ -8093,6 +8097,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-401
   z_otazek: []
   dokumentace: []
 - id: D-399
@@ -8139,3 +8145,42 @@ rozhodnuti:
     popis: 'sekce 5: povolené dny naplánovaného spuštění'
     stav: hotovo
     commit: '7838f9909'
+- id: D-401
+  nazev: 'Zálohuje se staging a kdy se zavře ticket záloh'
+  text: 'Zálohuje se staging, protože jiné prostředí nebude a při prezentaci slouží jako produkce. Zálohuje ho backend, přístup k databázi zvenku proto není potřeba. Ticket #76 se zavře, až v úložišti přibývají zálohy, je v něm nastavené mazání po 30 dnech a jedna záloha se obnovila lokálně; obnova přímo do stagingu se nevyžaduje. Úložiště a doba uchování z D-398 platí dál.'
+  typ: technicke
+  oblast: technický základ
+  datum: '2026-12-31'
+  zdroj:
+  - popis: 'dotaz vývojáře v PR #1523, rozhodnutí PM 31. 12. 2026'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1523#issuecomment-8261423607
+  us:
+  - label: '#76'
+    url: https://github.com/applifting-vsecourse/team-1/issues/76
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-350
+  - D-398
+  z_otazek: []
+  dokumentace: []
+- id: D-402
+  nazev: 'Zapnutí modulu se vždy potvrzuje dialogem s cenou'
+  text: 'Každé zapnutí modulu se potvrzuje dialogem s cenou, i u akce bez přihlášky, a to stejně z menu akce i z Nastavení. U akce bez přihlášky dialog říká, že modul půjde vypnout, jen dokud akce nebude mít žádnou přihlášku; u akce s přihláškou, že už vypnout nepůjde. Vypnutí modulu se nemění.'
+  typ: produkt
+  oblast: platforma
+  datum: '2026-12-31'
+  zdroj:
+  - popis: 'business review 31. 12. 2026, #1529'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1529
+  us:
+  - label: '#1529'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1529
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-343
+  z_otazek: []
+  dokumentace: []
