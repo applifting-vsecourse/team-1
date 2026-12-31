@@ -248,6 +248,8 @@ describe("RetainedRefundDialog", () => {
       ),
     ).toBeInTheDocument()
     expect(screen.getByLabelText("Refund *")).toHaveAttribute("aria-invalid", "true")
+    // The amounts read on opening may be what the limit just disproved.
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Kept:")
     // The limit is said once, under the field.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Record refund" })).toBeDisabled()
@@ -535,6 +537,46 @@ describe("RetainedRefundDialog", () => {
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     expect(sent.writes).toBe(1)
+  })
+
+  it("drops the amounts read on opening once the server names another limit", async () => {
+    const user = userEvent.setup()
+    respondOverLimit(4000)
+    open()
+
+    await user.type(screen.getByLabelText("Refund *"), "5000")
+
+    await screen.findByText(new RegExp(`together: ${formatCzk(4000)}`))
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Overpayment:")
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Kept:")
+  })
+
+  it("keeps the limit under the field after a submit and leaving the field", async () => {
+    const user = userEvent.setup()
+    let isRefused = false
+    serve({
+      preview: () =>
+        isRefused
+          ? refusal("CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE", 1000)
+          : Response.json(changed),
+      write: () => {
+        isRefused = true
+        return refusal("REFUND_SPLIT_CHANGED")
+      },
+    })
+    open()
+    const field = screen.getByLabelText("Refund *")
+    await user.type(field, "1500")
+    await screen.findByText(/Overpayment: .* → /)
+    await user.click(submit())
+    const message = await screen.findByText(new RegExp(`together: ${formatCzk(1000)}`))
+
+    await user.click(field)
+    await user.tab()
+
+    expect(message).toBeInTheDocument()
+    expect(field).toHaveAttribute("aria-invalid", "true")
+    expect(field.getAttribute("aria-describedby")?.split(" ")).toContain(message.id)
   })
 
   it("starts over when closed and opened again", async () => {

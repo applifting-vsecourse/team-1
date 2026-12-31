@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { useRef } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
@@ -91,12 +91,6 @@ export function useRetainedRefundForm({
         { amount: formatCzk(maximum) },
       )
     : null
-  const { setError, clearErrors } = form
-  useEffect(() => {
-    if (!limitMessage) return
-    setError("amount", { message: limitMessage })
-    return () => clearErrors("amount")
-  }, [limitMessage, typed, setError, clearErrors])
   // A refusal of the server (4xx) would only repeat.
   const isRetryable =
     previewError !== null &&
@@ -117,6 +111,8 @@ export function useRetainedRefundForm({
     /** The split of the typed refund; null until a valid amount is typed and previewed. */
     split,
     isAwaitingSplit: isValid && !split,
+    /** Not a form error: revalidating the field, as on blur, would drop it. */
+    limitMessage,
     /** Why there is no split to confirm; the limit of the refund shows under the field instead. */
     previewProblem:
       isPaused || (previewError && !limitMessage)

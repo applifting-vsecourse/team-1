@@ -1,3 +1,4 @@
+import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -49,6 +50,7 @@ export function RetainedRefundDialog({
     submit,
     split,
     isAwaitingSplit,
+    limitMessage,
     previewProblem,
     error,
     forgetError,
@@ -59,6 +61,8 @@ export function RetainedRefundDialog({
     term,
     onSaved: onClose,
   })
+
+  const limitId = useId()
 
   // Once previewed, every amount comes from the preview: `term` is as it was on opening.
   const overpaymentCzk = split?.overpaymentCzk ?? term.refundableCzk
@@ -76,7 +80,7 @@ export function RetainedRefundDialog({
         <DialogDescription className="text-base text-foreground">
           {/* The split line repeats both amounts, so the context drops them once it shows. */}
           {/* The amounts read on opening are not repeated once they can no longer be trusted. */}
-          {isUncertain || previewProblem || error
+          {isUncertain || limitMessage || previewProblem || error
             ? termLine(term)
             : overpaymentCzk === 0
               ? t("cancellationFee.contextKept", {
@@ -106,29 +110,36 @@ export function RetainedRefundDialog({
               <FormField
                 control={form.control}
                 name="amount"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("cancellationFee.refundLabel")}</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        onChange={(event) => {
-                          forgetError()
-                          field.onChange(event)
-                        }}
-                        onBlur={() => {
-                          field.onChange(groupAmount(field.value, language))
-                          field.onBlur()
-                        }}
-                        aria-required
-                        autoComplete="off"
-                        inputMode="numeric"
-                        className="h-12 py-0"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                render={({ field, fieldState }) => {
+                  // The schema's error comes first.
+                  const limit = fieldState.error ? null : limitMessage
+                  return (
+                    <FormItem>
+                      <FormLabel data-error={Boolean(fieldState.error ?? limit)}>
+                        {t("cancellationFee.refundLabel")}
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          onChange={(event) => {
+                            forgetError()
+                            field.onChange(event)
+                          }}
+                          onBlur={() => {
+                            field.onChange(groupAmount(field.value, language))
+                            field.onBlur()
+                          }}
+                          aria-required
+                          autoComplete="off"
+                          inputMode="numeric"
+                          className="h-12 py-0"
+                          {...(limit ? { "aria-invalid": true, "aria-describedby": limitId } : {})}
+                        />
+                      </FormControl>
+                      <FormMessage {...(limit ? { id: limitId, children: limit } : {})} />
+                    </FormItem>
+                  )
+                }}
               />
             </fieldset>
             {split ? (
