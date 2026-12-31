@@ -37,7 +37,9 @@ const buttonVariants = cva(
         xl: "h-12 gap-2 pr-5 pl-6 text-base font-semibold",
         icon: "size-10",
         "icon-xs": "size-6 rounded-sm [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm": "size-8 [&_svg:not([class*='size-'])]:size-4",
+        // The row action (DESIGN.md, „Buttons“): a full touch target on a phone.
+        "icon-sm":
+          "size-8 max-md:size-control [&_svg:not([class*='size-'])]:size-4 max-md:[&_svg:not([class*='size-'])]:size-5",
         "icon-lg": "size-11",
       },
     },

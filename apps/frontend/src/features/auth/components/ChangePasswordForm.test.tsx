@@ -69,9 +69,7 @@ describe("ChangePasswordForm", () => {
     await fill("old-password", "short")
 
     // The hint turns into the error, so the text is on the page once.
-    expect(
-      await screen.findAllByText("The new password must be at least 8 characters."),
-    ).toHaveLength(1)
+    expect(await screen.findAllByText("At least 8 characters.")).toHaveLength(1)
     expect(authClient.changePassword).not.toHaveBeenCalled()
   })
 
