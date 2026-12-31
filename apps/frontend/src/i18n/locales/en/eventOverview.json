@@ -406,7 +406,8 @@
       "transport": "Transport"
     },
     "participant": {
-      "edit": "Edit details"
+      "edit": "Edit details",
+      "editNamed": "Edit details: {{name}}"
     },
     "sections": {
       "logistics": "Logistics",

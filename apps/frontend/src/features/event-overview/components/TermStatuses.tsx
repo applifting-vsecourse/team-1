@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import type { UseQueryResult } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
@@ -41,7 +41,8 @@ export function TermStatuses({
   // The term the withdrawal dialog opens on; `null` there means the whole application.
   const [withdrawal, setWithdrawal] = useState<{ termId: string | null } | null>(null)
   const [termChange, setTermChange] = useState<TermStatusDetail | null>(null)
-  const focus = useReturnFocus()
+  const cardRef = useRef<HTMLDivElement>(null)
+  const focus = useReturnFocus(cardRef)
   if (isPending) return <LoadingState />
   if (error) {
     return (
@@ -70,6 +71,7 @@ export function TermStatuses({
             {active.length > 1 ? (
               <Button
                 variant="destructive"
+                size="lg"
                 className={NEGATIVE}
                 onClick={() => setWithdrawal({ termId: null })}
               >
@@ -79,7 +81,11 @@ export function TermStatuses({
           </div>
         }
       >
-        <Card className="gap-0 overflow-hidden py-0">
+        <Card
+          ref={cardRef}
+          tabIndex={-1}
+          className="gap-0 overflow-hidden py-0"
+        >
           {data.length === 0 ? (
             <p className="p-4 sm:px-6">{t("termStatus.emptyDescription")}</p>
           ) : null}

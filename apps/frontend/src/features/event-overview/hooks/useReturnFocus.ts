@@ -1,7 +1,10 @@
-import { useRef } from "react"
+import { useRef, type RefObject } from "react"
 
-/** A dialog opened from a menu has no trigger of its own for Radix to give the focus back to. */
-export function useReturnFocus() {
+/**
+ * A dialog opened from a menu has no trigger of its own for Radix to give the focus back to.
+ * The action may remove the menu (a cancelled record), then the focus goes to `fallback`.
+ */
+export function useReturnFocus(fallback: RefObject<HTMLElement | null>) {
   const target = useRef<HTMLElement | null>(null)
   return {
     remember: (element: HTMLElement) => {
@@ -11,7 +14,7 @@ export function useReturnFocus() {
       const element = target.current
       target.current = null
       // After the dialog has unmounted and released its focus trap.
-      setTimeout(() => element?.focus())
+      setTimeout(() => (element?.isConnected ? element : fallback.current)?.focus())
     },
   }
 }

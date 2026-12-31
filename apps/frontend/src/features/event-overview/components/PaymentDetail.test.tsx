@@ -212,7 +212,7 @@ beforeEach(() => {
   )
 })
 
-/** Opens the ⋯ menu of a history line and picks an action. */
+// Radix portals the menu out of the line, so its item is looked up on the whole screen.
 async function pickAction(
   user: ReturnType<typeof userEvent.setup>,
   line: HTMLElement,
@@ -746,6 +746,10 @@ describe("PaymentDetail", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(historyItems()).toHaveLength(1)
     expect(historyItem(/3,000/)).toBeInTheDocument()
+    // The cancelled line took its ⋯ button with it: the focus must not fall to the page.
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Payment history" })).toHaveFocus(),
+    )
     expect(success).toHaveBeenCalledExactlyOnceWith(`Record cancelled: ${formatCzk(1000)}`)
     success.mockRestore()
   })

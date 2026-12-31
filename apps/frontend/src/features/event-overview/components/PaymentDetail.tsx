@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import type { UseQueryResult } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
@@ -60,7 +60,8 @@ export function PaymentDetail({
   } | null>(null)
   const [paymentToCancel, setPaymentToCancel] = useState<Payment | null>(null)
   const [paymentToCorrect, setPaymentToCorrect] = useState<Payment | null>(null)
-  const focus = useReturnFocus()
+  const historyRef = useRef<HTMLHeadingElement>(null)
+  const focus = useReturnFocus(historyRef)
   if (isPending) return <LoadingState />
   if (error) {
     return (
@@ -168,7 +169,13 @@ export function PaymentDetail({
         </div>
       ) : null}
       <Card className="gap-3 p-4">
-        <h3 className="text-xl font-bold tracking-tight md:text-2xl">{t("payment.history")}</h3>
+        <h3
+          ref={historyRef}
+          tabIndex={-1}
+          className="text-xl font-bold tracking-tight md:text-2xl"
+        >
+          {t("payment.history")}
+        </h3>
         {data.payments.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("payment.empty")}</p>
         ) : (
@@ -279,7 +286,7 @@ function PaymentHistory({
             payment.cancelledAt && "text-muted-foreground",
           )}
         >
-          <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1 wrap-anywhere">
             <p>
               {t(amountCzk < 0 ? "payment.refundMethod" : "payment.manual")} ·{" "}
               <MoneyAmount

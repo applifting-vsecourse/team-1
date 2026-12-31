@@ -358,7 +358,10 @@ describe("TermStatuses", () => {
     await openMenu(user)
     expect(menuItems()).toContain("Change term")
     await user.keyboard("{Escape}")
-    await user.click(screen.getByRole("button", { name: "Withdraw the whole application" }))
+    const whole = screen.getByRole("button", { name: "Withdraw the whole application" })
+    // A 44 px target on a phone, as the neighbouring „Add term“.
+    expect(whole).toHaveAttribute("data-size", "lg")
+    await user.click(whole)
     await waitFor(() =>
       expect(get).toHaveBeenCalledWith("organizer/applications/a1/terms/withdraw-preview", {
         searchParams: { termIds: "t1,t2" },
