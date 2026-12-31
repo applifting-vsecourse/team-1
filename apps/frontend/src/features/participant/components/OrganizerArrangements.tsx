@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card"
 import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 
 import { organizerArrangementsQueryOptions } from "@/features/participant/api/organizerArrangements"
-import { RoomWishesSection } from "@/features/participant/components/RoomWishes"
+import { RoomWishesSection } from "@/features/participant/components/RoomWishesSection/RoomWishesSection"
 import { TermStaySection } from "@/features/participant/components/TermStaySection/TermStaySection"
 
 /**
