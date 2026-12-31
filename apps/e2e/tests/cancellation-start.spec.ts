@@ -19,9 +19,7 @@ test("organizer sets the cancellation start date in a usable 360 px settings scr
     page.getByRole("heading", { name: "Approval of participant requests" }),
   ).toBeVisible()
   await expect(
-    page.getByText(
-      "Term changes and cancellations take effect immediately.",
-    ),
+    page.getByText("Term changes and cancellations take effect immediately."),
   ).toBeVisible()
   // Another spec may have switched approval on already; a click would turn it off.
   const approval = page.getByRole("switch", { name: "Turn on approval" })
