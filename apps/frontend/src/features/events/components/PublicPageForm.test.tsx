@@ -99,6 +99,7 @@ const term = (
   roomCount: 1,
   capacity: 10,
   confirmedCount: 0,
+  teamCount: 0,
   waitlistedCount: 0,
   toEvaluateCount: 0,
   cancelledAt,

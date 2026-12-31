@@ -60,6 +60,7 @@ const term = (overrides: object) => ({
   roomCount: 2,
   capacity: 60,
   confirmedCount: 0,
+  teamCount: 0,
   waitlistedCount: 0,
   toEvaluateCount: 0,
   cancelledAt: null,
@@ -589,7 +590,8 @@ describe("EventTerms", () => {
   })
 
   it("marks a term with more confirmed than beds with a triangle and a red bar, and leaves a normal one alone", async () => {
-    renderTerms([term({ id: "t1", confirmedCount: 63 }), terms[1]])
+    // The organizing team counts (D-372): 59 participants and 4 members on 60 beds.
+    renderTerms([term({ id: "t1", confirmedCount: 59, teamCount: 4 }), terms[1]])
 
     const over = await screen.findByText("Beds: 63 / 60")
     expect(over).not.toHaveClass("text-destructive")
