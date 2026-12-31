@@ -32,7 +32,7 @@ import { EventFeeCard } from "@/features/events/components/EventFeeCard"
 import { EventModulesCard } from "@/features/events/components/EventModulesCard"
 import { PaymentPeriodForm } from "@/features/events/components/PaymentPeriodForm"
 import { PaymentReminderForm } from "@/features/events/components/PaymentReminderForm"
-import { PublicPageForm } from "@/features/events/components/PublicPageForm"
+import { PublicPageForm } from "@/features/events/components/PublicPageForm/PublicPageForm"
 import { RegistrationSettings } from "@/features/events/components/RegistrationSettings"
 
 const MODES = ["AUTOMATIC", "MANUAL"] as const

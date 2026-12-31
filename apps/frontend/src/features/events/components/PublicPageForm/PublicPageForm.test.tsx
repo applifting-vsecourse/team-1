@@ -18,8 +18,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ROUTES } from "@/app/routes"
 import { notify } from "@/lib/notify"
 
-import { type OrganizerEvent } from "@/features/events/api/events"
-import { PublicPageForm } from "@/features/events/components/PublicPageForm"
+import type { OrganizerEvent } from "@/features/events/api/events"
+import { PublicPageForm } from "@/features/events/components/PublicPageForm/PublicPageForm"
 
 vi.mock("@/lib/notify", () => ({
   notify: { success: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() },
