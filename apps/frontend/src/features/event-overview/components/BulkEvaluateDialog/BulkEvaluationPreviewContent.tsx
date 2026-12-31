@@ -4,10 +4,8 @@ import type {
   BulkEvaluationPreview,
   BulkEvaluationRestChoice,
 } from "@/features/event-overview/api/bulkEvaluation"
-import {
-  BulkDetail,
-  BulkNames,
-} from "@/features/event-overview/components/BulkActionDialog/BulkActionDialog"
+import { BulkDetail } from "@/features/event-overview/components/BulkActionDialog/BulkDetail"
+import { BulkNames } from "@/features/event-overview/components/BulkActionDialog/BulkNames"
 import { BulkEvaluationRestOptions } from "@/features/event-overview/components/BulkEvaluateDialog/BulkEvaluationRestOptions"
 
 // Figma: Vyhodnotit · Nedělat nic · desktop https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-27201 · mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-27402

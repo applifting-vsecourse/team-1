@@ -12,35 +12,6 @@ import {
 } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 
-/** The names of the selected applications, one per line, scrolling when there are many. */
-export function BulkNames({ names }: { names: string[] }) {
-  return (
-    <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto">
-      {names.map((name, index) => (
-        <li key={`${name}-${index}`}>{name}</li>
-      ))}
-    </ul>
-  )
-}
-
-/** One labelled fact of a bulk dialog: a small muted label above its value. */
-export function BulkDetail({
-  label,
-  value,
-  className,
-}: {
-  label: string
-  value: ReactNode
-  className?: string
-}) {
-  return (
-    <div className={cn("flex flex-col gap-2", className)}>
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <div>{value}</div>
-    </div>
-  )
-}
-
 /**
  * The frame the three bulk dialogs share (confirm, waitlist, reject): title with a
  * close button, labelled details, and a footer with Cancel beside the action (stacked on mobile,

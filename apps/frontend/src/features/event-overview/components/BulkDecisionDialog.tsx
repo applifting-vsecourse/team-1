@@ -6,11 +6,9 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 
 import type { ListedApplication } from "@/features/event-overview/api/applications"
 import { decideSelected } from "@/features/event-overview/api/bulkDecision"
-import {
-  BulkActionDialog,
-  BulkDetail,
-  BulkNames,
-} from "@/features/event-overview/components/BulkActionDialog/BulkActionDialog"
+import { BulkActionDialog } from "@/features/event-overview/components/BulkActionDialog/BulkActionDialog"
+import { BulkDetail } from "@/features/event-overview/components/BulkActionDialog/BulkDetail"
+import { BulkNames } from "@/features/event-overview/components/BulkActionDialog/BulkNames"
 import {
   hasUncertainOutcome,
   RefreshAfterWrite,
