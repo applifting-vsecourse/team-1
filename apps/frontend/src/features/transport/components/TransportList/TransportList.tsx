@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { Seo } from "@/components/atoms/Seo"
@@ -8,26 +8,18 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { PrintChecklist } from "@/components/molecules/PrintChecklist"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
-import { usePrintChecklist } from "@/hooks/usePrintChecklist"
 
-import {
-  eventTransportQueryOptions,
-  transportParticipantsQueryOptions,
-  type TransportKind,
-  type TransportSummary,
-} from "@/features/transport/api/transport"
-import { DeleteTransportDialog } from "@/features/transport/components/DeleteTransportDialog"
+import { eventTransportQueryOptions } from "@/features/transport/api/transport"
 import { StayChanges } from "@/features/transport/components/StayChanges/StayChanges"
 import { TermTransportRoster } from "@/features/transport/components/TermTransportRoster/TermTransportRoster"
-import { TransportDialog } from "@/features/transport/components/TransportDialog"
 import { useForgetEndedExcess } from "@/features/transport/components/TransportList/hooks/useForgetEndedExcess"
+import { usePrintTransport } from "@/features/transport/components/TransportList/hooks/usePrintTransport"
+import { useTransportDialogs } from "@/features/transport/components/TransportList/hooks/useTransportDialogs"
 import { useTransportSpreadsheetExport } from "@/features/transport/components/TransportList/hooks/useTransportSpreadsheetExport"
-import { transportChecklist } from "@/features/transport/components/TransportList/lib/transportChecklist"
 import { TransportConnections } from "@/features/transport/components/TransportList/TransportConnections"
+import { TransportDialogs } from "@/features/transport/components/TransportList/TransportDialogs"
 import { TransportTermSelect } from "@/features/transport/components/TransportList/TransportTermSelect"
 import { TransportToolbar } from "@/features/transport/components/TransportList/TransportToolbar"
-
-type Editor = { kind: TransportKind; transport?: TransportSummary }
 
 // Figma (Design system v2): Transport export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27793-125210 (360 px: 28024-24145)
 // Figma: #760 Doprava · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-253676 (360 px: 27789-254223)
@@ -43,13 +35,14 @@ export function TransportList({
   onTermChange: (termId: string) => void
 }) {
   const { t } = useTranslation("transport")
-  const client = useQueryClient()
-  const { checklist, isPreparing, print } = usePrintChecklist()
   const query = useQuery(eventTransportQueryOptions(eventId))
   useForgetEndedExcess(eventId)
   const [view, setView] = useState("connections")
-  const [editor, setEditor] = useState<Editor | null>(null)
-  const [deleting, setDeleting] = useState<TransportSummary | null>(null)
+  const dialogs = useTransportDialogs()
+  const { checklist, isPreparing, printTransport } = usePrintTransport(
+    eventId,
+    query.data?.eventName ?? "",
+  )
 
   const term = query.data?.terms.find((item) => item.termId === termId) ?? query.data?.terms[0]
   const spreadsheet = useTransportSpreadsheetExport(eventId, term)
@@ -67,7 +60,7 @@ export function TransportList({
       <LoadingState />
     )
   }
-  const { eventName, terms } = query.data
+  const { terms } = query.data
   if (!term) {
     return (
       <div className="flex flex-col gap-6">
@@ -80,26 +73,6 @@ export function TransportList({
       </div>
     )
   }
-  const hasOwn = term.transports.some((item) => item.kind === "OWN")
-  const copyable = terms
-    .filter((item) => item.termId !== term.termId)
-    .flatMap((item) => item.transports.filter((transport) => transport.kind === "SCHEDULED"))
-
-  const hasTransports = term.transports.length > 0
-  const addTransport = () => {
-    setEditor({ kind: "SCHEDULED" })
-  }
-
-  const printTransport = (item: TransportSummary) => {
-    void print(async () => {
-      const data = await client.fetchQuery({
-        ...transportParticipantsQueryOptions(eventId, item.id, true),
-        staleTime: 0,
-      })
-      return transportChecklist(t, eventName, item, data)
-    })
-  }
-
   const termSelect = (
     <TransportTermSelect
       terms={terms}
@@ -121,7 +94,7 @@ export function TransportList({
           view={view}
           onViewChange={setView}
           spreadsheet={spreadsheet}
-          onAdd={hasTransports ? addTransport : undefined}
+          onAdd={term.transports.length > 0 ? dialogs.add : undefined}
         />
         {view === "participants" ? null : <div className="flex">{termSelect}</div>}
       </div>
@@ -141,37 +114,18 @@ export function TransportList({
           eventId={eventId}
           transports={term.transports}
           isPrintPreparing={isPreparing}
-          onAdd={addTransport}
+          onAdd={dialogs.add}
           onPrint={printTransport}
-          onEdit={(item) => {
-            setEditor({ kind: item.kind, transport: item })
-          }}
-          onDelete={setDeleting}
+          onEdit={dialogs.edit}
+          onDelete={dialogs.remove}
         />
       )}
-      {editor ? (
-        <TransportDialog
-          key={editor.transport?.id ?? `new-${editor.kind}`}
-          eventId={eventId}
-          term={term}
-          kind={editor.kind}
-          transport={editor.transport}
-          canAddOwn={!hasOwn}
-          copyable={copyable}
-          onClose={() => {
-            setEditor(null)
-          }}
-        />
-      ) : null}
-      {deleting ? (
-        <DeleteTransportDialog
-          eventId={eventId}
-          transport={deleting}
-          onClose={() => {
-            setDeleting(null)
-          }}
-        />
-      ) : null}
+      <TransportDialogs
+        eventId={eventId}
+        term={term}
+        terms={terms}
+        dialogs={dialogs}
+      />
     </div>
   )
 }
