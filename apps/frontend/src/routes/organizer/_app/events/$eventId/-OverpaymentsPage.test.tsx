@@ -12,10 +12,10 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
+import { OverpaymentsPage } from "@/routes/organizer/_app/events/$eventId/-OverpaymentsPage"
 
 import type { Overpayment } from "@/features/event-overview/api/overpayments"
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
-import { OverpaymentsPage } from "@/features/event-overview/components/OverpaymentsPage"
 
 const first: Overpayment = {
   applicationId: "a1",

@@ -9,7 +9,7 @@ import {
 import { render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { EmailDeliveryIssuesPage } from "@/features/event-overview/components/EmailDeliveryIssuesPage"
+import { EmailDeliveryIssuesPage } from "@/routes/organizer/_app/events/$eventId/-EmailDeliveryIssuesPage"
 
 const issue = {
   id: "i1",
