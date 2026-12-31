@@ -1,7 +1,7 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 import type { NightlyStayChange } from "@/features/events/api/rooms"
-import { NightlyStayBadge } from "@/features/events/components/NightlyStayBadge"
+import { NightlyStayBadge } from "@/features/events/components/NightlyView/NightlyStayBadge"
 
 export function NightlyStayMarker({
   kind,

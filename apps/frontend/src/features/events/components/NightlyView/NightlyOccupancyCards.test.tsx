@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 
 import type { NightlyOccupancy } from "@/features/events/api/rooms"
-import { NightlyOccupancyCards } from "@/features/events/components/NightlyOccupancyCards"
+import { NightlyOccupancyCards } from "@/features/events/components/NightlyView/NightlyOccupancyCards"
 
 const nights = Array.from({ length: 14 }, (_, index) => {
   const startsOn = `2027-07-${10 + index}`

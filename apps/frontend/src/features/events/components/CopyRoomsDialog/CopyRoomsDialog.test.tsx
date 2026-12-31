@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { footerButtonNames } from "@/test/dialog-footer"
 
 import type { TermRooms } from "@/features/events/api/rooms"
-import { CopyRoomsDialog } from "@/features/events/components/CopyRoomsDialog"
+import { CopyRoomsDialog } from "@/features/events/components/CopyRoomsDialog/CopyRoomsDialog"
 
 // Radix's radio group measures things jsdom doesn't have.
 vi.stubGlobal(

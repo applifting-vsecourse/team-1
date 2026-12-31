@@ -3,7 +3,7 @@ import { expect, it } from "vitest"
 
 import { TooltipProvider } from "@/components/ui/tooltip"
 
-import { NightlyOccupancyPrint } from "@/features/events/components/NightlyOccupancyPrint"
+import { NightlyOccupancyPrint } from "@/features/events/components/NightlyView/NightlyOccupancyPrint"
 
 it("prints every room, night, stay marker and total across printable column groups", () => {
   const nights = Array.from({ length: 13 }, (_, index) => ({

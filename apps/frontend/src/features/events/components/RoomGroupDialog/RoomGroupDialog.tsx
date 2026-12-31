@@ -7,8 +7,8 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 
 import { roomGroupOptionsQuery } from "@/features/events/api/room-assignments"
-import { LoadedRoomGroup } from "@/features/events/components/LoadedRoomGroup"
-import type { GroupPickerProps } from "@/features/events/components/RoomGroupPicker"
+import { LoadedRoomGroup } from "@/features/events/components/RoomGroupDialog/LoadedRoomGroup"
+import type { GroupPickerProps } from "@/features/events/components/RoomGroupDialog/RoomGroupPicker"
 
 export type RoomGroupDialogProps = GroupPickerProps & {
   eventId: string

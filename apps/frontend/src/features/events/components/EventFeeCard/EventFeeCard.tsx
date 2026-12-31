@@ -11,8 +11,8 @@ import { Card } from "@/components/ui/card"
 import { todayIsoInAppZone } from "@/lib/date-input"
 
 import { eventFeeQueryOptions } from "@/features/events/api/event-fee"
-import { EventInvoice } from "@/features/events/components/EventInvoice"
-import { FeeBody } from "@/features/events/components/FeeBody"
+import { EventInvoice } from "@/features/events/components/EventFeeCard/EventInvoice"
+import { FeeBody } from "@/features/events/components/EventFeeCard/FeeBody"
 
 /**
  * Fee of an event for the organizer, in the event settings under the modules: participants ×

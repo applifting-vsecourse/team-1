@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { formatCzk } from "@/lib/money"
 
 import type { EventFee } from "@/features/events/api/event-fee"
-import { FeeMetric } from "@/features/events/components/FeeMetric"
+import { FeeMetric } from "@/features/events/components/EventFeeCard/FeeMetric"
 import { WhoWeCount } from "@/features/events/components/WhoWeCount"
 
 /** The metrics, the price per enabled module and the rules of who is counted. */

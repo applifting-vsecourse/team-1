@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { NightlyStayChange } from "@/features/events/api/rooms"
-import { groupOccupancyPeriods } from "@/features/events/lib/nightly-occupancy-periods"
+import { groupOccupancyPeriods } from "@/features/events/components/NightlyView/lib/nightly-occupancy-periods"
 
 const night = (day: number, occupied: number, changes: NightlyStayChange[] = []) => ({
   startsOn: `2027-07-${day}`,

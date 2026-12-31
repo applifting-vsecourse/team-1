@@ -1,5 +1,5 @@
 import type { TermRooms } from "@/features/events/api/rooms"
-import { CopyRoomsDialog } from "@/features/events/components/CopyRoomsDialog"
+import { CopyRoomsDialog } from "@/features/events/components/CopyRoomsDialog/CopyRoomsDialog"
 import { DeleteRoomDialog } from "@/features/events/components/DeleteRoomDialog/DeleteRoomDialog"
 import { RoomDialog } from "@/features/events/components/RoomDialog"
 import { RoomExtraBedsDialog } from "@/features/events/components/RoomExtraBedsDialog/RoomExtraBedsDialog"

@@ -10,9 +10,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
-import { RoomGroupStepsContent } from "@/features/events/components/RoomGroupStepsContent"
-import { RoomGroupSummary } from "@/features/events/components/RoomGroupSummary"
-import type { RoomGroupSteps } from "@/features/events/hooks/useRoomGroupSteps"
+import type { RoomGroupSteps } from "@/features/events/components/RoomGroupDialog/hooks/useRoomGroupSteps"
+import { RoomGroupStepsContent } from "@/features/events/components/RoomGroupDialog/RoomGroupStepsContent"
+import { RoomGroupSummary } from "@/features/events/components/RoomGroupDialog/RoomGroupSummary"
 
 export type GroupPickerProps = {
   sourceTerm: { startsOn: string; endsOn: string }

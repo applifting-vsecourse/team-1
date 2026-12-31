@@ -2,8 +2,8 @@ import { useTranslation } from "react-i18next"
 
 import { formatWeekdayDate } from "@/lib/date"
 
-import { NightlyStayBadge } from "@/features/events/components/NightlyStayBadge"
-import type { OccupancyPeriod } from "@/features/events/lib/nightly-occupancy-periods"
+import type { OccupancyPeriod } from "@/features/events/components/NightlyView/lib/nightly-occupancy-periods"
+import { NightlyStayBadge } from "@/features/events/components/NightlyView/NightlyStayBadge"
 
 export function NightlyOccupancyPeriod({
   startsOn,

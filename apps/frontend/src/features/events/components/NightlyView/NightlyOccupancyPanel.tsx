@@ -9,11 +9,11 @@ import { Button } from "@/components/ui/button"
 import { TooltipProvider } from "@/components/ui/tooltip"
 
 import { nightlyOccupancyQueryOptions } from "@/features/events/api/rooms"
-import { NightlyBedDots } from "@/features/events/components/NightlyBedDots"
-import { NightlyOccupancyCards } from "@/features/events/components/NightlyOccupancyCards"
-import { NightlyOccupancyPrint } from "@/features/events/components/NightlyOccupancyPrint"
-import { NightlyOccupancyTable } from "@/features/events/components/NightlyOccupancyTable"
-import { NightlyStayMarker } from "@/features/events/components/NightlyStayMarker"
+import { NightlyBedDots } from "@/features/events/components/NightlyView/NightlyBedDots"
+import { NightlyOccupancyCards } from "@/features/events/components/NightlyView/NightlyOccupancyCards"
+import { NightlyOccupancyPrint } from "@/features/events/components/NightlyView/NightlyOccupancyPrint"
+import { NightlyOccupancyTable } from "@/features/events/components/NightlyView/NightlyOccupancyTable"
+import { NightlyStayMarker } from "@/features/events/components/NightlyView/NightlyStayMarker"
 
 // Figma (Design system v2): Po nocích · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28225-51986
 export function NightlyOccupancyPanel({

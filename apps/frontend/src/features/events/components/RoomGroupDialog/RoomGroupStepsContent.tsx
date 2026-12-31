@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next"
 import { DialogStep } from "@/components/molecules/DialogStep"
 import { DialogDescription } from "@/components/ui/dialog"
 
-import { RoomGroupTerm } from "@/features/events/components/RoomGroupTerm"
-import type { RoomGroupSteps } from "@/features/events/hooks/useRoomGroupSteps"
+import type { RoomGroupSteps } from "@/features/events/components/RoomGroupDialog/hooks/useRoomGroupSteps"
+import { RoomGroupTerm } from "@/features/events/components/RoomGroupDialog/RoomGroupTerm"
 
 export function RoomGroupStepsContent({
   roomName,

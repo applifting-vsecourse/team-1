@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 
 import type { NightlyOccupancy } from "@/features/events/api/rooms"
-import { NightlyOccupancyCard } from "@/features/events/components/NightlyOccupancyCard"
+import { NightlyOccupancyCard } from "@/features/events/components/NightlyView/NightlyOccupancyCard"
 
 // Figma (Design system v2): Po nocích · jen změny v pokoji · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28405-52442
 // Pokoj rozbalený na všechny noci · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28405-55918

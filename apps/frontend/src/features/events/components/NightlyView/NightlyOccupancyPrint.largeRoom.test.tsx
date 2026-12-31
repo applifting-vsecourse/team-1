@@ -3,7 +3,7 @@ import { expect, it } from "vitest"
 
 import { TooltipProvider } from "@/components/ui/tooltip"
 
-import { NightlyOccupancyPrint } from "@/features/events/components/NightlyOccupancyPrint"
+import { NightlyOccupancyPrint } from "@/features/events/components/NightlyView/NightlyOccupancyPrint"
 
 it("prints the nightly counts and stay changes for a twenty-bed room over a week", () => {
   const nights = [19, 20, 20, 20, 20, 19, 19].map((occupied, index) => ({

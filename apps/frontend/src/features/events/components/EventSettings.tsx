@@ -28,7 +28,7 @@ import {
 } from "@/features/events/api/events"
 import { CancellationStartForm } from "@/features/events/components/CancellationStartForm"
 import { DeleteEventSection } from "@/features/events/components/DeleteEventSection"
-import { EventFeeCard } from "@/features/events/components/EventFeeCard"
+import { EventFeeCard } from "@/features/events/components/EventFeeCard/EventFeeCard"
 import { EventModulesCard } from "@/features/events/components/EventModulesCard"
 import { PaymentPeriodForm } from "@/features/events/components/PaymentPeriodForm"
 import { PaymentReminderForm } from "@/features/events/components/PaymentReminderForm/PaymentReminderForm"

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, expect, it, vi } from "vitest"
 
 import type { RoomGroupOptions } from "@/features/events/api/room-assignments"
-import { RoomGroupDialog } from "@/features/events/components/RoomGroupDialog"
+import { RoomGroupDialog } from "@/features/events/components/RoomGroupDialog/RoomGroupDialog"
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock("@/lib/api-client", async (importOriginal) => ({

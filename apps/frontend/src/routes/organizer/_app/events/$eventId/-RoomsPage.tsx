@@ -4,7 +4,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 
 import { IndividualRequestsCard } from "@/features/events/components/IndividualRequestsCard"
-import { NightlyView } from "@/features/events/components/NightlyView"
+import { NightlyView } from "@/features/events/components/NightlyView/NightlyView"
 import { RoomsManager } from "@/features/events/components/RoomsManager/RoomsManager"
 import { RoomsPageLayout } from "@/features/events/components/RoomsPageLayout"
 import type { RoomsViewToolbarProps } from "@/features/events/components/RoomsViewToolbar"

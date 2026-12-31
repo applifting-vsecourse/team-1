@@ -19,9 +19,9 @@ import { CopyRoomsSourceStep } from "@/features/events/components/CopyRoomsDialo
 import {
   useCopyRoomsDialog,
   type CopyRoomsDialogProps,
-} from "@/features/events/components/CopyRoomsDialog/useCopyRoomsDialog"
+} from "@/features/events/components/CopyRoomsDialog/hooks/useCopyRoomsDialog"
 
-export type { CopyTerm } from "@/features/events/components/CopyRoomsDialog/useCopyRoomsDialog"
+export type { CopyTerm } from "@/features/events/components/CopyRoomsDialog/hooks/useCopyRoomsDialog"
 
 // Figma v2: Zkopírovat pokoje do termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28356-4838
 // 360 px: 28356-5073; Kontrola: 28356-5211, 28356-5439.

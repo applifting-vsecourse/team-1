@@ -1,5 +1,5 @@
 import type { NightlyOccupancy } from "@/features/events/api/rooms"
-import { NightlyOccupancyTable } from "@/features/events/components/NightlyOccupancyTable"
+import { NightlyOccupancyTable } from "@/features/events/components/NightlyView/NightlyOccupancyTable"
 
 // Keep a full week together on each landscape sheet, with the room column repeated.
 const NIGHTS_PER_TABLE = 7

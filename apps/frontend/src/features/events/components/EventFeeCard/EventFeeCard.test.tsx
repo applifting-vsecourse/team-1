@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { i18n } from "@/i18n"
 import { notify } from "@/lib/notify"
 
-import { EventFeeCard } from "@/features/events/components/EventFeeCard"
+import { EventFeeCard } from "@/features/events/components/EventFeeCard/EventFeeCard"
 
 const modules = (...keys: string[]) =>
   keys.map((module) => ({
