@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { useLocation } from "@tanstack/react-router"
 import { CalendarDays, Route, User, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -52,7 +52,7 @@ export function ApplicationDetailPage({
   })
   const termStatuses = useQuery(termStatusesQueryOptions(applicationId))
   const history = useQuery(applicationHistoryQueryOptions(applicationId))
-  const healthAccess = useInfiniteQuery({
+  const healthAccess = useQuery({
     ...healthAccessLogQueryOptions(applicationId),
     enabled: modules.documentsLogistics,
   })
@@ -127,6 +127,7 @@ export function ApplicationDetailPage({
           application={application}
           history={history}
           healthAccess={modules.documentsLogistics ? healthAccess : undefined}
+          {...returnSearch}
         />
       ) : null}
       <ApplicationSubstituteRecords

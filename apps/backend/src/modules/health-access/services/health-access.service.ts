@@ -53,15 +53,11 @@ export class HealthAccessService {
     await this.log.record(entries, tx)
   }
 
-  async list(
-    user: Identity,
-    applicationId: string,
-    cursor: string | undefined,
-  ): Promise<HealthAccessPage> {
+  async list(user: Identity, applicationId: string, page: number): Promise<HealthAccessPage> {
     const { organizationId } = await this.organizationAccess.assertCanAccessApplication(
       user,
       applicationId,
     )
-    return this.log.page(organizationId, applicationId, cursor)
+    return this.log.page(organizationId, applicationId, page)
   }
 }

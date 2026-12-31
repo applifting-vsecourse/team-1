@@ -148,7 +148,7 @@ function renderDetail(
       { participantName: "Eva Nováková", eventName: participant.eventName, terms: [] },
     ],
     [`${paths.terms}/change-options`, []],
-    [paths.healthAccess, { total: 0, items: [], nextCursor: null }],
+    [paths.healthAccess, { total: 0, items: [] }],
   ])
   get.mockImplementation((path: string) => ({
     json:
@@ -210,8 +210,10 @@ it("shows one loading state and requests each section once on the first visit", 
   expect(await screen.findByRole("button", { name: /History of changes/ })).toBeVisible()
   expectOtherSections()
   expect(screen.getByText(/Due date: 26 Jun 2027/)).toBeVisible()
-  // The access log has its own loading state for a moment.
-  await waitFor(() => expect(screen.queryByText("Loading…")).not.toBeInTheDocument())
+  // The access records have their own page: here only the link with their number.
+  expect(
+    await screen.findByRole("link", { name: /Access to health data.*Entries: 0/ }),
+  ).toHaveAttribute("href", "/organizer/events/e1/applications/a1/health-access")
   for (const path of Object.values(paths)) {
     expect(requestCount(path)).toBe(1)
   }
@@ -258,7 +260,7 @@ it("waits for the row's audited read even if the meal restrictions are cached", 
 
 it("refreshes the audit trail when focus returns with the meals row closed", async () => {
   renderDetail(() => Promise.resolve([]))
-  await screen.findByRole("button", { name: /Access to health data/ })
+  await screen.findByRole("link", { name: /Access to health data/ })
   await waitFor(() => expect(requestCount(paths.healthAccess)).toBe(1))
   try {
     act(() => focusManager.setFocused(false))

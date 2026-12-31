@@ -1,39 +1,40 @@
-import {
-  useQueryClient,
-  type InfiniteData,
-  type UseInfiniteQueryResult,
-} from "@tanstack/react-query"
-import { ChevronDown } from "lucide-react"
+import { useState } from "react"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { ExpandableRow } from "@/components/molecules/ExpandableRow"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { LogEntryList } from "@/components/molecules/LogEntryList"
-import { Button } from "@/components/ui/button"
+import { Pagination } from "@/components/molecules/Pagination"
+import { Card } from "@/components/ui/card"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { formatDateTime } from "@/lib/date"
-import { eventOverviewKeys } from "@/lib/queryKeys"
 import { termTitle } from "@/lib/term-label"
 
-import type {
-  HealthAccessEntry,
-  HealthAccessPage,
+import {
+  HEALTH_ACCESS_PAGE_SIZE,
+  healthAccessLogQueryOptions,
+  type HealthAccessEntry,
 } from "@/features/event-overview/api/healthAccessLog"
 
 /**
- * A row of the participant's section: who viewed, printed, exported, entered or changed the health and meal
- * restrictions of this application, newest first, ten at a time. The record says what was done, never the data.
+ * Who viewed, printed, exported, entered or changed the health and meal restrictions of one application,
+ * newest first. The record says what was done, never the data. A table from `md`, stacked rows below.
  */
-// Figma (Design system v2): Přístupy ke zdravotním údajům · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-286458 (360 px: node-id=28351-286897; empty: node-id=28351-289198, 360 px: node-id=28351-289623)
-export function HealthAccessLog({
-  applicationId,
-  query: { data, isPending, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage },
-}: {
-  applicationId: string
-  query: UseInfiniteQueryResult<InfiniteData<HealthAccessPage>>
-}) {
+// Figma (Design system v2): #1432 Přístupy ke zdravotním údajům · seznam · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28460-65850 (360 px: node-id=28460-66522; empty: node-id=28461-65581, 360 px: node-id=28461-65839)
+export function HealthAccessLog({ applicationId }: { applicationId: string }) {
   const { t } = useTranslation("eventOverview")
-  const client = useQueryClient()
+  const [page, setPage] = useState(0)
+  const { data, isPending, error, refetch } = useQuery({
+    ...healthAccessLogQueryOptions(applicationId, page),
+    placeholderData: keepPreviousData,
+  })
   if (isPending) return <LoadingState />
   if (error) {
     return (
@@ -44,9 +45,14 @@ export function HealthAccessLog({
       />
     )
   }
+  if (data.total === 0) {
+    return (
+      <Card className="p-4">
+        <p className="text-sm text-muted-foreground">{t("healthAccess.empty")}</p>
+      </Card>
+    )
+  }
 
-  const entries = data.pages.flatMap((page) => page.items)
-  const total = data.pages[0]?.total ?? 0
   const describe = (entry: HealthAccessEntry): string =>
     t("healthAccess.entry", {
       kind: t(`healthAccess.kind.${entry.kind}`),
@@ -58,53 +64,54 @@ export function HealthAccessLog({
           : t(`healthAccess.subject.${entry.subject}`),
     })
 
+  const who = (entry: HealthAccessEntry): string =>
+    t("history.entry", { date: formatDateTime(entry.at), who: entry.author })
+  const pageCount = Math.ceil(data.total / HEALTH_ACCESS_PAGE_SIZE)
+
   return (
-    <ExpandableRow
-      title={t("healthAccess.title")}
-      description={t("healthAccess.count", { count: total })}
-      onOpenChange={(isOpen) => {
-        // Closing starts the list over, so it opens to the newest ten with the button for the rest.
-        if (isOpen) return
-        client.setQueryData<InfiniteData<HealthAccessPage, string | undefined>>(
-          eventOverviewKeys.healthAccessLog(applicationId),
-          (current) =>
-            current && {
-              pages: current.pages.slice(0, 1),
-              pageParams: current.pageParams.slice(0, 1),
-            },
-        )
-      }}
-    >
-      {entries.length === 0 ? (
-        <p className="pt-3 text-sm text-muted-foreground">{t("healthAccess.empty")}</p>
-      ) : (
-        <div className="flex flex-col gap-1">
-          <LogEntryList
-            className="pt-3"
-            whatClassName="text-sm"
-            entries={entries.map((entry) => ({
-              id: entry.id,
-              what: describe(entry),
-              meta: t("history.entry", { date: formatDateTime(entry.at), who: entry.author }),
-            }))}
+    <Card className="gap-0 overflow-hidden p-0">
+      <div className="max-md:hidden">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-48 px-4">{t("healthAccess.column.when")}</TableHead>
+              <TableHead className="px-4">{t("healthAccess.column.what")}</TableHead>
+              <TableHead className="w-60 px-4">{t("healthAccess.column.who")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {data.items.map((entry) => (
+              <TableRow key={entry.id}>
+                <TableCell className="h-14 px-4">{formatDateTime(entry.at)}</TableCell>
+                <TableCell className="px-4 whitespace-normal">{describe(entry)}</TableCell>
+                <TableCell className="px-4 whitespace-normal">{entry.author}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <ul className="divide-y divide-border md:hidden">
+        {data.items.map((entry) => (
+          <li
+            key={entry.id}
+            className="flex flex-col gap-0.5 px-4 py-3 text-sm wrap-anywhere"
+          >
+            <p className="font-semibold">{describe(entry)}</p>
+            <p className="text-muted-foreground">{who(entry)}</p>
+          </li>
+        ))}
+      </ul>
+      {pageCount > 1 ? (
+        <div className="border-t border-border p-4">
+          <Pagination
+            page={page}
+            pageCount={pageCount}
+            pageSize={HEALTH_ACCESS_PAGE_SIZE}
+            total={data.total}
+            onPageChange={setPage}
           />
-          {hasNextPage ? (
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={isFetchingNextPage}
-              className="mt-2 w-full rounded-none border-t border-border text-primary"
-              onClick={() => void fetchNextPage()}
-            >
-              {t("healthAccess.more")}{" "}
-              <span className="font-normal text-muted-foreground">
-                {t("healthAccess.remaining", { count: total - entries.length })}
-              </span>
-              <ChevronDown aria-hidden />
-            </Button>
-          ) : null}
         </div>
-      )}
-    </ExpandableRow>
+      ) : null}
+    </Card>
   )
 }

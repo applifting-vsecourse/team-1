@@ -35,6 +35,4 @@ export class HealthAccessEntryDto {
 export class HealthAccessPageDto {
   @ApiProperty({ description: "All records of the application." }) total!: number
   @ApiProperty({ type: [HealthAccessEntryDto] }) items!: HealthAccessEntryDto[]
-  @ApiProperty({ nullable: true, type: String, description: "Pass as `cursor` for the next page." })
-  nextCursor!: string | null
 }

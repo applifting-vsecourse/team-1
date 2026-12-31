@@ -1,4 +1,4 @@
-import { infiniteQueryOptions } from "@tanstack/react-query"
+import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
@@ -20,27 +20,26 @@ export type HealthAccessEntry = z.infer<typeof entrySchema>
 const pageSchema = z.object({
   total: z.number().int(),
   items: z.array(entrySchema),
-  nextCursor: z.string().nullable(),
 })
 
 export type HealthAccessPage = z.infer<typeof pageSchema>
 
+export const HEALTH_ACCESS_PAGE_SIZE = 20
+
 /**
- * `GET /api/organizer/applications/:id/health-access-log` — who did what with the restrictions, newest first, ten
- * per page. Reading the audit trail is independent of reading the underlying restrictions.
+ * `GET /api/organizer/applications/:id/health-access-log` — who did what with the restrictions, newest first.
+ * Reading the audit trail is independent of reading the underlying restrictions. `page` starts at 0 here.
  */
-export const healthAccessLogQueryOptions = (applicationId: string) =>
-  infiniteQueryOptions({
-    queryKey: eventOverviewKeys.healthAccessLog(applicationId),
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) =>
+export const healthAccessLogQueryOptions = (applicationId: string, page = 0) =>
+  queryOptions({
+    queryKey: [...eventOverviewKeys.healthAccessLog(applicationId), page] as const,
+    queryFn: async () =>
       pageSchema.parse(
         await api
           .get(`organizer/applications/${encodeURIComponent(applicationId)}/health-access-log`, {
-            searchParams: pageParam ? { cursor: pageParam } : {},
+            searchParams: { page: page + 1 },
           })
           .json(),
       ),
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
     refetchOnWindowFocus: true,
   })

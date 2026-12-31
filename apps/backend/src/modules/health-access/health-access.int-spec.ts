@@ -445,11 +445,11 @@ describe("access log of health and meal restrictions (integration)", () => {
     expect(JSON.stringify(await log())).not.toContain("alergie")
   })
 
-  it("lists newest first, ten per page by cursor, with the total", async () => {
+  it("lists newest first, twenty per page, with the total", async () => {
     const application = await prisma.application.findUniqueOrThrow({ where: { id: applicationId } })
     const base = Date.now() - 60_000
     await prisma.healthAccessLog.createMany({
-      data: Array.from({ length: 12 }, (_, index) => ({
+      data: Array.from({ length: 22 }, (_, index) => ({
         organizationId: application.organizationId,
         applicationId,
         actorName: `Org ${index}`,
@@ -460,21 +460,20 @@ describe("access log of health and meal restrictions (integration)", () => {
     })
     const path = `/organizer/applications/${applicationId}/health-access-log`
     const first = await (await request(path, organizer)).json()
-    expect(first.total).toBe(12)
-    expect(first.items).toHaveLength(10)
-    expect(first.items[0].author).toBe("Org 11")
-    expect(first.nextCursor).toBeTruthy()
+    expect(first.total).toBe(22)
+    expect(first.items).toHaveLength(20)
+    expect(first.items[0].author).toBe("Org 21")
 
-    const second = await (await request(`${path}?cursor=${first.nextCursor}`, organizer)).json()
+    const second = await (await request(`${path}?page=2`, organizer)).json()
     expect(second.items.map((item: { author: string }) => item.author)).toEqual(["Org 1", "Org 0"])
-    expect(second.nextCursor).toBeNull()
+    expect((await request(`${path}?page=0`, organizer)).status).toBe(200)
+    expect((await request(`${path}?page=x`, organizer)).status).toBe(400)
   })
 
-  it("keeps the log of another organization out", async () => {
-    const response = await request(
-      `/organizer/applications/${applicationId}/health-access-log`,
-      foreignOrganizer,
-    )
-    expect(response.status).toBe(403)
+  it("keeps the log from another organization, a participant and a visitor", async () => {
+    const path = `/organizer/applications/${applicationId}/health-access-log`
+    expect((await request(path, foreignOrganizer)).status).toBe(403)
+    expect((await request(path, participant)).status).toBe(403)
+    expect((await request(path, "")).status).toBe(401)
   })
 })

@@ -4,7 +4,7 @@ export type HealthAccessKind = "VIEWED" | "PRINTED" | "EXPORTED" | "ENTERED" | "
 /** Which data: the health restriction, the meal restrictions of one application, or the kitchen summary of a term. */
 export type HealthAccessSubject = "HEALTH" | "MEALS" | "KITCHEN_SUMMARY"
 
-export const HEALTH_ACCESS_PAGE_SIZE = 10
+export const HEALTH_ACCESS_PAGE_SIZE = 20
 
 /** A printed or exported summary is one action; the client reports it, the server decides whom it concerns. */
 export type SummaryAction = "PRINT" | "EXPORT"
