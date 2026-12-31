@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router"
+import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -133,6 +134,8 @@ export function EventSetupSteps({ event }: { event: OrganizerEvent }) {
                       to={to}
                       params={{ eventId: event.id }}
                     >
+                      {/* An unfinished term step offers adding one; a finished one only edits. */}
+                      {step === "TERM" && !completed.TERM ? <Plus aria-hidden /> : null}
                       {action}
                     </Link>
                   </Button>

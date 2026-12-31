@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { BedDouble, FilterX, Plus, Printer, Search } from "lucide-react"
+import { BedDouble, Info, Plus, Printer, Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -11,6 +11,7 @@ import { ListSkeleton } from "@/components/molecules/ListSkeleton"
 import { Pagination } from "@/components/molecules/Pagination"
 import { PrintChecklist } from "@/components/molecules/PrintChecklist"
 import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
+import { TouchHelpTooltip } from "@/components/molecules/TouchHelpTooltip"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -512,10 +513,6 @@ export function ApplicationsPage({
                   className="mt-2 border border-border"
                   onClick={clearEmptySearch}
                 >
-                  <FilterX
-                    className="size-4 shrink-0"
-                    aria-hidden="true"
-                  />
                   {t("applications.clearSearchAndFilters")}
                 </Button>
               </div>
@@ -533,10 +530,6 @@ export function ApplicationsPage({
                     className="h-auto min-h-control cursor-pointer border border-border whitespace-normal transition-colors hover:border-input hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent active:border-primary active:bg-accent/80"
                     onClick={clearEmptySearch}
                   >
-                    <FilterX
-                      className="size-4 shrink-0"
-                      aria-hidden="true"
-                    />
                     {t("applications.clearSearchAndFilters")}
                   </Button>
                 )}
@@ -650,21 +643,37 @@ function AutomaticCapacity({ term }: { term: TermOccupancy }) {
     : term.free <= 0
       ? "sharedFull"
       : null
+  // The team's beds count as occupied (D-372), as `free` already does.
+  const taken = (figures: { confirmed: number; team?: number }) =>
+    figures.confirmed + (figures.team ?? 0)
+  // With both pools full nothing differs by gender: the sentence waits behind the numbers.
+  const bothFull =
+    groups && groups.FEMALE.free <= 0 && groups.MALE.free <= 0
+      ? t("automaticCapacity.sharedFull")
+      : null
   return (
     <Alert>
-      <AlertTitle>
+      <AlertTitle className="line-clamp-none">
         {groups
           ? t("automaticCapacity.genderTitle", {
-              women: groups.FEMALE.confirmed,
+              women: taken(groups.FEMALE),
               womenBeds: groups.FEMALE.capacity,
-              men: groups.MALE.confirmed,
+              men: taken(groups.MALE),
               menBeds: groups.MALE.capacity,
             })
           : t("automaticCapacity.sharedTitle", {
-              confirmed: term.confirmed,
+              confirmed: taken(term),
               beds: term.capacity,
               count: term.capacity,
             })}
+        {bothFull && (
+          <TouchHelpTooltip
+            icon={<Info aria-hidden />}
+            label={bothFull}
+            text={bothFull}
+            className="-my-1.5 ml-1 align-middle text-muted-foreground"
+          />
+        )}
       </AlertTitle>
       {description && <AlertDescription>{t(`automaticCapacity.${description}`)}</AlertDescription>}
     </Alert>
