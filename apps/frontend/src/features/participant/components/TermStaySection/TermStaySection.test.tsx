@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { MyApplicationTerm } from "@/features/participant/api/applications"
-import { TermStaySection } from "@/features/participant/components/TermStay"
+import { TermStaySection } from "@/features/participant/components/TermStaySection/TermStaySection"
 
 const { put } = vi.hoisted(() => ({ put: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({ api: { put } }))

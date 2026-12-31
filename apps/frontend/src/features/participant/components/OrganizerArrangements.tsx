@@ -12,7 +12,7 @@ import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 
 import { organizerArrangementsQueryOptions } from "@/features/participant/api/organizerArrangements"
 import { RoomWishesSection } from "@/features/participant/components/RoomWishes"
-import { TermStaySection } from "@/features/participant/components/TermStay"
+import { TermStaySection } from "@/features/participant/components/TermStaySection/TermStaySection"
 
 /**
  * The organizer writes roommate wishes and the later arrival / earlier departure for a participant
