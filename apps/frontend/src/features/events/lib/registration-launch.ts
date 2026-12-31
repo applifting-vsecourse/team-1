@@ -73,11 +73,11 @@ export function isLaunchTooLate(
   event:
     { scheduledRegistrationAt: string | null; registrationLaunchedAt: string | null } | undefined,
   newStarts: string[],
+  today = todayIsoInAppZone(),
 ) {
   const scheduled = event?.scheduledRegistrationAt
   if (!scheduled || event.registrationLaunchedAt) return false
   const launchDay = pragueLaunchFields(new Date(scheduled)).date
-  const today = todayIsoInAppZone()
   return newStarts.some(
     (startsOn) => isIsoDate(startsOn) && startsOn > today && launchDay >= startsOn,
   )

@@ -78,6 +78,9 @@ function decideLaunchTime(wallClock: string, terms: { startsOn: Date }[], now: D
   return { kind: "schedule" as const, scheduledAt }
 }
 
+/** A new launch time sent with a term write, and the schedule the organizer chose it against. */
+export type LaunchChoice = { registrationAt?: string; previousRegistrationAt?: string }
+
 /**
  * The one rule for every way of adding or moving a term: a launch that is not before a new start
  * has to move with it (D-400). `null`: the schedule stays as it is.
@@ -85,7 +88,7 @@ function decideLaunchTime(wallClock: string, terms: { startsOn: Date }[], now: D
 export function decideLaunchForNewStarts(
   state: RegistrationLaunchState,
   newStarts: Date[],
-  scheduledFor: string | undefined,
+  { registrationAt: scheduledFor, previousRegistrationAt }: LaunchChoice,
   now: Date,
 ) {
   const reject = (rejection: RegistrationLaunchRejection) => ({
@@ -93,17 +96,21 @@ export function decideLaunchForNewStarts(
     rejection,
   })
   const { scheduledRegistrationAt: scheduled, registrationLaunchedAt } = state
+  // A time chosen against another schedule would silently overwrite somebody else's change.
+  if (scheduledFor) {
+    if (registrationLaunchedAt) return reject("REGISTRATION_ALREADY_LAUNCHED")
+    if (scheduled?.getTime() !== Date.parse(previousRegistrationAt ?? "")) {
+      return reject("REGISTRATION_SCHEDULE_CHANGED")
+    }
+  }
   const today = todayInPrague(now)
   const isTooLate =
     scheduled &&
     !registrationLaunchedAt &&
     newStarts.some((startsOn) => startsOn > today && todayInPrague(scheduled) >= startsOn)
   if (!isTooLate) {
-    // A new time was chosen for a schedule that somebody changed meanwhile: say so, never drop it.
-    if (!scheduledFor) return null
-    return reject(
-      registrationLaunchedAt ? "REGISTRATION_ALREADY_LAUNCHED" : "REGISTRATION_SCHEDULE_CHANGED",
-    )
+    // A new time nothing asks for any more: say so, never drop it.
+    return scheduledFor ? reject("REGISTRATION_SCHEDULE_CHANGED") : null
   }
   if (!scheduledFor) return reject("REGISTRATION_AFTER_TERM_START")
   const terms = [...state.terms, ...newStarts.map((startsOn) => ({ startsOn }))]

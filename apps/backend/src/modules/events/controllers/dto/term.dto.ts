@@ -66,12 +66,24 @@ const registrationAtDocs = {
     "New launch time (Prague), required when the scheduled launch is not before the new start.",
 }
 
+const previousRegistrationAtDocs = {
+  format: "date-time",
+  example: "2027-06-28T07:00:00.000Z",
+  description:
+    "Required with `registrationAt`: the scheduled launch the new time was chosen against. A different one now is 409 REGISTRATION_SCHEDULE_CHANGED.",
+}
+
 /** A single term being added, moved or duplicated. */
 export class TermWithLaunchDto extends NewTermDto {
   @ApiPropertyOptional(registrationAtDocs)
   @IsOptional()
   @IsString()
   registrationAt?: string
+
+  @ApiPropertyOptional(previousRegistrationAtDocs)
+  @ValidateIf((dto: TermWithLaunchDto) => dto.registrationAt !== undefined)
+  @IsDateString({ strict: true })
+  previousRegistrationAt?: string
 }
 
 export class CancelTermDto {
@@ -103,6 +115,11 @@ export class TermSeriesDto {
   @IsOptional()
   @IsString()
   registrationAt?: string
+
+  @ApiPropertyOptional(previousRegistrationAtDocs)
+  @ValidateIf((dto: TermSeriesDto) => dto.registrationAt !== undefined)
+  @IsDateString({ strict: true })
+  previousRegistrationAt?: string
 }
 
 export class BulkTermPriceDto extends TermPriceDto {

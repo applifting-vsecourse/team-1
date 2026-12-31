@@ -342,6 +342,45 @@ describe("new launch time step", () => {
     expect(await screen.findByText(message)).toBeVisible()
     await waitFor(() => expect(screen.getByRole("button", { name: "Add term" })).toBeEnabled())
     expect(screen.getByText(launchTitle)).toBeVisible()
+    const time = screen.getByLabelText(/Launch time/)
+    expect(time).toHaveAttribute("aria-invalid", "true")
+    expect(time).toHaveAccessibleDescription(new RegExp(message))
+    expect(screen.getAllByText(message)).toHaveLength(1)
+  })
+
+  it("drops the step once the new term has begun over midnight", async () => {
+    vi.setSystemTime(new Date("2027-06-25T21:59:00Z"))
+    const { user } = renderLaunchDialog()
+    await fillNewTerm(user)
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    expect(screen.getByText(launchTitle)).toBeVisible()
+    vi.setSystemTime(new Date("2027-06-25T22:01:00Z"))
+    await waitFor(() => expect(screen.queryByText(launchTitle)).not.toBeInTheDocument(), {
+      timeout: 2000,
+    })
+    expect(screen.getByRole("button", { name: "Add term" })).toBeEnabled()
+  })
+
+  it("stops offering to save a due date picked before midnight", async () => {
+    vi.setSystemTime(new Date("2027-06-01T21:59:00Z"))
+    const { user } = renderLaunchDialog({
+      edited: { ...term, paymentDueOn: null },
+      scheduled: null,
+      isPaymentDateFixed: true,
+    })
+    await user.click(screen.getByRole("button", { name: /Term dates/ }))
+    const range = within(await screen.findByRole("grid"))
+    await user.click(range.getByText("10"))
+    await user.click(range.getByText("14"))
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    const previous = screen.getByRole("button", { name: "Previous month" })
+    await user.click(previous)
+    await user.click(previous)
+    await user.click(within(screen.getByRole("grid")).getByText("1"))
+    const save = screen.getByRole("button", { name: "Save changes" })
+    expect(save).toBeEnabled()
+    vi.setSystemTime(new Date("2027-06-01T22:01:00Z"))
+    await waitFor(() => expect(save).toBeDisabled(), { timeout: 2000 })
   })
 
   it("marks only the date when the chosen day is no longer allowed", async () => {

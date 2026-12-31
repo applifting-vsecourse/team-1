@@ -127,7 +127,10 @@ describe("allowed launch days (D-387)", () => {
     decideLaunchForNewStarts(
       current,
       starts.map((day) => new Date(day)),
-      scheduledFor,
+      {
+        registrationAt: scheduledFor,
+        previousRegistrationAt: planned.scheduledRegistrationAt.toISOString(),
+      },
       now,
     )
 
@@ -152,8 +155,8 @@ describe("allowed launch days (D-387)", () => {
   it.each([
     ["cancelled", { scheduledRegistrationAt: null }, "REGISTRATION_SCHEDULE_CHANGED"],
     [
-      "moved early enough",
-      { scheduledRegistrationAt: new Date("2027-07-10T07:00:00Z") },
+      "moved, though still too late",
+      { scheduledRegistrationAt: new Date("2027-07-25T07:00:00Z") },
       "REGISTRATION_SCHEDULE_CHANGED",
     ],
     ["launched", { registrationLaunchedAt: now }, "REGISTRATION_ALREADY_LAUNCHED"],

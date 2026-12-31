@@ -11,7 +11,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { format } from "date-fns"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -1161,7 +1161,12 @@ describe("EventTerms with a scheduled launch", () => {
     )
     await user.click(dialog.getByRole("button", { name: "Duplicate" }))
     await waitFor(() =>
-      expect(sentBodies).toEqual([expect.objectContaining({ registrationAt: "2027-07-10T" })]),
+      expect(sentBodies).toEqual([
+        expect.objectContaining({
+          registrationAt: "2027-07-10T09:00",
+          previousRegistrationAt: "2027-07-30T07:00:00.000Z",
+        }),
+      ]),
     )
     focusManager.setFocused(undefined)
   })
@@ -1247,6 +1252,99 @@ describe("EventTerms with a scheduled launch", () => {
     await user.click(dialog.getByRole("button", { name: "Duplicate" }))
     await user.click(await dialog.findByRole("button", { name: "Next" }))
     expect(await dialog.findByText("Change the registration launch date")).toBeVisible()
+  })
+
+  it("keeps the chosen time and replaced schedule over a reload, then asks again", async () => {
+    let scheduled = "2027-07-30T07:00:00.000Z"
+    let isRefused = false
+    const user = renderScheduled(
+      (request) => {
+        if (request.method !== "POST" || isRefused) return undefined
+        isRefused = true
+        return Response.json(
+          { statusCode: 409, code: "REGISTRATION_SCHEDULE_CHANGED", message: "changed" },
+          { status: 409 },
+        )
+      },
+      () => scheduled,
+    )
+    await openTermAction(user, "Duplicate")
+    const dialog = within(screen.getByRole("dialog", { name: "Duplicate term" }))
+    await user.click(await dialog.findByRole("button", { name: "Next" }))
+    await chooseLaunchDay(user, "10")
+    scheduled = "2027-07-25T14:00:00.000Z"
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+    expect(await dialog.findByText(/25 Jul 2027/, { exact: false })).toBeVisible()
+    expect(dialog.getByLabelText(/Launch time/)).toHaveValue("09:00")
+    await user.click(dialog.getByRole("button", { name: "Duplicate" }))
+    // Refused: still on the step, now with the other schedule and nothing chosen.
+    expect(await dialog.findByText(/has changed in the meantime/)).toBeVisible()
+    await waitFor(() => expect(dialog.getByLabelText(/Launch time/)).toHaveValue("16:00"))
+    expect(dialog.getByRole("button", { name: "Duplicate" })).toBeDisabled()
+    await chooseLaunchDay(user, "10")
+    await user.click(dialog.getByRole("button", { name: "Duplicate" }))
+    await waitFor(() => expect(sentBodies).toHaveLength(2))
+    expect(sentBodies).toEqual([
+      expect.objectContaining({
+        registrationAt: "2027-07-10T09:00",
+        previousRegistrationAt: "2027-07-30T07:00:00.000Z",
+      }),
+      expect.objectContaining({
+        registrationAt: "2027-07-10T16:00",
+        previousRegistrationAt: "2027-07-25T14:00:00.000Z",
+      }),
+    ])
+    focusManager.setFocused(undefined)
+  })
+
+  it("shows the server time error of a duplicate once, at the time field", async () => {
+    const message = "Enter a time in the future."
+    const user = renderScheduled((request) =>
+      request.method === "POST"
+        ? Response.json(
+            { statusCode: 400, code: "REGISTRATION_TIME_IN_PAST", message: "past" },
+            { status: 400 },
+          )
+        : undefined,
+    )
+    await openTermAction(user, "Duplicate")
+    const dialog = within(screen.getByRole("dialog", { name: "Duplicate term" }))
+    await user.click(await dialog.findByRole("button", { name: "Next" }))
+    await chooseLaunchDay(user, "10")
+    await user.click(dialog.getByRole("button", { name: "Duplicate" }))
+    const time = dialog.getByLabelText(/Launch time/)
+    await waitFor(() => expect(time).toHaveAttribute("aria-invalid", "true"))
+    expect(time).toHaveAccessibleDescription(new RegExp(message))
+    expect(dialog.getAllByText(message)).toHaveLength(1)
+  })
+
+  it("does not send yesterday's payment date picked before midnight", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2027-06-01T21:59:00Z"))
+    renderTerms(terms, firstTerm, true, undefined, (request) =>
+      request.method === "GET" && request.url.endsWith("/events/e1")
+        ? Response.json({
+            ...event,
+            isPaymentDateFixed: true,
+            terms: [],
+            scheduledRegistrationAt: "2027-07-30T07:00:00.000Z",
+            registrationLaunchedAt: null,
+          })
+        : undefined,
+    )
+    const user = userEvent.setup()
+    await openTermAction(user, "Duplicate")
+    const dialog = within(screen.getByRole("dialog", { name: "Duplicate term" }))
+    await user.type(dialog.getByLabelText("Payment due date *"), "01/06/2027")
+    await user.click(await dialog.findByRole("button", { name: "Next" }))
+    await chooseLaunchDay(user, "10")
+    vi.setSystemTime(new Date("2027-06-01T22:01:00Z"))
+    // Nothing else happens; the day is noticed on its own.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1100)))
+    await user.click(dialog.getByRole("button", { name: "Duplicate" }))
+    expect(dialog.getByLabelText("Payment due date *")).toHaveAttribute("aria-invalid", "true")
+    expect(sentBodies).toHaveLength(0)
   })
 
   it("returns to the form when the schedule was cancelled meanwhile", async () => {

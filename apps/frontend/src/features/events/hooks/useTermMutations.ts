@@ -9,6 +9,7 @@ import {
   duplicateTerm,
   updateTerm,
   updateTermPrices,
+  type LaunchChoice,
   type TermInput,
 } from "@/features/events/api/terms"
 
@@ -50,7 +51,7 @@ export function useCancelTerm(eventId: string, termId: string) {
 }
 
 type BatchTermInput =
-  | { kind: "series"; terms: TermInput[]; registrationAt?: string }
+  | ({ kind: "series"; terms: TermInput[] } & Partial<LaunchChoice>)
   | { kind: "duplicate"; termId: string; input: TermInput & { includeExtraBeds: boolean } }
   | { kind: "price"; termIds: string[]; priceCzk: number }
 
@@ -60,9 +61,11 @@ export function useBatchTermMutation(eventId: string) {
     networkMode: "always",
     mutationFn: async (request: BatchTermInput) => {
       switch (request.kind) {
-        case "series":
-          await createTermSeries(eventId, request.terms, request.registrationAt)
+        case "series": {
+          const { kind: _, terms, ...launch } = request
+          await createTermSeries(eventId, terms, launch)
           return []
+        }
         case "duplicate": {
           const term = await duplicateTerm(eventId, request.termId, request.input)
           return [term.id]

@@ -40,8 +40,12 @@ export type TermInput = {
   endsOn: string
   priceCzk: number
   paymentDueOn?: string
-  /** A new launch time, when this term overtakes the scheduled one. */
-  registrationAt?: string
+} & Partial<LaunchChoice>
+
+/** A new launch time, when terms overtake the scheduled one, and the schedule it replaces. */
+export type LaunchChoice = {
+  registrationAt: string
+  previousRegistrationAt: string
 }
 
 const termsPath = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}/terms`
@@ -82,9 +86,9 @@ export async function createTerm(eventId: string, input: TermInput): Promise<Eve
 export async function createTermSeries(
   eventId: string,
   terms: TermInput[],
-  registrationAt?: string,
+  launch?: Partial<LaunchChoice>,
 ): Promise<void> {
-  await api.post(`${termsPath(eventId)}/series`, { json: { terms, registrationAt } })
+  await api.post(`${termsPath(eventId)}/series`, { json: { terms, ...launch } })
 }
 
 export async function duplicateTerm(

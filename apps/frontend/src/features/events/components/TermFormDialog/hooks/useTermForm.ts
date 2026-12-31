@@ -13,7 +13,7 @@ import {
   haveDatesChanged,
   termSteps,
 } from "@/features/events/components/TermFormDialog/lib/term-step"
-import { useLaunchReschedule } from "@/features/events/hooks/useLaunchReschedule"
+import { launchTimeError, useLaunchReschedule } from "@/features/events/hooks/useLaunchReschedule"
 import { useCreateTerm, useUpdateTerm } from "@/features/events/hooks/useTermMutations"
 import {
   hasTermBegun,
@@ -114,7 +114,7 @@ export function useTermForm({
     isEnabled:
       !term || (isIsoDate(startsOn) && (startsOn < term.startsOn || hasTermBegun(term.startsOn))),
   })
-  const steps = termSteps(isPaymentDateFixed, term, startsOn, launch.isNeeded)
+  const steps = termSteps(isPaymentDateFixed, term, startsOn, launch.isNeeded, launch.today)
   const index = Math.min(stepIndex, steps.length - 1)
   const step = steps[index]!
   // A reload can take a step away; when it comes back, the organizer has to walk to it again.
@@ -152,9 +152,7 @@ export function useTermForm({
       },
       {
         onSuccess: (saved) => onSaved(term ? "edited" : "added", saved),
-        onError: (failure) => {
-          if (launch.reload(failure)) setStepIndex(0)
-        },
+        onError: (failure) => launch.reload(failure),
       },
     )
   }
@@ -164,6 +162,8 @@ export function useTermForm({
     setStepIndex(index - 1)
     mutation.reset()
   }
+
+  const timeError = step === "launch" ? launchTimeError(mutation.error) : null
 
   return {
     form,
@@ -175,6 +175,7 @@ export function useTermForm({
     stepTotal: steps.length,
     launch: {
       ...launch,
+      error: launch.error ?? timeError,
       change: (field: "date" | "time", value: string) => {
         launch.change(field, value)
         mutation.reset()
@@ -183,7 +184,7 @@ export function useTermForm({
     shouldWarnAboutStays,
     goBack,
     isPending: mutation.isPending,
-    error: mutation.error,
+    error: timeError ? null : mutation.error,
     isSaveDisabled:
       (step === "due" && Boolean(paymentDateError(due, startsOn))) ||
       (step === "launch" && !launch.date),

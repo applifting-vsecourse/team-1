@@ -3,6 +3,7 @@ import {
   canLaunchRegistration,
   decideLaunchForNewStarts,
   decideRegistrationLaunch,
+  LaunchChoice,
   RegistrationLaunchCommand,
   RegistrationLaunchRejection,
 } from "@/modules/applications/domain/registration-launch"
@@ -55,12 +56,12 @@ export class RegistrationLaunchService {
     tx: Transaction,
     eventId: string,
     startsOn: string[],
-    scheduledFor?: string,
+    choice: LaunchChoice = {},
   ): Promise<void> {
     const state = await this.repository.findState(tx, eventId)
     if (!state) return
     const days = startsOn.map((day) => new Date(day))
-    const decision = decideLaunchForNewStarts(state, days, scheduledFor, new Date())
+    const decision = decideLaunchForNewStarts(state, days, choice, new Date())
     if (!decision) return
     if (decision.kind === "reject") {
       throw new AppException(rejectionStatus[decision.rejection], decision.rejection)

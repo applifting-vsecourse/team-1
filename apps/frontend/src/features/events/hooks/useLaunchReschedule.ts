@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { apiErrorCode } from "@/lib/api-client"
 
 import { eventQueryOptions } from "@/features/events/api/events"
+import { usePragueToday } from "@/features/events/hooks/usePragueToday"
 import { hasTermBegun } from "@/features/events/lib/payment-date"
 import {
   checkLaunchTime,
@@ -15,7 +16,22 @@ import {
 
 type Period = { startsOn: string; endsOn: string }
 
-const TIME_ERRORS = ["REGISTRATION_INVALID_TIME", "REGISTRATION_TIME_IN_PAST"]
+type Values = {
+  date: string
+  /** As typed; `null` while the organizer has not touched the field. */
+  time: string | null
+  /** The schedule on screen when the organizer started choosing. */
+  shown: { scheduled: string; time: string } | null
+}
+
+const isTimeError = (code: string | undefined): code is LaunchTimeError =>
+  code === "REGISTRATION_INVALID_TIME" || code === "REGISTRATION_TIME_IN_PAST"
+
+/** A rejection the organizer fixes in the time field, so the step shows it there. */
+export function launchTimeError(failure: Error | null) {
+  const code = apiErrorCode(failure)
+  return isTimeError(code) ? code : null
+}
 
 /** The new launch time asked for when added or moved terms overtake the scheduled launch. */
 export function useLaunchReschedule({
@@ -32,32 +48,35 @@ export function useLaunchReschedule({
   isEnabled: boolean
 }) {
   const event = useQuery({ ...eventQueryOptions(eventId), enabled: isEnabled })
-  const [values, setValues] = useState<{ date: string; time: string | null }>({
-    date: "",
-    time: null,
-  })
+  // Every step and limit of both dialogs depends on the day, and they can stay open over midnight.
+  const today = usePragueToday()
+  const [values, setValues] = useState<Values>({ date: "", time: null, shown: null })
   const [error, setError] = useState<LaunchTimeError | null>(null)
 
   const scheduled = event.data?.scheduledRegistrationAt
-  // The planned time of day stays until the organizer types another one.
-  const time = values.time ?? (scheduled ? pragueLaunchFields(new Date(scheduled)).time : "")
+  const planned = scheduled ? pragueLaunchFields(new Date(scheduled)).time : ""
+  // Once the organizer starts choosing, a background reload no longer changes what is sent.
+  const time = values.time ?? values.shown?.time ?? planned
   const others = (event.data?.terms ?? []).filter(({ id }) => id !== movedTerm?.id)
   // Somebody else may have moved the edited term since the dialog opened.
   const previousStart =
     event.data?.terms.find(({ id }) => id === movedTerm?.id)?.startsOn ?? movedTerm?.startsOn
   // Only a new term, a move to an earlier day or back from a begun one can overtake (D-400).
   const overtaking = newTerms.filter(
-    ({ startsOn }) => !previousStart || startsOn < previousStart || hasTermBegun(previousStart),
+    ({ startsOn }) =>
+      !previousStart || startsOn < previousStart || hasTermBegun(previousStart, today),
   )
   const terms = [...others, ...newTerms]
-  const limitingTerm = nearestUpcomingTerm(terms)
-  const newStart = nearestUpcomingTerm(newTerms)?.startsOn
+  const limitingTerm = nearestUpcomingTerm(terms, today)
+  const newStart = nearestUpcomingTerm(newTerms, today)?.startsOn
 
   return {
     isNeeded: isLaunchTooLate(
       event.data,
       overtaking.map(({ startsOn }) => startsOn),
+      today,
     ),
+    today,
     date: values.date,
     time,
     scheduled,
@@ -70,14 +89,21 @@ export function useLaunchReschedule({
      * Sent even when a background refetch has taken the step away, so the server refuses the
      * write instead of the chosen time being dropped.
      */
-    chosen: values.date ? { registrationAt: `${values.date}T${time}` } : undefined,
+    chosen:
+      values.date && values.shown
+        ? {
+            registrationAt: `${values.date}T${time}`,
+            previousRegistrationAt: values.shown.scheduled,
+          }
+        : undefined,
     change(field: "date" | "time", value: string) {
-      setValues((previous) => ({ ...previous, [field]: value }))
+      const shown = values.shown ?? (scheduled ? { scheduled, time: planned } : null)
+      setValues((previous) => ({ ...previous, [field]: value, shown }))
       setError(null)
     },
     /** Entering or leaving the step: the dates may have changed since the day was picked. */
     reset() {
-      setValues((previous) => ({ ...previous, date: "" }))
+      setValues((previous) => ({ ...previous, date: "", shown: null }))
       setError(null)
     },
     /** What to send with the terms, or `null` after showing what is wrong. */
@@ -87,7 +113,11 @@ export function useLaunchReschedule({
         setError(checked.error)
         return null
       }
-      return { registrationAt: checked.scheduledFor }
+      // A day can only have been picked with a schedule on screen.
+      return {
+        registrationAt: checked.scheduledFor,
+        previousRegistrationAt: values.shown!.scheduled,
+      }
     },
     /**
      * Somebody else changed the launch or the terms meanwhile; load it so the next try matches.
@@ -96,10 +126,9 @@ export function useLaunchReschedule({
      */
     reload(failure: Error) {
       const code = apiErrorCode(failure)
-      if (!code?.startsWith("REGISTRATION_") || TIME_ERRORS.includes(code)) return false
-      setValues((previous) => ({ ...previous, date: "" }))
+      if (!code?.startsWith("REGISTRATION_") || isTimeError(code)) return
+      setValues((previous) => ({ ...previous, date: "", shown: null }))
       void event.refetch()
-      return true
     },
   }
 }

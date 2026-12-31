@@ -11,13 +11,14 @@ export function termSteps(
   term: Pick<EventTerm, "startsOn" | "paymentDueOn"> | null,
   startsOn: string,
   isLaunchNeeded = false,
+  today?: string,
 ): TermStep[] {
   const isDueNeeded = Boolean(
     isPaymentDateFixed &&
     term &&
     startsOn !== term.startsOn &&
     isIsoDate(startsOn) &&
-    !hasTermBegun(startsOn) &&
+    !hasTermBegun(startsOn, today) &&
     !(term.paymentDueOn && term.paymentDueOn < startsOn),
   )
   if (!isDueNeeded && !isLaunchNeeded) return ["single"]

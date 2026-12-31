@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import {
   addMonths,
   clamp,
+  endOfMonth,
   format,
   isSameDay,
   isSameMonth,
@@ -84,24 +85,28 @@ export function DateCalendar({
   const to = selection.mode === "range" ? selection.selected?.to : selection.selected
   const startKey = from && localDateToIso(from)
   const endKey = to && localDateToIso(to)
-  const year = month.getFullYear()
-  const block = 2020 + Math.floor((year - 2020) / 12) * 12
   const earliest = startOfMonth(startMonth)
   const latest = startOfMonth(endMonth)
+  // The bounds can change under an open calendar. The grid keeps inside them, so the header and
+  // the arrows must show the same month.
+  const shown = clamp(month, { start: earliest, end: endOfMonth(latest) })
+  const shownKey = shown.getTime()
+  const year = shown.getFullYear()
+  const block = 2020 + Math.floor((year - 2020) / 12) * 12
   const navigate = (date: Date) =>
     onMonthChange(clamp(startOfMonth(date), { start: earliest, end: latest }))
   const step = view === "days" ? 1 : view === "months" ? 12 : 144
   const canBack =
     view === "days"
-      ? startOfMonth(month) > earliest
+      ? startOfMonth(shown) > earliest
       : (view === "years" ? block : year) > earliest.getFullYear()
   const canForward =
     view === "days"
-      ? startOfMonth(month) < latest
+      ? startOfMonth(shown) < latest
       : (view === "years" ? block + 11 : year) < latest.getFullYear()
   const title =
     view === "days"
-      ? capitalize(format(month, "LLLL yyyy", { locale }))
+      ? capitalize(format(shown, "LLLL yyyy", { locale }))
       : view === "months"
         ? String(year)
         : `${block}–${block + 11}`
@@ -164,7 +169,7 @@ export function DateCalendar({
     const observer = new ResizeObserver(place)
     observer.observe(panel)
     return () => observer.disconnect()
-  }, [startKey, endKey, month, view])
+  }, [startKey, endKey, shownKey, view])
 
   function navigationButton(direction: -1 | 1) {
     const label = t(`calendar.${view}.${direction < 0 ? "previous" : "next"}`)
@@ -176,7 +181,7 @@ export function DateCalendar({
         aria-label={label}
         title={label}
         disabled={direction < 0 ? !canBack : !canForward}
-        onClick={() => navigate(addMonths(month, direction * step))}
+        onClick={() => navigate(addMonths(shown, direction * step))}
         className={isCompact ? "size-9" : "size-control"}
       >
         <img
@@ -245,7 +250,7 @@ export function DateCalendar({
             {...selection}
             className="bg-transparent p-0"
             components={{ DayButton }}
-            month={month}
+            month={shown}
             onMonthChange={navigate}
             startMonth={earliest}
             endMonth={latest}
@@ -327,8 +332,8 @@ export function DateCalendar({
           >
             {periods.map((i) => {
               const date =
-                view === "months" ? new Date(year, i, 1) : new Date(block + i, month.getMonth(), 1)
-              const isSelected = view === "months" ? i === month.getMonth() : block + i === year
+                view === "months" ? new Date(year, i, 1) : new Date(block + i, shown.getMonth(), 1)
+              const isSelected = view === "months" ? i === shown.getMonth() : block + i === year
               const isDisabled =
                 view === "months"
                   ? date < earliest || date > latest

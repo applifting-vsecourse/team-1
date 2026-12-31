@@ -1,10 +1,9 @@
 import { useState } from "react"
 
-import { todayIsoInAppZone } from "@/lib/date-input"
-
 import type { EventTerm, TermInput } from "@/features/events/api/terms"
 import { batchTermSteps } from "@/features/events/components/BatchTermDialog/lib/batch-term-step"
-import { useLaunchReschedule } from "@/features/events/hooks/useLaunchReschedule"
+import { launchTimeError, useLaunchReschedule } from "@/features/events/hooks/useLaunchReschedule"
+import { usePragueToday } from "@/features/events/hooks/usePragueToday"
 import { useBatchTermMutation } from "@/features/events/hooks/useTermMutations"
 import { planBatchTermDates, shiftTermPeriodByWeeks } from "@/features/events/lib/batch-term-dates"
 import {
@@ -48,12 +47,13 @@ export function useBatchTermDialog({
   const mutation = useBatchTermMutation(eventId)
   const isPending = mutation.isPending
 
+  const today = usePragueToday()
   const { hasPeriod, count, isValidCount, termPeriods, firstPaymentPeriod } = planBatchTermDates({
     period,
     countText,
     isSeries,
     isFixedDateRequired: isPaymentDateFixed && !isPriceChange,
-    today: todayIsoInAppZone(),
+    today,
   })
   const launch = useLaunchReschedule({
     eventId,
@@ -103,10 +103,6 @@ export function useBatchTermDialog({
     }
     const newLaunch = isLaunchStep ? launch.check() : launch.chosen
     if (newLaunch === null) return
-    const onError = (failure: Error) => {
-      // Without the launch step the dialog is already where the organizer has to be.
-      if (launch.reload(failure) && isLaunchStep) setStepIndex(index - 1)
-    }
     switch (action.kind) {
       case "price":
         if (action.termIds.length === 0) return
@@ -126,13 +122,13 @@ export function useBatchTermDialog({
               includeExtraBeds: shouldIncludeExtraBeds,
             },
           },
-          { onSuccess: (ids) => onSaved(ids, 1), onError },
+          { onSuccess: (ids) => onSaved(ids, 1), onError: (failure) => launch.reload(failure) },
         )
         break
       case "series":
         mutation.mutate(
           { kind: "series", terms: termPeriods.map(termInput), ...newLaunch },
-          { onSuccess: (ids) => onSaved(ids, count), onError },
+          { onSuccess: (ids) => onSaved(ids, count), onError: (failure) => launch.reload(failure) },
         )
         break
     }
@@ -145,6 +141,8 @@ export function useBatchTermDialog({
     mutation.reset()
     setStepIndex(index - 1)
   }
+
+  const timeError = isLaunchStep ? launchTimeError(mutation.error) : null
 
   return {
     source,
@@ -181,12 +179,13 @@ export function useBatchTermDialog({
     goBack,
     launch: {
       ...launch,
+      error: launch.error ?? timeError,
       change: (field: "date" | "time", value: string) => {
         launch.change(field, value)
         mutation.reset()
       },
     },
-    error: mutation.error,
+    error: timeError ? null : mutation.error,
   }
 }
 
