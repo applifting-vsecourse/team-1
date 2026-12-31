@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { applicationKeys } from "@/lib/queryKeys"
 import { renderTestRoute } from "@/test/render-test-route"
 
-import { ChangeRequestsPanel } from "@/features/event-overview/components/ChangeRequestsPanel"
+import { ChangeRequestsPanel } from "@/features/event-overview/components/ChangeRequestsPanel/ChangeRequestsPanel"
 
 const { get, patch } = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }))
 vi.mock("@/lib/api-client", async (importOriginal) => ({

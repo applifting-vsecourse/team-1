@@ -1,0 +1,149 @@
+import { Link } from "@tanstack/react-router"
+import { useTranslation } from "react-i18next"
+
+import { PendingButton } from "@/components/atoms/PendingButton"
+import { ErrorState } from "@/components/molecules/ErrorState"
+import { LoadingState } from "@/components/molecules/LoadingState"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { useApplicationListLink } from "@/lib/application-detail-link"
+import { cn } from "@/lib/utils"
+
+import type { TermOccupancy } from "@/features/event-overview/api/occupancy"
+import { ChangeRequestHealth } from "@/features/event-overview/components/ChangeRequestsPanel/ChangeRequestHealth"
+import { ChangeRequestReason } from "@/features/event-overview/components/ChangeRequestsPanel/ChangeRequestReason"
+import { ChangeRequestTerms } from "@/features/event-overview/components/ChangeRequestsPanel/ChangeRequestTerms"
+import { DeclineChangeRequestDialog } from "@/features/event-overview/components/ChangeRequestsPanel/DeclineChangeRequestDialog"
+import type { ChangeRequestReview } from "@/features/event-overview/components/ChangeRequestsPanel/hooks/useChangeRequestReview"
+import { requestCaption } from "@/features/event-overview/components/ChangeRequestsPanel/lib/change-requests"
+
+// Figma (Design system v2): Žádosti · posouzení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28138-40480 (360 px: 28138-40636)
+export function ChangeRequestReviewDialog({
+  eventId,
+  review,
+  occupancy,
+  isRefreshing,
+  onRefresh,
+}: {
+  eventId: string
+  review: ChangeRequestReview
+  occupancy: TermOccupancy[] | undefined
+  isRefreshing: boolean
+  /** Loads the request and the places again after a decision that could not be made. */
+  onRefresh: () => void
+}) {
+  const { t } = useTranslation("eventOverview")
+  const detailLink = useApplicationListLink(eventId, "requests")
+  const { request, healthDetail, isStale, hasCapacityChanged, isHealthUnread, isPending } = review
+  return (
+    <Dialog
+      open={Boolean(request)}
+      onOpenChange={(isOpen) => {
+        if (!isOpen && !isPending) review.close()
+      }}
+    >
+      {request ? (
+        <DialogContent
+          className={cn(
+            "max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto p-6 text-sm sm:max-w-160",
+            request.kind === "HEALTH" && "print:hidden",
+          )}
+        >
+          <DialogHeader className="text-left">
+            <DialogTitle className="text-2xl">
+              {t("changeRequests.reviewTitle", { name: request.participantName })}
+            </DialogTitle>
+            <DialogDescription>{requestCaption(request, t)}</DialogDescription>
+          </DialogHeader>
+          {request.kind !== "HEALTH" ? (
+            <ChangeRequestTerms
+              request={request}
+              occupancy={occupancy}
+            />
+          ) : healthDetail.data ? (
+            <ChangeRequestHealth detail={healthDetail.data} />
+          ) : healthDetail.error ? (
+            <ErrorState
+              title={t("changeRequests.healthLoadFailed")}
+              error={healthDetail.error}
+              onRetry={() => void healthDetail.refetch()}
+            />
+          ) : (
+            <LoadingState />
+          )}
+          {request.kind === "HEALTH" && (
+            <ChangeRequestReason
+              value={review.reason}
+              onChange={review.setReason}
+            />
+          )}
+          {review.error ? (
+            <Alert variant="destructive">
+              <AlertDescription>{review.error.message}</AlertDescription>
+            </Alert>
+          ) : null}
+          <Link
+            {...detailLink(request.applicationId)}
+            className="self-start text-link underline"
+          >
+            {t("applications.applicationDetail")}
+          </Link>
+          <div className="flex flex-col gap-2">
+            {!isStale && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <PendingButton
+                  isPending={review.pendingDecision === "approve"}
+                  className="sm:order-2"
+                  disabled={isPending || hasCapacityChanged || isHealthUnread}
+                  onClick={() => review.approve(request)}
+                >
+                  {t("changeRequests.approve")}
+                </PendingButton>
+                <PendingButton
+                  isPending={review.pendingDecision === "reject"}
+                  variant="outline"
+                  disabled={isPending || isHealthUnread}
+                  onClick={() =>
+                    request.kind === "HEALTH" ? review.reject(request) : review.setDeclining(true)
+                  }
+                >
+                  {t("changeRequests.reject")}
+                </PendingButton>
+              </div>
+            )}
+            {(isStale || hasCapacityChanged) && (
+              <Button
+                type="button"
+                disabled={isRefreshing}
+                onClick={onRefresh}
+              >
+                {t("changeRequests.refresh")}
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="lg"
+              disabled={isPending}
+              onClick={() => review.close()}
+            >
+              {t("changeRequests.back")}
+            </Button>
+          </div>
+          {request.kind !== "HEALTH" && (
+            <DeclineChangeRequestDialog
+              request={request}
+              review={review}
+            />
+          )}
+        </DialogContent>
+      ) : null}
+    </Dialog>
+  )
+}

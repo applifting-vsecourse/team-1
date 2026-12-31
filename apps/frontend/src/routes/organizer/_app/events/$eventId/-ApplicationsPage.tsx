@@ -14,7 +14,7 @@ import { ApplicationsHeader } from "@/features/event-overview/components/Applica
 import { ApplicationsList } from "@/features/event-overview/components/ApplicationsList/ApplicationsList"
 import { AutomaticCapacity } from "@/features/event-overview/components/AutomaticCapacity"
 import { BulkDecisionDialogs } from "@/features/event-overview/components/BulkDecisionDialogs"
-import { ChangeRequestsPanel } from "@/features/event-overview/components/ChangeRequestsPanel"
+import { ChangeRequestsPanel } from "@/features/event-overview/components/ChangeRequestsPanel/ChangeRequestsPanel"
 import { SubstituteHistory } from "@/features/event-overview/components/SubstituteHistory"
 import { SubstitutesPanel } from "@/features/event-overview/components/SubstitutesPanel/SubstitutesPanel"
 import { SubstituteTaken } from "@/features/event-overview/components/SubstituteTaken"
