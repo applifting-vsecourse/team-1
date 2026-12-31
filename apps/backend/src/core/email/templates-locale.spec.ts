@@ -11,6 +11,7 @@ import ApplicationConfirmation, {
 import TermCancelled, { termCancelledSubject } from "./templates/application-term-cancelled"
 import ChangeEmail, { changeEmailSubject } from "./templates/change-email"
 import ChangeEmailNotice, { changeEmailNoticeSubject } from "./templates/change-email-notice"
+import DocumentReturnedEmail, { documentReturnedSubject } from "./templates/document-returned"
 import MagicLink, { magicLinkSubject } from "./templates/magic-link"
 import OrganizerInvite, { organizerInviteSubject } from "./templates/organizer-invite"
 import PaymentCorrectionEmail, { paymentCorrectionSubject } from "./templates/payment-correction"
@@ -61,6 +62,13 @@ const templates: Record<
   "payment-overdue": (locale) => ({
     subject: paymentOverdueSubject(locale, "Camp"),
     element: React.createElement(PaymentOverdue, { ...PaymentOverdue.PreviewProps, locale }),
+  }),
+  "document-returned": (locale) => ({
+    subject: documentReturnedSubject(locale, "Camp"),
+    element: React.createElement(DocumentReturnedEmail, {
+      ...DocumentReturnedEmail.PreviewProps,
+      locale,
+    }),
   }),
   "payment-received": (locale) => ({
     subject: paymentReceivedSubject(locale, "Term"),

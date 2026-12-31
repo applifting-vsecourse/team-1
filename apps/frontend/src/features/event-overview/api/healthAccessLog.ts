@@ -7,7 +7,7 @@ import { eventOverviewKeys } from "@/lib/queryKeys"
 const entrySchema = z.object({
   id: z.string(),
   kind: z.enum(["VIEWED", "PRINTED", "EXPORTED", "ENTERED", "CHANGED"]),
-  subject: z.enum(["HEALTH", "MEALS", "KITCHEN_SUMMARY"]),
+  subject: z.enum(["HEALTH", "MEALS", "KITCHEN_SUMMARY", "DOCUMENT"]),
   /** The term of a kitchen summary; null for the others or once the term is gone. */
   term: z
     .object({ name: z.string().nullable(), startsOn: z.string(), endsOn: z.string() })
