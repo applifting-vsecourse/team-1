@@ -347,7 +347,6 @@ export function ApplicationForm({
                   <Alert variant="destructive">
                     <TriangleAlert aria-hidden />
                     <AlertTitle>{t("form.errorSummary.title", { count: errorCount })}</AlertTitle>
-                    <AlertDescription>{t("form.errorSummary.description")}</AlertDescription>
                   </Alert>
                   <Button
                     type="button"
