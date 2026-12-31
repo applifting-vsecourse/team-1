@@ -70,6 +70,15 @@ export class PaymentsService {
     return result
   }
 
+  async previewRefund(user: Identity, applicationId: string, amountCzk: number, termId?: string) {
+    const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
+    const application = await this.repository.find(applicationId, organizationId)
+    if (!application) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const term = paymentSummary(application).terms.find((row) => row.termId === termId)
+    if (!term) throw new AppException(HttpStatus.BAD_REQUEST, "PAYMENT_TERM_NOT_IN_APPLICATION")
+    return this.cancellationFees.previewRefund(term.refundableCzk, term.retainedCzk ?? 0, amountCzk)
+  }
+
   async previewCorrection(
     user: Identity,
     applicationId: string,

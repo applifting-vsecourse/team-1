@@ -51,11 +51,13 @@ const wrap = (node: ReactNode) =>
   render(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>)
 
 /** Every request with its body, read while it is being sent. */
-const respond = () => {
+const respond = (preview?: object) => {
   const requests: { method: string; path: string; body: unknown }[] = []
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
     const text = await request.text()
+    // The preview reads only; the requests under test are the writes.
+    if (request.url.includes("refund-preview")) return Response.json(preview)
     requests.push({
       method: request.method,
       path: new URL(request.url).pathname,
@@ -159,7 +161,11 @@ describe("DeleteCancellationFeeDialog", () => {
 describe("RetainedRefundDialog", () => {
   it("refunds part of the kept amount from the kept amount", async () => {
     const user = userEvent.setup()
-    const requests = respond()
+    const requests = respond({
+      fromRetainedCzk: 500,
+      overpaymentAfterCzk: 0,
+      retainedAfterCzk: 1500,
+    })
     wrap(
       <RetainedRefundDialog
         application={application}
@@ -169,7 +175,7 @@ describe("RetainedRefundDialog", () => {
     )
 
     await user.type(screen.getByLabelText("Refund *"), "500")
-    expect(screen.getByText(`Kept afterwards: ${formatCzk(1500)}.`)).toBeInTheDocument()
+    expect(await screen.findByText(`Kept afterwards: ${formatCzk(1500)}.`)).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Record refund" }))
 
     await waitFor(() => expect(requests).toHaveLength(1))
@@ -196,6 +202,58 @@ describe("RetainedRefundDialog", () => {
     expect(
       await screen.findByText(
         `The refunded amount cannot be higher than the kept amount of ${formatCzk(2000)}.`,
+      ),
+    ).toBeInTheDocument()
+    expect(requests).toHaveLength(0)
+  })
+
+  it("shows how one refund splits between the overpayment and the kept amount", async () => {
+    const user = userEvent.setup()
+    const requests = respond({
+      fromRetainedCzk: 500,
+      overpaymentAfterCzk: 0,
+      retainedAfterCzk: 1500,
+    })
+    wrap(
+      <RetainedRefundDialog
+        application={application}
+        term={{ ...kept, paidCzk: 3000, refundableCzk: 1000 }}
+        onClose={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      `Overpayment: ${formatCzk(1000)} · Kept: ${formatCzk(2000)}`,
+    )
+
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+    expect(
+      await screen.findByText(
+        `Overpayment: ${formatCzk(1000)} → ${formatCzk(0)} · Kept: ${formatCzk(2000)} → ${formatCzk(1500)}`,
+      ),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Record refund" }))
+
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0]).toMatchObject({ body: { amountCzk: 1500, fromRetained: true } })
+  })
+
+  it("refuses a refund above the overpayment and the kept amount together", async () => {
+    const user = userEvent.setup()
+    const requests = respond()
+    wrap(
+      <RetainedRefundDialog
+        application={application}
+        term={{ ...kept, paidCzk: 3000, refundableCzk: 1000 }}
+        onClose={vi.fn()}
+      />,
+    )
+
+    await user.type(screen.getByLabelText("Refund *"), "3001")
+    await user.click(screen.getByRole("button", { name: "Record refund" }))
+
+    expect(
+      await screen.findByText(
+        `The refunded amount cannot be higher than the overpayment and the kept amount together: ${formatCzk(3000)}.`,
       ),
     ).toBeInTheDocument()
     expect(requests).toHaveLength(0)

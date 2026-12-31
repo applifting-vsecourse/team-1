@@ -2,11 +2,13 @@ import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
   checkCancellationFee,
   checkRetainedCovered,
-  checkRetainedRefund,
   FeeCheck,
   planFeeDelete,
   planFeeWrite,
   planRetainedRefund,
+  RefundSplit,
+  splitRefund,
+  termOverpayment,
 } from "@/modules/economics/domain/cancellation-fee"
 import { parseDay } from "@/modules/economics/domain/expense"
 import {
@@ -77,14 +79,28 @@ export class CancellationFeeService {
     return term
   }
 
+  /** What a refund would take from where, without saving it. */
+  previewRefund(overpaymentCzk: number, retainedCzk: number, amountCzk: number): RefundSplit {
+    const split = splitRefund(overpaymentCzk, retainedCzk, amountCzk)
+    this.assertOk(split)
+    const { fromRetainedCzk, overpaymentAfterCzk, retainedAfterCzk } = split as RefundSplit
+    return { fromRetainedCzk, overpaymentAfterCzk, retainedAfterCzk }
+  }
+
+  /** `term` is as read under the lock, before the refund row of `amountCzk` was inserted. */
   async refundRetained(
     tx: Transaction,
     term: CancellationFeeContext,
     amountCzk: number,
     userId: string,
   ): Promise<void> {
-    this.assertOk(checkRetainedRefund(term, amountCzk))
-    await this.fees.apply(tx, term, planRetainedRefund(term, amountCzk), {
+    const { fromRetainedCzk } = this.previewRefund(
+      termOverpayment(term),
+      term.retainedCzk,
+      amountCzk,
+    )
+    if (fromRetainedCzk === 0) return
+    await this.fees.apply(tx, term, planRetainedRefund(term, fromRetainedCzk), {
       name: INCOME_NAME,
       date: null,
       userId,
@@ -115,8 +131,7 @@ export class CancellationFeeService {
     throw new AppException(
       check.error === "CANCELLATION_FEE_EXCEEDS_OVERPAYMENT" ||
         check.error === "CANCELLATION_FEE_PAYMENT_UNCOVERED" ||
-        check.error === "CANCELLATION_FEE_OVERPAYMENT_FIRST" ||
-        check.error === "CANCELLATION_FEE_REFUND_EXCEEDS_RETAINED" ||
+        check.error === "CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE" ||
         check.error === "CANCELLATION_FEE_NOT_FOUND"
         ? HttpStatus.CONFLICT
         : HttpStatus.BAD_REQUEST,

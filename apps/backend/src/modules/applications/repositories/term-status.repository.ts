@@ -77,6 +77,7 @@ import {
   SubstitutesRepository,
   SubstituteTermState,
 } from "@/modules/applications/repositories/substitutes.repository"
+import { dropCancellationFee } from "@/modules/economics/repositories/cancellation-fees.repository"
 import { buildNotification, isoDay } from "@/modules/notifications/domain/notification"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
 import { ROOM_WISHES_STATUSES } from "@/modules/participants/domain/arrangement-rules"
@@ -771,6 +772,19 @@ export class TermStatusRepository {
           if (!organizer) addedTerms.push({ termId: term.termId, owedCzk: computeTermDue(term) })
           const cancelledRow = current.find((row) => row.termId === term.termId)
           if (cancelledRow) {
+            if (organizer) {
+              // Refunds of the kept amount take only the application lock.
+              await tx.$queryRaw`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${application.organizationId} FOR UPDATE`
+              await dropCancellationFee(
+                tx,
+                {
+                  applicationTermId: cancelledRow.id,
+                  eventId: application.eventId,
+                  organizationId: application.organizationId,
+                },
+                organizer.actorId,
+              )
+            }
             await tx.applicationTerm.update({
               where: { id: cancelledRow.id },
               data: organizer

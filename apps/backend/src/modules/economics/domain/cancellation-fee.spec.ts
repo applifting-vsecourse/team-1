@@ -3,10 +3,10 @@ import { outstandingOverpayments } from "@/modules/overview/domain/payment-overv
 import {
   checkCancellationFee,
   checkRetainedCovered,
-  checkRetainedRefund,
   planFeeDelete,
   planFeeWrite,
   planRetainedRefund,
+  splitRefund,
   termOverpayment,
 } from "./cancellation-fee"
 import { eventResult } from "./event-result"
@@ -67,23 +67,34 @@ describe("checkCancellationFee", () => {
   })
 })
 
-describe("checkRetainedRefund", () => {
-  it("returns the kept amount up to what is kept, once there is no overpayment", () => {
-    expect(checkRetainedRefund(cancelled(2000, 2000), 500)).toEqual({ ok: true })
-    expect(checkRetainedRefund(cancelled(2000, 2000), 2001)).toEqual({
+describe("splitRefund (D-392)", () => {
+  // Paid 3 000, kept 2 000, so the overpayment is 1 000.
+  const split = (amountCzk: number) => splitRefund(1000, 2000, amountCzk)
+
+  it("takes the overpayment first and the rest from the kept amount", () => {
+    expect(split(1500)).toEqual({
+      ok: true,
+      fromRetainedCzk: 500,
+      overpaymentAfterCzk: 0,
+      retainedAfterCzk: 1500,
+    })
+    expect(split(600)).toMatchObject({ fromRetainedCzk: 0, overpaymentAfterCzk: 400 })
+    expect(split(1000)).toMatchObject({ fromRetainedCzk: 0, overpaymentAfterCzk: 0 })
+  })
+
+  it("allows exactly the sum of both and refuses a koruna more", () => {
+    expect(split(3000)).toMatchObject({ ok: true, retainedAfterCzk: 0 })
+    expect(split(3001)).toEqual({
       ok: false,
-      error: "CANCELLATION_FEE_REFUND_EXCEEDS_RETAINED",
-      maximum: 2000,
+      error: "CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE",
+      maximum: 3000,
     })
   })
 
-  it("waits for the overpayment to be returned first and needs a kept amount", () => {
-    expect(checkRetainedRefund(cancelled(2000, 500), 100)).toMatchObject({
-      error: "CANCELLATION_FEE_OVERPAYMENT_FIRST",
-    })
-    expect(checkRetainedRefund(cancelled(2000), 100)).toMatchObject({
-      error: "CANCELLATION_FEE_NOT_FOUND",
-    })
+  it("needs a kept amount and a whole positive amount", () => {
+    expect(splitRefund(1000, 0, 100)).toMatchObject({ error: "CANCELLATION_FEE_NOT_FOUND" })
+    expect(split(0)).toMatchObject({ ok: false })
+    expect(split(1.5)).toMatchObject({ ok: false })
   })
 })
 

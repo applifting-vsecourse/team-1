@@ -830,6 +830,23 @@ describe("PaymentDetail", () => {
     expect(await screen.findByLabelText("Refund *")).toBeVisible()
   })
 
+  it("opens one refund dialog for a term with both an overpayment and a kept amount", async () => {
+    const cancelled: TermInput = { ...first, status: "CANCELLED", paidCzk: 3000 }
+    respondWith(() => {
+      const base = application([cancelled])
+      const both = { ...base.terms[0]!, retainedCzk: 2000, refundableCzk: 1000 }
+      return { ...base, terms: [both] }
+    })
+    setup()
+
+    await screen.findByRole("heading", { name: /12–18 Jul 2027/ })
+    await userEvent
+      .setup()
+      .click(within(card("12–18 Jul 2027")).getByRole("button", { name: "Record refund" }))
+    expect(screen.getByRole("dialog")).toHaveTextContent(/Overpayment: .*1,000.* · Kept: .*2,000/)
+    expect(screen.queryByRole("radio", { name: "Refund" })).not.toBeInTheDocument()
+  })
+
   it("shows the overpayment and the variable symbol for an overpaid term", async () => {
     respondWith(() =>
       application(

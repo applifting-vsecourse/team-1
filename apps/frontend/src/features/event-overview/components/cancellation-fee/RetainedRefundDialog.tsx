@@ -29,7 +29,8 @@ import { termLine } from "@/lib/term-label"
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
 import { useRetainedRefundForm } from "@/features/event-overview/hooks/useRetainedRefundForm"
 
-/** A refund of the kept amount lowers the income; it is offered once the overpayment is used up. */
+/** One refund of a cancelled term: the overpayment goes first, the rest lowers the kept income. */
+// Figma (Design system v2): Dialog · Vratka z přeplatku i ponechané částky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-91512 (360 px: 28384-92064)
 // Figma (Design system v2): Dialog · Zapsat vratku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28125-29042 (chyba: 28132-31991)
 export function RetainedRefundDialog({
   application,
@@ -42,7 +43,7 @@ export function RetainedRefundDialog({
 }) {
   const { t } = useTranslation("economics")
   const language = currentLanguage()
-  const { form, submit, keptAfter, error, isPending } = useRetainedRefundForm({
+  const { form, submit, split, error, isPending } = useRetainedRefundForm({
     application,
     term,
     onSaved: onClose,
@@ -58,10 +59,16 @@ export function RetainedRefundDialog({
       <DialogContent className="gap-4 sm:max-w-160">
         <DialogTitle className="text-2xl/8">{t("cancellationFee.refundTitle")}</DialogTitle>
         <DialogDescription className="text-base text-foreground">
-          {t("cancellationFee.contextKept", {
-            term: termLine(term),
-            amount: formatCzk(term.retainedCzk),
-          })}
+          {term.refundableCzk > 0
+            ? t("cancellationFee.contextBoth", {
+                term: termLine(term),
+                overpayment: formatCzk(term.refundableCzk),
+                kept: formatCzk(term.retainedCzk),
+              })
+            : t("cancellationFee.contextKept", {
+                term: termLine(term),
+                amount: formatCzk(term.retainedCzk),
+              })}
         </DialogDescription>
         <Form {...form}>
           <form
@@ -99,9 +106,21 @@ export function RetainedRefundDialog({
                 )}
               />
             </fieldset>
-            {keptAfter !== null ? (
-              <p className="text-sm text-muted-foreground">
-                {t("cancellationFee.keptAfter", { amount: formatCzk(keptAfter) })}
+            {split ? (
+              <p
+                aria-live="polite"
+                className="text-sm text-muted-foreground"
+              >
+                {term.refundableCzk > 0
+                  ? t("cancellationFee.refundSplit", {
+                      overpaymentFrom: formatCzk(term.refundableCzk),
+                      overpaymentTo: formatCzk(split.overpaymentAfterCzk),
+                      keptFrom: formatCzk(term.retainedCzk),
+                      keptTo: formatCzk(split.retainedAfterCzk),
+                    })
+                  : t("cancellationFee.keptAfter", {
+                      amount: formatCzk(split.retainedAfterCzk),
+                    })}
               </p>
             ) : null}
             {error ? (

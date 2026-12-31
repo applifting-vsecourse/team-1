@@ -25,7 +25,7 @@ export class RecordRefundRequestDto {
 
   @ApiPropertyOptional({
     description:
-      "Return money out of the amount kept of a cancelled term (D-266), not out of its overpayment",
+      "The refund may also come out of the amount kept of a cancelled term, after its overpayment (D-392)",
   })
   @IsOptional()
   @IsBoolean()

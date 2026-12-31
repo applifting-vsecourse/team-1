@@ -1,6 +1,6 @@
 import { useRef } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
@@ -10,13 +10,13 @@ import { parseAmount } from "@/lib/amount"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
-import { recordRefund } from "@/features/event-overview/api/payments"
+import { recordRefund, refundPreviewQueryOptions } from "@/features/event-overview/api/payments"
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
 import { useRefreshAfterCancellationFee } from "@/features/event-overview/components/cancellation-fee/useCancellationFeeSaved"
 
 export type RetainedRefundValues = { amount: string }
 
-/** The form and the save of a refund out of the kept amount; at most the kept amount can go back. */
+/** The refund of a term with a kept amount: at most its overpayment and the kept amount together. */
 export function useRetainedRefundForm({
   application,
   term,
@@ -29,6 +29,7 @@ export function useRetainedRefundForm({
   const { t } = useTranslation("economics")
   const language = currentLanguage()
   const refresh = useRefreshAfterCancellationFee(application.eventId)
+  const maximum = term.refundableCzk + term.retainedCzk
   // One id per dialog: a retry of the same refund must not be recorded twice.
   const requestId = useRef(crypto.randomUUID())
   const schema = z.object({
@@ -36,8 +37,10 @@ export function useRetainedRefundForm({
       .string()
       .refine((text) => (parseAmount(text, language) ?? 0) > 0, t("cancellationFee.amountInvalid"))
       .refine(
-        (text) => (parseAmount(text, language) ?? 0) <= term.retainedCzk,
-        t("cancellationFee.refundTooHigh", { amount: formatCzk(term.retainedCzk) }),
+        (text) => (parseAmount(text, language) ?? 0) <= maximum,
+        term.refundableCzk > 0
+          ? t("cancellationFee.refundTooHighTotal", { amount: formatCzk(maximum) })
+          : t("cancellationFee.refundTooHigh", { amount: formatCzk(maximum) }),
       ),
   })
   const form = useForm<RetainedRefundValues>({
@@ -45,6 +48,11 @@ export function useRetainedRefundForm({
     defaultValues: { amount: "" },
   })
   const typed = parseAmount(form.watch("amount"), language) ?? 0
+  const isValid = typed > 0 && typed <= maximum
+  const preview = useQuery({
+    ...refundPreviewQueryOptions(application.id, typed, term.termId),
+    enabled: isValid,
+  })
   const mutation = useMutation({
     mutationFn: (values: RetainedRefundValues) =>
       recordRefund(
@@ -69,8 +77,8 @@ export function useRetainedRefundForm({
   return {
     form,
     submit,
-    /** What stays kept after the typed refund; null until a valid amount is typed. */
-    keptAfter: typed > 0 && term.retainedCzk - typed >= 0 ? term.retainedCzk - typed : null,
+    /** The split of the typed refund; null until a valid amount is typed and previewed. */
+    split: isValid ? (preview.data ?? null) : null,
     error: mutation.isError ? mutation.error : null,
     isPending: mutation.isPending || form.formState.isSubmitting,
   }

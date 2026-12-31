@@ -33,22 +33,32 @@ export function checkCancellationFee(term: CancellationFeeTerm, amountCzk: numbe
   return { ok: true }
 }
 
-/**
- * A refund of the kept amount. While the term still has an overpayment, a refund goes there first
- * (the design proposal, not yet confirmed by the PM), so the kept amount is returned only after.
- */
-export function checkRetainedRefund(term: CancellationFeeTerm, amountCzk: number): FeeCheck {
-  if (term.retainedCzk === 0) return { ok: false, error: "CANCELLATION_FEE_NOT_FOUND" }
-  if (termOverpayment(term) > 0) return { ok: false, error: "CANCELLATION_FEE_OVERPAYMENT_FIRST" }
+export type RefundSplit = {
+  fromRetainedCzk: number
+  overpaymentAfterCzk: number
+  retainedAfterCzk: number
+}
+
+/** One refund of a term with a kept amount: the overpayment goes first, then the kept amount (D-392). */
+export function splitRefund(
+  overpaymentCzk: number,
+  retainedCzk: number,
+  amountCzk: number,
+): ({ ok: true } & RefundSplit) | Extract<FeeCheck, { ok: false }> {
+  if (retainedCzk === 0) return { ok: false, error: "CANCELLATION_FEE_NOT_FOUND" }
   if (!Number.isInteger(amountCzk) || amountCzk <= 0)
     return { ok: false, error: "VALIDATION_FAILED" }
-  if (amountCzk > term.retainedCzk)
-    return {
-      ok: false,
-      error: "CANCELLATION_FEE_REFUND_EXCEEDS_RETAINED",
-      maximum: term.retainedCzk,
-    }
-  return { ok: true }
+  const maximum = overpaymentCzk + retainedCzk
+  if (amountCzk > maximum)
+    return { ok: false, error: "CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE", maximum }
+  const fromOverpaymentCzk = Math.min(amountCzk, overpaymentCzk)
+  const fromRetainedCzk = amountCzk - fromOverpaymentCzk
+  return {
+    ok: true,
+    fromRetainedCzk,
+    overpaymentAfterCzk: overpaymentCzk - fromOverpaymentCzk,
+    retainedAfterCzk: retainedCzk - fromRetainedCzk,
+  }
 }
 
 export type FeeEntryKind = "WRITTEN" | "EDITED" | "DELETED" | "REFUNDED"
@@ -67,7 +77,7 @@ export const planFeeWrite = (term: CancellationFeeTerm, amountCzk: number): FeeC
     ? { income: "update", kind: "EDITED", amountCzk, balanceCzk: amountCzk }
     : { income: "create", kind: "WRITTEN", amountCzk, balanceCzk: amountCzk }
 
-export const planFeeDelete = (term: CancellationFeeTerm): FeeChange => ({
+export const planFeeDelete = (term: Pick<CancellationFeeTerm, "retainedCzk">): FeeChange => ({
   income: "delete",
   kind: "DELETED",
   amountCzk: term.retainedCzk,

@@ -187,13 +187,89 @@ describe("kept amount of a cancelled term (integration)", () => {
     )
   })
 
-  it("returns the overpayment first when there is one", async () => {
-    await write(500)
-    const response = await refund(100, true)
-    expect(response.status).toBe(409)
-    expect(await code(response)).toBe("CANCELLATION_FEE_OVERPAYMENT_FIRST")
-    expect((await refund(1500, false)).status).toBe(204)
+  /** The example of D-392: paid 3 000, kept 2 000, overpaid 1 000. */
+  const paidThreeKeptTwo = async () => {
+    const applicationTerm = await prisma.applicationTerm.findFirstOrThrow({
+      where: { applicationId },
+    })
+    await prisma.payment.create({
+      data: {
+        organizationId: applicationTerm.organizationId,
+        applicationTermId: applicationTerm.id,
+        receiptId: randomUUID(),
+        amountCzk: 1000,
+        recordedById: organizerId,
+      },
+    })
+    expect((await write(2000)).status).toBe(204)
+  }
+  const preview = (amountCzk: number) =>
+    send(
+      "GET",
+      `/organizer/applications/${applicationId}/payments/refund-preview?amountCzk=${amountCzk}&termId=${termId}`,
+      olga,
+    )
+
+  it("takes one refund from the overpayment first and the rest from the kept amount", async () => {
+    await paidThreeKeptTwo()
+    expect(await (await preview(1500)).json()).toEqual({
+      fromRetainedCzk: 500,
+      overpaymentAfterCzk: 0,
+      retainedAfterCzk: 1500,
+    })
+    expect((await kept())[0].amount).toBe(2000)
+
+    expect((await refund(1500, true)).status).toBe(204)
     expect(mine(await overpayments())).toEqual([])
+    expect((await kept())[0].amount).toBe(1500)
+    const trace = (await history()).filter((entry) => entry.kind === "CANCELLATION_FEE")
+    expect(trace.map((entry) => [entry.change, entry.amountCzk, entry.balanceCzk])).toContainEqual([
+      "REFUNDED",
+      500,
+      1500,
+    ])
+  })
+
+  it("refuses a koruna more than the overpayment and the kept amount together", async () => {
+    await paidThreeKeptTwo()
+    for (const response of [await preview(3001), await refund(3001, true)]) {
+      expect(response.status).toBe(409)
+      expect(await code(response)).toBe("CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE")
+    }
+    expect((await refund(3000, true)).status).toBe(204)
+    expect(await kept()).toEqual([])
+  })
+
+  it("never returns more than was available when two refunds race", async () => {
+    await paidThreeKeptTwo()
+    const results = await Promise.all([refund(2000, true), refund(2000, true)])
+    expect(results.map((response) => response.status).sort()).toEqual([204, 409])
+    expect((await kept())[0].amount).toBe(1000)
+  })
+
+  it("drops the kept amount when the organizer restores the term", async () => {
+    await write(1500)
+    // An earlier test left a confirmed application of the same person in the term.
+    await prisma.application.update({
+      where: { id: applicationId },
+      data: { lastName: "Obnova" },
+    })
+    const response = await send("PUT", `/organizer/applications/${applicationId}/terms`, olga, {
+      termIds: [termId],
+      confirmOverCapacity: true,
+    })
+    expect(response.status).toBe(200)
+    expect(await kept()).toEqual([])
+    const payments = (await (
+      await send("GET", `/organizer/applications/${applicationId}/payments`, olga)
+    ).json()) as { terms: { paidCzk: number; retainedCzk: number; owedCzk: number }[] }
+    expect(payments.terms[0]).toMatchObject({ paidCzk: 2000, retainedCzk: 0, owedCzk: 2900 })
+    const trace = (await history()).filter((entry) => entry.kind === "CANCELLATION_FEE")
+    expect(trace.map((entry) => [entry.change, entry.amountCzk, entry.balanceCzk])).toContainEqual([
+      "DELETED",
+      1500,
+      0,
+    ])
   })
 
   it("does not let a refund exceed the overpayment left after the kept amount", async () => {

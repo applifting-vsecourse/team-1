@@ -230,13 +230,39 @@ export async function correctPayment(
   })
 }
 
+const refundPreviewSchema = z.object({
+  fromRetainedCzk: z.number().int(),
+  overpaymentAfterCzk: z.number().int(),
+  retainedAfterCzk: z.number().int(),
+})
+
+/** How the server splits a refund between the overpayment and the kept amount (D-392). */
+export const refundPreviewQueryOptions = (
+  applicationId: string,
+  amountCzk: number,
+  termId: string,
+) =>
+  queryOptions({
+    queryKey: overviewKeys.refundPreview(applicationId, amountCzk, termId),
+    retry: false,
+    queryFn: async ({ signal }) =>
+      refundPreviewSchema.parse(
+        await api
+          .get(`${path(applicationId)}/refund-preview`, {
+            signal,
+            searchParams: { amountCzk, termId },
+          })
+          .json(),
+      ),
+  })
+
 /** A refund is always taken from one term, so `termId` is required. */
 export async function recordRefund(
   id: string,
   requestId: string,
   amountCzk: number,
   termId: string,
-  /** Takes the refund from the kept amount of a cancelled term instead of its overpayment. */
+  /** Lets the refund continue into the kept amount once the overpayment is used up. */
   isFromRetained = false,
 ) {
   await api.post(`${path(id)}/refunds`, {
