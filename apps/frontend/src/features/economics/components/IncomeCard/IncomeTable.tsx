@@ -5,7 +5,7 @@ import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components
 import { formatCzk } from "@/lib/money"
 
 import type { Income } from "@/features/economics/api/costs"
-import { IncomeRow } from "@/features/economics/components/IncomeRow"
+import { IncomeRow } from "@/features/economics/components/IncomeCard/IncomeRow"
 
 // Figma: Další příjmy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-110125 (360 px: 28384-110730)
 export function IncomeTable({

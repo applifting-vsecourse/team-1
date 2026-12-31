@@ -7,9 +7,9 @@ import { SectionActions } from "@/components/molecules/SectionActions"
 import { Button } from "@/components/ui/button"
 
 import type { Income } from "@/features/economics/api/costs"
-import { DeleteIncomeDialog } from "@/features/economics/components/DeleteIncomeDialog"
-import { IncomeDialog } from "@/features/economics/components/IncomeDialog"
-import { IncomeTable } from "@/features/economics/components/IncomeTable"
+import { DeleteIncomeDialog } from "@/features/economics/components/IncomeCard/DeleteIncomeDialog"
+import { IncomeDialog } from "@/features/economics/components/IncomeCard/IncomeDialog/IncomeDialog"
+import { IncomeTable } from "@/features/economics/components/IncomeCard/IncomeTable"
 import { returnFocus } from "@/features/economics/lib/focus"
 
 type OpenDialog = { type: "add" } | { type: "edit" | "delete"; income: Income }
