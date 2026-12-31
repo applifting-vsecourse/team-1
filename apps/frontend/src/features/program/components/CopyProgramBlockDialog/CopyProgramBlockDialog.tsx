@@ -14,15 +14,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { termDatesLine } from "@/lib/term-label"
 
 import {
   createProgramBlock,
@@ -30,7 +21,9 @@ import {
   type TermProgram,
 } from "@/features/program/api/program"
 import { overlapping } from "@/features/program/lib/calendar"
-import { daysOfTerm, formatDay, timeRange } from "@/features/program/lib/days"
+import { daysOfTerm, timeRange } from "@/features/program/lib/days"
+
+import { CopyBlockTargetFields } from "./CopyBlockTargetFields"
 
 // Figma: Kopírovat blok · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-60897
 // Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-61002
@@ -90,61 +83,18 @@ export function CopyProgramBlockDialog({
           <dt className="text-xs text-muted-foreground">{t("blockCopy.block")}</dt>
           <dd>{[block.name, timeRange(block), block.place].filter(Boolean).join(" · ")}</dd>
         </dl>
-        <div className="grid gap-4">
-          <div className="grid min-w-0 gap-2">
-            <Label htmlFor="block-copy-term">{t("copy.target")}</Label>
-            <Select
-              value={target.termId}
-              disabled={mutation.isPending}
-              onValueChange={(id) => {
-                setTargetId(id)
-                setSelectedDate("")
-              }}
-            >
-              <SelectTrigger
-                id="block-copy-term"
-                className="w-full"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {terms.map((item) => (
-                  <SelectItem
-                    key={item.termId}
-                    value={item.termId}
-                  >
-                    {termDatesLine({ ...item, name: item.termName })}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid min-w-0 gap-2">
-            <Label htmlFor="block-copy-day">{t("blockCopy.day")}</Label>
-            <Select
-              value={date}
-              disabled={mutation.isPending}
-              onValueChange={setSelectedDate}
-            >
-              <SelectTrigger
-                id="block-copy-day"
-                className="w-full"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {days.map((day) => (
-                  <SelectItem
-                    key={day}
-                    value={day}
-                  >
-                    {formatDay(day, "short")}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+        <CopyBlockTargetFields
+          terms={terms}
+          termId={target.termId}
+          days={days}
+          date={date}
+          isDisabled={mutation.isPending}
+          onTermChange={(id) => {
+            setTargetId(id)
+            setSelectedDate("")
+          }}
+          onDateChange={setSelectedDate}
+        />
         {conflicts.length > 0 && (
           <Alert variant="warning">
             <TriangleAlert aria-hidden />

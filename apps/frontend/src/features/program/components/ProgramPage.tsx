@@ -26,13 +26,13 @@ import {
   type ProgramBlock,
   type ProgramCopyResult,
 } from "@/features/program/api/program"
-import { CopyProgramBlockDialog } from "@/features/program/components/CopyProgramBlockDialog"
-import { CopyProgramDayDialog } from "@/features/program/components/CopyProgramDayDialog"
-import { CopyProgramDialog } from "@/features/program/components/CopyProgramDialog"
+import { CopyProgramBlockDialog } from "@/features/program/components/CopyProgramBlockDialog/CopyProgramBlockDialog"
+import { CopyProgramDayDialog } from "@/features/program/components/CopyProgramDayDialog/CopyProgramDayDialog"
+import { CopyProgramDialog } from "@/features/program/components/CopyProgramDialog/CopyProgramDialog"
 import { CopyProgramOverlaps } from "@/features/program/components/CopyProgramOverlaps"
 import { DeleteProgramBlockDialog } from "@/features/program/components/DeleteProgramBlockDialog"
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
-import { ProgramBlockDialog } from "@/features/program/components/ProgramBlockDialog"
+import { ProgramBlockDialog } from "@/features/program/components/ProgramBlockDialog/ProgramBlockDialog"
 import { ProgramCalendar } from "@/features/program/components/ProgramCalendar/ProgramCalendar"
 import { useMovedBlockFocus } from "@/features/program/hooks/useMovedBlockFocus"
 import type { ProgramRange } from "@/features/program/hooks/useProgramRange"

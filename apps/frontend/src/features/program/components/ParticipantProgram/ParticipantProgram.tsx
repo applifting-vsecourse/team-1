@@ -20,7 +20,7 @@ import {
 import { termDatesLine } from "@/lib/term-label"
 
 import { applicationProgramQueryOptions, type ProgramBlock } from "@/features/program/api/program"
-import { ParticipantProgramDayList } from "@/features/program/components/ParticipantProgramDayList"
+import { ParticipantProgramDayList } from "@/features/program/components/ParticipantProgram/ParticipantProgramDayList"
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
 import { ProgramCalendar } from "@/features/program/components/ProgramCalendar/ProgramCalendar"
 

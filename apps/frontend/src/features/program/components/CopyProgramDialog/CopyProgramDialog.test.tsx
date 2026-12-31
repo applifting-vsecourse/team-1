@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { TermProgram } from "@/features/program/api/program"
-import { CopyProgramDialog } from "@/features/program/components/CopyProgramDialog"
+import { CopyProgramDialog } from "@/features/program/components/CopyProgramDialog/CopyProgramDialog"
 
 vi.stubGlobal(
   "ResizeObserver",

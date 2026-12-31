@@ -18,9 +18,9 @@ import { Form } from "@/components/ui/form"
 import { cn } from "@/lib/utils"
 
 import type { ProgramBlock, ProgramBlockInput, TermProgram } from "@/features/program/api/program"
+import { useProgramBlockForm } from "@/features/program/components/ProgramBlockDialog/hooks/useProgramBlockForm"
 import { ProgramBlockFields } from "@/features/program/components/ProgramBlockDialog/ProgramBlockFields"
 import { ProgramBlockOptions } from "@/features/program/components/ProgramBlockDialog/ProgramBlockOptions"
-import { useProgramBlockForm } from "@/features/program/components/ProgramBlockDialog/useProgramBlockForm"
 import { timeRange } from "@/features/program/lib/days"
 
 // Add or edit a block of the program of a term: day (only the days of the term), time from–to, name

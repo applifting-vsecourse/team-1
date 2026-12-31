@@ -10,7 +10,7 @@ import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { ParticipantProgram } from "@/features/program/components/ParticipantProgram"
+import { ParticipantProgram } from "@/features/program/components/ParticipantProgram/ParticipantProgram"
 
 vi.stubGlobal(
   "ResizeObserver",

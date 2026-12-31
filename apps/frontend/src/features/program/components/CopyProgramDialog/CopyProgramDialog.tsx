@@ -1,5 +1,4 @@
-import { useRef, useState } from "react"
-import { useMutation } from "@tanstack/react-query"
+import { useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -15,16 +14,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
-import {
-  copyProgram,
-  type ProgramCopyResult,
-  type ProgramCopyStrategy,
-  type TermProgram,
+import type {
+  ProgramCopyResult,
+  ProgramCopyStrategy,
+  TermProgram,
 } from "@/features/program/api/program"
-import { copyDayOverview, previewCopy } from "@/features/program/lib/copy"
+import { copyDayOverview } from "@/features/program/lib/copy"
 
 import { CopyProgramPreview } from "./CopyProgramPreview"
 import { CopyProgramTerms } from "./CopyProgramTerms"
+import { useCopyProgram } from "./hooks/useCopyProgram"
 
 // Figma: Přehled po dnech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-59983
 // Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-60350
@@ -48,22 +47,18 @@ export function CopyProgramDialog({
 }) {
   const { t } = useTranslation("program")
   const cancelRef = useRef<HTMLButtonElement>(null)
-  const [sourceId, setSourceId] = useState("")
-  const [strategy, setStrategy] = useState<ProgramCopyStrategy>("ADD")
-  const candidates = sourceTerms.filter((item) => item.blocks.length > 0)
-  const source = candidates.find((item) => item.termId === sourceId)
-  const hasTargetBlocks = target.blocks.length > 0
-  const isReplacing = hasTargetBlocks && strategy === "REPLACE"
-  const effective: ProgramCopyStrategy = hasTargetBlocks ? strategy : "ADD"
-  const plan = source ? previewCopy(source, target, isReplacing ? [] : target.blocks) : null
-  const mutation = useMutation({
-    mutationFn: () => copyProgram(eventId, target.termId, sourceId, effective),
-    onSuccess: async (result) => {
-      await onCopied(result, effective)
-      onClose()
-    },
-  })
-  const count = plan?.copies.length ?? 0
+  const {
+    candidates,
+    source,
+    strategy,
+    hasTargetBlocks,
+    isReplacing,
+    plan,
+    count,
+    mutation,
+    selectSource,
+    selectStrategy,
+  } = useCopyProgram({ eventId, target, sourceTerms, onClose, onCopied })
   return (
     <Dialog
       open
@@ -88,10 +83,7 @@ export function CopyProgramDialog({
           source={source}
           target={target}
           isDisabled={mutation.isPending}
-          onSourceChange={(id) => {
-            setSourceId(id)
-            mutation.reset()
-          }}
+          onSourceChange={selectSource}
         />
         {plan && hasTargetBlocks ? (
           <section aria-labelledby="copy-program-strategy">
@@ -106,10 +98,7 @@ export function CopyProgramDialog({
               add={t("copy.strategyAdd")}
               replace={t("copy.strategyReplace")}
               value={strategy}
-              onChange={(option) => {
-                setStrategy(option)
-                mutation.reset()
-              }}
+              onChange={selectStrategy}
               disabled={mutation.isPending}
             />
           </section>
