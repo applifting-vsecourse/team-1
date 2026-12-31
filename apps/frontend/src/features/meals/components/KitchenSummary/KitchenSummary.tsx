@@ -18,7 +18,7 @@ import { KitchenTermSelect } from "@/features/meals/components/KitchenSummary/Ki
 import { KitchenToolbar } from "@/features/meals/components/KitchenSummary/KitchenToolbar"
 import { ParticipantNotes } from "@/features/meals/components/KitchenSummary/ParticipantNotes"
 import { SpecialRequestsSection } from "@/features/meals/components/KitchenSummary/SpecialRequestsSection"
-import { MealScheduleEditor } from "@/features/meals/components/MealScheduleEditor"
+import { MealScheduleEditor } from "@/features/meals/components/MealScheduleEditor/MealScheduleEditor"
 import { OrganizerMealRoster } from "@/features/meals/components/OrganizerMealRoster"
 
 // Figma (Design system v2): Kitchen export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254760 (360 px: 28024-23819)

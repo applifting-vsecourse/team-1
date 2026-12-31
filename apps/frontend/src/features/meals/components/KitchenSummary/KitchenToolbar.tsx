@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 
 import { MealOptionsLink } from "@/features/meals/components/KitchenSummary/MealOptionsLink"
-import { AddScheduledMeal } from "@/features/meals/components/MealScheduleEditor"
+import { AddScheduledMeal } from "@/features/meals/components/MealScheduleEditor/AddScheduledMeal"
 
 type KitchenToolbarProps = {
   eventId: string
