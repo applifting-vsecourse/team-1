@@ -10,7 +10,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { RoomsPage, type AccommodationTerm } from "@/features/events/components/RoomsPage"
+import type { AccommodationTerm } from "@/features/events/lib/accommodation-term"
 import {
   roomsSearchSchema,
   withPage,
@@ -18,6 +18,8 @@ import {
   withView,
   type RoomsSearch,
 } from "@/features/events/lib/rooms-search"
+
+import { RoomsPage } from "./-RoomsPage"
 
 // The file renders 300 rooms and printing renders all of them, which is slow under load.
 vi.setConfig({ testTimeout: 20_000 })

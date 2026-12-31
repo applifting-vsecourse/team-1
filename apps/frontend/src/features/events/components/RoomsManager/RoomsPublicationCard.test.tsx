@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { TermRooms } from "@/features/events/api/rooms"
-import { RoomsPublicationCard } from "@/features/events/components/RoomsPublicationCard"
+import { RoomsPublicationCard } from "@/features/events/components/RoomsManager/RoomsPublicationCard"
 
 const { patch } = vi.hoisted(() => ({ patch: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({ api: { patch } }))

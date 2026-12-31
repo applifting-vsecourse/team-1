@@ -17,8 +17,10 @@ import { roomCapacityIncreaseKey } from "@/lib/room-capacity-increase"
 import type { IndividualRequest } from "@/features/events/api/individual-requests"
 import type { AssignmentParticipant, RoomAssignments } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
-import { RoomsPage, type AccommodationTerm } from "@/features/events/components/RoomsPage"
+import type { AccommodationTerm } from "@/features/events/lib/accommodation-term"
 import { roomsSearchSchema, type RoomsView } from "@/features/events/lib/rooms-search"
+
+import { RoomsPage } from "./-RoomsPage"
 
 // CI runners take over 5 s for these accommodation renders.
 vi.setConfig({ testTimeout: 20_000 })
