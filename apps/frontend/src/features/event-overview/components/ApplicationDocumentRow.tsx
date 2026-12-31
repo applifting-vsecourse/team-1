@@ -1,10 +1,19 @@
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
+import { Ellipsis } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { RowText } from "@/components/molecules/RowText"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { formatDate, formatDateTime } from "@/lib/date"
 import { openFileInTab, type DocumentState } from "@/lib/documents"
 import { notify } from "@/lib/notify"
@@ -55,6 +64,10 @@ export function ApplicationDocumentRow({
     }
   }
 
+  // Paper cannot be recorded while a file waits for a decision or was accepted.
+  const canRecordPaper = upload?.status !== "PENDING_REVIEW" && upload?.status !== "ACCEPTED"
+  const hasMenu = upload !== null || (canRecordPaper && document.paperSubmittedAt !== null)
+
   const due = document.dueDate
     ? t(document.hasForm ? "organizer.dueLineForm" : "organizer.dueLine", {
         date: formatDate(document.dueDate),
@@ -91,8 +104,8 @@ export function ApplicationDocumentRow({
     )
 
   return (
-    <div className="flex flex-col gap-3 px-4 py-3 sm:min-h-14 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2">
-      <span className="min-w-0 flex-1 sm:basis-56">
+    <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+      <span className="min-w-0 flex-1 basis-56">
         <RowText
           title={document.name}
           description={handed ?? due}
@@ -112,83 +125,24 @@ export function ApplicationDocumentRow({
           <Badge variant="critical">{t("organizer.overdue")}</Badge>
         ) : null}
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center [&>button]:w-full sm:[&>button]:w-auto">
-        {upload ? (
-          <PendingButton
-            type="button"
-            size="sm"
-            variant="outline"
-            isPending={false}
-            aria-label={t("organizer.viewLabel", { name: document.name })}
-            onClick={() =>
-              void openFileInTab(() =>
-                fetchApplicationDocumentFile(applicationId, document.id),
-              ).catch((failure: Error) => setError(failure.message))
-            }
-          >
-            {t("organizer.view")}
-          </PendingButton>
-        ) : null}
-        {upload ? (
-          <PendingButton
-            type="button"
-            size="sm"
-            variant="outline"
-            className="text-field-error"
-            isPending={false}
-            aria-label={t("organizer.deleteFileLabel", { name: document.name })}
-            onClick={() => setDeletingFile(true)}
-          >
-            {t("organizer.deleteFile")}
-          </PendingButton>
-        ) : null}
+      <div className="flex items-center gap-2">
         {upload?.status === "PENDING_REVIEW" ? (
-          <>
-            <PendingButton
-              type="button"
-              size="sm"
-              variant="outline"
-              className="text-field-error"
-              isPending={false}
-              aria-label={t("organizer.returnLabel", { name: document.name })}
-              onClick={() => setReturning(true)}
-            >
-              {t("organizer.return")}
-            </PendingButton>
-            <PendingButton
-              type="button"
-              size="sm"
-              isPending={isPending}
-              aria-label={t("organizer.acceptLabel", { name: document.name })}
-              onClick={() =>
-                void run(
-                  () => acceptDocument(applicationId, document.id),
-                  t("organizer.acceptedToast"),
-                )
-              }
-            >
-              {t("organizer.accept")}
-            </PendingButton>
-          </>
-        ) : null}
-        {upload?.status === "PENDING_REVIEW" ||
-        upload?.status === "ACCEPTED" ? null : document.paperSubmittedAt ? (
           <PendingButton
             type="button"
             size="sm"
             variant="outline"
             isPending={isPending}
-            aria-label={t("organizer.cancelLabel", { name: document.name })}
+            aria-label={t("organizer.acceptLabel", { name: document.name })}
             onClick={() =>
               void run(
-                () => setDocumentPaper(applicationId, document.id, false),
-                t("organizer.cancelToast"),
+                () => acceptDocument(applicationId, document.id),
+                t("organizer.acceptedToast"),
               )
             }
           >
-            {t("organizer.cancelPaper")}
+            {t("organizer.accept")}
           </PendingButton>
-        ) : (
+        ) : canRecordPaper && !document.paperSubmittedAt ? (
           <PendingButton
             type="button"
             size="sm"
@@ -204,7 +158,65 @@ export function ApplicationDocumentRow({
           >
             {t("organizer.markPaper")}
           </PendingButton>
-        )}
+        ) : null}
+        {hasMenu ? (
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t("organizer.actionsLabel", { name: document.name })}
+              >
+                <Ellipsis aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="w-56 [&_[role=menuitem]]:min-h-10"
+            >
+              {upload ? (
+                <DropdownMenuItem
+                  onSelect={() =>
+                    void openFileInTab(() =>
+                      fetchApplicationDocumentFile(applicationId, document.id),
+                    ).catch((failure: Error) => setError(failure.message))
+                  }
+                >
+                  {t("organizer.view")}
+                </DropdownMenuItem>
+              ) : null}
+              {upload?.status === "PENDING_REVIEW" ? (
+                <DropdownMenuItem onSelect={() => setReturning(true)}>
+                  {t("organizer.return")}
+                </DropdownMenuItem>
+              ) : null}
+              {canRecordPaper && document.paperSubmittedAt ? (
+                <DropdownMenuItem
+                  onSelect={() =>
+                    void run(
+                      () => setDocumentPaper(applicationId, document.id, false),
+                      t("organizer.cancelToast"),
+                    )
+                  }
+                >
+                  {t("organizer.cancelPaper")}
+                </DropdownMenuItem>
+              ) : null}
+              {upload ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => setDeletingFile(true)}
+                  >
+                    {t("organizer.deleteFile")}
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
       </div>
       {isDeletingFile ? (
         <DeleteDocumentFileDialog

@@ -38,6 +38,7 @@
     "accepted": "Přijato",
     "acceptedToast": "Dokument přijat",
     "actionFailed": "Akce se nepovedla",
+    "actionsLabel": "Akce: {{name}}",
     "cancelLabel": "Zrušit odevzdání: {{name}}",
     "cancelPaper": "Zrušit odevzdání",
     "cancelToast": "Odevzdání zrušeno",

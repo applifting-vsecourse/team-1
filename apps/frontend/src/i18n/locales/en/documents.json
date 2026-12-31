@@ -38,6 +38,7 @@
     "accepted": "Accepted",
     "acceptedToast": "Document accepted",
     "actionFailed": "The action failed",
+    "actionsLabel": "Actions: {{name}}",
     "cancelLabel": "Cancel hand-in: {{name}}",
     "cancelPaper": "Cancel hand-in",
     "cancelToast": "Handing in cancelled",

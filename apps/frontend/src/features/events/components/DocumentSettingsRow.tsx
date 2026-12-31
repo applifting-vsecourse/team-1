@@ -1,5 +1,6 @@
 import { useId, useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { Pencil, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -74,25 +75,24 @@ export function DocumentSettingsRow({
             <span className="sr-only">: {document.name}</span>
           </Label>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <Button
             type="button"
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            size="icon-sm"
             aria-label={`${t("settings.edit")}: ${document.name}`}
             onClick={onEdit}
           >
-            {t("settings.edit")}
+            <Pencil aria-hidden />
           </Button>
           <Button
             type="button"
-            variant="outline"
-            size="sm"
-            className="text-field-error"
+            variant="ghost"
+            size="icon-sm"
             aria-label={t("settings.deleteLabel", { name: document.name })}
             onClick={() => setDeleting(true)}
           >
-            {t("settings.delete")}
+            <Trash2 aria-hidden />
           </Button>
         </div>
       </div>

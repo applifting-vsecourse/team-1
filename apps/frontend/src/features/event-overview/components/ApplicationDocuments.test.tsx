@@ -55,6 +55,9 @@ function renderDocuments(documents: DocumentState[]) {
   )
 }
 
+const openMenu = async () =>
+  userEvent.click(await screen.findByRole("button", { name: /^Actions: / }))
+
 describe("ApplicationDocuments", () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -92,7 +95,8 @@ describe("ApplicationDocuments", () => {
 
   it("asks for a reason before returning a document", async () => {
     renderDocuments([pending])
-    await userEvent.click(await screen.findByRole("button", { name: /^Return/ }))
+    await openMenu()
+    await userEvent.click(screen.getByRole("menuitem", { name: "Return" }))
     await userEvent.click(screen.getByRole("button", { name: "Return document" }))
     expect(await screen.findByText("Write the reason for returning it.")).toBeVisible()
     expect(post).not.toHaveBeenCalled()
@@ -120,7 +124,8 @@ describe("ApplicationDocuments", () => {
 
   it("deletes the uploaded file after a confirmation", async () => {
     renderDocuments([pending])
-    await userEvent.click(await screen.findByRole("button", { name: /Delete file: Bezinfekčnost/ }))
+    await openMenu()
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }))
     expect(del).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole("button", { name: "Delete file" }))
     await waitFor(() =>
@@ -138,7 +143,8 @@ describe("ApplicationDocuments", () => {
       },
     ])
     expect(await screen.findByText(/Eva Nováková/)).toBeVisible()
-    await userEvent.click(screen.getByRole("button", { name: /Cancel hand-in/ }))
+    await openMenu()
+    await userEvent.click(screen.getByRole("menuitem", { name: /Cancel hand-in/ }))
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith("organizer/applications/a1/documents/d1/paper", {
         json: { isSubmitted: false },
