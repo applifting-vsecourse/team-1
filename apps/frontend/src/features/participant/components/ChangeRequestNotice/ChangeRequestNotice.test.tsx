@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { termDatesLine } from "@/lib/term-label"
 
 import type { MyApplicationTerm } from "@/features/participant/api/applications"
-import { ChangeRequestNotice } from "@/features/participant/components/ChangeRequestNotice"
+import { ChangeRequestNotice } from "@/features/participant/components/ChangeRequestNotice/ChangeRequestNotice"
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({ api: { get } }))
