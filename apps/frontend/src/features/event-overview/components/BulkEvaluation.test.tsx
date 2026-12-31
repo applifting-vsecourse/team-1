@@ -258,11 +258,6 @@ describe("previewing and evaluating the selected applications (#872)", () => {
       const user = userEvent.setup()
       const dialog = await openDialog(user)
       await user.click(await within(dialog).findByRole("radio", { name: option }))
-      if (rest === "KEEP") {
-        expect(within(dialog).getByRole("radiogroup")).toHaveAccessibleDescription(
-          "Jana Test will keep the Awaiting evaluation status.",
-        )
-      }
       await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
 
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
@@ -287,10 +282,7 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     const user = userEvent.setup()
     const dialog = await openDialog(user)
     await user.click(await within(dialog).findByRole("radio", { name: "Do nothing" }))
-    expect(within(dialog).getByRole("radiogroup")).toHaveAccessibleDescription(
-      "Nothing will change. The applications will keep the Awaiting evaluation status.",
-    )
-
+    expect(within(dialog).getByRole("radiogroup")).not.toHaveAccessibleDescription()
     await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
