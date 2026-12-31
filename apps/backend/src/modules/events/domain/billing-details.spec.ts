@@ -34,8 +34,12 @@ describe("billing details", () => {
     })
   })
 
-  it("accepts nothing at all", () => {
-    expect(billingDetailsError(EMPTY_BILLING_DETAILS)).toBeNull()
+  it("saves only with the name and the whole address, ICO and DIC stay optional", () => {
+    expect(billingDetailsError(complete)).toBeNull()
+    expect(billingDetailsError(EMPTY_BILLING_DETAILS)).toBe("BILLING_DETAILS_INCOMPLETE")
+    for (const field of ["name", "street", "postalCode", "city"] as const) {
+      expect(billingDetailsError({ ...complete, [field]: null })).toBe("BILLING_DETAILS_INCOMPLETE")
+    }
   })
 
   it("checks only the format of the ICO, DIC and postal code", () => {

@@ -94,7 +94,6 @@ export function ResetPasswordPage({ token }: { token?: string }) {
           </div>
         ) : (
           <>
-            <p className="text-center">{t("passwordReset.newDescription")}</p>
             <Form {...form}>
               <form
                 noValidate

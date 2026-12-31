@@ -26,6 +26,7 @@ import {
   roomAssignmentsQueryOptions,
   type AssignmentParticipant,
   type AssignmentRoom,
+  type AssignmentTeamMember,
   type RoomWarning,
   type UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
@@ -61,6 +62,7 @@ import {
   RoomWarningStrip,
   warningsOfRoom,
 } from "@/features/events/components/RoomWarnings"
+import { TeamBedRow } from "@/features/events/components/TeamBedRow"
 import { UnassignedPanel } from "@/features/events/components/UnassignedPanel"
 import { useBulkRoomRemoval } from "@/features/events/hooks/useBulkRoomRemoval"
 import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomPaging"
@@ -308,6 +310,8 @@ export function RoomsOverview({
                           warnings: warningsOfRoom(data.warnings, room.id),
                           onAcknowledge: actions.acknowledge,
                           actions: canEdit ? roomActions?.(room.id) : null,
+                          onMoveTeam: (member) => actions.openTeam(member, room.id),
+                          onRemoveTeam: (member) => actions.changeTeamBed(member, room),
                           onMove: (participant) => actions.openAssign(participant, room.id),
                           onRemove: (participant) => actions.removeFromRoom(participant, room),
                           onToggleLock: (participant) => actions.toggleLock(participant, room),
@@ -355,13 +359,18 @@ export function RoomsOverview({
           />
         </div>
       )}
-      {isPrintOnly || (!hasRooms && data.unassigned.length === 0) ? null : (
+      {isPrintOnly ||
+      (!hasRooms &&
+        data.unassigned.length === 0 &&
+        !(canEdit && data.unassignedTeam?.length)) ? null : (
         <UnassignedPanel
           eventId={term.eventId}
           className={cn("print:hidden", isInRoomList && "rounded-none border-x-0 border-b-0")}
           highlightedParticipant={highlightedParticipant}
           isFullWidth
           unassigned={data.unassigned}
+          unassignedTeam={canEdit ? data.unassignedTeam : undefined}
+          onAssignTeam={canEdit ? actions.openTeam : undefined}
           isNobodyAssigned={isNobodyAssigned}
           hasRooms={hasRooms}
           isDragActive={dnd.dragged !== null && dnd.dragged.fromRoomId !== null}
@@ -448,6 +457,8 @@ type RoomControls = {
   warnings: RoomWarning[]
   onAcknowledge: (warning: RoomWarning, room: AssignmentRoom) => void
   actions: ReactNode
+  onMoveTeam: (member: AssignmentTeamMember) => void
+  onRemoveTeam: (member: AssignmentTeamMember) => void
   onMove: (participant: AssignmentParticipant) => void
   onRemove: (participant: AssignmentParticipant) => void
   onToggleLock: (participant: AssignmentParticipant) => void
@@ -745,25 +756,20 @@ function BedRow({
   }
   if (bed.kind === "team") {
     return (
-      <li className={rowClass}>
-        <span
-          aria-hidden
-          className="size-3 shrink-0 rounded-full bg-primary print:hidden"
-        />
-        <span className="min-w-0 flex-1 break-words">
-          {bed.member.name}
-          <span className="ml-2 text-muted-foreground print:text-black/70">
-            {bed.member.function}
-          </span>
-        </span>
-        <Badge
-          variant="secondary"
-          className="shrink-0 print:border print:border-black print:bg-transparent print:text-black"
-        >
-          {t("roomAssignments.teamBadge")}
-        </Badge>
-        {extra}
-      </li>
+      <TeamBedRow
+        member={bed.member}
+        roomId={roomId}
+        rowClass={rowClass}
+        extra={extra}
+        actions={
+          controls?.canEdit
+            ? {
+                onMove: () => controls.onMoveTeam(bed.member),
+                onRemove: () => controls.onRemoveTeam(bed.member),
+              }
+            : undefined
+        }
+      />
     )
   }
   const { participant } = bed
