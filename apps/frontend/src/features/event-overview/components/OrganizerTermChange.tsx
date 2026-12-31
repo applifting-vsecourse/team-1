@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useEffect, useEffectEvent, useId, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -53,6 +53,7 @@ export function OrganizerTermChange({
   existingTermIds = [],
   triggerClassName,
   onClose,
+  onSaved,
 }: {
   applicationId: string
   application: Pick<PaymentApplication, "firstName" | "lastName" | "code"> | undefined
@@ -64,6 +65,8 @@ export function OrganizerTermChange({
   existingTermIds?: string[]
   triggerClassName?: string
   onClose?: () => void
+  /** The data is reloaded after a change, or the offer behind the open dialog disappeared. */
+  onSaved?: () => void
 }) {
   const { t } = useTranslation("eventOverview")
   const client = useQueryClient()
@@ -120,6 +123,7 @@ export function OrganizerTermChange({
           queryKey: applicationKeys.transport(applicationId, "organizer"),
         }),
       ])
+      onSaved?.()
     },
     onError: async (error) => {
       if (apiErrorCode(error) !== "CAPACITY_EXCEEDED") return
@@ -146,6 +150,25 @@ export function OrganizerTermChange({
     }
   }
 
+  // Another action took the last term on offer: end this one, or its dialog would reopen on its own
+  // once a term is on offer again.
+  const isOfferGone =
+    isOpen && options.data !== undefined && candidates.length === 0 && !mutation.isPending
+  const [hasLostOffer, setHasLostOffer] = useState(false)
+  if (isOfferGone) {
+    setIsOpen(false)
+    setIsOverCapacityConfirmed(false)
+    setShowCapacityError(false)
+    setHasLostOffer(true)
+  }
+  const reportLostOffer = useEffectEvent(() => {
+    onClose?.()
+    onSaved?.()
+  })
+  useEffect(() => {
+    if (hasLostOffer) reportLostOffer()
+  }, [hasLostOffer])
+
   if (candidates.length === 0) return null
   const hasError = mutation.error && apiErrorCode(mutation.error) !== "CAPACITY_EXCEEDED"
   const errorMessage = hasError ? (
@@ -164,6 +187,7 @@ export function OrganizerTermChange({
         if (isNowOpen) {
           mutation.reset()
           setNextId("")
+          setHasLostOffer(false)
           setIsOpen(true)
         } else if (!mutation.isPending) {
           close()

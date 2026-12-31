@@ -108,6 +108,31 @@ beforeEach(() => {
 })
 
 describe("OrganizerTermChange", () => {
+  it("ends the change when the last term on offer disappears, so it does not reopen", async () => {
+    mockApi(true)
+    const onClose = vi.fn()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <OrganizerTermChange
+          applicationId="a1"
+          application={application}
+          term={original}
+          onClose={onClose}
+        />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByRole("dialog")).toBeVisible()
+
+    get.mockReturnValue({ json: () => Promise.resolve([options[0]]) })
+    await client.invalidateQueries()
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    mockApi(true)
+    await client.invalidateQueries()
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+
   it("shows the impact and saves the swapped selection", async () => {
     mockApi(true)
     put.mockReturnValue({

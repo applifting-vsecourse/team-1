@@ -53,6 +53,12 @@ export function TermStatuses({
       />
     )
   }
+  const settleOnTerm = (termId: string | null) =>
+    focus.settle(() =>
+      cardRef.current?.querySelector<HTMLElement>(
+        `[data-term-id="${termId}"] [aria-haspopup="menu"]`,
+      ),
+    )
   const active = data.filter((term) => term.status !== "CANCELLED" && term.status !== "ARCHIVED")
   return (
     <>
@@ -66,6 +72,7 @@ export function TermStatuses({
               application={application}
               term={null}
               existingTermIds={data.map((term) => term.termId)}
+              onSaved={() => focus.settle()}
               triggerClassName="w-full sm:w-auto"
             />
             {active.length > 1 ? (
@@ -130,6 +137,7 @@ export function TermStatuses({
           application={application}
           terms={active}
           initialTermId={withdrawal.termId}
+          onSaved={() => settleOnTerm(withdrawal.termId)}
           onClose={() => {
             setWithdrawal(null)
             focus.restore()
@@ -152,6 +160,7 @@ export function TermStatuses({
           applicationId={applicationId}
           application={application}
           term={termChange}
+          onSaved={() => settleOnTerm(termChange.termId)}
           onClose={() => {
             setTermChange(null)
             focus.restore()

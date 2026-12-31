@@ -12,8 +12,8 @@ import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
 import { TermStatuses } from "@/features/event-overview/components/TermStatuses"
 
-const { get, patch } = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }))
-vi.mock("@/lib/api-client", () => ({ api: { get, patch } }))
+const { get, patch, post } = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn() }))
+vi.mock("@/lib/api-client", () => ({ api: { get, patch, post } }))
 
 const term = (overrides: object = {}) => ({
   termId: "t1",
@@ -281,6 +281,58 @@ describe("TermStatuses", () => {
       )
     },
   )
+
+  it("returns the focus to the term's ⋯ once a withdrawal is reloaded", async () => {
+    let isWithdrawn = false
+    const option = { id: "t1", name: null, startsOn: "2027-07-12", endsOn: "2027-07-18" }
+    const preview = {
+      terms: [
+        {
+          termId: "t1",
+          status: "CONFIRMED",
+          isWithdrawn: true,
+          hasFinancialImpact: false,
+          paidCzk: 0,
+          debtCzk: 0,
+          overpaymentCzk: 0,
+          substitute: null,
+        },
+      ],
+      overpaymentCzk: 0,
+    }
+    get.mockImplementation((path: string) => ({
+      json: async () => {
+        if (path.endsWith("/terms")) {
+          return [
+            isWithdrawn
+              ? term({ status: "CANCELLED", allowedStatuses: [] })
+              : term({ status: "CONFIRMED", allowedStatuses: ["CANCELLED"] }),
+          ]
+        }
+        if (path.endsWith("withdraw-preview")) return preview
+        if (!path.endsWith("change-options")) return new Promise<never>(() => undefined)
+        // The options arrive after the terms: until then the cancelled term offers nothing.
+        if (isWithdrawn) await new Promise((resolve) => setTimeout(resolve, 100))
+        return [{ ...option, selected: !isWithdrawn, canAdd: isWithdrawn }]
+      },
+    }))
+    post.mockImplementation(() => {
+      isWithdrawn = true
+      return {
+        json: () => Promise.resolve({ changedAt: "2027-01-01T00:00:00Z", changedByName: null }),
+      }
+    })
+    setup()
+    const user = userEvent.setup()
+    await openMenu(user)
+    await user.click(screen.getByRole("menuitem", { name: "Withdraw" }))
+    const dialog = await screen.findByRole("dialog")
+    await user.click(await within(dialog).findByRole("button", { name: "Withdraw participant" }))
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "More actions: T1" })).toHaveFocus(),
+    )
+  })
 
   it("confirms a waitlisted application after the dialog", async () => {
     get.mockReturnValue({ json: () => Promise.resolve([term()]) })

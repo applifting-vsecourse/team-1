@@ -58,7 +58,10 @@ export function TermStatusRow({
   const canChangeTerm =
     (isActive || isCancelled) && termChangeCandidates(options.data, term).length > 0
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-t p-4 first:border-t-0 sm:px-6 md:items-center">
+    <li
+      data-term-id={term.termId}
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-t p-4 first:border-t-0 sm:px-6 md:items-center"
+    >
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-semibold wrap-anywhere">{termLine(term)}</h3>
@@ -79,7 +82,7 @@ export function TermStatusRow({
           hasPayments={hasPayments}
         />
       </div>
-      {/* On a phone the payment button takes a row of its own under the term. */}
+      {/* On a phone the payment button and ⋯ move under the term: beside it they squeeze its name. */}
       <div
         className={cn("flex gap-2 empty:hidden", canRecordPayment && "col-span-2 md:col-span-1")}
       >

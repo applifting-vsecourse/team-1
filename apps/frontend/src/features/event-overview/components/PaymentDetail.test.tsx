@@ -157,7 +157,10 @@ function PaymentDetailUnderTest() {
       <PaymentDetail query={query} />
       {query.data ? (
         <RowList>
-          <ParticipantDetails application={query.data} />
+          <ParticipantDetails
+            application={query.data}
+            hasIconEdit
+          />
         </RowList>
       ) : null}
     </>
@@ -280,13 +283,15 @@ describe("PaymentDetail", () => {
   it("offers the edit button only while the application can be edited (#515)", async () => {
     respondWith(() => application([first]))
     setup()
-    expect(await screen.findByRole("button", { name: "Edit details" })).toBeVisible()
+    expect(await screen.findByRole("button", { name: "Edit details: Adam Test" })).toBeVisible()
   })
 
   it("opens the participant edit as a modal, not a full-screen page, on a phone (#754)", async () => {
     respondWith(() => application([first]))
     setup()
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Edit details" }))
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Edit details: Adam Test" }))
     const dialog = await screen.findByRole("dialog")
     expect(dialog.className).not.toContain("max-sm:h-dvh")
     expect(dialog.className).not.toContain("max-sm:rounded-none")
@@ -323,7 +328,9 @@ describe("PaymentDetail", () => {
     respondWith(() => ({ ...application([first]), isEditable: false }))
     setup()
     expect(await screen.findByText("4 May 2011 · Male")).toBeVisible()
-    expect(screen.queryByRole("button", { name: "Edit details" })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Edit details: Adam Test" }),
+    ).not.toBeInTheDocument()
   })
 
   it("prefills a payment correction and submits the replacement for a different term", async () => {

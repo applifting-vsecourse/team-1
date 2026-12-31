@@ -51,6 +51,7 @@ export function OrganizerWithdrawal({
   terms,
   initialTermId,
   onClose,
+  onSaved,
 }: {
   applicationId: string
   application: Pick<PaymentApplication, "firstName" | "lastName" | "eventId"> | undefined
@@ -59,6 +60,8 @@ export function OrganizerWithdrawal({
   /** The term the dialog opens on; null withdraws from the whole application. */
   initialTermId: string | null
   onClose: () => void
+  /** The data is reloaded after the withdrawal. */
+  onSaved?: () => void
 }) {
   const { t } = useTranslation("eventOverview")
   const client = useQueryClient()
@@ -91,6 +94,7 @@ export function OrganizerWithdrawal({
           queryKey: applicationKeys.transport(applicationId, "organizer"),
         }),
       ])
+      onSaved?.()
     },
   })
 
