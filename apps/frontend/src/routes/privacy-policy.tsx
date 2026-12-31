@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
+import { TriangleAlert } from "lucide-react"
 import { Trans, useTranslation } from "react-i18next"
 
 import { Seo } from "@/components/atoms/Seo"
@@ -32,15 +33,11 @@ function PrivacyPolicy() {
             title={t("title")}
             hasIllustration={false}
           />
-          <p className="text-xs/5 text-muted-foreground">{t("effective")}</p>
-          <Alert
-            variant="warning"
-            role="note"
-          >
-            <AlertDescription className="text-foreground">
-              {t("studentProjectNotice")}
-            </AlertDescription>
+          <Alert role="note">
+            <TriangleAlert aria-hidden />
+            <AlertDescription>{t("studentProjectNotice")}</AlertDescription>
           </Alert>
+          <p className="text-xs/5 text-muted-foreground">{t("effective")}</p>
           {POLICY_SECTIONS.map((section) => (
             <Card
               key={section.title}

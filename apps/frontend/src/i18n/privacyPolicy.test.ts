@@ -24,8 +24,8 @@ describe("Public privacy policy", () => {
     const t = i18n.getFixedT(language, "privacyPolicy")
     const renderedMarkdown = [
       `### ${t("title")}`,
-      t("effective"),
       t("studentProjectNotice"),
+      t("effective"),
       ...POLICY_SECTIONS.map((section) => {
         const body =
           "bullets" in section
