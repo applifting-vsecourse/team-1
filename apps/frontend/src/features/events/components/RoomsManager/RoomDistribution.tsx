@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 import type { TermRooms } from "@/features/events/api/rooms"
-import { RoomWishesOverview } from "@/features/events/components/RoomWishesOverview"
+import { RoomWishesOverview } from "@/features/events/components/RoomWishesOverview/RoomWishesOverview"
 
 import { RoomDistributionCard } from "./RoomDistributionCard"
 import { RoomsPublicationCard } from "./RoomsPublicationCard"

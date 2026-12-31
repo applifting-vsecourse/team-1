@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { renderTestRoute } from "@/test/render-test-route"
 
 import type { AssignmentParticipant, RoomAssignments } from "@/features/events/api/room-assignments"
-import { RoomWishesOverview } from "@/features/events/components/RoomWishesOverview"
+import { RoomWishesOverview } from "@/features/events/components/RoomWishesOverview/RoomWishesOverview"
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({ api: { get } }))
