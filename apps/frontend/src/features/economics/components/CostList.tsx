@@ -33,11 +33,9 @@ import { formatCzk } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
 import type { CostOverview, ListedCostItem } from "@/features/economics/api/costs"
-import {
-  ExpenseCardRows,
-  ExpenseTableRows,
-  type ExpenseActions,
-} from "@/features/economics/components/ExpenseRows"
+import { ExpenseCardRows } from "@/features/economics/components/ExpenseRows/ExpenseCardRows"
+import { ExpenseTableRows } from "@/features/economics/components/ExpenseRows/ExpenseTableRows"
+import type { ExpenseActions } from "@/features/economics/components/ExpenseRows/types"
 import { OverPlanTooltip } from "@/features/economics/components/OverPlanTooltip"
 import { calculationText } from "@/features/economics/lib/calculation"
 import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
