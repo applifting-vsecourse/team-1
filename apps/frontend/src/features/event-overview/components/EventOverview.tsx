@@ -230,7 +230,7 @@ function AttentionCard({
       search={search}
       className="group block lift rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
     >
-      <Card className="gap-2 rounded-lg p-3 md:p-4">
+      <Card className="h-full gap-2 rounded-lg p-3 md:p-4">
         <div className="flex items-center gap-2">
           {Icon && (
             <Icon
