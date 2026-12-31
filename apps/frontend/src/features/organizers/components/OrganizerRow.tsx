@@ -73,7 +73,6 @@ export function OrganizerRow({ name, email, isYou = false, status, action }: Org
             <DropdownMenuItem
               className={cn(
                 sectionMenuItemClassName,
-                "min-h-10",
                 action.isDestructive && "text-field-error! focus:text-field-error!",
               )}
               onSelect={action.onSelect}
