@@ -9,5 +9,10 @@ export function HealthAccessSubtitle({ applicationId }: { applicationId: string 
   const { data, isSuccess } = useQuery(paymentQueryOptions(applicationId))
   // A refused refetch keeps the earlier data; the name must go with the access.
   if (!isSuccess) return null
-  return `${data.firstName} ${data.lastName} · ${t("payment.applicationCode", { code: data.code })}`
+  return (
+    // A long surname without a space must not widen the page on a phone.
+    <span className="wrap-anywhere">
+      {data.firstName} {data.lastName} · {t("payment.applicationCode", { code: data.code })}
+    </span>
+  )
 }

@@ -498,6 +498,12 @@ describe("access log of health and meal restrictions (integration)", () => {
     expect(second.total).toBe(21)
     expect(second.items.map((item: { author: string }) => item.author)).toEqual(["Org 0"])
     expect((await request(`${path}?page=2&upTo=unknown`, organizer)).status).toBe(403)
+
+    for (const query of ["page=2&upTo=one&upTo=two", "page=1&page=2"]) {
+      const response = await request(`${path}?${query}`, organizer)
+      expect([query, response.status]).toEqual([query, 400])
+      expect(await response.json()).toMatchObject({ code: "VALIDATION_FAILED" })
+    }
   })
 
   it("keeps the log from another organization, a participant and a visitor", async () => {

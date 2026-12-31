@@ -43,4 +43,7 @@ export const healthAccessLogQueryOptions = (applicationId: string, page = 0, upT
           .json(),
       ),
     refetchOnWindowFocus: true,
+    // Nothing is kept once off screen: a page read earlier must not come back after the access was
+    // taken away, or with an outdated total.
+    gcTime: 0,
   })

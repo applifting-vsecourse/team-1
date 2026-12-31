@@ -1,11 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { useQuery } from "@tanstack/react-query"
+import { createFileRoute, Navigate } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/atoms/BackLink"
 import { Seo } from "@/components/atoms/Seo"
+import { ErrorState } from "@/components/molecules/ErrorState"
+import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 
+import { paymentQueryOptions } from "@/features/event-overview/api/payments"
 import { HealthAccessLog } from "@/features/event-overview/components/HealthAccessLog"
 import { HealthAccessSubtitle } from "@/features/event-overview/components/HealthAccessSubtitle"
 import { applicationDetailSearch } from "@/features/event-overview/lib/application-detail-search"
@@ -23,7 +27,20 @@ function HealthAccessPage() {
   const { t } = useTranslation("eventOverview")
   const { eventId, applicationId } = Route.useParams()
   const returnSearch = Route.useSearch()
+  // The application tells which event it belongs to; no record is shown before that is checked.
+  const application = useQuery(paymentQueryOptions(applicationId))
+  const ownEventId = application.data?.eventId
 
+  if (ownEventId && ownEventId !== eventId) {
+    // The way back to a list came with the other event, so it is left out.
+    return (
+      <Navigate
+        to={ROUTES.organizer.applicationHealthAccess}
+        params={{ eventId: ownEventId, applicationId }}
+        replace
+      />
+    )
+  }
   return (
     <div className="flex flex-col gap-4">
       <Seo title={t("healthAccess.title")} />
@@ -34,14 +51,26 @@ function HealthAccessPage() {
       >
         {t("healthAccess.back")}
       </BackLink>
-      <SectionHeader
-        title={t("healthAccess.title")}
-        description={<HealthAccessSubtitle applicationId={applicationId} />}
-      />
-      <HealthAccessLog
-        key={applicationId}
-        applicationId={applicationId}
-      />
+      {application.data ? (
+        <HealthAccessLog
+          key={applicationId}
+          applicationId={applicationId}
+          subtitle={<HealthAccessSubtitle applicationId={applicationId} />}
+        />
+      ) : (
+        <>
+          <SectionHeader title={t("healthAccess.title")} />
+          {application.isPending ? (
+            <LoadingState />
+          ) : (
+            <ErrorState
+              title={t("healthAccess.errorTitle")}
+              error={application.error}
+              onRetry={() => void application.refetch()}
+            />
+          )}
+        </>
+      )}
     </div>
   )
 }
