@@ -21,6 +21,8 @@ Kontakt `support@togena.com` a provozovatel Togena Systems s.r.o. jsou fiktivní
 
 Verze 1.3, platné od 1. 1. 2027.
 
+Togena je školní projekt (4IT580). Texty a procesy nejsou konzultované s právníkem ani právně závazné. Uvedené údaje nejsou platné.
+
 #### 1. Kdo je kdo
 
 - **Organizace (organizátor akce) je správcem** osobních údajů přihlašovatelů a účastníků, které shromažďuje v přihláškách na své akce. Sama určuje, proč a jak se údaje používají.
@@ -55,6 +57,8 @@ Tyto zásady mají verzi a datum platnosti. Při změně se zvýší verze a upr
 ### Togena personal data processing policy
 
 Version 1.3, effective 1 Jan 2027.
+
+Togena is a school project (4IT580). The texts and processes have not been reviewed by a lawyer and are not legally binding. The details stated here are not valid.
 
 #### 1. Roles
 

@@ -30,6 +30,7 @@ test.describe("Application from a link", { tag: "@mobile" }, () => {
     if (testInfo.project.name === "mobile")
       await policy.setViewportSize({ width: 360, height: 800 })
     await expect(policy).toHaveURL(/\/privacy-policy$/)
+    await expectFitsViewport(policy, policy.getByText("The details stated here are not valid."))
     await expectFitsViewport(
       policy,
       policy.getByRole("heading", { name: "Togena personal data processing policy" }),
@@ -37,6 +38,7 @@ test.describe("Application from a link", { tag: "@mobile" }, () => {
     await expect(policy.getByText("Version 1.3, effective 1 Jan 2027.")).toBeVisible()
     await policy.getByRole("button", { name: "Change language" }).click()
     await policy.getByRole("menuitemradio", { name: "Čeština" }).click()
+    await expectFitsViewport(policy, policy.getByText("Uvedené údaje nejsou platné."))
     await expectFitsViewport(
       policy,
       policy.getByRole("heading", { name: "Zásady zpracování osobních údajů platformy Togena" }),
