@@ -7,7 +7,8 @@ import { Seo } from "@/components/atoms/Seo"
 import { PublicLayout } from "@/components/templates/PublicLayout"
 
 import { usePublicHeader } from "@/features/auth/hooks/usePublicHeader"
-import { CatalogPage } from "@/features/catalog/components/CatalogPage"
+
+import { CatalogPage } from "./-CatalogPage"
 
 const searchSchema = z.object({
   organization: z.string().optional(),

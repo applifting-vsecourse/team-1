@@ -11,7 +11,7 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
-import { CatalogPage } from "@/features/catalog/components/CatalogPage"
+import { CatalogPage } from "./-CatalogPage"
 
 const event = (overrides: object) => ({
   publicToken: "tok",

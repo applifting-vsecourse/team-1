@@ -1,6 +1,4 @@
-import { useId } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -9,23 +7,20 @@ import Loading from "@/assets/illustrations/loading.svg?react"
 import { BackLink } from "@/components/molecules/BackLink"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { Pagination } from "@/components/molecules/Pagination"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { usePagination } from "@/hooks/usePagination"
 import { cn } from "@/lib/utils"
 
 import { catalogQueryOptions } from "@/features/catalog/api/catalog"
 import { CatalogSkeleton } from "@/features/catalog/components/CatalogSkeleton"
-import { EventCard } from "@/features/catalog/components/EventCard"
-import { eventsOf, knownOrganizationId } from "@/features/catalog/lib/catalog"
+import { OrganizationSection } from "@/features/catalog/components/OrganizationSection"
+import { OrganizationSelect } from "@/features/catalog/components/OrganizationSelect"
+import {
+  eventCountsByOrganization,
+  eventsOf,
+  groupByOrganization,
+  knownOrganizationId,
+} from "@/features/catalog/lib/catalog"
 
 const ALL = "all"
 const CONTENT = "mx-auto w-full max-w-299 px-4 md:px-12"
@@ -42,7 +37,6 @@ type CatalogPageProps = {
 // (Figma draws a search field instead; the select stays until search is built).
 export function CatalogPage({ organizationId, onOrganizationChange }: CatalogPageProps) {
   const { t } = useTranslation("catalog")
-  const selectId = useId()
   const { data, isPending, isError, refetch } = useQuery(catalogQueryOptions())
 
   const organization = data ? knownOrganizationId(data, organizationId) : undefined
@@ -51,44 +45,8 @@ export function CatalogPage({ organizationId, onOrganizationChange }: CatalogPag
   const isEmpty = data?.events.length === 0
   const { pageItems, ...pagination } = usePagination(events, organization ?? ALL, 18)
 
-  const totals = new Map<string, number>()
-  for (const event of events) {
-    totals.set(event.organizationId, (totals.get(event.organizationId) ?? 0) + 1)
-  }
-  const groups = (data?.organizations ?? [])
-    .map((org) => ({
-      ...org,
-      events: pageItems.filter((event) => event.organizationId === org.id),
-    }))
-    .filter((org) => org.events.length > 0)
-
-  const select = (
-    <div className="flex w-full flex-col gap-2 md:w-82">
-      <Label htmlFor={selectId}>{t("list.organization")}</Label>
-      <Select
-        value={organization ?? ALL}
-        onValueChange={(value) => onOrganizationChange(value === ALL ? undefined : value)}
-      >
-        <SelectTrigger
-          id={selectId}
-          className="w-full"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL}>{t("list.allOrganizations")}</SelectItem>
-          {data?.organizations.map((item) => (
-            <SelectItem
-              key={item.id}
-              value={item.id}
-            >
-              {item.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  )
+  const totals = eventCountsByOrganization(events)
+  const groups = groupByOrganization(data?.organizations ?? [], pageItems)
 
   return (
     <div className={cn(CONTENT, "flex flex-col gap-6 pt-6 pb-12 md:pt-8")}>
@@ -134,36 +92,18 @@ export function CatalogPage({ organizationId, onOrganizationChange }: CatalogPag
 
       {data && !isEmpty ? (
         <>
-          {select}
+          <OrganizationSelect
+            organizations={data.organizations}
+            organizationId={organization}
+            onChange={onOrganizationChange}
+          />
           {groups.map((org) => (
-            <section
+            <OrganizationSection
               key={org.id}
-              className="flex flex-col gap-3"
-            >
-              {selectedOrganization ? null : (
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg/6.5 font-semibold tracking-tight">
-                    <Link
-                      to={ROUTES.catalog}
-                      search={{ organization: org.id }}
-                      className="hover:underline"
-                    >
-                      {org.name}
-                    </Link>
-                  </h2>
-                  <Badge className="bg-wash tabular-nums">
-                    {t("list.eventCount", { count: totals.get(org.id) ?? 0 })}
-                  </Badge>
-                </div>
-              )}
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4 md:gap-6">
-                {org.events.map((event) => (
-                  <li key={event.publicToken}>
-                    <EventCard event={event} />
-                  </li>
-                ))}
-              </ul>
-            </section>
+              organization={org}
+              eventCount={totals.get(org.id) ?? 0}
+              isHeadingHidden={Boolean(selectedOrganization)}
+            />
           ))}
           <Pagination
             {...pagination}

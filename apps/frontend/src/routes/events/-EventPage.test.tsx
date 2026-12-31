@@ -10,7 +10,8 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 
 import type { CatalogEventDetail } from "@/features/catalog/api/catalog"
-import { EventPage } from "@/features/catalog/components/EventPage"
+
+import { EventPage } from "./-EventPage"
 
 const event: CatalogEventDetail = {
   publicToken: "tok123",
