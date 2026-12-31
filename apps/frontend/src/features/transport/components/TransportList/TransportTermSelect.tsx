@@ -29,17 +29,19 @@ export function TransportTermSelect({
             key={item.termId}
             value={item.termId}
           >
-            <span className="flex flex-wrap items-center gap-x-3">
-              {termDatesLine({ ...item, name: item.termName })}
-              {/* The same `exceededBy` the card of the overview counts, so the two cannot differ. */}
+            <span className="flex items-center gap-2">
+              {/* The list may wrap; the field has one line, so there the dates give way to the icon. */}
+              <span className="min-w-0 in-data-[slot=select-trigger]:truncate">
+                {termDatesLine({ ...item, name: item.termName })}
+              </span>
+              {/* The same `exceededBy` the card of the overview counts, so the two cannot differ.
+                  No tooltip: a select cannot hold a second control. */}
               {item.transports.some(({ exceededBy }) => exceededBy > 0) && (
-                <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                  <TriangleAlert
-                    aria-hidden
-                    className="size-4 text-status-warning"
-                  />
-                  {t("termExceeded")}
-                </span>
+                <TriangleAlert
+                  role="img"
+                  aria-label={t("termExceeded")}
+                  className="size-4 shrink-0 text-field-error"
+                />
               )}
             </span>
           </SelectItem>

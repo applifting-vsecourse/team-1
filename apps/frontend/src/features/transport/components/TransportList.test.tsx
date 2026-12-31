@@ -300,7 +300,15 @@ describe("TransportList", () => {
       terms: [{ ...listing.terms[0]!, transports: [over, own] }, listing.terms[1]!],
     })
 
-    expect(await screen.findByText("Capacity exceeded")).toBeVisible()
+    // In the field and in the open list the warning is an icon with a name, not a text.
+    const field = await screen.findByRole("combobox", { name: /Term/ })
+    expect(within(field).getByRole("img", { name: "Capacity exceeded" })).toBeVisible()
+    expect(field).not.toHaveTextContent("Capacity exceeded")
+    await userEvent.setup().click(field)
+    expect(screen.getByRole("option", { name: /Capacity exceeded/ })).not.toHaveTextContent(
+      "Capacity exceeded",
+    )
+    expect(screen.getAllByRole("option", { name: /Capacity exceeded/ })).toHaveLength(1)
   })
 
   it("keeps no rides once left, so a return from the overview never shows a stale excess", async () => {
@@ -411,7 +419,7 @@ describe("TransportList", () => {
     renderList()
 
     await screen.findByRole("heading", { name: "Autobus z Prahy" })
-    expect(screen.queryByText("Capacity exceeded")).not.toBeInTheDocument()
+    expect(screen.queryByRole("img", { name: "Capacity exceeded" })).not.toBeInTheDocument()
   })
 
   it("leaves no empty capacity column on a card without capacity", async () => {
