@@ -41,13 +41,14 @@ export function RetainedRefundDialog({
   term: PaymentTerm
   onClose: () => void
 }) {
-  const { t } = useTranslation("economics")
+  const { t } = useTranslation(["economics", "common"])
   const language = currentLanguage()
-  const { form, submit, split, error, isPending } = useRetainedRefundForm({
-    application,
-    term,
-    onSaved: onClose,
-  })
+  const { form, submit, split, isAwaitingSplit, previewError, retryPreview, error, isPending } =
+    useRetainedRefundForm({
+      application,
+      term,
+      onSaved: onClose,
+    })
 
   return (
     <Dialog
@@ -123,6 +124,21 @@ export function RetainedRefundDialog({
                     })}
               </p>
             ) : null}
+            {previewError ? (
+              <Alert variant="destructive">
+                <AlertTitle>
+                  {translatedErrorMessage(previewError) ?? t("cancellationFee.previewFailed")}
+                </AlertTitle>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-2 w-fit"
+                  onClick={retryPreview}
+                >
+                  {t("common:state.retry")}
+                </Button>
+              </Alert>
+            ) : null}
             {error ? (
               <Alert variant="destructive">
                 <AlertTitle>
@@ -147,6 +163,7 @@ export function RetainedRefundDialog({
                 size="xl"
                 className="px-5"
                 isPending={isPending}
+                disabled={isAwaitingSplit}
               >
                 {t("cancellationFee.refundTitle")}
               </PendingButton>

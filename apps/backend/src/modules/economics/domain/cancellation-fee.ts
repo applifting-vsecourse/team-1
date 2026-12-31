@@ -77,7 +77,7 @@ export const planFeeWrite = (term: CancellationFeeTerm, amountCzk: number): FeeC
     ? { income: "update", kind: "EDITED", amountCzk, balanceCzk: amountCzk }
     : { income: "create", kind: "WRITTEN", amountCzk, balanceCzk: amountCzk }
 
-export const planFeeDelete = (term: Pick<CancellationFeeTerm, "retainedCzk">): FeeChange => ({
+export const planFeeDelete = (term: CancellationFeeTerm): FeeChange => ({
   income: "delete",
   kind: "DELETED",
   amountCzk: term.retainedCzk,

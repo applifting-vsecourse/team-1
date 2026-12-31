@@ -62,6 +62,7 @@
     "editTitle": "Edit kept amount",
     "kept": "Kept",
     "keptAfter": "Kept afterwards: {{amount}}.",
+    "previewFailed": "The split of the refund could not be loaded.",
     "refundFailed": "The refund could not be recorded.",
     "refundLabel": "Refund *",
     "refundSplit": "Overpayment: {{overpaymentFrom}} → {{overpaymentTo}} · Kept: {{keptFrom}} → {{keptTo}}",

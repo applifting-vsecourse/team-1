@@ -258,4 +258,23 @@ describe("RetainedRefundDialog", () => {
     ).toBeInTheDocument()
     expect(requests).toHaveLength(0)
   })
+
+  it("does not record a refund whose split could not be shown", async () => {
+    const user = userEvent.setup()
+    // An answer the schema refuses stands for a failed preview.
+    const requests = respond({})
+    wrap(
+      <RetainedRefundDialog
+        application={application}
+        term={{ ...kept, paidCzk: 3000, refundableCzk: 1000 }}
+        onClose={vi.fn()}
+      />,
+    )
+
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible()
+    expect(screen.getByRole("button", { name: "Record refund" })).toBeDisabled()
+    expect(requests).toHaveLength(0)
+  })
 })

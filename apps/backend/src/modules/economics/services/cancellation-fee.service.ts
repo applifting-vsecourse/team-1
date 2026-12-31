@@ -79,6 +79,27 @@ export class CancellationFeeService {
     return term
   }
 
+  /**
+   * A restored term is owed again, so its kept amount stops being an income and counts as a
+   * payment of the term (D-392). Runs in the transaction of the restore.
+   */
+  async releaseForRestoredTerm(
+    tx: Transaction,
+    applicationId: string,
+    termId: string,
+    organizationId: string,
+    userId: string,
+  ): Promise<void> {
+    // The application lock: a refund of the kept amount takes only this one.
+    const term = await this.lockTerm(tx, applicationId, termId, organizationId)
+    if (term.retainedCzk === 0) return
+    await this.fees.apply(tx, term, planFeeDelete(term), {
+      name: INCOME_NAME,
+      date: null,
+      userId,
+    })
+  }
+
   /** What a refund would take from where, without saving it. */
   previewRefund(overpaymentCzk: number, retainedCzk: number, amountCzk: number): RefundSplit {
     const split = splitRefund(overpaymentCzk, retainedCzk, amountCzk)

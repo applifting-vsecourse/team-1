@@ -65,7 +65,10 @@ export function useRetainedRefundForm({
       ),
     onSettled: refresh,
   })
+  // Money moves only after the split of this very amount has been shown (D-392).
+  const split = isValid ? (preview.data ?? null) : null
   const submit = form.handleSubmit(async (values) => {
+    if (!split) return
     try {
       await mutation.mutateAsync(values)
     } catch {
@@ -78,7 +81,10 @@ export function useRetainedRefundForm({
     form,
     submit,
     /** The split of the typed refund; null until a valid amount is typed and previewed. */
-    split: isValid ? (preview.data ?? null) : null,
+    split,
+    isAwaitingSplit: isValid && !split,
+    previewError: isValid && preview.isError ? preview.error : null,
+    retryPreview: () => void preview.refetch(),
     error: mutation.isError ? mutation.error : null,
     isPending: mutation.isPending || form.formState.isSubmitting,
   }

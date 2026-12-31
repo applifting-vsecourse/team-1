@@ -77,7 +77,6 @@ import {
   SubstitutesRepository,
   SubstituteTermState,
 } from "@/modules/applications/repositories/substitutes.repository"
-import { dropCancellationFee } from "@/modules/economics/repositories/cancellation-fees.repository"
 import { buildNotification, isoDay } from "@/modules/notifications/domain/notification"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
 import { ROOM_WISHES_STATUSES } from "@/modules/participants/domain/arrangement-rules"
@@ -89,6 +88,9 @@ import { AppException } from "@/shared/errors/app.exception"
 import { releaseAssignments } from "@/shared/room-assignments/release-assignments"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
+/** What has to go when an organizer restores a cancelled term: its kept amount (D-392). */
+export type ReleaseRestoredTerm = (termId: string, within: Transaction) => Promise<void>
+
 type ChangeTermsInput = {
   where: Prisma.ApplicationWhereInput
   applicationId: string
@@ -99,6 +101,8 @@ type ChangeTermsInput = {
     isOverCapacityConfirmed: boolean
     addOnly?: boolean
     withdrawnIds?: string[]
+    /** Runs before a cancelled term is restored, in the transaction of the change. */
+    beforeRestore?: ReleaseRestoredTerm
     /** Runs under the event lock before anything is written; throws to abort the withdrawal. */
     beforeWrite?: () => Promise<void>
   }
@@ -460,12 +464,13 @@ export class TermStatusRepository {
     isOverCapacityConfirmed: boolean,
     addOnly: boolean,
     fillFreedBeds: FillFreedBeds,
+    beforeRestore: ReleaseRestoredTerm,
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
       where: { id: applicationId, organizationId },
       applicationId,
       selectedIds,
-      organizer: { actorId, isOverCapacityConfirmed, addOnly },
+      organizer: { actorId, isOverCapacityConfirmed, addOnly, beforeRestore },
       fillFreedBeds,
     })
   }
@@ -772,19 +777,7 @@ export class TermStatusRepository {
           if (!organizer) addedTerms.push({ termId: term.termId, owedCzk: computeTermDue(term) })
           const cancelledRow = current.find((row) => row.termId === term.termId)
           if (cancelledRow) {
-            if (organizer) {
-              // Refunds of the kept amount take only the application lock.
-              await tx.$queryRaw`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${application.organizationId} FOR UPDATE`
-              await dropCancellationFee(
-                tx,
-                {
-                  applicationTermId: cancelledRow.id,
-                  eventId: application.eventId,
-                  organizationId: application.organizationId,
-                },
-                organizer.actorId,
-              )
-            }
+            await organizer?.beforeRestore?.(term.termId, tx as unknown as Transaction)
             await tx.applicationTerm.update({
               where: { id: cancelledRow.id },
               data: organizer

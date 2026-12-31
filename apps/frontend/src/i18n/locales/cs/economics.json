@@ -62,6 +62,7 @@
     "editTitle": "Upravit ponechanou částku",
     "kept": "Ponecháno",
     "keptAfter": "Zůstane ponecháno: {{amount}}.",
+    "previewFailed": "Rozdělení vratky se nepodařilo načíst.",
     "refundFailed": "Vratku se nepodařilo zapsat.",
     "refundLabel": "Vratka *",
     "refundSplit": "Přeplatek: {{overpaymentFrom}} → {{overpaymentTo}} · Ponecháno: {{keptFrom}} → {{keptTo}}",
