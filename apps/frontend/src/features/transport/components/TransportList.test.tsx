@@ -575,7 +575,7 @@ describe("TransportList", () => {
       [...menu.querySelectorAll("[role=menuitem], [role=separator]")].map(
         (item) => item.textContent,
       ),
-    ).toEqual(["Print list", "", "Edit", "Delete"])
+    ).toEqual(["Edit", "Print", "", "Delete"])
   })
 
   it("opens the edit form for the transport selected in the actions menu", async () => {
@@ -596,12 +596,12 @@ describe("TransportList", () => {
     await user.click(
       await screen.findByRole("button", { name: "Actions for transport Own transport" }),
     )
-    expect(screen.queryByRole("menuitem", { name: "Print list" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("menuitem", { name: "Print" })).not.toBeInTheDocument()
     await user.keyboard("{Escape}")
     await user.click(
       await screen.findByRole("button", { name: "Actions for transport Autobus z Prahy" }),
     )
-    await user.click(screen.getByRole("menuitem", { name: "Print list" }))
+    await user.click(screen.getByRole("menuitem", { name: "Print" }))
     await waitFor(() => expect(print).toHaveBeenCalledOnce())
 
     const area = document.querySelector<HTMLElement>("[data-print-area]")!
