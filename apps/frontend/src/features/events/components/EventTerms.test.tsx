@@ -946,7 +946,7 @@ describe("EventTerms", () => {
     const alert = await screen.findByRole("alert")
     expect(alert).toHaveTextContent("Term cancelled")
     expect(alert).toHaveTextContent("19 applications in this term were cancelled.")
-    expect(alert).toHaveTextContent("We sent one e-mail for each affected application.")
+    expect(alert).not.toHaveTextContent("e-mail")
     expect(screen.getByRole("link", { name: "Go to term payments" })).toHaveAttribute(
       "href",
       expect.stringContaining("/payments"),

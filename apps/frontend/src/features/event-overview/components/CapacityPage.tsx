@@ -153,10 +153,7 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
   return (
     <Card className="gap-4 p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h3 className="text-lg font-semibold tracking-tight">{t("capacity.tableTitle")}</h3>
-          <p className="text-sm text-muted-foreground">{t("capacity.tableHint")}</p>
-        </div>
+        <h3 className="text-lg font-semibold tracking-tight">{t("capacity.tableTitle")}</h3>
         <ManageRoomsButton eventId={eventId} />
       </div>
       <div>
@@ -396,12 +393,6 @@ function TermDetail({ eventId, term }: { eventId: string; term: TermOccupancy })
           <AlertTitle className="line-clamp-none">
             {t(isWomenOnly ? "capacity.womenOnlyTitle" : "capacity.menOnlyTitle")}
           </AlertTitle>
-          <AlertDescription className="text-status-info">
-            {t("capacity.confirmedOnly")}{" "}
-            {isWomenOnly
-              ? t("capacity.remainingWomen", { count: byGender.FEMALE.free })
-              : t("capacity.remainingMen", { count: byGender.MALE.free })}
-          </AlertDescription>
         </Alert>
       ) : null}
     </>

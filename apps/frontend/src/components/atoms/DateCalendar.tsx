@@ -123,13 +123,7 @@ export function DateCalendar({
         })
       : formatSelection(from, to)
     : t(isRange ? "calendar.emptyRange" : "calendar.emptyDay")
-  const hint = isSelecting
-    ? "calendar.lastDay"
-    : from
-      ? "calendar.boundaries"
-      : isRange
-        ? "calendar.saveRange"
-        : "calendar.chooseDay"
+  const hint = isSelecting ? "calendar.lastDay" : !from && !isRange ? "calendar.chooseDay" : null
 
   useLayoutEffect(() => {
     if (priorView.current !== view) {
@@ -299,7 +293,7 @@ export function DateCalendar({
                 {t("calendar.latestDue", { date: formatDate(max) })}
               </p>
             </div>
-          ) : isCompact ? null : (
+          ) : isCompact || !hint ? null : (
             <p className="text-sm text-muted-foreground">{t(hint)}</p>
           )}
           <img
