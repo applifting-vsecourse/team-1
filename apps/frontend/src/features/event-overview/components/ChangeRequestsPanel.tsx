@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useId, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
@@ -69,6 +69,7 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
   // The decision is made on what is read: not while the notes are loading or failed to load.
   const isHealthUnread = selectedKind === "HEALTH" && !healthDetail.data
   const [isDeclining, setDeclining] = useState(false)
+  const detailRef = useRef<HTMLAnchorElement>(null)
   const [completed, setCompleted] = useState<EventChangeRequest | null>(null)
   const [reason, setReason] = useState("")
   const mutation = useMutation({
@@ -212,6 +213,12 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
               "max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto p-6 text-sm sm:max-w-160",
               request.kind === "HEALTH" && "print:hidden",
             )}
+            onOpenAutoFocus={(event) => {
+              if (request.kind === "HEALTH") return
+              // The over-capacity triangle stands first and focusing it would open its tooltip.
+              event.preventDefault()
+              detailRef.current?.focus()
+            }}
           >
             <DialogHeader className="text-left">
               <DialogTitle className="text-2xl">
@@ -314,6 +321,7 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
               </Alert>
             ) : null}
             <Link
+              ref={detailRef}
               {...detailLink(request.applicationId)}
               className="self-start text-link underline"
             >
