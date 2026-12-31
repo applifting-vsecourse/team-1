@@ -13,7 +13,11 @@ import {
 import { createPortal } from "react-dom"
 
 import type { AssignmentRoom, RoomAssignments } from "@/features/events/api/room-assignments"
-import { ParticipantGhost, type DragData } from "@/features/events/components/AssignmentParts"
+import {
+  ParticipantGhost,
+  type DragData,
+  type ParticipantDrag,
+} from "@/features/events/components/AssignmentParts"
 import { freeBedCount } from "@/features/events/components/room-assignment-labels"
 import type { useRoomAssignmentActions } from "@/features/events/components/RoomAssignmentActions"
 
@@ -33,9 +37,9 @@ export function useRoomDnd(
   // A full room is a target too: the organizer confirms an extra bed for the one dropped on it.
   const isEligible = (room: AssignmentRoom) => dragged !== null && dragged.fromRoomId !== room.id
   const findSource = (drag: DragData) => data?.rooms.find((room) => room.id === drag.fromRoomId)
-  const findAssigned = (drag: DragData, room?: AssignmentRoom) =>
+  const findAssigned = (drag: ParticipantDrag, room?: AssignmentRoom) =>
     room?.participants.find((person) => person.applicationTermId === drag.applicationTermId)
-  const dropOn = (drag: DragData, room: AssignmentRoom, isLockConfirmed: boolean) => {
+  const dropOn = (drag: ParticipantDrag, room: AssignmentRoom, isLockConfirmed: boolean) => {
     if (drag.fromRoomId === room.id) return
     const sourceRoom = findSource(drag)
     if (freeBedCount(room) === 0) {
@@ -84,12 +88,18 @@ export function useRoomDnd(
     const over = event.over?.data.current as { roomId?: string; isUnassigned?: boolean } | undefined
     setDragged(null)
     const source = drag && findSource(drag)
+    const room = data?.rooms.find((item) => item.id === over?.roomId)
+    if (drag && "member" in drag) {
+      if (drag.fromRoomId && !source) return
+      if (over?.isUnassigned && source) actions.changeTeamBed(drag.member, source)
+      else if (room && room.id !== drag.fromRoomId) actions.changeTeamBed(drag.member, source, room)
+      return
+    }
     if (drag && over?.isUnassigned) {
       const participant = findAssigned(drag, source)
       if (source && participant) actions.removeFromRoom(participant, source)
       return
     }
-    const room = data?.rooms.find((item) => item.id === over?.roomId)
     if (drag && room && drag.fromRoomId !== room.id) {
       actions.confirmManualChange(findAssigned(drag, source), "move", (isConfirmed) =>
         dropOn(drag, room, isConfirmed),

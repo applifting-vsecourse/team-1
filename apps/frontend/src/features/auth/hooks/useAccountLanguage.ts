@@ -18,7 +18,7 @@ export function useAccountLanguage(locale: SessionUser["locale"] | undefined) {
     }
     try {
       await update.mutateAsync({ locale: parsed.data })
-      notify.success(t("profile.saved.title"), t(`profile.saved.description.${parsed.data}`))
+      notify.success(t("profile.saved.title"))
     } catch {
       notify.error(t("appearance.languageFailed"))
     }

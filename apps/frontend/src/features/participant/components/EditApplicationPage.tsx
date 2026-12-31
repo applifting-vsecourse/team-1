@@ -105,7 +105,7 @@ function EditForm({
   applicationId: string
   initial: EditableApplication
 }) {
-  const { t } = useTranslation("participant")
+  const { t } = useTranslation(["participant", "common"])
   const client = useQueryClient()
   const navigate = useNavigate()
   const detail = { to: ROUTES.participant.application, params: { applicationId } } as const
@@ -156,7 +156,7 @@ function EditForm({
       }),
     onSuccess: async () => {
       // The result is a toast over the application detail; there is no result page.
-      notify.success(t("edit.toast.saved"), t("edit.toast.organizerNotified"))
+      notify.success(t("edit.toast.saved"))
       // The save is done, so leaving the form must not ask to discard the changes.
       await navigate({ ...detail, ignoreBlocker: true })
       await client.invalidateQueries({ queryKey: participantKeys.applications() })
@@ -239,7 +239,7 @@ function EditForm({
           <DialogContent className="sm:max-w-160">
             <DialogHeader>
               <DialogTitle>{t("edit.discardTitle")}</DialogTitle>
-              <DialogDescription>{t("edit.discardDescription")}</DialogDescription>
+              <DialogDescription>{t("common:discardChanges.description")}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button
@@ -276,7 +276,6 @@ function EditForm({
           <Alert variant="destructive">
             <TriangleAlert aria-hidden="true" />
             <AlertTitle>{t("edit.saveError")}</AlertTitle>
-            <AlertDescription>{t("edit.valuesPreserved")}</AlertDescription>
           </Alert>
         ) : null}
         {shouldShowPersonalCard ? (

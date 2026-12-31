@@ -92,7 +92,7 @@ const application: PaymentApplication = {
       retainedCzk: 0,
       retainedOn: null,
       paymentStatus: "UNPAID",
-      paymentDueAt: null,
+      paymentDueAt: "2027-06-26T12:00:00.000Z",
       paymentReminderSentAt: null,
       paymentReminderDeliveredAt: null,
       paymentReminderSentByName: null,
@@ -211,6 +211,7 @@ it("shows one loading state and requests each section once on the first visit", 
 
   expect(await screen.findByRole("button", { name: /History of changes/ })).toBeVisible()
   expectOtherSections()
+  expect(screen.getByText(/Due date: 26 Jun 2027/)).toBeVisible()
   // The access log has its own loading state for a moment.
   await waitFor(() => expect(screen.queryByText("Loading…")).not.toBeInTheDocument())
   for (const path of Object.values(paths)) {

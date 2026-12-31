@@ -1,7 +1,7 @@
 {
   "confirmation": {
     "account": {
-      "existingAccount": "Účet pro {{email}} už máte. Přihlášku jsme k němu přiřadili a v e-mailu poslali odkaz na přihlášení. Nové heslo neposíláme.",
+      "existingAccount": "Přihláška je u vašeho účtu {{email}}. Odkaz na přihlášení najdete v e-mailu.",
       "existingAccountAction": "Přihlásit se k přihlášce",
       "newAccount": "Vytvořili jsme vám účet – odkaz pro první přihlášení najdete v e-mailu, platí 7 dní.",
       "newAccountAction": "Přejít na přihlášení",
@@ -61,7 +61,6 @@
     "draftSaved": "Koncept uložen",
     "email": "Kontaktní e-mail *",
     "errorSummary": {
-      "description": "Opravte označená pole. Podrobnosti jsou u jednotlivých polí.",
       "goToFirst": "Přejít k první chybě",
       "title_few": "Opravte {{count}} chyby ve formuláři",
       "title_many": "Opravte {{count}} chyb ve formuláři",

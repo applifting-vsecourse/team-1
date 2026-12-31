@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router"
+import { TriangleAlert } from "lucide-react"
 import { Trans, useTranslation } from "react-i18next"
 
 import { Seo } from "@/components/atoms/Seo"
 import { BrandPageHeader } from "@/components/molecules/BrandPageHeader"
 import { PublicLayout } from "@/components/templates/PublicLayout"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Card } from "@/components/ui/card"
 
 import { usePublicHeader } from "@/features/auth/hooks/usePublicHeader"
@@ -31,6 +33,10 @@ function PrivacyPolicy() {
             title={t("title")}
             hasIllustration={false}
           />
+          <Alert role="note">
+            <TriangleAlert aria-hidden />
+            <AlertDescription>{t("studentProjectNotice")}</AlertDescription>
+          </Alert>
           <p className="text-xs/5 text-muted-foreground">{t("effective")}</p>
           {POLICY_SECTIONS.map((section) => (
             <Card

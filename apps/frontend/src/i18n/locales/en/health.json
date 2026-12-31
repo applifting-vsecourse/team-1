@@ -24,7 +24,7 @@
   "organizerSaved": "The health restriction has been saved.",
   "organizerWriteHint": "Enter the health restriction the participant told you about outside the application. A stored restriction can no longer be changed directly, only through the applicant’s request.",
   "organizerWriteTitle": "Enter for the participant",
-  "pendingText": "The organiser will review the change. Until then the original health restriction stays valid.",
+  "pendingText": "Until then the original health restriction applies.",
   "pendingTitle": "Request awaiting approval",
   "requestChange": "Request a change",
   "requestSent": "Request sent",
