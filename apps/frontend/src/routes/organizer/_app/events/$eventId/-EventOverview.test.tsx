@@ -11,9 +11,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import { eventKeys } from "@/lib/queryKeys"
+import { EventOverview } from "@/routes/organizer/_app/events/$eventId/-EventOverview"
 
 import { type Attention } from "@/features/event-overview/api/attention"
-import { EventOverview } from "@/features/event-overview/components/EventOverview"
 
 const occupancy = {
   eventId: "e1",
