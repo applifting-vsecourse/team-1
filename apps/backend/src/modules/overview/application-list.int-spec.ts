@@ -191,7 +191,11 @@ describe("application list API", () => {
     const settled = ((await (await get()).json()) as { id: string }[]).find(
       (entry) => entry.id === source.id,
     )
-    expect(settled).toMatchObject({ amountOwedCzk: 0, paymentStatus: "OVERPAID" })
+    expect(settled).toMatchObject({
+      amountOwedCzk: 0,
+      amountOverpaidCzk: 500,
+      paymentStatus: "OVERPAID",
+    })
     expect(await find("?payment=OVERPAID")).toContain(source.id)
     expect(await find("?payment=DEBT")).not.toContain(source.id)
     expect(await find("?payment=PAID")).not.toContain(source.id)
