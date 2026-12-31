@@ -7,7 +7,7 @@ import { notify } from "@/lib/notify"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
 import { deleteRooms, type RemovedRooms, type TermRooms } from "@/features/events/api/rooms"
-import { occupiedBeds } from "@/features/events/components/room-assignment-labels"
+import { occupiedBeds } from "@/features/events/lib/room-assignment-labels"
 
 export function useBulkRoomRemoval(
   term: TermRooms,

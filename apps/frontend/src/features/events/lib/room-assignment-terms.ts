@@ -5,7 +5,7 @@ import type {
   RoomMove,
   RoomMoveOption,
 } from "@/features/events/api/room-assignments"
-import { sameRoomName } from "@/features/events/components/room-assignment-labels"
+import { sameRoomName } from "@/features/events/lib/room-assignment-labels"
 
 export const termLine = (term: { startsOn: string; endsOn: string }): string =>
   formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })

@@ -11,18 +11,18 @@ import {
   type RoomAssignments,
   type RoomProposal,
 } from "@/features/events/api/room-assignments"
-import { participantName } from "@/features/events/components/room-assignment-labels"
-import {
-  changedPlacements,
-  movableBeds,
-  unfulfilledWishes,
-  type RoomDraft,
-} from "@/features/events/components/room-proposal"
 import {
   ConfirmProposalDialog,
   EditProposalDialog,
 } from "@/features/events/components/RoomProposalDialogs"
 import { RoomProposalDraftView } from "@/features/events/components/RoomProposalDraftView"
+import { participantName } from "@/features/events/lib/room-assignment-labels"
+import {
+  changedPlacements,
+  movableBeds,
+  unfulfilledWishes,
+  type RoomDraft,
+} from "@/features/events/lib/room-proposal"
 
 export function RoomProposalDraft({
   data,

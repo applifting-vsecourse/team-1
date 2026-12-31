@@ -16,16 +16,16 @@ import {
 } from "@/components/ui/table"
 
 import type { RoomAssignments } from "@/features/events/api/room-assignments"
-import { participantName } from "@/features/events/components/room-assignment-labels"
+import { RoomProposalIndividualBadge } from "@/features/events/components/RoomProposalIndividualBadge"
+import { RoomProposalRoomCard } from "@/features/events/components/RoomProposalRoomCard"
+import { participantName } from "@/features/events/lib/room-assignment-labels"
 import {
   changedPlacements,
   proposedIn,
   stayingIn,
   unfulfilledWishes,
   type RoomDraft,
-} from "@/features/events/components/room-proposal"
-import { RoomProposalIndividualBadge } from "@/features/events/components/RoomProposalIndividualBadge"
-import { RoomProposalRoomCard } from "@/features/events/components/RoomProposalRoomCard"
+} from "@/features/events/lib/room-proposal"
 
 const compactProposal = () => window.matchMedia?.("(width < 48rem), (hover: none)")
 

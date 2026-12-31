@@ -19,8 +19,7 @@ import {
 } from "@/components/ui/sheet"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
-
-import { useAssignmentLabels } from "./room-assignment-labels"
+import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
 
 export function ParticipantChipMenu({
   name,

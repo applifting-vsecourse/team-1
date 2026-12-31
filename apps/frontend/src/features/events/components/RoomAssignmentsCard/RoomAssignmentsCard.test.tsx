@@ -14,7 +14,7 @@ import type {
   RoomMoveOption,
   RoomWarning,
 } from "@/features/events/api/room-assignments"
-import { RoomAssignmentsCard } from "@/features/events/components/RoomAssignmentsCard"
+import { RoomAssignmentsCard } from "@/features/events/components/RoomAssignmentsCard/RoomAssignmentsCard"
 
 // jsdom has no layout, so a drag is driven through the handlers the card gives to the context.
 const { dnd } = vi.hoisted(() => ({

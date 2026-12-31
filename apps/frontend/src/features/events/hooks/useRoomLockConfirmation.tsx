@@ -1,13 +1,13 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { RoomAssignmentConfirmation } from "@/features/events/components/RoomAssignmentConfirmation"
+import { RoomMoveLockDetails } from "@/features/events/components/RoomMoveLockDetails"
 import {
   hasOfferLock,
   joinList,
   type OtherTermOffer,
-} from "@/features/events/components/room-assignment-terms"
-import { RoomAssignmentConfirmation } from "@/features/events/components/RoomAssignmentConfirmation"
-import { RoomMoveLockDetails } from "@/features/events/components/RoomMoveLockDetails"
+} from "@/features/events/lib/room-assignment-terms"
 
 type LockableRoom = { id: string; name: string; isLocked?: boolean }
 

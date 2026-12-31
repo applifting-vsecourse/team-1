@@ -18,8 +18,8 @@ import {
   type DragData,
   type ParticipantDrag,
 } from "@/features/events/components/AssignmentParts"
-import { freeBedCount } from "@/features/events/components/room-assignment-labels"
-import type { useRoomAssignmentActions } from "@/features/events/components/RoomAssignmentActions"
+import type { useRoomAssignmentActions } from "@/features/events/hooks/useRoomAssignmentActions"
+import { freeBedCount } from "@/features/events/lib/room-assignment-labels"
 
 /**
  * Dragging a person onto a room (or out of one onto the unassigned) is the same in both

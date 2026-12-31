@@ -13,22 +13,21 @@ import {
 } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 
-import {
-  type AssignmentOtherTerm,
-  type AssignmentRoom,
-  type RoomMoveOption,
+import type {
+  AssignmentOtherTerm,
+  AssignmentRoom,
+  RoomMoveOption,
 } from "@/features/events/api/room-assignments"
-import { AssignmentSaveError } from "@/features/events/components/AssignmentSaveError"
-import { ExtraBedTermRow } from "@/features/events/components/ExtraBedTermRow"
-import {
-  freeBedCount,
-  useAssignmentLabels,
-} from "@/features/events/components/room-assignment-labels"
-import { otherTermOffers, termLine } from "@/features/events/components/room-assignment-terms"
+import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
 import {
   useSaveRoomSelection,
   type RoomSelectionResult,
 } from "@/features/events/hooks/useSaveRoomSelection"
+import { freeBedCount } from "@/features/events/lib/room-assignment-labels"
+import { otherTermOffers, termLine } from "@/features/events/lib/room-assignment-terms"
+
+import { AssignmentSaveError } from "./AssignmentSaveError"
+import { ExtraBedTermRow } from "./ExtraBedTermRow"
 
 /** Who goes into the full room, and whether they are moved from another room. */
 export type ExtraBedRequest = {

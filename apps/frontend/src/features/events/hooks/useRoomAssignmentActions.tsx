@@ -19,15 +19,14 @@ import {
   ExtraBedConfirmDialog,
   type ExtraBedRequest,
 } from "@/features/events/components/ExtraBedConfirmDialog"
-import {
-  participantName,
-  useAssignmentLabels,
-} from "@/features/events/components/room-assignment-labels"
 import { TeamAssignDialog } from "@/features/events/components/TeamAssignDialog"
-import { type AssignTarget } from "@/features/events/hooks/useAssignRoomDialog"
-import { useRoomAssignmentLock } from "@/features/events/hooks/useRoomAssignmentLock"
-import { useRoomLockConfirmation } from "@/features/events/hooks/useRoomLockConfirmation"
-import { useTeamRoomActions } from "@/features/events/hooks/useTeamRoomActions"
+import { participantName } from "@/features/events/lib/room-assignment-labels"
+
+import { useAssignmentLabels } from "./useAssignmentLabels"
+import type { AssignTarget } from "./useAssignRoomDialog"
+import { useRoomAssignmentLock } from "./useRoomAssignmentLock"
+import { useRoomLockConfirmation } from "./useRoomLockConfirmation"
+import { useTeamRoomActions } from "./useTeamRoomActions"
 
 type Term = { eventId: string; termId: string; startsOn: string; endsOn: string }
 

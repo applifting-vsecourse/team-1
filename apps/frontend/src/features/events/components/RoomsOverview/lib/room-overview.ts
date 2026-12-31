@@ -4,7 +4,7 @@ import type {
   AssignmentTeamMember,
   UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
-import { occupiedBeds } from "@/features/events/components/room-assignment-labels"
+import { occupiedBeds } from "@/features/events/lib/room-assignment-labels"
 
 /** One line of a room in the overview: somebody sleeping there, or a bed nobody has. */
 export type OverviewBed =

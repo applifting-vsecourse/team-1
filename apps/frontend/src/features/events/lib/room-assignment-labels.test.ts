@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { sortRoomsForAssignment } from "@/features/events/components/room-assignment-labels"
+import { sortRoomsForAssignment } from "@/features/events/lib/room-assignment-labels"
 
 const room = (name: string, gender: "FEMALE" | "MALE" | null, beds: number, taken = 0) => ({
   name,

@@ -11,7 +11,7 @@ import {
   acknowledgeRoomRequirementsWarnings,
   type AssignmentRoom,
 } from "@/features/events/api/room-assignments"
-import { participantName } from "@/features/events/components/room-assignment-labels"
+import { participantName } from "@/features/events/lib/room-assignment-labels"
 
 export function hasRoomRequirementsWarning(room: AssignmentRoom): boolean {
   return room.participants.some(

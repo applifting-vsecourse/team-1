@@ -6,12 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
-import {
-  participantName,
-  useAssignmentLabels,
-} from "@/features/events/components/room-assignment-labels"
-import { RoomProposalIndividualBadge } from "@/features/events/components/RoomProposalIndividualBadge"
-import { TeamChip } from "@/features/events/components/TeamChip"
+import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
+import { participantName } from "@/features/events/lib/room-assignment-labels"
+
+import { RoomProposalIndividualBadge } from "./RoomProposalIndividualBadge"
+import { TeamChip } from "./TeamChip"
 
 // Figma: Výsledek návrhu · zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28247-61231 (mobile 28247-61951)
 // Figma (Design system v2): Štítek Individuální u účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28227-47619

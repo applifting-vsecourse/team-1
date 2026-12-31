@@ -4,8 +4,8 @@ import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 
-import { type OtherTermOffer } from "@/features/events/components/room-assignment-terms"
 import { RoomMoveTermDetails } from "@/features/events/components/RoomMoveTermDetails"
+import { type OtherTermOffer } from "@/features/events/lib/room-assignment-terms"
 
 export function ExtraBedTermRow({
   id,

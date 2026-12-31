@@ -18,8 +18,8 @@ import {
   type AssignmentParticipant,
   type RoomWish,
 } from "@/features/events/api/room-assignments"
-import { participantName } from "@/features/events/components/room-assignment-labels"
 import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
+import { participantName } from "@/features/events/lib/room-assignment-labels"
 
 const statuses = ["impossible", "unfulfilled", "fulfilled"] as const
 const filters = ["all", "unfulfilled", "impossible", "fulfilled"] as const

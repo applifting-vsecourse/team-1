@@ -22,26 +22,23 @@ import type {
   RoomWarning,
   UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
+import { ParticipantChipMenu } from "@/features/events/components/RoomAssignmentsCard/ParticipantChipMenu"
+import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
 import {
   focusHighlightedParticipant,
   participantHighlightClass,
-} from "@/features/events/components/participant-highlight"
+} from "@/features/events/lib/participant-highlight"
 import {
   assignmentChipClass,
   occupiedBeds,
   participantName,
-  useAssignmentLabels,
-} from "@/features/events/components/room-assignment-labels"
-import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
-import {
-  hasRoomRequirementsWarning,
-  RoomRequirementsWarning,
-} from "@/features/events/components/RoomRequirementsWarning"
-import { RoomStatusIcon } from "@/features/events/components/RoomStatusIcon"
-import { RoomWarningMark, RoomWarningStrip } from "@/features/events/components/RoomWarnings"
+} from "@/features/events/lib/room-assignment-labels"
 
-import { ParticipantChipMenu } from "./ParticipantChipMenu"
+import { RoomApplicationName } from "./RoomApplicationName"
 import { RoomDragHandle } from "./RoomDragHandle"
+import { hasRoomRequirementsWarning, RoomRequirementsWarning } from "./RoomRequirementsWarning"
+import { RoomStatusIcon } from "./RoomStatusIcon"
+import { RoomWarningMark, RoomWarningStrip } from "./RoomWarnings"
 import { TeamChip } from "./TeamChip"
 
 export type ParticipantDrag = { applicationTermId: string; name: string; fromRoomId: string | null }

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 
-import { termLine } from "@/features/events/components/room-assignment-terms"
+import { termLine } from "@/features/events/lib/room-assignment-terms"
 import type { GroupDestination } from "@/features/events/lib/room-group-selection"
 
 export function RoomGroupSummary({

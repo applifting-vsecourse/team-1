@@ -17,7 +17,7 @@ import {
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
-import { useAssignmentLabels } from "@/features/events/components/room-assignment-labels"
+import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
 
 // Figma (Design system v2): Pokoje · potvrzení smazání · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-80199 (360 px: 28404-80494)
 export function BulkRoomDeleteDialog({

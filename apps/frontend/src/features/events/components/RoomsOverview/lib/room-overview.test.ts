@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
-import { overviewBeds, overviewTotals } from "@/features/events/components/room-overview"
+import {
+  overviewBeds,
+  overviewTotals,
+} from "@/features/events/components/RoomsOverview/lib/room-overview"
 
 const room = (overrides: Partial<AssignmentRoom>): AssignmentRoom => ({
   id: "r1",

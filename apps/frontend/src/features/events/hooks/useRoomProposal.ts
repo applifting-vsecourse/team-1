@@ -3,7 +3,7 @@ import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/
 
 import { organizerEventKeys } from "@/features/events/api/queryKeys"
 import { proposeRooms, roomAssignmentsQueryOptions } from "@/features/events/api/room-assignments"
-import { toDraft, type RoomDraft } from "@/features/events/components/room-proposal"
+import { toDraft, type RoomDraft } from "@/features/events/lib/room-proposal"
 
 export function useRoomProposal(
   term: { eventId: string; termId: string },

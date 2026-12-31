@@ -6,12 +6,9 @@ import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { cn } from "@/lib/utils"
 
-import { type AssignmentRoom } from "@/features/events/api/room-assignments"
-import {
-  freeBedCount,
-  sortRoomsForAssignment,
-  useAssignmentLabels,
-} from "@/features/events/components/room-assignment-labels"
+import type { AssignmentRoom } from "@/features/events/api/room-assignments"
+import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
+import { freeBedCount, sortRoomsForAssignment } from "@/features/events/lib/room-assignment-labels"
 
 export function AssignmentRoomChoices({
   rooms,

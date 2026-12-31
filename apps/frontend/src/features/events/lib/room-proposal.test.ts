@@ -8,7 +8,7 @@ import {
   stayingIn,
   toDraft,
   unfulfilledWishes,
-} from "@/features/events/components/room-proposal"
+} from "@/features/events/lib/room-proposal"
 
 const person = (id: string) => ({
   applicationTermId: id,

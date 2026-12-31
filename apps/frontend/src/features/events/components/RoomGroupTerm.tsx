@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { cn } from "@/lib/utils"
 
-import { termLine } from "@/features/events/components/room-assignment-terms"
+import { termLine } from "@/features/events/lib/room-assignment-terms"
 import type { GroupTerm } from "@/features/events/lib/room-group-selection"
 
 // Figma: Další termíny účastníků · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-68319

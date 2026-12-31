@@ -20,10 +20,13 @@ import {
   type RoomWarning,
 } from "@/features/events/api/room-assignments"
 import { RoomCard, RoomTableRow } from "@/features/events/components/AssignmentParts"
-import { useRoomAssignmentActions } from "@/features/events/components/RoomAssignmentActions"
 import { RoomDndLayer, useRoomDnd } from "@/features/events/components/RoomDnd"
 import { RoomWarningsSummary, warningsOfRoom } from "@/features/events/components/RoomWarnings"
-import { CountBadge, UnassignedPanel } from "@/features/events/components/UnassignedPanel"
+import {
+  CountBadge,
+  UnassignedPanel,
+} from "@/features/events/components/UnassignedPanel/UnassignedPanel"
+import { useRoomAssignmentActions } from "@/features/events/hooks/useRoomAssignmentActions"
 import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomPaging"
 
 type Term = { eventId: string; termId: string; startsOn: string; endsOn: string }

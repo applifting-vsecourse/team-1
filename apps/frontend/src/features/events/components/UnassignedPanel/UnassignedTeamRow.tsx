@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 import type { AssignmentTeamMember } from "@/features/events/api/room-assignments"
-import { useAssignmentLabels } from "@/features/events/components/room-assignment-labels"
 import { RoomDragHandle } from "@/features/events/components/RoomDragHandle"
+import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
 import { useTeamDrag } from "@/features/events/hooks/useTeamDrag"
 
 // Figma (Design system v2): Rozřazování · Tým · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28320-10571 (360 px: 28320-11497)

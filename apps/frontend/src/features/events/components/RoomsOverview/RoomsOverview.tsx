@@ -34,29 +34,19 @@ import {
 import type { TermRooms } from "@/features/events/api/rooms"
 import type { DragData } from "@/features/events/components/AssignmentParts"
 import { BulkRoomDeleteDialog } from "@/features/events/components/BulkRoomDeleteDialog"
-import {
-  focusHighlightedParticipant,
-  participantHighlightClass,
-} from "@/features/events/components/participant-highlight"
-import {
-  occupiedBeds,
-  participantName,
-  useAssignmentLabels,
-} from "@/features/events/components/room-assignment-labels"
-import {
-  confirmedWithoutRoom,
-  overviewBeds,
-  overviewTotals,
-  type OverviewBed,
-} from "@/features/events/components/room-overview"
 import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
-import { useRoomAssignmentActions } from "@/features/events/components/RoomAssignmentActions"
 import { RoomDndLayer, useRoomDnd } from "@/features/events/components/RoomDnd"
 import { RoomDragHandle } from "@/features/events/components/RoomDragHandle"
 import {
   hasRoomRequirementsWarning,
   RoomRequirementsWarning,
 } from "@/features/events/components/RoomRequirementsWarning"
+import {
+  confirmedWithoutRoom,
+  overviewBeds,
+  overviewTotals,
+  type OverviewBed,
+} from "@/features/events/components/RoomsOverview/lib/room-overview"
 import { RoomStatusIcon } from "@/features/events/components/RoomStatusIcon"
 import {
   RoomWarningMark,
@@ -64,14 +54,21 @@ import {
   warningsOfRoom,
 } from "@/features/events/components/RoomWarnings"
 import { TeamBedRow } from "@/features/events/components/TeamBedRow"
-import { UnassignedPanel } from "@/features/events/components/UnassignedPanel"
+import { UnassignedPanel } from "@/features/events/components/UnassignedPanel/UnassignedPanel"
+import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
 import { useBulkRoomRemoval } from "@/features/events/hooks/useBulkRoomRemoval"
+import { useRoomAssignmentActions } from "@/features/events/hooks/useRoomAssignmentActions"
 import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomPaging"
+import {
+  focusHighlightedParticipant,
+  participantHighlightClass,
+} from "@/features/events/lib/participant-highlight"
+import { occupiedBeds, participantName } from "@/features/events/lib/room-assignment-labels"
 
-import { RoomRemovalResult } from "./RoomsOverview/RoomRemovalResult"
-import { RoomSelectionBar } from "./RoomsOverview/RoomSelectionBar"
-import { RoomSelectionCheckbox } from "./RoomsOverview/RoomSelectionCheckbox"
-import { SelectEmptyRooms } from "./RoomsOverview/SelectEmptyRooms"
+import { RoomRemovalResult } from "./RoomRemovalResult"
+import { RoomSelectionBar } from "./RoomSelectionBar"
+import { RoomSelectionCheckbox } from "./RoomSelectionCheckbox"
+import { SelectEmptyRooms } from "./SelectEmptyRooms"
 
 // Pokoje (dříve Přehled ubytování): who sleeps where in one term, printable on A4: the rooms as cards
 // like in the room assignment (name, gender, occupancy bar, extra beds) with their beds (people with

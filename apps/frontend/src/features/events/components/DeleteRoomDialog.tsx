@@ -20,7 +20,7 @@ import { formatDateRange } from "@/lib/date"
 import { roomAssignmentsQueryOptions } from "@/features/events/api/room-assignments"
 import { deleteRoom, type Room, type TermRooms } from "@/features/events/api/rooms"
 import { LockedRoomDeleteDialog } from "@/features/events/components/LockedRoomDeleteDialog"
-import { occupiedBeds } from "@/features/events/components/room-assignment-labels"
+import { occupiedBeds } from "@/features/events/lib/room-assignment-labels"
 
 // Figma: Obsazený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK?node-id=22592-87503 (mobile 22592-87651)
 export function DeleteRoomDialog({

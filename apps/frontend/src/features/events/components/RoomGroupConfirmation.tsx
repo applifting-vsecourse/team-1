@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 
-import { joinList, termLine } from "@/features/events/components/room-assignment-terms"
 import { RoomAssignmentConfirmation } from "@/features/events/components/RoomAssignmentConfirmation"
+import { joinList, termLine } from "@/features/events/lib/room-assignment-terms"
 import type { GroupDestination } from "@/features/events/lib/room-group-selection"
 
 // Figma: Potvrzení zamčeného pokoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-72808

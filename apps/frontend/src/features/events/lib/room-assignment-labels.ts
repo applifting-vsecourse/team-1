@@ -1,18 +1,16 @@
-import { useTranslation } from "react-i18next"
-
 import type { AssignmentParticipant, AssignmentRoom } from "@/features/events/api/room-assignments"
 
-type Gender = "FEMALE" | "MALE"
+export type Gender = "FEMALE" | "MALE"
 
 /** Free beds of a room, extra beds included. Never negative: an overfilled room is just full. */
 export const freeBedCount = (
   room: Pick<AssignmentRoom, "beds" | "participants" | "team">,
 ): number => Math.max(0, room.beds - occupiedBeds(room))
 
-/** Everyone who sleeps in the room: participants and the organizing team (D-372). */
 export const assignmentChipClass =
   "inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-border bg-secondary px-2 py-1 text-sm"
 
+/** Everyone who sleeps in the room: participants and the organizing team (D-372). */
 export const occupiedBeds = (room: Pick<AssignmentRoom, "participants" | "team">): number =>
   room.participants.length + (room.team?.length ?? 0)
 
@@ -53,41 +51,3 @@ export function sortRoomsForAssignment<
 
 const normalize = (name: string): string => name.trim().toLocaleLowerCase("cs")
 export const sameRoomName = (a: string, b: string): boolean => normalize(a) === normalize(b)
-
-/** Texts of the room assignment that several components share. */
-export function useAssignmentLabels() {
-  const { t } = useTranslation("events")
-  const genderLabel = (gender: Gender): string =>
-    t(gender === "FEMALE" ? "roomAssignments.female" : "roomAssignments.male")
-  const roomGenderLabel = (gender: Gender): string =>
-    t(gender === "FEMALE" ? "rooms.female" : "rooms.male")
-  const roomTitle = (room: Pick<AssignmentRoom, "name" | "gender" | "extraBeds">): string =>
-    [
-      room.name,
-      room.gender ? roomGenderLabel(room.gender) : null,
-      room.extraBeds > 0 ? t("roomAssignments.extraBeds", { count: room.extraBeds }) : null,
-    ]
-      .filter(Boolean)
-      .join(" · ")
-  return {
-    roomCapacityLabel: (room: Pick<AssignmentRoom, "capacity" | "extraBeds">) => {
-      const base = t("roomAssignments.capacityBeds", { count: room.capacity })
-      return room.extraBeds > 0
-        ? `${base} + ${t("rooms.extraBedsCount", { count: room.extraBeds })}`
-        : base
-    },
-    genderLabel,
-    roomGenderLabel,
-    roomTitle,
-    statusLabel: (status: AssignmentParticipant["status"]): string =>
-      t(
-        status === "TO_EVALUATE"
-          ? "roomAssignments.statusToEvaluate"
-          : "roomAssignments.statusConfirmed",
-      ),
-    freeBedsLabel: (room: Pick<AssignmentRoom, "beds" | "participants" | "team">): string => {
-      const free = freeBedCount(room)
-      return free === 0 ? t("roomAssignments.full") : t("roomAssignments.freeBeds", { count: free })
-    },
-  }
-}

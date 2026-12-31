@@ -12,10 +12,7 @@ import type {
   RoomAssignments,
   RoomWarning,
 } from "@/features/events/api/room-assignments"
-import {
-  occupiedBeds,
-  roomWarningGenderCounts,
-} from "@/features/events/components/room-assignment-labels"
+import { occupiedBeds, roomWarningGenderCounts } from "@/features/events/lib/room-assignment-labels"
 
 /** Warnings about one room, in the order the rules list them. */
 export const warningsOfRoom = (warnings: RoomWarning[], roomId: string): RoomWarning[] =>

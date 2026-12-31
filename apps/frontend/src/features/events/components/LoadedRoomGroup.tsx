@@ -8,12 +8,12 @@ import { eventKeys } from "@/lib/queryKeys"
 
 import { saveRoomGroup, type RoomGroupOptions } from "@/features/events/api/room-assignments"
 import { AssignmentSaveError } from "@/features/events/components/AssignmentSaveError"
-import { participantName } from "@/features/events/components/room-assignment-labels"
-import { joinList } from "@/features/events/components/room-assignment-terms"
 import { RoomGroupConfirmation } from "@/features/events/components/RoomGroupConfirmation"
 import type { RoomGroupDialogProps } from "@/features/events/components/RoomGroupDialog"
 import { RoomGroupPicker } from "@/features/events/components/RoomGroupPicker"
 import { useRoomGroupSteps } from "@/features/events/hooks/useRoomGroupSteps"
+import { participantName } from "@/features/events/lib/room-assignment-labels"
+import { joinList } from "@/features/events/lib/room-assignment-terms"
 import { groupCommand, groupTerms } from "@/features/events/lib/room-group-selection"
 
 export function LoadedRoomGroup({

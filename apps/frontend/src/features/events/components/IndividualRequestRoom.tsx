@@ -5,7 +5,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
-import { participantName } from "@/features/events/components/room-assignment-labels"
+import { participantName } from "@/features/events/lib/room-assignment-labels"
 
 // Figma (Design system v2): Spolubydlící po najetí · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28227-46675 (360 px: 28227-46972)
 export function IndividualRequestRoom({

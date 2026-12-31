@@ -10,7 +10,7 @@ import { renderTestRoute } from "@/test/render-test-route"
 
 import type { RoomAssignments, RoomWarning } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
-import { RoomsOverview } from "@/features/events/components/RoomsOverview"
+import { RoomsOverview } from "@/features/events/components/RoomsOverview/RoomsOverview"
 
 const { get, put, del, post } = vi.hoisted(() => ({
   get: vi.fn(),
