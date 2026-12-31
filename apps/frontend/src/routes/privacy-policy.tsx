@@ -4,6 +4,7 @@ import { Trans, useTranslation } from "react-i18next"
 import { Seo } from "@/components/atoms/Seo"
 import { BrandPageHeader } from "@/components/molecules/BrandPageHeader"
 import { PublicLayout } from "@/components/templates/PublicLayout"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Card } from "@/components/ui/card"
 
 import { usePublicHeader } from "@/features/auth/hooks/usePublicHeader"
@@ -32,6 +33,14 @@ function PrivacyPolicy() {
             hasIllustration={false}
           />
           <p className="text-xs/5 text-muted-foreground">{t("effective")}</p>
+          <Alert
+            variant="warning"
+            role="note"
+          >
+            <AlertDescription className="text-foreground">
+              {t("studentProjectNotice")}
+            </AlertDescription>
+          </Alert>
           {POLICY_SECTIONS.map((section) => (
             <Card
               key={section.title}
