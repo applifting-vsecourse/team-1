@@ -19,7 +19,6 @@ export function RoomProposalNotices({
         <Alert>
           <TriangleAlert aria-hidden />
           <AlertTitle>{t("roomProposal.creatingTitle")}</AlertTitle>
-          <AlertDescription>{t("roomProposal.creatingDescription")}</AlertDescription>
         </Alert>
       ) : null}
       {hasProposalError ? (
