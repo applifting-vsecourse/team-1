@@ -116,7 +116,7 @@ export function EventModulesCard({ event }: { event: OrganizerEvent }) {
       {form.isConfirming && form.newModules.length > 0 ? (
         <EventModulesConfirmation
           modules={form.newModules}
-          modulesLocked={event.modulesLocked}
+          isLocked={event.modulesLocked}
           preview={form.preview.data}
           previewError={form.preview.error}
           saveError={form.save.error}

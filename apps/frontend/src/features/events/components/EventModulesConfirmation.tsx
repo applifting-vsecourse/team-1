@@ -23,7 +23,7 @@ import { EventModulesFeeChange } from "@/features/events/components/EventModules
 // Figma (Design system v2): Zapnutí modulů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-106994 (360 px: 28384-107380; více modulů: 28384-107725 / 28384-108116)
 export function EventModulesConfirmation({
   modules,
-  modulesLocked,
+  isLocked,
   preview,
   previewError,
   saveError,
@@ -34,7 +34,7 @@ export function EventModulesConfirmation({
   onRestoreFocus,
 }: {
   modules: EventModule[]
-  modulesLocked: boolean
+  isLocked: boolean
   preview?: EventFeePreview
   previewError: Error | null
   saveError: Error | null
@@ -76,12 +76,12 @@ export function EventModulesConfirmation({
         >
           <TriangleAlert aria-hidden />
           <AlertTitle className="font-semibold">
-            {modulesLocked
+            {isLocked
               ? t(isMultiple ? "modules.confirm.warningMultiple" : "modules.confirm.warningSingle")
               : t("modules.confirm.canDisable")}
           </AlertTitle>
           <DialogDescription className="col-start-2 text-sm">
-            {t(modulesLocked ? "modules.confirm.reason" : "modules.confirm.lockAfterApplication")}
+            {t(isLocked ? "modules.confirm.reason" : "modules.confirm.lockAfterApplication")}
           </DialogDescription>
         </Alert>
         {previewError ? (

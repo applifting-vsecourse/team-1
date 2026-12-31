@@ -60,7 +60,7 @@ export function ModuleOffer({
       {form.isConfirming && (
         <EventModulesConfirmation
           modules={form.newModules}
-          modulesLocked={event.modulesLocked}
+          isLocked={event.modulesLocked}
           preview={form.preview.data}
           previewError={form.preview.error}
           saveError={form.save.error}
