@@ -273,9 +273,6 @@ export function ParticipantEditDialog({ application, onClose }: ParticipantEditD
               <dd className="break-words">{application.email}</dd>
             </div>
           </dl>
-          <p className="border-t pt-4 text-sm text-muted-foreground">
-            {t("editDetails.afterSave")}
-          </p>
           <DialogFooter className="sm:[&>*]:flex-1">
             <Button
               type="button"
