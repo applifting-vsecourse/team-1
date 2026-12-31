@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -47,8 +47,47 @@ const application = { id: "a1", eventId: "e1" } as PaymentApplication
 /** The page text has plain spaces where the formatted amount has a non-breaking one. */
 const formatCzk = (amount: number) => formatMoney(amount).replaceAll("\u00a0", " ")
 
-const wrap = (node: ReactNode) =>
-  render(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>)
+const wrap = (node: ReactNode, client = new QueryClient()) =>
+  render(<QueryClientProvider client={client}>{node}</QueryClientProvider>)
+
+const refusal = (code: string, maximum?: number) =>
+  Response.json(
+    {
+      statusCode: 409,
+      code,
+      message: code,
+      ...(maximum === undefined ? {} : { params: { maximum: String(maximum), context: "limit" } }),
+    },
+    { status: 409 },
+  )
+
+/** The preview refuses every amount with this limit; nothing else may be sent. */
+const respondOverLimit = (maximum: number) => {
+  const writes: string[] = []
+  vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+    const request = input as Request
+    if (request.method !== "GET") writes.push(request.method)
+    return Promise.resolve(refusal("CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE", maximum))
+  })
+  return writes
+}
+
+/** Previews and writes answered one by one, so a test can change them on the way. */
+const serve = (handlers: {
+  preview: () => Response | Promise<Response>
+  write?: () => Response | Promise<Response>
+}) => {
+  const sent = { previews: 0, writes: 0 }
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    if ((input as Request).url.includes("refund-preview")) {
+      sent.previews += 1
+      return handlers.preview()
+    }
+    sent.writes += 1
+    return (handlers.write ?? (() => Response.json({})))()
+  })
+  return sent
+}
 
 /** Every request with its body, read while it is being sent. */
 const respond = (preview?: object) => {
@@ -68,7 +107,10 @@ const respond = (preview?: object) => {
   return requests
 }
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  onlineManager.setOnline(true)
+})
 
 describe("CancellationFeeDialog", () => {
   it("writes the kept amount, prefilled with the overpayment and dated today", async () => {
@@ -189,7 +231,7 @@ describe("RetainedRefundDialog", () => {
 
   it("refuses a refund above the kept amount", async () => {
     const user = userEvent.setup()
-    const requests = respond()
+    const writes = respondOverLimit(2000)
     wrap(
       <RetainedRefundDialog
         application={application}
@@ -199,14 +241,17 @@ describe("RetainedRefundDialog", () => {
     )
 
     await user.type(screen.getByLabelText("Refund *"), "2500")
-    await user.click(screen.getByRole("button", { name: "Record refund" }))
 
     expect(
       await screen.findByText(
         `The refunded amount cannot be higher than the kept amount of ${formatCzk(2000)}.`,
       ),
     ).toBeInTheDocument()
-    expect(requests).toHaveLength(0)
+    expect(screen.getByLabelText("Refund *")).toHaveAttribute("aria-invalid", "true")
+    // The limit is said once, under the field.
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Record refund" })).toBeDisabled()
+    expect(writes).toHaveLength(0)
   })
 
   it("shows how one refund splits between the overpayment and the kept amount", async () => {
@@ -252,7 +297,7 @@ describe("RetainedRefundDialog", () => {
 
   it("refuses a refund above the overpayment and the kept amount together", async () => {
     const user = userEvent.setup()
-    const requests = respond()
+    const writes = respondOverLimit(3000)
     wrap(
       <RetainedRefundDialog
         application={application}
@@ -262,14 +307,13 @@ describe("RetainedRefundDialog", () => {
     )
 
     await user.type(screen.getByLabelText("Refund *"), "3001")
-    await user.click(screen.getByRole("button", { name: "Record refund" }))
 
     expect(
       await screen.findByText(
         `The refunded amount cannot be higher than the overpayment and the kept amount together: ${formatCzk(3000)}.`,
       ),
     ).toBeInTheDocument()
-    expect(requests).toHaveLength(0)
+    expect(writes).toHaveLength(0)
   })
 
   it("does not record a refund whose split could not be shown", async () => {
@@ -376,5 +420,141 @@ describe("RetainedRefundDialog", () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(previews).toBe(before)
+  })
+
+  const open = (client?: QueryClient, onClose = vi.fn()) => ({
+    onClose,
+    ...wrap(
+      <RetainedRefundDialog
+        application={application}
+        term={both}
+        onClose={onClose}
+      />,
+      client,
+    ),
+  })
+  const submit = () => screen.getByRole("button", { name: "Record refund" })
+  const splitLine = () => screen.queryByText(/Overpayment: .* → /)
+
+  it("accepts more than the card held on opening when the server does", async () => {
+    const user = userEvent.setup()
+    const sent = serve({ preview: () => Response.json({ ...changed, retainedAfterCzk: 500 }) })
+    open()
+
+    // The card said at most 3,000; a payment has arrived since.
+    await user.type(screen.getByLabelText("Refund *"), "3500")
+    await screen.findByText(/Overpayment: .* → /)
+    await user.click(submit())
+
+    await waitFor(() => expect(sent.writes).toBe(1))
+  })
+
+  it("keeps the confirmation off while the preview waits for a connection", async () => {
+    const user = userEvent.setup()
+    const client = new QueryClient()
+    const sent = serve({ preview: () => Response.json(changed) })
+    const first = open(client)
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+    await screen.findByText(/Overpayment: .* → /)
+    first.unmount()
+
+    onlineManager.setOnline(false)
+    open(client)
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+
+    expect(await screen.findByText("The split of the refund could not be loaded.")).toBeVisible()
+    expect(splitLine()).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument()
+    expect(submit()).toBeDisabled()
+    expect(sent.writes).toBe(0)
+
+    onlineManager.setOnline(true)
+    expect(await screen.findByText(/Overpayment: .* → /)).toBeVisible()
+    expect(submit()).toBeEnabled()
+  })
+
+  it.each([
+    ["a gateway timeout", () => new Response(null, { status: 504 })],
+    ["a lost response", () => Promise.reject(new TypeError("Failed to fetch"))],
+  ])("offers no new split after %s and closes after a refresh", async (_, write) => {
+    const user = userEvent.setup()
+    const sent = serve({ preview: () => Response.json(changed), write })
+    const { onClose } = open()
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+    await screen.findByText(/Overpayment: .* → /)
+    const before = sent.previews
+    await user.click(submit())
+
+    expect(await screen.findByText("The result of this entry could not be verified.")).toBeVisible()
+    expect(screen.getAllByRole("alert")).toHaveLength(1)
+    expect(splitLine()).not.toBeInTheDocument()
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Kept:")
+    expect(screen.queryByRole("button", { name: "Record refund" })).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText("Refund *"), "{Enter}")
+
+    await user.click(screen.getByRole("button", { name: "Refresh overview" }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(sent).toEqual({ previews: before, writes: 1 })
+  })
+
+  it("says only what the preview says once nothing is left to refund", async () => {
+    const user = userEvent.setup()
+    let isRefunded = false
+    serve({
+      preview: () => (isRefunded ? refusal("CANCELLATION_FEE_NOT_FOUND") : Response.json(changed)),
+      write: () => {
+        isRefunded = true
+        return refusal("REFUND_SPLIT_CHANGED")
+      },
+    })
+    open()
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+    await screen.findByText(/Overpayment: .* → /)
+    await user.click(submit())
+
+    await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(1))
+    expect(screen.getByRole("alert")).not.toHaveTextContent("confirm again")
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument()
+    expect(submit()).toBeDisabled()
+  })
+
+  it("shows the new split after a refusal and drops the warning with a new amount", async () => {
+    const user = userEvent.setup()
+    const sent = serve({
+      preview: () => Response.json(changed),
+      write: () => refusal("REFUND_SPLIT_CHANGED"),
+    })
+    open()
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+    await screen.findByText(/Overpayment: .* → /)
+    await user.click(submit())
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("confirm again")
+    await waitFor(() => expect(submit()).toBeEnabled())
+    await user.type(screen.getByLabelText("Refund *"), "0")
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    expect(sent.writes).toBe(1)
+  })
+
+  it("starts over when closed and opened again", async () => {
+    const user = userEvent.setup()
+    const client = new QueryClient()
+    const sent = serve({ preview: () => Response.json(changed) })
+    const first = open(client)
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+    await screen.findByText(/Overpayment: .* → /)
+    await user.click(screen.getByRole("button", { name: "Back" }))
+    expect(first.onClose).toHaveBeenCalled()
+    first.unmount()
+
+    open(client)
+    const before = sent.previews
+    expect(screen.getByLabelText("Refund *")).toHaveValue("")
+    expect(splitLine()).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+
+    await screen.findByText(/Overpayment: .* → /)
+    expect(sent.previews).toBeGreaterThan(before)
   })
 })

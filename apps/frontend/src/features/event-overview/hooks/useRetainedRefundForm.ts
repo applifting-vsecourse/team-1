@@ -1,4 +1,4 @@
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
@@ -7,15 +7,20 @@ import { z } from "zod"
 
 import { currentLanguage } from "@/i18n"
 import { parseAmount } from "@/lib/amount"
+import { apiErrorParams, HTTPError, translatedErrorMessage } from "@/lib/api-client"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
 import { recordRefund, refundPreviewQueryOptions } from "@/features/event-overview/api/payments"
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
 import { useRefreshAfterCancellationFee } from "@/features/event-overview/components/cancellation-fee/useCancellationFeeSaved"
+import { hasUncertainOutcome } from "@/features/event-overview/components/RefreshAfterWrite"
 
 export type RetainedRefundValues = { amount: string }
 type RefundSource = { overpaymentCzk: number; retainedCzk: number }
+
+/** The largest amount the API reads; the limit of this refund is for the server preview. */
+const API_MAX_CZK = 2_147_483_647
 
 /** The refund of a term with a kept amount: at most its overpayment and the kept amount together. */
 export function useRetainedRefundForm({
@@ -30,7 +35,6 @@ export function useRetainedRefundForm({
   const { t } = useTranslation("economics")
   const language = currentLanguage()
   const refresh = useRefreshAfterCancellationFee(application.eventId)
-  const maximum = term.refundableCzk + term.retainedCzk
   // One id per dialog: a retry of the same refund must not be recorded twice.
   const requestId = useRef(crypto.randomUUID())
   const schema = z.object({
@@ -38,10 +42,8 @@ export function useRetainedRefundForm({
       .string()
       .refine((text) => (parseAmount(text, language) ?? 0) > 0, t("cancellationFee.amountInvalid"))
       .refine(
-        (text) => (parseAmount(text, language) ?? 0) <= maximum,
-        term.refundableCzk > 0
-          ? t("cancellationFee.refundTooHighTotal", { amount: formatCzk(maximum) })
-          : t("cancellationFee.refundTooHigh", { amount: formatCzk(maximum) }),
+        (text) => (parseAmount(text, language) ?? 0) <= API_MAX_CZK,
+        t("cancellationFee.amountInvalid"),
       ),
   })
   const form = useForm<RetainedRefundValues>({
@@ -49,7 +51,7 @@ export function useRetainedRefundForm({
     defaultValues: { amount: "" },
   })
   const typed = parseAmount(form.watch("amount"), language) ?? 0
-  const isValid = typed > 0 && typed <= maximum
+  const isValid = typed > 0 && typed <= API_MAX_CZK
   const mutation = useMutation({
     mutationFn: ({ amount, confirmed }: RetainedRefundValues & { confirmed: RefundSource }) =>
       recordRefund(
@@ -61,16 +63,44 @@ export function useRetainedRefundForm({
         confirmed,
       ),
     // A refused write means the preview is out of date; the organizer confirms the new one.
-    onError: () => void preview.refetch(),
+    onError: (error) => {
+      if (!hasUncertainOutcome(error)) void preview.refetch()
+    },
     onSettled: refresh,
   })
+  // A lost response can follow a recorded refund: no new split may be offered to confirm.
+  const isUncertain = hasUncertainOutcome(mutation.error)
+  const canPreview = isValid && !isUncertain
   const preview = useQuery({
     ...refundPreviewQueryOptions(application.id, typed, term.termId),
-    enabled: isValid,
+    enabled: canPreview,
   })
   // Money moves only after the split of this very amount has been shown (D-392). Data of an
-  // earlier answer stays in the query while it reloads or fails, so it does not count.
-  const split = isValid && !preview.isFetching && !preview.isError ? (preview.data ?? null) : null
+  // earlier answer stays in the query while it reloads, fails or waits offline.
+  const split =
+    canPreview && preview.isSuccess && preview.fetchStatus === "idle" ? preview.data : null
+  const isPaused = canPreview && preview.isPaused
+  const previewError = canPreview && !isPaused && preview.isError ? preview.error : null
+  // The server's limit of this refund; it moves with payments recorded in the meantime.
+  const maximum = Number(apiErrorParams(previewError)?.maximum)
+  const limitMessage = Number.isFinite(maximum)
+    ? t(
+        term.refundableCzk > 0 || maximum !== term.retainedCzk
+          ? "cancellationFee.refundTooHighTotal"
+          : "cancellationFee.refundTooHigh",
+        { amount: formatCzk(maximum) },
+      )
+    : null
+  const { setError, clearErrors } = form
+  useEffect(() => {
+    if (!limitMessage) return
+    setError("amount", { message: limitMessage })
+    return () => clearErrors("amount")
+  }, [limitMessage, typed, setError, clearErrors])
+  // A refusal of the server (4xx) would only repeat.
+  const isRetryable =
+    previewError !== null &&
+    (!(previewError instanceof HTTPError) || hasUncertainOutcome(previewError))
   const submit = form.handleSubmit(async (values) => {
     if (!split) return
     try {
@@ -87,9 +117,21 @@ export function useRetainedRefundForm({
     /** The split of the typed refund; null until a valid amount is typed and previewed. */
     split,
     isAwaitingSplit: isValid && !split,
-    previewError: isValid && preview.isError ? preview.error : null,
-    retryPreview: () => void preview.refetch(),
-    error: mutation.isError ? mutation.error : null,
+    /** Why there is no split to confirm; the limit of the refund shows under the field instead. */
+    previewProblem:
+      isPaused || (previewError && !limitMessage)
+        ? {
+            message: previewError ? translatedErrorMessage(previewError) : undefined,
+            retry: isRetryable ? () => void preview.refetch() : undefined,
+          }
+        : null,
+    // One warning at a time: what the preview says now outranks the refused write.
+    error: previewError || isPaused || isUncertain ? null : mutation.error,
+    /** A new amount leaves the refused write behind. */
+    forgetError: () => {
+      if (mutation.isError) mutation.reset()
+    },
+    isUncertain,
     isPending: mutation.isPending || form.formState.isSubmitting,
   }
 }

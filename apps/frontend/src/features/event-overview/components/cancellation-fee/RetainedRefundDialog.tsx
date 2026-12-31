@@ -27,6 +27,7 @@ import { formatCzk } from "@/lib/money"
 import { termLine } from "@/lib/term-label"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import { RefreshAfterWrite } from "@/features/event-overview/components/RefreshAfterWrite"
 import { useRetainedRefundForm } from "@/features/event-overview/hooks/useRetainedRefundForm"
 
 /** One refund of a cancelled term: the overpayment goes first, the rest lowers the kept income. */
@@ -41,14 +42,23 @@ export function RetainedRefundDialog({
   term: PaymentTerm
   onClose: () => void
 }) {
-  const { t } = useTranslation(["economics", "common"])
+  const { t } = useTranslation(["economics", "eventOverview", "common"])
   const language = currentLanguage()
-  const { form, submit, split, isAwaitingSplit, previewError, retryPreview, error, isPending } =
-    useRetainedRefundForm({
-      application,
-      term,
-      onSaved: onClose,
-    })
+  const {
+    form,
+    submit,
+    split,
+    isAwaitingSplit,
+    previewProblem,
+    error,
+    forgetError,
+    isUncertain,
+    isPending,
+  } = useRetainedRefundForm({
+    application,
+    term,
+    onSaved: onClose,
+  })
 
   // Once previewed, every amount comes from the preview: `term` is as it was on opening.
   const overpaymentCzk = split?.overpaymentCzk ?? term.refundableCzk
@@ -65,18 +75,21 @@ export function RetainedRefundDialog({
         <DialogTitle className="text-2xl/8">{t("cancellationFee.refundTitle")}</DialogTitle>
         <DialogDescription className="text-base text-foreground">
           {/* The split line repeats both amounts, so the context drops them once it shows. */}
-          {overpaymentCzk === 0
-            ? t("cancellationFee.contextKept", {
-                term: termLine(term),
-                amount: formatCzk(retainedCzk),
-              })
-            : split
-              ? termLine(term)
-              : t("cancellationFee.contextBoth", {
+          {/* The amounts read on opening are not repeated once they can no longer be trusted. */}
+          {isUncertain || previewProblem || error
+            ? termLine(term)
+            : overpaymentCzk === 0
+              ? t("cancellationFee.contextKept", {
                   term: termLine(term),
-                  overpayment: formatCzk(overpaymentCzk),
-                  kept: formatCzk(retainedCzk),
-                })}
+                  amount: formatCzk(retainedCzk),
+                })
+              : split
+                ? termLine(term)
+                : t("cancellationFee.contextBoth", {
+                    term: termLine(term),
+                    overpayment: formatCzk(overpaymentCzk),
+                    kept: formatCzk(retainedCzk),
+                  })}
         </DialogDescription>
         <Form {...form}>
           <form
@@ -87,7 +100,7 @@ export function RetainedRefundDialog({
             }}
           >
             <fieldset
-              inert={isPending}
+              inert={isPending || isUncertain}
               className="flex min-w-0 flex-col gap-4"
             >
               <FormField
@@ -99,6 +112,10 @@ export function RetainedRefundDialog({
                     <FormControl>
                       <Input
                         {...field}
+                        onChange={(event) => {
+                          forgetError()
+                          field.onChange(event)
+                        }}
                         onBlur={() => {
                           field.onChange(groupAmount(field.value, language))
                           field.onBlur()
@@ -131,19 +148,26 @@ export function RetainedRefundDialog({
                     })}
               </p>
             ) : null}
-            {previewError ? (
+            {previewProblem ? (
               <Alert variant="destructive">
                 <AlertTitle>
-                  {translatedErrorMessage(previewError) ?? t("cancellationFee.previewFailed")}
+                  {previewProblem.message ?? t("cancellationFee.previewFailed")}
                 </AlertTitle>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="mt-2 w-fit"
-                  onClick={retryPreview}
-                >
-                  {t("common:state.retry")}
-                </Button>
+                {previewProblem.retry ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-2 w-fit"
+                    onClick={previewProblem.retry}
+                  >
+                    {t("common:state.retry")}
+                  </Button>
+                ) : null}
+              </Alert>
+            ) : null}
+            {isUncertain ? (
+              <Alert variant="destructive">
+                <AlertTitle>{t("eventOverview:payment.uncertainRecord")}</AlertTitle>
               </Alert>
             ) : null}
             {error ? (
@@ -165,15 +189,22 @@ export function RetainedRefundDialog({
                   {t("cancellationFee.back")}
                 </Button>
               </DialogClose>
-              <PendingButton
-                type="submit"
-                size="xl"
-                className="px-5"
-                isPending={isPending}
-                disabled={isAwaitingSplit}
-              >
-                {t("cancellationFee.refundTitle")}
-              </PendingButton>
+              {isUncertain ? (
+                <RefreshAfterWrite
+                  label={t("eventOverview:payment.refreshOverview")}
+                  onRefreshed={onClose}
+                />
+              ) : (
+                <PendingButton
+                  type="submit"
+                  size="xl"
+                  className="px-5"
+                  isPending={isPending}
+                  disabled={isAwaitingSplit}
+                >
+                  {t("cancellationFee.refundTitle")}
+                </PendingButton>
+              )}
             </DialogFooter>
           </form>
         </Form>

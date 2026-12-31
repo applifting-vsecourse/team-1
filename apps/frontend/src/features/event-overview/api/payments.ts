@@ -250,6 +250,9 @@ export const refundPreviewQueryOptions = (
   queryOptions({
     queryKey: overviewKeys.refundPreview(applicationId, amountCzk, termId),
     retry: false,
+    // Money is confirmed against it, so a cached answer is never good enough.
+    staleTime: 0,
+    gcTime: 0,
     queryFn: async ({ signal }) =>
       refundPreviewSchema.parse(
         await api

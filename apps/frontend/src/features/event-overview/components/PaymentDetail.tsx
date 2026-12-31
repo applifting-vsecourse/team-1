@@ -58,7 +58,8 @@ export function PaymentDetail({
   const [paymentToCancel, setPaymentToCancel] = useState<Payment | null>(null)
   const [paymentToCorrect, setPaymentToCorrect] = useState<Payment | null>(null)
   if (isPending) return <LoadingState />
-  if (error) {
+  // A failed background refetch must not unmount the refund dialog: it holds an unverified write.
+  if (error && !(data && fee?.action === "refund")) {
     return (
       <ErrorState
         title={t("payment.errorTitle")}

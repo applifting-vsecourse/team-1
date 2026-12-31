@@ -27,7 +27,10 @@ export function RefreshAfterWrite({
       client.invalidateQueries(
         {
           queryKey: overviewKeys.all(),
-          predicate: (query) => query.queryKey[1] !== overviewKeys.correctionPreviewSegment,
+          // A preview may rightly refuse after the write; that must not fail the refresh.
+          predicate: (query) =>
+            query.queryKey[1] !== overviewKeys.correctionPreviewSegment &&
+            query.queryKey[1] !== overviewKeys.refundPreviewSegment,
         },
         { throwOnError: true },
       ),

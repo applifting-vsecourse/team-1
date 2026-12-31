@@ -171,13 +171,13 @@ function setup() {
     routeTree: root.addChildren([route]),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+  return client
 }
 const respondWith = (data: () => PaymentApplication) =>
   get.mockReturnValue({ json: () => Promise.resolve(data()) })
@@ -892,6 +892,35 @@ describe("PaymentDetail refund of an overpayment (#399)", () => {
     expect(within(dialog).getByRole("radio", { name: "Refund" })).toBeChecked()
     expect(within(dialog).getByRole("combobox", { name: "Term *" })).toHaveTextContent(/500/)
     expect(within(dialog).getByLabelText("Amount *")).toHaveValue("500")
+  })
+
+  it("keeps the refund of a kept amount open when the reload of the payments fails", async () => {
+    const cancelled = () => {
+      const data = application([{ ...first, status: "CANCELLED", paidCzk: 2000 }])
+      data.terms[0] = {
+        ...data.terms[0]!,
+        refundableCzk: 0,
+        retainedCzk: 2000,
+        retainedOn: "2027-03-05",
+      }
+      return data
+    }
+    respondWith(cancelled)
+    const client = setup()
+    const user = userEvent.setup()
+    const card = (await screen.findByText("Variable symbol")).closest<HTMLElement>(
+      "[data-slot=card]",
+    )!
+    await user.click(within(card).getByRole("button", { name: "Record refund" }))
+
+    get.mockReturnValue({ json: () => Promise.reject(new Error("offline")) })
+    await client.invalidateQueries()
+
+    // The error reaches the screen a tick later; wait for it to be sure it never does.
+    await expect(
+      screen.findByText("Payment details could not be loaded", {}, { timeout: 200 }),
+    ).rejects.toThrow()
+    expect(screen.getByRole("dialog")).toBeInTheDocument()
   })
 })
 
