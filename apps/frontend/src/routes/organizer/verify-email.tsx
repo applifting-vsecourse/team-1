@@ -4,7 +4,7 @@ import { z } from "zod"
 import { ROUTES } from "@/app/routes"
 
 import { authSessionQueryOptions } from "@/features/auth/api/authSessionQueryOptions"
-import { VerifyOrganizerEmail } from "@/features/auth/components/VerifyOrganizerEmail"
+import { VerifyOrganizerEmail } from "@/features/auth/components/VerifyOrganizerEmail/VerifyOrganizerEmail"
 
 export const Route = createFileRoute("/organizer/verify-email")({
   validateSearch: z.object({ email: z.string().default(""), error: z.string().optional() }),
