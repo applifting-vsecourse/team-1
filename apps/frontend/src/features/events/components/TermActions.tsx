@@ -13,6 +13,9 @@ import { termTitle } from "@/lib/term-label"
 
 import type { EventTerm } from "@/features/events/api/terms"
 
+// The shared menu items are 32 px high: a finger needs 44.
+const touchTarget = "max-md:min-h-control"
+
 export function TermActions({
   term,
   onAction,
@@ -36,14 +39,21 @@ export function TermActions({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => onAction("edit", term)}>
+        <DropdownMenuItem
+          className={touchTarget}
+          onSelect={() => onAction("edit", term)}
+        >
           {t("terms.edit")}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onAction("duplicate", term)}>
+        <DropdownMenuItem
+          className={touchTarget}
+          onSelect={() => onAction("duplicate", term)}
+        >
           {t("terms.batch.duplicate")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
+          className={touchTarget}
           variant="destructive"
           onSelect={() => onAction("cancel", term)}
         >
