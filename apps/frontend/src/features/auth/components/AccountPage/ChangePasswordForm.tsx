@@ -1,45 +1,13 @@
-import { useMemo } from "react"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useNavigate, useRouter } from "@tanstack/react-router"
 import { CircleAlert } from "lucide-react"
-import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
-import { z } from "zod"
 
-import { ROUTES } from "@/app/routes"
 import { PendingButton } from "@/components/atoms/PendingButton"
-import { PasswordInput } from "@/components/molecules/PasswordInput"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
-import { notify } from "@/lib/notify"
+import { Form } from "@/components/ui/form"
 
-import {
-  ChangePasswordError,
-  INVALID_PASSWORD,
-  useChangePassword,
-} from "@/features/auth/components/AccountPage/hooks/useChangePassword"
-import { useSession } from "@/features/auth/hooks/useSession"
-import { accountHome } from "@/features/auth/lib/account-home"
-
-const MIN_PASSWORD_LENGTH = 8
-
-const createSchema = (messages: { required: string; tooShort: string }) =>
-  z.object({
-    currentPassword: z.string().min(1, messages.required),
-    newPassword: z.string().min(MIN_PASSWORD_LENGTH, messages.tooShort),
-  })
-
-type FormValues = z.infer<ReturnType<typeof createSchema>>
-
-const emptyValues: FormValues = { currentPassword: "", newPassword: "" }
+import { ChangePasswordFields } from "@/features/auth/components/AccountPage/ChangePasswordFields"
+import { useChangePasswordForm } from "@/features/auth/components/AccountPage/hooks/useChangePasswordForm"
 
 /**
  * The „Zabezpečení“ tab of the account settings: the signed-in user changes
@@ -54,93 +22,19 @@ export function ChangePasswordForm({
 } = {}) {
   const { t } = useTranslation(["auth", "common"])
   const { t: tErrors } = useTranslation("errors")
-  const changePassword = useChangePassword()
-  const router = useRouter()
-  const navigate = useNavigate()
-  const { user } = useSession()
-  const schema = useMemo(
-    () =>
-      createSchema({
-        required: tErrors("VALIDATION_FAILED"),
-        tooShort: t("changePassword.hint"),
-      }),
-    [t, tErrors],
-  )
-  const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: emptyValues })
-  const { errors } = form.formState
-
-  const onSubmit = async (values: FormValues) => {
-    try {
-      await changePassword.mutateAsync(values)
-    } catch (error) {
-      if (error instanceof ChangePasswordError && error.code === INVALID_PASSWORD) {
-        // Frame „Nesprávné současné heslo“: the typed value stays, the field is marked.
-        form.setError("currentPassword", { message: t("changePassword.errors.currentIncorrect") })
-      }
-      return
-    }
-    form.reset(emptyValues)
-    notify.success(t("changePassword.saved"))
-    onClose?.()
-  }
-
-  // „Zpět“ leaves the page: the previous in-app page, or the area home when the
-  // account page was opened directly.
-  const goBack = () => {
-    if (router.history.canGoBack()) {
-      router.history.back()
-      return
-    }
-    void navigate({ to: user ? accountHome(user) : ROUTES.home })
-  }
-
-  const isFailureShown = changePassword.isError && errors.currentPassword === undefined
+  const { form, submit, goBack, isPending, isFailureShown, isNewPasswordInvalid } =
+    useChangePasswordForm(onClose)
 
   return (
     <Form {...form}>
       <form
         noValidate
-        onSubmit={form.handleSubmit(onSubmit)}
+        onSubmit={submit}
         className="flex flex-col gap-4"
       >
-        <FormField
-          control={form.control}
-          name="currentPassword"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("changePassword.current")}</FormLabel>
-              <FormControl>
-                <PasswordInput
-                  autoComplete="current-password"
-                  className="h-12 rounded-lg text-base md:text-base"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <ChangePasswordFields control={form.control} />
 
-        <FormField
-          control={form.control}
-          name="newPassword"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("changePassword.new")}</FormLabel>
-              <FormControl>
-                <PasswordInput
-                  autoComplete="new-password"
-                  className="h-12 rounded-lg text-base md:text-base"
-                  placeholder={t("changePassword.new")}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        {errors.newPassword ? null : (
+        {isNewPasswordInvalid ? null : (
           <p className="text-sm text-muted-foreground">{t("changePassword.hint")}</p>
         )}
 
@@ -171,11 +65,9 @@ export function ChangePasswordForm({
             type="submit"
             size="lg"
             className={onClose ? "h-12 rounded-lg md:w-45" : "h-12 rounded-lg md:flex-1"}
-            isPending={changePassword.isPending}
+            isPending={isPending}
           >
-            {changePassword.isPending
-              ? t("state.saving", { ns: "common" })
-              : t("changePassword.submit")}
+            {isPending ? t("state.saving", { ns: "common" }) : t("changePassword.submit")}
           </PendingButton>
           {onClose ? (
             <Button

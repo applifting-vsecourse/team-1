@@ -1,8 +1,5 @@
-import { useMemo } from "react"
-import { zodResolver } from "@hookform/resolvers/zod"
 import { isNetworkError } from "ky"
 import { CircleAlert } from "lucide-react"
-import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -16,19 +13,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Form } from "@/components/ui/form"
-import { notify } from "@/lib/notify"
 
 import type { TeamMealOption, TeamMember, TeamTerm } from "@/features/team/api/team"
-import {
-  createMemberSchema,
-  memberDefaults,
-  toMemberInput,
-  type MemberFormValues,
-} from "@/features/team/components/TeamMemberDialog/lib/member-form"
+import { useTeamMemberForm } from "@/features/team/components/TeamMemberDialog/hooks/useTeamMemberForm"
 import { TeamMemberFields } from "@/features/team/components/TeamMemberDialog/TeamMemberFields"
 import { TeamRoomLockNotice } from "@/features/team/components/TeamRoomLockNotice"
-import { useCreateTeamMember, useUpdateTeamMember } from "@/features/team/hooks/useTeamMutations"
-import { lockedMemberRooms } from "@/features/team/lib/locked-member-rooms"
 
 type TeamMemberDialogProps = {
   eventId: string
@@ -50,40 +39,12 @@ export function TeamMemberDialog({
   onClose,
 }: TeamMemberDialogProps) {
   const { t } = useTranslation(["team", "common"])
-  const schema = useMemo(() => createMemberSchema(t), [t])
-  const form = useForm<MemberFormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: memberDefaults(member, new Set(terms.map(({ id }) => id))),
+  const { form, submit, error, isPending, affectedRooms, submitLabel } = useTeamMemberForm({
+    eventId,
+    terms,
+    member,
+    onSaved: onClose,
   })
-  const create = useCreateTeamMember(eventId)
-  const update = useUpdateTeamMember(eventId, member?.id ?? "")
-  const mutation = member ? update : create
-  const isPending = mutation.isPending
-
-  const selectedTermIds = useWatch({ control: form.control, name: "termIds" })
-  const lockedRooms = (termIds: string[]) =>
-    lockedMemberRooms(member?.terms.filter(({ termId }) => !termIds.includes(termId)) ?? [])
-
-  const onSubmit = (values: MemberFormValues) => {
-    const input = toMemberInput(values)
-    const onSuccess = () => {
-      notify.success(member ? t("toast.saved") : t("toast.added"))
-      onClose()
-    }
-    if (member) {
-      const confirmedRoomIds = lockedRooms(values.termIds).map(({ id }) => id)
-      update.mutate({ input, confirmedRoomIds }, { onSuccess })
-    } else {
-      create.mutate(input, { onSuccess })
-    }
-  }
-
-  const affectedRooms = lockedRooms(selectedTermIds)
-  const submitLabel = affectedRooms.length
-    ? "form.confirmLockedEdit"
-    : member
-      ? "form.submitEdit"
-      : "form.submitAdd"
 
   return (
     <Dialog
@@ -106,7 +67,7 @@ export function TeamMemberDialog({
         <Form {...form}>
           <form
             noValidate
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={submit}
             className="flex flex-col gap-4"
           >
             <TeamMemberFields
@@ -116,13 +77,11 @@ export function TeamMemberDialog({
               isPending={isPending}
             />
             <TeamRoomLockNotice names={affectedRooms.map(({ name }) => name)} />
-            {mutation.isError ? (
+            {error ? (
               <Alert variant="destructive">
                 <CircleAlert />
                 <AlertDescription>
-                  {isNetworkError(mutation.error)
-                    ? t("common:state.offline")
-                    : mutation.error.message}
+                  {isNetworkError(error) ? t("common:state.offline") : error.message}
                 </AlertDescription>
               </Alert>
             ) : null}
