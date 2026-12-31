@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { CancellationTermsPage } from "@/features/events/components/CancellationTermsPage"
+import { CancellationTermsPage } from "./-CancellationTermsPage"
 
 const event = {
   id: "e1",

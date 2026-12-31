@@ -1,46 +1,18 @@
-import { useQuery } from "@tanstack/react-query"
 import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
-import {
-  CANCELLATION_TERMS_MAX_LENGTH,
-  eventQueryOptions,
-  type OrganizerEvent,
-} from "@/features/events/api/events"
-import { useCancellationTermsForm } from "@/features/events/hooks/useCancellationTermsForm"
+import { CANCELLATION_TERMS_MAX_LENGTH, type OrganizerEvent } from "@/features/events/api/events"
+import { useCancellationTermsForm } from "@/features/events/components/CancellationTermsForm/hooks/useCancellationTermsForm"
 
-export function CancellationTermsPage({ eventId }: { eventId: string }) {
-  const { t } = useTranslation("events")
-  const { data: event, isPending, error, refetch } = useQuery(eventQueryOptions(eventId))
-
-  if (isPending) return <LoadingState />
-  if (error) {
-    return (
-      <ErrorState
-        title={t("overview.errorTitle")}
-        error={error}
-        onRetry={() => void refetch()}
-      />
-    )
-  }
-  return (
-    <CancellationTermsForm
-      key={event.id}
-      event={event}
-    />
-  )
-}
-
-function CancellationTermsForm({ event }: { event: OrganizerEvent }) {
+export function CancellationTermsForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation("events")
   const {
     text,
