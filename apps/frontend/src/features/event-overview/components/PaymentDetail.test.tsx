@@ -838,8 +838,10 @@ describe("PaymentDetail", () => {
       ),
     )
     setup()
-    expect(await screen.findByText("Overpaid")).toBeInTheDocument()
-    const card = screen.getByText("Overpaid").closest<HTMLElement>("[data-slot=card]")!
+    const triangle = await screen.findByRole("button", { name: /^Overpayment: CZK\s500$/ })
+    const card = triangle.closest<HTMLElement>("[data-slot=card]")!
+    expect(triangle.previousSibling).toHaveTextContent("Paid")
+    expect(screen.queryByText("Overpaid")).not.toBeInTheDocument()
     expect(within(card).getByText("Overpayment").nextSibling).toHaveTextContent("500")
     expect(within(card).getByText("Variable symbol")).toBeInTheDocument()
     // The overpaid term offers the refund, not a payment for the term; a further payment

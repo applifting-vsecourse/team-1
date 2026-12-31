@@ -126,6 +126,7 @@
     "overview": "Overview"
   },
   "navigationPreferences": "Language and appearance",
+  "overCapacity": "Over capacity: {{count}}",
   "pages": {
     "actions": {
       "applications": "My applications",

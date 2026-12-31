@@ -236,6 +236,12 @@
     "intro": "Platíte za účastníka podle zapnutých modulů. Další modul můžete zapnout kdykoli v nastavení akce.",
     "lockReason": "Akce už má přihlášku, proto modul nejde vypnout.",
     "lockedNote": "Zapnutý modul už u této akce nepůjde vypnout.",
+    "offer": {
+      "locked": "Zapnutý modul už u této akce nepůjde vypnout.",
+      "logistics": "Dokumenty, doprava, stravování, program a nástěnka na jednom místě.",
+      "price": "{{price}}, bez DPH",
+      "unlocked": "Vypnout modul půjde jen, dokud akce nebude mít žádnou přihlášku."
+    },
     "payments": {
       "description": "QR platby, evidence plateb, import výpisu, upomínky",
       "name": "Platby",
@@ -835,7 +841,6 @@
     "note": "Poznámka: {{note}}",
     "overcrowded": "Přeplněný pokoj · Obsazenost: {{people}} / {{beds}}.",
     "overcrowdedAcknowledged": "Přeplnění potvrzeno",
-    "overcrowdedLabel": "Přeplněný",
     "sharedNote": "Ve společných pokojích se smíšené pohlaví nehlídá.",
     "summaryTitle": "Souhrn pravidel pokojů",
     "violations_few": "porušení pravidel",
