@@ -300,7 +300,17 @@ describe("TransportList", () => {
       terms: [{ ...listing.terms[0]!, transports: [over, own] }, listing.terms[1]!],
     })
 
-    expect(await screen.findByText("Capacity exceeded")).toBeVisible()
+    const field = await screen.findByRole("combobox", { name: /Term/ })
+    expect(within(field).getByRole("img", { name: "Capacity exceeded" })).toBeVisible()
+    expect(field).not.toHaveTextContent("Capacity exceeded")
+    await userEvent.setup().click(field)
+    expect(screen.getByRole("option", { name: /Capacity exceeded/ })).not.toHaveTextContent(
+      "Capacity exceeded",
+    )
+    expect(screen.getAllByRole("option", { name: /Capacity exceeded/ })).toHaveLength(1)
+    // jsdom has no layout: without this class a long name without spaces pushes the icon away.
+    const option = screen.getByRole("option", { name: /Capacity exceeded/ })
+    expect(within(option).getByText(/Jul/)).toHaveClass("wrap-anywhere")
   })
 
   it("keeps no rides once left, so a return from the overview never shows a stale excess", async () => {
@@ -403,7 +413,7 @@ describe("TransportList", () => {
     fireEvent.focus(window)
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
-    expect(screen.queryByText(/^Excess:/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Over capacity:/)).not.toBeInTheDocument()
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
   })
 
@@ -411,7 +421,7 @@ describe("TransportList", () => {
     renderList()
 
     await screen.findByRole("heading", { name: "Autobus z Prahy" })
-    expect(screen.queryByText("Capacity exceeded")).not.toBeInTheDocument()
+    expect(screen.queryByRole("img", { name: "Capacity exceeded" })).not.toBeInTheDocument()
   })
 
   it("leaves no empty capacity column on a card without capacity", async () => {
@@ -565,7 +575,7 @@ describe("TransportList", () => {
       [...menu.querySelectorAll("[role=menuitem], [role=separator]")].map(
         (item) => item.textContent,
       ),
-    ).toEqual(["Print list", "", "Edit", "Delete"])
+    ).toEqual(["Edit", "Print", "", "Delete"])
   })
 
   it("opens the edit form for the transport selected in the actions menu", async () => {
@@ -586,12 +596,12 @@ describe("TransportList", () => {
     await user.click(
       await screen.findByRole("button", { name: "Actions for transport Own transport" }),
     )
-    expect(screen.queryByRole("menuitem", { name: "Print list" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("menuitem", { name: "Print" })).not.toBeInTheDocument()
     await user.keyboard("{Escape}")
     await user.click(
       await screen.findByRole("button", { name: "Actions for transport Autobus z Prahy" }),
     )
-    await user.click(screen.getByRole("menuitem", { name: "Print list" }))
+    await user.click(screen.getByRole("menuitem", { name: "Print" }))
     await waitFor(() => expect(print).toHaveBeenCalledOnce())
 
     const area = document.querySelector<HTMLElement>("[data-print-area]")!

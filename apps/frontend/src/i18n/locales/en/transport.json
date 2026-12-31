@@ -58,7 +58,6 @@
   "editOwnTitle": "Edit own transport",
   "editTitle": "Edit transport",
   "empty": "There are no transport options yet.",
-  "exceededBy": "Excess: {{count}}",
   "exceededWarning": "This ride is full. Over capacity after your choice: {{count}}",
   "instructionsLabel": "Instructions for participants on this transport",
   "instructionsPlaceholder": "Meeting time, address, parking, luggage…",
@@ -81,7 +80,7 @@
   "placeColumn": "Departure place",
   "placeLabel": "Meeting point *",
   "printChecklist": {
-    "action": "Print list",
+    "action": "Print",
     "phone": "Participant phone",
     "title": "Transport participant list"
   },

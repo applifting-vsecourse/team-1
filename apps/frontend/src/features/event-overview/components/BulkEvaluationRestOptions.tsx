@@ -4,10 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 
-import type {
-  BulkEvaluationPreview,
-  BulkEvaluationRestChoice,
-} from "@/features/event-overview/api/bulkEvaluation"
+import type { BulkEvaluationRestChoice } from "@/features/event-overview/api/bulkEvaluation"
 
 const choices = [
   ["WAITLIST", "bulkDecision.waitlist"],
@@ -18,31 +15,16 @@ const choices = [
 // Figma: Vyhodnotit · Nedělat nic · desktop https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-27201 · mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-27402
 export function BulkEvaluationRestOptions({
   rest,
-  applications,
-  hasConfirmations,
   onChange,
   isDisabled,
   isInvalid,
 }: {
   rest: BulkEvaluationRestChoice | undefined
-  applications: BulkEvaluationPreview["rest"]["applications"]
-  hasConfirmations: boolean
   onChange: (rest: BulkEvaluationRestChoice) => void
   isDisabled: boolean
   isInvalid: boolean
 }) {
   const { t } = useTranslation("eventOverview")
-  const [firstApplication] = applications
-  let consequence: string | undefined
-  if (rest === "KEEP") {
-    if (!hasConfirmations) {
-      consequence = t("bulkEvaluation.keepAll")
-    } else if (applications.length === 1 && firstApplication) {
-      consequence = t("bulkEvaluation.keepNamed", { name: firstApplication.name })
-    } else {
-      consequence = t("bulkEvaluation.keepSeveral")
-    }
-  }
   const questionId = useId()
   const feedbackId = useId()
   return (
@@ -61,7 +43,7 @@ export function BulkEvaluationRestOptions({
         }}
         aria-labelledby={questionId}
         aria-invalid={isInvalid || undefined}
-        aria-describedby={isInvalid || consequence ? feedbackId : undefined}
+        aria-describedby={isInvalid ? feedbackId : undefined}
         required
         disabled={isDisabled}
         className="gap-1"
@@ -80,7 +62,7 @@ export function BulkEvaluationRestOptions({
           </Label>
         ))}
       </RadioGroup>
-      {isInvalid ? (
+      {isInvalid && (
         <p
           id={feedbackId}
           role="alert"
@@ -88,15 +70,6 @@ export function BulkEvaluationRestOptions({
         >
           {t("bulkEvaluation.restRequired")}
         </p>
-      ) : (
-        consequence && (
-          <p
-            id={feedbackId}
-            className="text-sm text-muted-foreground"
-          >
-            {consequence}
-          </p>
-        )
       )}
     </div>
   )

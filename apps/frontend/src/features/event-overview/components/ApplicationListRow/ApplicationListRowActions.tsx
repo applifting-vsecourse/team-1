@@ -49,9 +49,7 @@ export function ApplicationListRowActions({
             {t(`applications.${APPLICATION_STATUS_LABEL[status]}`)}
           </Badge>
         ))}
-        {hasPayments && statuses.includes("CONFIRMED") && (
-          <ApplicationPaymentStatus application={application} />
-        )}
+        {hasPayments && <ApplicationPaymentStatus application={application} />}
       </div>
       {(canConfirm || canEvaluate) && (
         <div className={cn("flex flex-wrap items-center gap-2", canEvaluate && "max-md:w-full")}>

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
+import { Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -306,6 +307,7 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
                   variant="outline"
                   onClick={print}
                 >
+                  <Printer aria-hidden />
                   {t("kitchen.print")}
                 </Button>
               ) : undefined

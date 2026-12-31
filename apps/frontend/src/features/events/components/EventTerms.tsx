@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Pencil, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { DateTile } from "@/components/atoms/DateTile"
@@ -173,7 +173,6 @@ export function EventTerms({ eventId }: { eventId: string }) {
                     variant="outline"
                     onClick={() => setIsEditing(true)}
                   >
-                    <Pencil aria-hidden />
                     {t("terms.batch.editTerms")}
                   </Button>
                 ) : null}
@@ -203,7 +202,6 @@ export function EventTerms({ eventId }: { eventId: string }) {
                     className={sectionMenuItemClassName}
                     onSelect={() => setIsEditing(true)}
                   >
-                    <Pencil aria-hidden />
                     {t("terms.batch.editTerms")}
                   </DropdownMenuItem>
                 ) : null}
@@ -211,7 +209,6 @@ export function EventTerms({ eventId }: { eventId: string }) {
                   className={sectionMenuItemClassName}
                   onSelect={() => setDialog({ kind: "series" })}
                 >
-                  <Plus aria-hidden />
                   {t("terms.batch.addSeries")}
                 </DropdownMenuItem>
               </>

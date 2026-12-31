@@ -53,8 +53,6 @@ export function BulkEvaluationPreviewContent({
           />
           <BulkEvaluationRestOptions
             rest={rest}
-            applications={data.rest.applications}
-            hasConfirmations={data.confirm.total > 0}
             onChange={onChangeRest}
             isDisabled={isPending}
             isInvalid={isRestInvalid}

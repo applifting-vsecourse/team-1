@@ -6,8 +6,8 @@
       "terms": "Terms",
       "title": "Title"
     },
-    "delete": "Delete",
-    "edit": "Edit",
+    "delete": "Delete: {{title}}",
+    "edit": "Edit: {{title}}",
     "empty": "The posts you add for the applicants of the event will appear here.",
     "loadFailed": "The board could not be loaded.",
     "new": "New post",
