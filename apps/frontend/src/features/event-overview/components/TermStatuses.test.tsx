@@ -43,6 +43,16 @@ const term = (overrides: object = {}) => ({
   ...overrides,
 })
 
+/** The API marks the current term as selected. */
+const currentOption = {
+  id: "t1",
+  name: null,
+  startsOn: "2027-07-12",
+  endsOn: "2027-07-18",
+  selected: true,
+  canAdd: false,
+}
+
 function TermStatusesUnderTest({ application }: { application?: object }) {
   const query = useQuery(termStatusesQueryOptions("a1"))
   return (
@@ -202,6 +212,7 @@ describe("TermStatuses", () => {
           path.endsWith("/terms")
             ? [term()]
             : [
+                currentOption,
                 {
                   id: "candidate",
                   name: null,
@@ -226,6 +237,30 @@ describe("TermStatuses", () => {
       "data-variant",
       "destructive",
     )
+  })
+
+  it("offers no swap of a just restored term until its options arrive", async () => {
+    let isReloaded = false
+    get.mockImplementation((path: string) => ({
+      json: () =>
+        Promise.resolve(
+          path.endsWith("/terms")
+            ? [term({ status: "CONFIRMED", allowedStatuses: ["CANCELLED"] })]
+            : [
+                isReloaded ? currentOption : { ...currentOption, selected: false, canAdd: true },
+                { ...currentOption, id: "t2", selected: false, canAdd: true },
+              ],
+        ),
+    }))
+    const { client } = setup()
+    const user = userEvent.setup()
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+    await openMenu(user)
+    expect(menuItems()).not.toContain("Change term")
+
+    isReloaded = true
+    await client.invalidateQueries()
+    expect(await screen.findByRole("menuitem", { name: "Change term" })).toBeVisible()
   })
 
   it.each([true, false])(
@@ -262,15 +297,7 @@ describe("TermStatuses", () => {
             ? Promise.resolve([term()])
             : path.endsWith("change-options")
               ? Promise.resolve([
-                  // The API marks the current term as selected.
-                  {
-                    id: "t1",
-                    name: null,
-                    startsOn: "2027-07-12",
-                    endsOn: "2027-07-18",
-                    selected: true,
-                    canAdd: false,
-                  },
+                  currentOption,
                   {
                     id: "candidate",
                     name: null,
@@ -406,6 +433,7 @@ describe("TermStatuses", () => {
             ? Promise.resolve({ terms: [], overpaymentCzk: 0 })
             : path.endsWith("change-options")
               ? Promise.resolve([
+                  currentOption,
                   {
                     id: "candidate",
                     name: null,
