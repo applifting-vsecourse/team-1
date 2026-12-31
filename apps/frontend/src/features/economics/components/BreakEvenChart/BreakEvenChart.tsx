@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card"
 import { formatCzk } from "@/lib/money"
 
 import type { CostOverview } from "@/features/economics/api/costs"
-import { BreakEvenPlot } from "@/features/economics/components/BreakEvenPlot"
+import { BreakEvenPlot } from "@/features/economics/components/BreakEvenChart/BreakEvenPlot"
 import { costsAt } from "@/features/economics/lib/break-even"
 import { breakEvenChart, type Scenario } from "@/features/economics/lib/scenario"
 

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { polylinePoints, xPosition, yPosition } from "@/features/economics/lib/chart-geometry"
+import {
+  polylinePoints,
+  xPosition,
+  yPosition,
+} from "@/features/economics/components/BreakEvenChart/lib/chart-geometry"
 
 describe("chart geometry", () => {
   it("places values in the plot, with the amount axis growing upwards", () => {

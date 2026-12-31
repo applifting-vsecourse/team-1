@@ -3,7 +3,11 @@ import type { CSSProperties } from "react"
 import { currentLanguage, INTL_LOCALES } from "@/i18n"
 import { cn } from "@/lib/utils"
 
-import { polylinePoints, xPosition, yPosition } from "@/features/economics/lib/chart-geometry"
+import {
+  polylinePoints,
+  xPosition,
+  yPosition,
+} from "@/features/economics/components/BreakEvenChart/lib/chart-geometry"
 import type { breakEvenChart, Scenario } from "@/features/economics/lib/scenario"
 
 export function BreakEvenPlot({

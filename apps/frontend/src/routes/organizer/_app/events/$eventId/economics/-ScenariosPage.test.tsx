@@ -9,7 +9,7 @@ import { formatCzk } from "@/lib/money"
 import { costOverviewQueryOptions, type CostOverview } from "@/features/economics/api/costs"
 import { summerCamp } from "@/features/economics/lib/scenario.fixture"
 
-import { ScenariosPage } from "./ScenariosPage"
+import { ScenariosPage } from "./-ScenariosPage"
 
 // jsdom has no ResizeObserver; the slider measures its thumb with it.
 beforeAll(() => {

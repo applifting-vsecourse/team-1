@@ -1,25 +1,14 @@
 import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
 import { RefreshCw } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { Seo } from "@/components/atoms/Seo"
-import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { currentLanguage } from "@/i18n"
 import { MAX_AMOUNT_CZK, MAX_QUANTITY } from "@/lib/amount"
 import { formatCzk } from "@/lib/money"
 
-import { costOverviewQueryOptions, type CostOverview } from "@/features/economics/api/costs"
-import { BreakEvenChart } from "@/features/economics/components/BreakEvenChart"
-import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
-import {
-  NoCosts,
-  OverviewError,
-  OverviewLoading,
-} from "@/features/economics/components/OverviewState"
-import { ScenarioControl } from "@/features/economics/components/ScenarioControl"
+import type { CostOverview } from "@/features/economics/api/costs"
+import { BreakEvenChart } from "@/features/economics/components/BreakEvenChart/BreakEvenChart"
 import { ScenarioSummary } from "@/features/economics/components/ScenarioSummary"
 import {
   defaultScenario,
@@ -28,8 +17,10 @@ import {
   type Scenario,
 } from "@/features/economics/lib/scenario"
 
+import { ScenarioControl } from "./ScenarioControl"
+
 // Figma (Design system v2): Co kdyby · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-143017; mobil 27782-145341, před přihláškami 27782-143728
-function ScenarioView({ overview }: { overview: CostOverview }) {
+export function ScenarioView({ overview }: { overview: CostOverview }) {
   const { t } = useTranslation("economics")
   const defaults = defaultScenario(overview)
   // Only what the organizer changed: the rest follows the data of the event. Nothing is stored.
@@ -89,53 +80,5 @@ function ScenarioView({ overview }: { overview: CostOverview }) {
         countMax={countMax}
       />
     </>
-  )
-}
-
-export function ScenariosPage({
-  onShowIncome,
-  eventId,
-  onShowResult,
-  onShowCosts,
-}: {
-  onShowIncome: () => void
-  eventId: string
-  onShowResult: () => void
-  onShowCosts: () => void
-}) {
-  const { t } = useTranslation("economics")
-  const query = useQuery(costOverviewQueryOptions(eventId, currentLanguage()))
-  const overview = query.data
-
-  return (
-    <div className="flex flex-col gap-6">
-      <Seo title={t("views.scenarios")} />
-      <SectionHeader
-        isTitleHidden
-        title={t("views.scenarios")}
-      />
-      <EconomicsViews
-        view="scenarios"
-        onChange={(view) => {
-          if (view === "income") return onShowIncome()
-          if (view === "result") onShowResult()
-          else onShowCosts()
-        }}
-      />
-      {query.isError ? <OverviewError onRetry={() => void query.refetch()} /> : null}
-      {overview ? (
-        overview.itemCount === 0 && !overview.hasUnassignedExpenses ? (
-          <NoCosts onShowCosts={onShowCosts} />
-        ) : (
-          // A scenario of one event never carries over to another.
-          <ScenarioView
-            key={eventId}
-            overview={overview}
-          />
-        )
-      ) : query.isPending ? (
-        <OverviewLoading />
-      ) : null}
-    </div>
   )
 }

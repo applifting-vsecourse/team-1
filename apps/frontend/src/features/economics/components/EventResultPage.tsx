@@ -13,11 +13,9 @@ import { BreakEvenCard } from "@/features/economics/components/BreakEvenCard"
 import { CostCategoriesChart } from "@/features/economics/components/CostCategoriesChart"
 import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
 import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
-import {
-  NoCosts,
-  OverviewError,
-  OverviewLoading,
-} from "@/features/economics/components/OverviewState"
+import { NoCosts } from "@/features/economics/components/NoCosts"
+import { OverviewError } from "@/features/economics/components/OverviewError"
+import { OverviewLoading } from "@/features/economics/components/OverviewLoading"
 import { ParticipantCostCard } from "@/features/economics/components/ParticipantCostCard"
 
 // Figma: Výsledek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-101746 (360 px: 28384-102124)

@@ -11,7 +11,8 @@ import { costOverviewQueryOptions } from "@/features/economics/api/costs"
 import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
 import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
 import { IncomeCard } from "@/features/economics/components/IncomeCard"
-import { OverviewError, OverviewLoading } from "@/features/economics/components/OverviewState"
+import { OverviewError } from "@/features/economics/components/OverviewError"
+import { OverviewLoading } from "@/features/economics/components/OverviewLoading"
 
 export const Route = createFileRoute("/organizer/_app/events/$eventId/economics/incomes")({
   component: EventIncomesPage,
