@@ -6,7 +6,7 @@ import { useBlockStrayFileDrop } from "@/hooks/useBlockStrayFileDrop"
 
 type UploadFieldProps = {
   title: string
-  description: string
+  description?: string
   buttonLabel: string
   /** A line under the buttons that is always there, e.g. the size limit. */
   note?: string
@@ -77,7 +77,7 @@ export function UploadField({
           <LogoSymbol className="size-13 text-logo-symbol" />
         )}
         <p className="text-xl leading-7 font-bold">{title}</p>
-        <p className="text-base text-muted-foreground">{description}</p>
+        {description ? <p className="text-base text-muted-foreground">{description}</p> : null}
         <input
           ref={input}
           type="file"

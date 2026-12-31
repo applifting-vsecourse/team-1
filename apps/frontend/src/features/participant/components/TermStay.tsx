@@ -306,7 +306,6 @@ export function StayDialog({
               <DialogDescription className="sr-only">{subject}</DialogDescription>
             </DialogHeader>
             <p className="text-sm text-muted-foreground">{subject}</p>
-            <p>{t("stay.deleteBody")}</p>
             {mutation.error ? (
               <Alert variant="destructive">
                 <AlertDescription>{mutation.error.message}</AlertDescription>
