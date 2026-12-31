@@ -28,6 +28,7 @@
     "emptyDay": "Vyberte datum.",
     "emptyRange": "Vyberte začátek a konec.",
     "lastDay": "Teď vyberte poslední den.",
+    "latestDue": "Splatnost nejpozději {{date}}, den před začátkem termínu.",
     "monthHint": "Vyberte měsíc. Výběr data zůstává zachovaný.",
     "months": {
       "next": "Další rok",
@@ -35,6 +36,7 @@
     },
     "saveRange": "Termín se uloží po výběru posledního dne.",
     "selectEnd": "{{date}} · teď vyberte konec.",
+    "termRange": "Termín {{range}}",
     "yearHint": "Vyberte rok. Potom zvolte měsíc.",
     "years": {
       "next": "Dalších 12 let",

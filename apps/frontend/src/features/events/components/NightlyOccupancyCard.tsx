@@ -2,12 +2,11 @@ import { useId, useState } from "react"
 import { ChevronDown, ChevronUp } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
 import type { NightlyOccupancy } from "@/features/events/api/rooms"
 import { NightlyOccupancyPeriod } from "@/features/events/components/NightlyOccupancyPeriod"
-import { useAssignmentLabels } from "@/features/events/components/room-assignment-labels"
+import { NightlyRoomIcon } from "@/features/events/components/NightlyRoomIcon"
 import { groupOccupancyPeriods } from "@/features/events/lib/nightly-occupancy-periods"
 
 type Room = NightlyOccupancy["rooms"][number]
@@ -19,7 +18,6 @@ export function NightlyOccupancyCard({
   nights,
 }: Omit<Room, "id" | "gender"> & { gender?: Room["gender"] }) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel } = useAssignmentLabels()
   const [isExpanded, setExpanded] = useState(false)
   const headingId = useId()
   const nightsId = useId()
@@ -46,10 +44,9 @@ export function NightlyOccupancyCard({
           >
             {name}
           </h3>
-          {gender !== undefined && (
-            <Badge className="bg-wash">
-              {gender ? roomGenderLabel(gender) : t("roomOverview.mixed")}
-            </Badge>
+          {gender && <NightlyRoomIcon gender={gender} />}
+          {gender === null && (
+            <span className="text-muted-foreground">{t("roomOverview.mixed")}</span>
           )}
         </div>
         <span className="text-muted-foreground">{t("nightlyOccupancy.beds", { count: beds })}</span>

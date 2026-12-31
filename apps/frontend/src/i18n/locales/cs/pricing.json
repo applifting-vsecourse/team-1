@@ -4,7 +4,6 @@
   "hero": {
     "description": "Cena je za účastníka akce a skládá se z modulů, které u akce zapnete. Základ je vždy zapnutý, další moduly přikoupíte podle potřeby.",
     "firstEvent": "První akce zdarma",
-    "firstEventDetails": "Pro nové organizace se všemi moduly, bez omezení počtu účastníků, termínů i doby používání.",
     "label": "Ceník",
     "register": "Založit účet",
     "title": "Platíte jen za moduly,",
@@ -47,7 +46,16 @@
     "modulesTitle": "Které moduly platíte",
     "reason": "Akce jsou nárazové, často jen pár měsíců v roce. Platíte proto za akci, kterou pořádáte, ne za měsíce, kdy Togenu nepoužíváte.",
     "subscription": "Proč nenabízíme předplatné",
-    "total": "Součet cen všech čtyř modulů, bez DPH.",
+    "total": "Od druhé akce. Součet cen všech čtyř modulů, bez DPH.",
     "vat": "Počet účastníků × cena za účastníka podle zapnutých modulů. Ceny jsou bez DPH."
+  },
+  "trial": {
+    "benefit": "Vyzkoušejte Togenu na skutečné akci, se vším všudy.",
+    "duration": "Bez omezení doby používání",
+    "modules": "Všechny čtyři moduly",
+    "participants": "Bez omezení počtu účastníků",
+    "rule": "Platí pro první akci nové organizace. Platit začnete až u další akce.",
+    "terms": "Bez omezení počtu termínů",
+    "unit": "za celou akci"
   }
 }

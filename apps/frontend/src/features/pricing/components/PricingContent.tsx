@@ -17,8 +17,8 @@ const BASE_PRICE = 30
 const FULL_PRICE = ADDONS.reduce((total, { price }) => total + price, BASE_PRICE)
 const CONTENT = "mx-auto w-full max-w-312 px-4 md:px-6"
 
-// Figma (Design system v2): Moduly · pás bg/subtle / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28383-92842
-// Figma (Design system v2): Moduly · pás bg/subtle / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28383-93137
+// Figma (Design system v2): Moduly · pás bg/subtle / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28424-57732
+// Figma (Design system v2): Moduly · pás bg/subtle / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28424-58003
 export function PricingContent() {
   const { t } = useTranslation("pricing")
   return (
@@ -26,6 +26,35 @@ export function PricingContent() {
       <PricingHero className={CONTENT} />
       <section className="bg-muted">
         <div className={`${CONTENT} space-y-6 py-8 lg:space-y-10 lg:py-16`}>
+          <Card className="gap-6 bg-accent p-5 lg:flex-row lg:items-center lg:gap-12 lg:px-12 lg:py-10">
+            <div className="flex-1 space-y-4">
+              <h2 className="text-2xl font-bold tracking-tight lg:text-4xl">
+                <span className="brand-highlight">{t("hero.firstEvent")}</span>
+              </h2>
+              <p className="lg:text-lg">{t("trial.benefit")}</p>
+              <p className="flex flex-wrap items-baseline gap-x-3">
+                <strong className="text-5xl tracking-tight whitespace-nowrap lg:text-6xl">
+                  {formatCzk(0)}
+                </strong>
+                <span className="lg:text-lg">{t("trial.unit")}</span>
+              </p>
+              <p className="text-sm">{t("trial.rule")}</p>
+            </div>
+            <ul className="divide-y divide-border border-t border-border pt-3 lg:w-5/11 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-12">
+              {(["modules", "participants", "terms", "duration"] as const).map((key) => (
+                <li
+                  key={key}
+                  className="flex items-center gap-3 py-3.5 text-sm lg:text-base"
+                >
+                  <Check
+                    aria-hidden
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
+                  {t(`trial.${key}`)}
+                </li>
+              ))}
+            </ul>
+          </Card>
           <Card className="gap-6 p-5 lg:flex-row lg:items-center lg:gap-12 lg:px-12 lg:py-10">
             <div className="flex-1 space-y-4">
               <h2 className="text-2xl font-bold tracking-tight lg:text-4xl">

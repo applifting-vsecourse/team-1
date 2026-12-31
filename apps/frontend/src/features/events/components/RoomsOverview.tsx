@@ -55,6 +55,7 @@ import {
   hasRoomRequirementsWarning,
   RoomRequirementsWarning,
 } from "@/features/events/components/RoomRequirementsWarning"
+import { RoomStatusIcon } from "@/features/events/components/RoomStatusIcon"
 import {
   RoomWarningMark,
   RoomWarningStrip,
@@ -534,12 +535,10 @@ function RoomOverviewCard({
                   </Badge>
                   {/* Figma: Pokoje · zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-26190 (mobile 28222-26313) */}
                   {room.isLocked && controls ? (
-                    <Badge
-                      className="print:hidden"
-                      variant="secondary"
-                    >
-                      {t("roomAssignmentLock.locked")}
-                    </Badge>
+                    <RoomStatusIcon
+                      kind="room"
+                      name={room.name}
+                    />
                   ) : null}
                   {controls?.warnings
                     .filter((warning) => warning.acknowledged)
@@ -795,12 +794,10 @@ function BedRow({
           <span className="break-words">{participantName(participant)}</span>
         )}
         {participant.isLocked ? (
-          <Badge
-            variant="secondary"
-            className="shrink-0 print:hidden"
-          >
-            {t("roomAssignmentLock.locked")}
-          </Badge>
+          <RoomStatusIcon
+            kind="participant"
+            name={participantName(participant)}
+          />
         ) : null}
         {participant.status === "TO_EVALUATE" ? (
           <Badge

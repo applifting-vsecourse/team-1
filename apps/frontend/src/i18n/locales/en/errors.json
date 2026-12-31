@@ -50,7 +50,7 @@
   "COST_ITEM_QUANTITY_TOO_HIGH": "Enter a quantity of at most 100,000.",
   "COST_RECEIPT_INVALID_TYPE": "Choose a JPG, PNG or PDF file.",
   "COST_RECEIPT_TOO_LARGE": "The file is too large. Maximum size: 5 MB.",
-  "EMAIL_ALREADY_REGISTERED": "This e-mail already has a Togena account, so an invitation can't be sent to it. Use a different e-mail.",
+  "EMAIL_ALREADY_REGISTERED": "This e-mail belongs to a participant or an organizer who is already in an organization. Use a different e-mail.",
   "EMAIL_DELIVERY_FAILED": "The verification e-mail could not be sent. Try again later.",
   "EMAIL_TAKEN": "This e-mail is already taken.",
   "EMAIL_VERIFICATION_BYPASS_DISABLED": "Skipping e-mail verification is not available here.",
