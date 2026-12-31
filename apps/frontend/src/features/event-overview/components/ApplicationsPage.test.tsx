@@ -487,6 +487,17 @@ describe("ApplicationsPage", () => {
       expect(screen.getByText(/Women’s capacity is full/)).toBeVisible()
     })
 
+    it.each([
+      ["SHARED", "Shared capacity: 10 / 10"],
+      ["GENDERED", "Women: 10 / 10 · Men: 10 / 10"],
+    ])("counts the team's bed as occupied (%s)", async (roomMode, numbers) => {
+      const pool = { ...figures(10, 9), team: 1, free: 0 }
+      const byGender = roomMode === "GENDERED" ? { FEMALE: pool, MALE: pool } : null
+      const term = { ...shared, ...pool, roomMode, byGender }
+      setup([application], false, undefined, { terms: [term] }, { term: "t1" }, true)
+      expect(await screen.findByText(numbers)).toBeVisible()
+    })
+
     it("keeps the sentence for two full pools in a tooltip opened by click or keyboard", async () => {
       const term = {
         ...shared,

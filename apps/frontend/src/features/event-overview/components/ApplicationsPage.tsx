@@ -643,6 +643,9 @@ function AutomaticCapacity({ term }: { term: TermOccupancy }) {
     : term.free <= 0
       ? "sharedFull"
       : null
+  // The team's beds count as occupied (D-372), as `free` already does.
+  const taken = (figures: { confirmed: number; team?: number }) =>
+    figures.confirmed + (figures.team ?? 0)
   // With both pools full nothing differs by gender: the sentence waits behind the numbers.
   const bothFull =
     groups && groups.FEMALE.free <= 0 && groups.MALE.free <= 0
@@ -653,13 +656,13 @@ function AutomaticCapacity({ term }: { term: TermOccupancy }) {
       <AlertTitle className="line-clamp-none">
         {groups
           ? t("automaticCapacity.genderTitle", {
-              women: groups.FEMALE.confirmed,
+              women: taken(groups.FEMALE),
               womenBeds: groups.FEMALE.capacity,
-              men: groups.MALE.confirmed,
+              men: taken(groups.MALE),
               menBeds: groups.MALE.capacity,
             })
           : t("automaticCapacity.sharedTitle", {
-              confirmed: term.confirmed,
+              confirmed: taken(term),
               beds: term.capacity,
               count: term.capacity,
             })}
