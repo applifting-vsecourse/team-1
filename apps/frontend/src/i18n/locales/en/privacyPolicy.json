@@ -1,8 +1,8 @@
 {
-  "effective": "Version 1.2, effective 23 Dec 2026.",
+  "effective": "Version 1.3, effective 1 Jan 2027.",
   "sections": {
     "access": {
-      "paragraph": "Application data is visible only to organizers of the organization that owns the event. Data of one organization is separated from other organizations. We do not pass data to third parties for their own purposes. For a participant's health data, including dietary restrictions, we record who entered or changed it and when, and which organizer viewed it. The record does not contain the data itself, is visible only to organizers of the organization and is kept for as long as the application exists.",
+      "paragraph": "Application data is visible to organizers of the organization that owns the event. Once the organizer publishes the room assignment, applicants of the other confirmed participants in the same room also see a confirmed participant's first name and initials on the My application page. We do not show them any other data from that participant's application. A participant with individual accommodation is not shown to roommates at all. Data of one organization is separated from other organizations. We do not pass data to third parties for their own purposes. For a participant's health data, including dietary restrictions, we record who entered or changed it and when, and which organizer viewed it. The record does not contain the data itself, is visible only to organizers of the organization and is kept for as long as the application exists.",
       "title": "3. Who can see the data"
     },
     "changes": {
@@ -33,5 +33,6 @@
       "title": "1. Roles"
     }
   },
+  "studentProjectNotice": "Togena is a school project (4IT580). The texts and processes have not been reviewed by a lawyer and are not legally binding. The details stated here are not valid.",
   "title": "Togena personal data processing policy"
 }

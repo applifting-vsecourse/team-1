@@ -75,7 +75,7 @@ export function DeleteRoomDialog({
     return (
       <LockedRoomDeleteDialog
         name={room.name}
-        capacityImpact={room.individual ? t("rooms.deleteIndividualEmpty") : capacityImpact}
+        capacityImpact={room.individual ? undefined : capacityImpact}
         isPending={mutation.isPending}
         error={errorCode === "ROOM_LOCKED" ? null : mutation.error}
         onClose={onClose}
@@ -131,26 +131,27 @@ export function DeleteRoomDialog({
             <div className="flex items-center justify-between gap-4 pr-8">
               <DialogTitle>{t("rooms.deleteTitle", { name: room.name })}</DialogTitle>
             </div>
-            <Alert className="border-status-warning bg-status-warning-bg p-6">
-              <AlertTitle className="line-clamp-none text-lg text-status-warning">
-                {room.individual
-                  ? occupied > 0
+            {/* An empty individual room changes no capacity, so there is nothing to warn about. */}
+            {!room.individual || occupied > 0 ? (
+              <Alert className="border-status-warning bg-status-warning-bg p-6">
+                <AlertTitle className="line-clamp-none text-lg text-status-warning">
+                  {room.individual
                     ? t("rooms.deleteIndividualImpact", {
                         femaleBefore: term.capacity.FEMALE,
                         femaleAfter: term.capacity.FEMALE - occupiedBy.FEMALE,
                         maleBefore: term.capacity.MALE,
                         maleAfter: term.capacity.MALE - occupiedBy.MALE,
                       })
-                    : t("rooms.deleteIndividualEmpty")
-                  : capacityImpact}
-              </AlertTitle>
-              {room.individual && occupied > 0 ? (
-                // Its beds count into the capacity only while occupied.
-                <AlertDescription>
-                  {t("rooms.deleteIndividualHint", { count: occupied })}
-                </AlertDescription>
-              ) : null}
-            </Alert>
+                    : capacityImpact}
+                </AlertTitle>
+                {room.individual ? (
+                  // Its beds count into the capacity only while occupied.
+                  <AlertDescription>
+                    {t("rooms.deleteIndividualHint", { count: occupied })}
+                  </AlertDescription>
+                ) : null}
+              </Alert>
+            ) : null}
           </>
         )}
         {mutation.isError && !isOccupied ? (

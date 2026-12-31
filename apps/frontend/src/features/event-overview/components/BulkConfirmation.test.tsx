@@ -35,6 +35,7 @@ const row = (id: string, firstName: string, gender: "MALE" | "FEMALE", minute: n
   amountDueCzk: 0,
   amountPaidCzk: 0,
   amountOwedCzk: 0,
+  amountOverpaidCzk: 0,
   paymentStatus: "NOTHING_DUE",
   terms: [
     {

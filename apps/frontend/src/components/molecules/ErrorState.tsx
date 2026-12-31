@@ -1,4 +1,3 @@
-import { RefreshCw } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -27,7 +26,6 @@ export function ErrorState({ title, error, onRetry }: ErrorStateProps) {
             size="sm"
             onClick={onRetry}
           >
-            <RefreshCw className="size-4" />
             {t("state.retry")}
           </Button>
         ) : null}

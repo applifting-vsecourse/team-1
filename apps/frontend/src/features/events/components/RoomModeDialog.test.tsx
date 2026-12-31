@@ -63,7 +63,7 @@ describe("room mode confirmation", () => {
   it("explains the impact and keeps the original mode when cancelled", async () => {
     const { user, onClose } = renderDialog(base, "SHARED")
     expect(screen.getByText("Room genders will be removed")).toBeInTheDocument()
-    expect(screen.getByText(/applies only to the selected term/)).toBeInTheDocument()
+    expect(screen.getByText("Capacity will be shared by women and men.")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Keep current mode" })).toHaveFocus()
     await user.click(screen.getByRole("button", { name: "Keep current mode" }))
     expect(onClose).toHaveBeenCalledOnce()

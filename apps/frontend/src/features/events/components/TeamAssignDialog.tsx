@@ -27,6 +27,7 @@ export function TeamAssignDialog({
   termId,
   member,
   currentRoomId,
+  overCapacity,
   rooms,
   onClose,
 }: {
@@ -34,6 +35,7 @@ export function TeamAssignDialog({
   termId: string
   member: AssignmentTeamMember
   currentRoomId: string | null
+  overCapacity?: { roomId: string; confirmedRoomIds: string[] }
   rooms: AssignmentRoom[]
   onClose: () => void
 }) {
@@ -49,7 +51,7 @@ export function TeamAssignDialog({
     isPending,
     error,
     confirmationDialog,
-  } = useTeamBedAssignment({ eventId, termId, member, currentRoomId, rooms, onClose })
+  } = useTeamBedAssignment({ eventId, termId, member, currentRoomId, overCapacity, rooms, onClose })
   if (confirmationDialog) return confirmationDialog
   return (
     <Dialog

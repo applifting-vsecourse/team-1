@@ -22,7 +22,7 @@
   "organizerSaved": "Zdravotní omezení bylo uloženo.",
   "organizerWriteHint": "Zapište zdravotní omezení, které vám účastník nahlásil mimo aplikaci. Uložené omezení už nejde změnit přímo, jen přes žádost přihlašovatele.",
   "organizerWriteTitle": "Zapsat za účastníka",
-  "pendingText": "Organizátor změnu posoudí. Do té doby platí původní zdravotní omezení.",
+  "pendingText": "Do té doby platí původní zdravotní omezení.",
   "pendingTitle": "Žádost čeká na schválení",
   "requestChange": "Požádat o změnu",
   "requestSent": "Žádost byla odeslána",

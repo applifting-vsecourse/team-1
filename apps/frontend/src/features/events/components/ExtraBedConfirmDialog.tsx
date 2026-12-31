@@ -109,6 +109,8 @@ export function ExtraBedConfirmDialog({
           ],
         ] as [string, string, boolean?][])),
   ]
+  // With one term the text under the table is the only one, so it describes the dialog.
+  const Explain = hasTerms ? "p" : DialogDescription
   const toggleTerm = (id: string, isChecked: boolean) =>
     setToggles((current) => ({ ...current, [id]: isChecked }))
   if (confirmation) return confirmation
@@ -128,9 +130,11 @@ export function ExtraBedConfirmDialog({
             ? t("extraBedDialog.titleTerms", { room: room.name })
             : t("extraBedDialog.title", { room: room.name })}
         </DialogTitle>
-        <DialogDescription className="text-base">
-          {t(hasTerms ? "extraBedDialog.descriptionTerms" : "extraBedDialog.description")}
-        </DialogDescription>
+        {hasTerms ? (
+          <DialogDescription className="text-base">
+            {t("extraBedDialog.descriptionTerms")}
+          </DialogDescription>
+        ) : null}
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
           <dl className="flex flex-col divide-y divide-border rounded-lg border border-border text-sm">
             {rows.map(([label, value, isKey]) => (
@@ -155,7 +159,6 @@ export function ExtraBedConfirmDialog({
                   id={term.termId}
                   label={t("extraBedDialog.thisTerm", { term: termLine(term) })}
                   kind={isFullHere ? "bed" : "free"}
-                  beds={room.beds}
                   isChecked
                   isDisabled
                   onChange={toggleTerm}
@@ -166,7 +169,6 @@ export function ExtraBedConfirmDialog({
                     id={offer.other.termId}
                     label={termLine(offer.other)}
                     kind={offer.state === "full" ? "bed" : offer.state}
-                    beds={offer.match?.beds ?? 0}
                     isChecked={isOn(offer)}
                     isDisabled={offer.state === "missing"}
                     moveOffer={request.moveSourceRoomId ? offer : undefined}
@@ -176,9 +178,9 @@ export function ExtraBedConfirmDialog({
               </ul>
             </div>
           ) : null}
-          <p className="text-sm text-muted-foreground">
+          <Explain className="text-sm text-muted-foreground">
             {t(hasTerms ? "extraBedDialog.explainTerms" : "extraBedDialog.explain")}
-          </p>
+          </Explain>
         </div>
         <div className="flex shrink-0 flex-col gap-3 border-t border-border pt-4">
           {mutation.isError ? (
