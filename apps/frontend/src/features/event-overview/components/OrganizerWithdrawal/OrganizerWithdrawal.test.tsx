@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { applicationKeys } from "@/lib/queryKeys"
 
 import { type TermStatusDetail } from "@/features/event-overview/api/termStatus"
-import { OrganizerWithdrawal } from "@/features/event-overview/components/OrganizerWithdrawal"
+import { OrganizerWithdrawal } from "@/features/event-overview/components/OrganizerWithdrawal/OrganizerWithdrawal"
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock("@/lib/api-client", async () => ({
