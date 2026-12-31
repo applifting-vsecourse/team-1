@@ -1,28 +1,19 @@
 import { useState } from "react"
-import { useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { Seo } from "@/components/atoms/Seo"
 import { PrintChecklist } from "@/components/molecules/PrintChecklist"
 import { useConnectionFeedback } from "@/hooks/useConnectionFeedback"
-import { notify } from "@/lib/notify"
 
-import { occupancyQueryOptions } from "@/features/event-overview/api/occupancy"
-import { overviewKeys } from "@/features/event-overview/api/queryKeys"
-import { ApplicationDecisionDialog } from "@/features/event-overview/components/ApplicationDecisionDialog/ApplicationDecisionDialog"
+import { ApplicationsContent } from "@/features/event-overview/components/ApplicationsContent"
 import { ApplicationsHeader } from "@/features/event-overview/components/ApplicationsHeader"
-import { ApplicationsList } from "@/features/event-overview/components/ApplicationsList/ApplicationsList"
-import { AutomaticCapacity } from "@/features/event-overview/components/AutomaticCapacity"
-import { BulkDecisionDialogs } from "@/features/event-overview/components/BulkDecisionDialogs"
 import { ChangeRequestsPanel } from "@/features/event-overview/components/ChangeRequestsPanel/ChangeRequestsPanel"
-import { SubstituteHistory } from "@/features/event-overview/components/SubstituteHistory"
-import { SubstitutesPanel } from "@/features/event-overview/components/SubstitutesPanel/SubstitutesPanel"
 import { SubstituteTaken } from "@/features/event-overview/components/SubstituteTaken"
 import { UnfinishedEvent } from "@/features/event-overview/components/UnfinishedEvent"
+import { useApplicationDecisions } from "@/features/event-overview/hooks/useApplicationDecisions"
 import { useApplicationPrint } from "@/features/event-overview/hooks/useApplicationPrint"
 import { useApplicationsData } from "@/features/event-overview/hooks/useApplicationsData"
 import { useApplicationSelection } from "@/features/event-overview/hooks/useApplicationSelection"
-import type { ApplicationDecisionDialogProps } from "@/features/event-overview/lib/application-decision"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 import type { SubstituteTaken as SubstituteTakenData } from "@/features/event-overview/lib/substitutes"
 
@@ -50,32 +41,13 @@ export function ApplicationsPage({
   const { page: urlPage, ...filters } = search
   useConnectionFeedback()
   const { t } = useTranslation("eventOverview")
-  const client = useQueryClient()
   const data = useApplicationsData({ eventId, isAutomatic, filters, urlPage, onFiltersChange })
-  const { query, occupancy, terms, view, hasPayments, spreadsheet } = data
+  const { query, occupancy, terms, view, spreadsheet } = data
   const print = useApplicationPrint({ eventId, eventName, occupancy, filteredTermId: filters.term })
-  const { isQueue, isWaitlist, automaticTerm, substituteTerm } = view
+  const { isQueue, isWaitlist, automaticTerm } = view
   const selection = useApplicationSelection(query.data, view.bulkTerm)
-  // A refresh can remove the application from the filtered list while its decision is open.
-  const [rowDecision, setRowDecision] = useState<Pick<
-    ApplicationDecisionDialogProps,
-    "application" | "status"
-  > | null>(null)
   const [taken, setTaken] = useState<SubstituteTakenData | null>(null)
-  const leaveBulk = (title: string, description?: string) => {
-    selection.closeDecision()
-    selection.clear()
-    notify.success(title, description)
-    void client.invalidateQueries({ queryKey: overviewKeys.all() })
-    // Back to the list of all applications, where the new statuses show.
-    const next = { ...filters }
-    delete next.status
-    onFiltersChange(next)
-  }
-  const stayAfterConfirm = () => {
-    void client.invalidateQueries({ queryKey: occupancyQueryOptions(eventId).queryKey })
-    notify.success(t("substitutes.confirmed"))
-  }
+  const decisions = useApplicationDecisions({ eventId, filters, selection, onFiltersChange })
   // Without a term or a room the event takes no applications yet; say what is missing instead.
   const isUnfinished = occupancy.data !== undefined && terms.every((term) => term.roomCount === 0)
   if (isUnfinished && !view.hasFilters && query.data?.length === 0) {
@@ -129,51 +101,16 @@ export function ApplicationsPage({
           }}
         />
       ) : (
-        <>
-          {automaticTerm ? <AutomaticCapacity term={automaticTerm} /> : null}
-          {substituteTerm && (
-            <SubstitutesPanel
-              hasWaitlistedParticipants={(query.data?.length ?? 0) > 0}
-              eventId={eventId}
-              term={substituteTerm}
-              onTaken={setTaken}
-              onConfirmed={stayAfterConfirm}
-            />
-          )}
-          {substituteTerm && (
-            <SubstituteHistory
-              eventId={eventId}
-              term={substituteTerm}
-            />
-          )}
-          <ApplicationsList
-            eventId={eventId}
-            isAutomatic={isAutomatic}
-            filters={filters}
-            data={data}
-            selection={selection}
-            onFiltersChange={onFiltersChange}
-            onDecide={(application, status) => setRowDecision({ application, status })}
-            onConfirmed={stayAfterConfirm}
-            onTaken={setTaken}
-          />
-          {rowDecision && (
-            <ApplicationDecisionDialog
-              {...rowDecision}
-              eventId={eventId}
-              hasPayments={hasPayments}
-              onClose={() => setRowDecision(null)}
-            />
-          )}
-          {selection.decision && (
-            <BulkDecisionDialogs
-              eventId={eventId}
-              decision={selection.decision}
-              onClose={selection.closeDecision}
-              onDone={leaveBulk}
-            />
-          )}
-        </>
+        <ApplicationsContent
+          eventId={eventId}
+          isAutomatic={isAutomatic}
+          filters={filters}
+          data={data}
+          selection={selection}
+          decisions={decisions}
+          onFiltersChange={onFiltersChange}
+          onTaken={setTaken}
+        />
       )}
     </div>
   )
