@@ -10,7 +10,7 @@ import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { EventList } from "@/features/events/components/EventList"
+import { EventList } from "@/features/events/components/EventList/EventList"
 
 const event = {
   id: "e1",
