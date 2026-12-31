@@ -811,10 +811,25 @@ describe("PaymentDetail", () => {
       const field = screen.getByLabelText("Kept amount *")
       await user.clear(field)
       await user.type(field, "2500")
+      const dialog = within(screen.getByRole("dialog"))
+      const date = dialog.getByLabelText("Date *")
+      await user.clear(date)
+      await user.type(date, "12/04/2026")
       await user.tab()
+      await user.click(
+        dialog.getByRole("button", { name: action === "Edit" ? "Save" : "Record amount" }),
+      )
+      const oldError = /cannot be higher than the overpayment of CZK 2,000/
+      expect(await dialog.findByText(oldError)).toBeVisible()
       client.setQueryData(paymentQueryOptions("a1").queryKey, payment(3000))
       expect(await screen.findByText(/(At most|Overpayment): CZK 3,000/)).toBeVisible()
-      expect(screen.getByLabelText("Kept amount *")).toHaveValue("2,500")
+      await waitFor(() => expect(dialog.queryByText(oldError)).not.toBeInTheDocument())
+      expect(dialog.getByLabelText("Kept amount *")).toHaveValue("2,500")
+      expect(date).toHaveValue("12/04/2026")
+      client.setQueryData(paymentQueryOptions("a1").queryKey, payment(2200))
+      expect(
+        await dialog.findByText(/cannot be higher than the overpayment of CZK 2,200/),
+      ).toBeVisible()
     },
   )
 

@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
@@ -51,6 +52,15 @@ export function useCancellationFeeForm({
       amount: groupAmount(String(isEdit ? term.retainedCzk : term.refundableCzk), language),
     },
   })
+  // A background refresh can change a submitted field's error without an input event.
+  const {
+    trigger,
+    formState: { isSubmitted },
+  } = form
+  useEffect(() => {
+    if (isSubmitted) void trigger("amount")
+  }, [isSubmitted, maximum, trigger])
+
   const mutation = useMutation({
     mutationFn: (values: CancellationFeeValues) =>
       writeCancellationFee(application.id, term.termId, {
