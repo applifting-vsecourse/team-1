@@ -10,10 +10,12 @@ export function RoomDragHandle({
   setActivatorNodeRef,
   name,
   isDisabled,
+  isTeam,
   onClick,
 }: Pick<ReturnType<typeof useDraggable>, "attributes" | "listeners" | "setActivatorNodeRef"> & {
   name: string
   isDisabled?: boolean
+  isTeam?: boolean
   onClick: () => void
 }) {
   const { t } = useTranslation("events")
@@ -27,7 +29,7 @@ export function RoomDragHandle({
       size="icon-sm"
       tooltip={false}
       disabled={isDisabled}
-      aria-label={t("roomAssignments.dragAria", { name })}
+      aria-label={t(isTeam ? "roomAssignments.teamDragAria" : "roomAssignments.dragAria", { name })}
       // Enter and Space open the room dialog. The default drag instructions describe a keyboard sensor.
       aria-describedby={undefined}
       className="cursor-grab touch-manipulation text-muted-foreground print:hidden"

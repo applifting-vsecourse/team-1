@@ -236,6 +236,12 @@
     "intro": "You pay per participant according to the modules that are switched on. You can switch on another module at any time in the event settings.",
     "lockReason": "The event already has an application, so the module cannot be switched off.",
     "lockedNote": "A module that is on can no longer be switched off for this event.",
+    "offer": {
+      "locked": "Once enabled, this module can no longer be switched off for this event.",
+      "logistics": "Documents, transport, meals, program and the board in one place.",
+      "price": "{{price}}, excluding VAT",
+      "unlocked": "You can switch the module off only while the event has no applications."
+    },
     "payments": {
       "description": "QR payments, payment records, statement import, reminders",
       "name": "Payments",
@@ -600,6 +606,7 @@
     "teamBadge": "Team",
     "teamConfirm": "Assign anyway",
     "teamDescription": "Choose a room for {{name}}.",
+    "teamDragAria": "Drag team member {{name}}",
     "teamGroup": "Organizing team",
     "teamMenu": "Actions for team member {{name}}",
     "teamMoveTitle": "Move a team member",
