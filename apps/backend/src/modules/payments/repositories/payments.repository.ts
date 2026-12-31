@@ -216,11 +216,11 @@ export class PaymentsRepository {
     return row !== null
   }
 
-  /** The organization of an application of this participant; `null` for someone else's or a missing one. */
   async hasTerm(termId: string, organizationId: string): Promise<boolean> {
     return (await this.prisma.term.count({ where: { id: termId, organizationId } })) > 0
   }
 
+  /** The organization of an application of this participant; `null` for someone else's or a missing one. */
   async findOrganizationOfUser(userId: string, applicationId: string): Promise<string | null> {
     const application = await this.prisma.application.findFirst({
       where: { id: applicationId, userId },
