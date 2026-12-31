@@ -21,7 +21,10 @@ export function ApplicationPaymentStatus({ application }: { application: ListedA
       <Badge variant={paymentStatusBadge[status]}>
         {t(`applications.${APPLICATION_PAYMENT_LABEL[status]}`)}
       </Badge>
-      {isOverpaid ? <OverpaymentTooltip amountCzk={application.amountOverpaidCzk} /> : null}
+      {/* Held also without an overpayment, so the card wraps the same in both states. */}
+      <span className="flex w-8 shrink-0">
+        {isOverpaid ? <OverpaymentTooltip amountCzk={application.amountOverpaidCzk} /> : null}
+      </span>
     </span>
   )
 }

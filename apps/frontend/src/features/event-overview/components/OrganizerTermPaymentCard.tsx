@@ -58,7 +58,10 @@ export function OrganizerTermPaymentCard({
           <Badge variant={paymentStatusBadge[status]}>
             {t(`common:termPayment.status.${status}`)}
           </Badge>
-          <OverpaymentTooltip amountCzk={term.refundableCzk} />
+          {/* Held also without an overpayment, so the header wraps the same in both states. */}
+          <span className="flex w-8 shrink-0">
+            <OverpaymentTooltip amountCzk={term.refundableCzk} />
+          </span>
         </span>
       </div>
       <dl

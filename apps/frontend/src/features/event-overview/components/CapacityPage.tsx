@@ -240,7 +240,9 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
                       label={t("capacity.freeColumn")}
                       className="lg:justify-end"
                     >
-                      <span className="text-sm font-medium tabular-nums">{term.free}</span>
+                      <span className="text-sm font-medium tabular-nums">
+                        {Math.max(0, term.free)}
+                      </span>
                     </Cell>
                   </>
                 )}
@@ -428,8 +430,9 @@ function MetricCard({
   return (
     <Card className="gap-2 px-6">
       <h4 className="text-xs font-medium text-muted-foreground">{label}</h4>
-      <div className="flex items-center gap-2">
-        <p className="text-4xl font-bold tracking-tight tabular-nums">
+      <div className="@container flex items-center gap-2">
+        {/* Three cards from `md`: a narrow one takes smaller figures, so three digits and the triangle fit. */}
+        <p className="text-2xl font-bold tracking-tight whitespace-nowrap tabular-nums @[13rem]:text-4xl">
           {occupied} / {figures.capacity}
         </p>
         <OverCapacityTooltip excess={occupied - figures.capacity} />

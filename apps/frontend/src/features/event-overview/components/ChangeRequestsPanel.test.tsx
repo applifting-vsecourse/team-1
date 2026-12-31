@@ -81,6 +81,30 @@ beforeEach(() => {
 })
 
 describe("ChangeRequestsPanel", () => {
+  it("offers no free bed, not a negative count, for a term over its capacity", async () => {
+    const answer = get.getMockImplementation() as (path: string) => { json: () => Promise<unknown> }
+    get.mockImplementation((path: string) => ({
+      json: async () => {
+        const body = await answer(path).json()
+        if (path.endsWith("occupancy")) {
+          ;(
+            body as { terms: { byGender: { MALE: { free: number } } }[] }
+          ).terms[0]!.byGender.MALE.free = -5
+        }
+        return body
+      },
+    }))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    renderTestRoute(
+      <QueryClientProvider client={client}>
+        <ChangeRequestsPanel eventId="e1" />
+      </QueryClientProvider>,
+    )
+    await userEvent.setup().click(await screen.findByRole("heading", { name: "Adam Test" }))
+    expect(await screen.findByText(/0 free beds/)).toBeInTheDocument()
+    expect(screen.queryByText(/-5/)).not.toBeInTheDocument()
+  })
+
   it("opens the review dialog and approves the request", async () => {
     patch.mockResolvedValue(undefined)
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })

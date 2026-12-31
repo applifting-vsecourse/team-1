@@ -204,6 +204,9 @@ describe("CapacityPage", () => {
     const triangle = await screen.findByRole("button", { name: "Over capacity: 2" })
     expect(triangle.closest("a")).toBeNull()
     expect(screen.getByText("102 / 100")).not.toHaveClass("text-destructive")
+    // The free places column stops at zero; the triangle carries the excess.
+    expect(screen.queryByText("-2")).not.toBeInTheDocument()
+    expect(screen.getByText("0")).toBeVisible()
     expect(screen.getByRole("link", { name: /Letní turnus 1/ })).toHaveAttribute(
       "href",
       expect.stringContaining("termId=t1"),

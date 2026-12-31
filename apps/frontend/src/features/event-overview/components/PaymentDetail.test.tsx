@@ -833,7 +833,7 @@ describe("PaymentDetail", () => {
     setup()
     const triangle = await screen.findByRole("button", { name: /^Overpayment: CZK\s500$/ })
     const card = triangle.closest<HTMLElement>("[data-slot=card]")!
-    expect(triangle.previousSibling).toHaveTextContent("Paid")
+    expect(triangle.parentElement!.previousSibling).toHaveTextContent("Paid")
     expect(screen.queryByText("Overpaid")).not.toBeInTheDocument()
     expect(within(card).getByText("Overpayment").nextSibling).toHaveTextContent("500")
     expect(within(card).getByText("Variable symbol")).toBeInTheDocument()
