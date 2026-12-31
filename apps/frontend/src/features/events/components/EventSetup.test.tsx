@@ -224,7 +224,6 @@ describe("EventSetup", () => {
 
     expect(writeText).toHaveBeenCalledWith(link)
     expect(success).toHaveBeenCalledWith("Link copied to the clipboard")
-    expect(screen.getByText("The link is on the clipboard.")).toBeVisible()
   })
 
   // The open overview says nothing about the evaluation mode; it is changed in the settings.

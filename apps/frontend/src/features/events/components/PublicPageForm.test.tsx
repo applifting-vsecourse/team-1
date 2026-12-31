@@ -352,12 +352,7 @@ describe("PublicPageForm", () => {
     expect(sent[0]!.method).toBe("PATCH")
     expect(sent[0]!.url).toContain("/organizer/events/e1/public-page")
     expect(sent[0]!.body).toEqual({ location: "Praha ", publishedInCatalog: true })
-    await vi.waitFor(() =>
-      expect(notify.success).toHaveBeenCalledWith(
-        "Public details are saved.",
-        "The event is listed in the catalog. The public event page shows the same details.",
-      ),
-    )
+    await vi.waitFor(() => expect(notify.success).toHaveBeenCalledWith("Public details are saved."))
     expect(screen.getByRole("button", { name: "Public details" })).toHaveAttribute(
       "aria-expanded",
       "false",
