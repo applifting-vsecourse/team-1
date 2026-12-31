@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { notify } from "@/lib/notify"
 
-import { EventTerms } from "@/features/events/components/EventTerms"
+import { EventTerms } from "./-EventTerms"
 
 const event = {
   id: "e1",
