@@ -443,12 +443,19 @@
   "registration": {
     "addUpcomingTerm": "Add a term that hasn’t started yet.",
     "back": "Back",
+    "calendar": {
+      "latest": "You can launch no later than {{date}}, the day before the term starts.",
+      "nearestTerm": "Nearest term {{range}}",
+      "newTerm": "New term {{range}}",
+      "noTerm": "The event has no term yet, so you can choose any day from today."
+    },
     "cancelSchedule": "Cancel schedule",
     "changeMode": "Change",
     "confirmAction": "Launch registration",
     "confirmBody": "People can apply through the public link immediately. Launching cannot be undone.",
     "confirmTitle": "Launch registration?",
     "dateLabel": "Launch date *",
+    "dateOutOfRange": "Choose a day from {{from}} to {{to}}. The nearest term starts on {{start}}.",
     "dateTime": "{{date}} at {{time}}",
     "editTime": "Change time",
     "launchNow": "Launch now",
@@ -1094,7 +1101,6 @@
     "general": "General",
     "payments": "Payments",
     "public": "Public details",
-
     "title": "Event settings"
   },
   "terms": {
@@ -1209,6 +1215,9 @@
       "endsOn": "End date *",
       "fieldRequired": "Fill in this field.",
       "lastPayment": "Payment is due by {{date}}, the day before the term starts.",
+      "launchStep": "Registration launch",
+      "launchWarning": "The new term starts on {{start}}. The launch scheduled for {{dateTime}} would be after the start.",
+      "launchWarningTitle": "Change the registration launch date",
       "missingDue": "The term now starts on {{start}} and has no payment due date yet.",
       "name": "Term name",
       "nameHint": "If you leave the name blank, applicants will see the term dates.",

@@ -49,12 +49,17 @@ export class TermsService {
     ]
   }
 
-  async create(user: Identity, eventId: string, input: NewTermInput): Promise<EventTerm> {
+  async create(
+    user: Identity,
+    eventId: string,
+    { registrationAt, ...input }: NewTermInput & { registrationAt?: string },
+  ): Promise<EventTerm> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const term = this.validated(input)
     return this.unitOfWork.forEvent(eventId, async (tx) => {
       const [numberedTerm] = await this.newTerms(tx, organizationId, eventId, [term])
       await this.eventSetup.preserveCompletedSetup(tx, eventId, organizationId)
+      await this.eventSetup.rescheduleForNewTerm(tx, eventId, term.startsOn, registrationAt)
       return this.repository.create(tx, organizationId, eventId, numberedTerm)
     })
   }

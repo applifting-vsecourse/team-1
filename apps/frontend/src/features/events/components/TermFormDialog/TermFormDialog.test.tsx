@@ -3,6 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, expect, it, vi } from "vitest"
 
+import { eventKeys } from "@/lib/queryKeys"
+
 import type { EventTerm } from "@/features/events/api/terms"
 
 import { TermFormDialog } from "./TermFormDialog"
@@ -102,4 +104,52 @@ it("warns before saving changed term dates and hides the warning when reverted",
   await user.clear(start)
   await user.type(start, "02/08/2027")
   expect(screen.queryByText(warning)).not.toBeInTheDocument()
+})
+
+it("forces a new launch time in a second step when the new term begins before it", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] })
+  vi.setSystemTime(new Date("2027-06-14T10:00:00Z"))
+  const user = userEvent.setup()
+  const posted: unknown[] = []
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const request = input as Request
+    if (request.method === "POST") posted.push(await request.clone().json())
+    return new Response("{}", { status: 500 })
+  })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
+  })
+  client.setQueryData(eventKeys.detail("e1"), {
+    scheduledRegistrationAt: "2027-06-28T07:00:00.000Z",
+    registrationLaunchedAt: null,
+    terms: [],
+  })
+  render(
+    <QueryClientProvider client={client}>
+      <TermFormDialog
+        eventId="e1"
+        term={null}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+        onCancelTerm={vi.fn()}
+      />
+    </QueryClientProvider>,
+  )
+
+  await user.type(screen.getByRole("textbox", { name: /start date/i }), "26/06/2027")
+  await user.type(screen.getByRole("textbox", { name: /end date/i }), "02/07/2027")
+  await user.type(screen.getByRole("spinbutton", { name: /price/i }), "5200")
+  await user.click(screen.getByRole("button", { name: "Continue" }))
+
+  expect(await screen.findByText("Change the registration launch date")).toBeVisible()
+  expect(screen.getByText("New term 26 Jun – 2 Jul 2027")).toBeVisible()
+  expect(screen.getByText("26")).toBeDisabled()
+  const add = screen.getByRole("button", { name: "Add term" })
+  expect(add).toBeDisabled()
+  await user.click(screen.getByText("21"))
+  await user.click(add)
+  await waitFor(() =>
+    expect(posted).toEqual([expect.objectContaining({ registrationAt: "2027-06-21T09:00" })]),
+  )
+  vi.useRealTimers()
 })

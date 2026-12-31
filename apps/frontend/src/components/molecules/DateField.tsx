@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ComponentProps } from "react"
+import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { Calendar as CalendarIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -40,6 +40,8 @@ type DateFieldProps = Omit<
   min?: string
   unavailablePeriod?: { startsOn: string; endsOn: string }
   max?: string
+  /** Replaces the texts under the calendar grid. */
+  footer?: ReactNode
   /**
    * Also asks for a time of day: the value is `yyyy-MM-ddTHH:mm` and the calendar gets a time
    * field. Off by default — a day-only field looks and works as before.
@@ -78,6 +80,7 @@ export function DateField({
   hasTime = false,
   openOn,
   unavailablePeriod,
+  footer,
   isCompact = false,
   onBlur,
   className,
@@ -240,6 +243,7 @@ export function DateField({
           startMonth={minDate ?? new Date(firstYear, 0, 1)}
           endMonth={period?.to ?? maxDate ?? new Date(lastYear, 11, 1)}
           unavailablePeriod={period}
+          footer={footer}
           min={minDate}
           max={maxDate}
         />

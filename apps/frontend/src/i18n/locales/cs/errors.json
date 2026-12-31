@@ -108,6 +108,7 @@
   "REFUND_EXCEEDS_OVERPAYMENT": "Částka převyšuje aktuální přeplatek. Obnovte detail a zkontrolujte vrácenou částku.",
   "REFUND_EXCEEDS_OVERPAYMENT_limit": "Maximální částka, kterou lze vrátit, je {{maximum}} Kč.",
   "REFUND_TERM_REQUIRED": "Vratka musí být vedená u konkrétního termínu.",
+  "REGISTRATION_AFTER_TERM_START": "Spuštění musí být nejpozději den před začátkem nejbližšího termínu.",
   "REGISTRATION_ALREADY_LAUNCHED": "Přihlášky už byly spuštěny.",
   "REGISTRATION_INVALID_TIME": "Zadejte platné datum a čas v časovém pásmu Praha.",
   "REGISTRATION_NOT_LAUNCHED": "Přihlášky ještě nebyly spuštěny.",

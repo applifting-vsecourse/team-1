@@ -180,6 +180,54 @@ describe("EventSettings", () => {
     ).toBe(true)
   })
 
+  it("limits the launch date to the days before the nearest upcoming term", async () => {
+    const summary = {
+      id: "t1",
+      name: null,
+      paymentDueOn: null,
+      roomMode: "SHARED",
+      roomCount: 1,
+      capacity: 4,
+      confirmedCount: 0,
+    }
+    renderSettings({
+      ...event,
+      terms: [
+        { ...summary, startsOn: "2027-06-01", endsOn: "2027-06-05" },
+        { ...summary, id: "t2", startsOn: "2027-06-19", endsOn: "2027-06-25" },
+      ],
+    })
+    const user = userEvent.setup()
+    const date = await screen.findByLabelText(/Launch date/)
+    const time = screen.getByLabelText(/Launch time/)
+    await user.type(date, "19/06/2027")
+    await user.type(time, "09:00")
+    await user.click(screen.getByRole("button", { name: "Schedule launch" }))
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Choose a day from 1 Jun to 18 Jun 2027. The nearest term starts on 19 Jun 2027.",
+    )
+    expect(date).toHaveAttribute("aria-invalid", "true")
+    expect(time).toHaveAttribute("aria-invalid", "false")
+
+    await user.click(
+      within(date.closest("form")!).getByRole("button", { name: /date in the calendar/ }),
+    )
+    expect(screen.getByText("Nearest term 19–25 Jun 2027")).toBeVisible()
+    expect(screen.getByText("18")).toBeEnabled()
+    expect(screen.getByText("19")).toBeDisabled()
+    expect(screen.getByText("26")).toBeDisabled()
+  })
+
+  it("has no upper bound for the launch date of an event without a term", async () => {
+    renderSettings(event)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: /date in the calendar/ }))
+    expect(
+      screen.getByText("The event has no term yet, so you can choose any day from today."),
+    ).toBeVisible()
+    expect(screen.getByText("30")).toBeEnabled()
+  })
+
   it("takes the launch time from the menu or as typed, and nothing but a time", async () => {
     renderSettings(event)
     const user = userEvent.setup()

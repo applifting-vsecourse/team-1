@@ -26,6 +26,7 @@ export function TermFormFooter({
   backToPeriod: () => void
 }) {
   const { t } = useTranslation("events")
+  const isSecondStep = step === "due" || step === "launch"
   return (
     <DialogFooter>
       {term && step === "single" ? (
@@ -49,11 +50,11 @@ export function TermFormFooter({
         onClick={(event) => {
           // A second click on Back must not discard the edit after returning to step one.
           if (step === "period" && event.detail > 1) return
-          if (step === "due") backToPeriod()
+          if (isSecondStep) backToPeriod()
           else onClose()
         }}
       >
-        {t(step === "due" ? "terms.form.returnToTerm" : "terms.form.close")}
+        {t(isSecondStep ? "terms.form.returnToTerm" : "terms.form.close")}
       </Button>
       <PendingButton
         type="submit"

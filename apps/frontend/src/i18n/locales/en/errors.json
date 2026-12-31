@@ -108,6 +108,7 @@
   "REFUND_EXCEEDS_OVERPAYMENT": "The amount exceeds the current overpayment. Refresh the detail and check the refunded amount.",
   "REFUND_EXCEEDS_OVERPAYMENT_limit": "The maximum refundable amount is CZK {{maximum}}.",
   "REFUND_TERM_REQUIRED": "A refund must be recorded for a specific term.",
+  "REGISTRATION_AFTER_TERM_START": "The launch must be no later than the day before the nearest term starts.",
   "REGISTRATION_ALREADY_LAUNCHED": "Registration has already launched.",
   "REGISTRATION_INVALID_TIME": "Enter a valid date and time in the Prague time zone.",
   "REGISTRATION_NOT_LAUNCHED": "Registration has not launched yet.",

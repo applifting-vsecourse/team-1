@@ -1,6 +1,7 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
   canLaunchRegistration,
+  decideLaunchForNewTerm,
   decideRegistrationLaunch,
   RegistrationLaunchCommand,
   RegistrationLaunchRejection,
@@ -17,6 +18,7 @@ const rejectionStatus: Record<RegistrationLaunchRejection, HttpStatus> = {
   REGISTRATION_NOT_READY: HttpStatus.CONFLICT,
   REGISTRATION_INVALID_TIME: HttpStatus.BAD_REQUEST,
   REGISTRATION_TIME_IN_PAST: HttpStatus.BAD_REQUEST,
+  REGISTRATION_AFTER_TERM_START: HttpStatus.BAD_REQUEST,
 }
 
 @Injectable()
@@ -45,6 +47,23 @@ export class RegistrationLaunchService {
     if (!rejection) return
     const status = rejection === "NOT_FOUND" ? HttpStatus.NOT_FOUND : rejectionStatus[rejection]
     throw new AppException(status, rejection)
+  }
+
+  /** Runs before the term is written; a rejection rolls the whole creation back. */
+  async rescheduleForNewTerm(
+    tx: Transaction,
+    eventId: string,
+    startsOn: string,
+    scheduledFor?: string,
+  ): Promise<void> {
+    const state = await this.repository.findState(tx, eventId)
+    if (!state) return
+    const decision = decideLaunchForNewTerm(state, new Date(startsOn), scheduledFor, new Date())
+    if (!decision) return
+    if (decision.kind === "reject") {
+      throw new AppException(rejectionStatus[decision.rejection], decision.rejection)
+    }
+    await this.repository.setSchedule(tx, eventId, decision.scheduledAt)
   }
 
   async launchDue(scope: ScheduledRegistrationScope = {}): Promise<void> {

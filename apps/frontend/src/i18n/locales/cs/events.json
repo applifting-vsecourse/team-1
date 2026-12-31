@@ -443,12 +443,19 @@
   "registration": {
     "addUpcomingTerm": "Přidejte termín, který ještě nezačal.",
     "back": "Zpět",
+    "calendar": {
+      "latest": "Spustit jde nejpozději {{date}}, den před začátkem termínu.",
+      "nearestTerm": "Nejbližší termín {{range}}",
+      "newTerm": "Nový termín {{range}}",
+      "noTerm": "Akce zatím nemá termín, vybrat jde kterýkoli den od dneška."
+    },
     "cancelSchedule": "Zrušit naplánování",
     "changeMode": "Změnit",
     "confirmAction": "Spustit přihlášky",
     "confirmBody": "Přihlášky půjde hned podávat přes veřejný odkaz. Spuštění nejde vrátit zpět.",
     "confirmTitle": "Spustit přihlášky?",
     "dateLabel": "Datum spuštění *",
+    "dateOutOfRange": "Vyberte den od {{from}} do {{to}}. Nejbližší termín začíná {{start}}.",
     "dateTime": "{{date}} v {{time}}",
     "editTime": "Změnit čas",
     "launchNow": "Spustit nyní",
@@ -1094,7 +1101,6 @@
     "general": "Obecné",
     "payments": "Platby",
     "public": "Veřejné údaje",
-
     "title": "Nastavení akce"
   },
   "terms": {
@@ -1209,6 +1215,9 @@
       "endsOn": "Datum konce *",
       "fieldRequired": "Vyplňte toto pole.",
       "lastPayment": "Splatnost nejpozději {{date}}, den před začátkem termínu.",
+      "launchStep": "Spuštění přihlášek",
+      "launchWarning": "Nový termín začíná {{start}}. Naplánované spuštění {{dateTime}} by bylo až po začátku.",
+      "launchWarningTitle": "Změňte datum spuštění přihlášek",
       "missingDue": "Termín nově začíná {{start}} a nemá dosud nastavenou splatnost.",
       "name": "Název termínu",
       "nameHint": "Bez názvu se přihlašovateli zobrazí datum termínu.",

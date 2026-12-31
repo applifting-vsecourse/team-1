@@ -2,18 +2,23 @@ import { isIsoDate } from "@/lib/date-input"
 
 import type { EventTerm } from "@/features/events/api/terms"
 import { hasTermBegun } from "@/features/events/lib/payment-date"
+import { pragueLaunchFields } from "@/features/events/lib/registration-launch"
 
-export type TermStep = "single" | "period" | "due"
+export type TermStep = "single" | "period" | "due" | "launch"
 
 export function termStep(
   isPaymentDateFixed: boolean,
   term: Pick<EventTerm, "startsOn" | "paymentDueOn"> | null,
   startsOn: string,
-  isChoosingDue: boolean,
+  isOnSecondStep: boolean,
+  isNewLaunchNeeded = false,
 ): TermStep {
+  if (!term) {
+    if (!isNewLaunchNeeded) return "single"
+    return isOnSecondStep ? "launch" : "period"
+  }
   if (
     !isPaymentDateFixed ||
-    !term ||
     startsOn === term.startsOn ||
     !isIsoDate(startsOn) ||
     hasTermBegun(startsOn) ||
@@ -21,7 +26,19 @@ export function termStep(
   ) {
     return "single"
   }
-  return isChoosingDue ? "due" : "period"
+  return isOnSecondStep ? "due" : "period"
+}
+
+/** A new term that begins on or before the scheduled launch day forces a new one (D-387). */
+export function isLaunchTooLate(
+  event:
+    { scheduledRegistrationAt: string | null; registrationLaunchedAt: string | null } | undefined,
+  startsOn: string,
+) {
+  const scheduled = event?.scheduledRegistrationAt
+  if (!scheduled || event.registrationLaunchedAt) return false
+  if (!isIsoDate(startsOn) || hasTermBegun(startsOn)) return false
+  return pragueLaunchFields(new Date(scheduled)).date >= startsOn
 }
 
 export function haveDatesChanged(

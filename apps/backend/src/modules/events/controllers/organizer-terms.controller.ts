@@ -1,6 +1,7 @@
 import {
   BulkTermPriceDto,
   CancelTermDto,
+  CreateTermDto,
   DuplicateTermDto,
   NewTermDto,
   TermSeriesDto,
@@ -59,7 +60,7 @@ export class OrganizerTermsController {
   async create(
     @User() user: Identity,
     @Param("eventId") eventId: string,
-    @Body() dto: NewTermDto,
+    @Body() dto: CreateTermDto,
   ): Promise<TermResponseDto> {
     return TermResponseDto.fromDomain(await this.terms.create(user, eventId, dto))
   }

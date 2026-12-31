@@ -294,6 +294,25 @@ describe("registration launch (integration)", () => {
     expect(await publicStatuses(publicToken)).toEqual([404, 404, 404])
   })
 
+  it("lets a term before the scheduled launch in only together with a new launch time", async () => {
+    const { id } = await fixture({ hasRoom: false })
+    expect((await schedule(id, FUTURE_WALL_TIME)).status).toBe(200)
+    const late = await schedule(id, "2099-07-01T00:00")
+    expect(await late.json()).toMatchObject({ code: "REGISTRATION_AFTER_TERM_START" })
+
+    const term = { startsOn: "2099-05-10", endsOn: "2099-05-17", priceCzk: 1000 }
+    const add = (registrationAt?: string) =>
+      request(id, "/terms", "POST", { ...term, registrationAt })
+    const rejected = await add()
+    expect(rejected.status).toBe(400)
+    expect(await rejected.json()).toMatchObject({ code: "REGISTRATION_AFTER_TERM_START" })
+    expect((await add("2099-05-10T09:00")).status).toBe(400)
+    expect(await prisma.term.count({ where: { eventId: id } })).toBe(1)
+
+    expect((await add("2099-05-09T09:00")).status).toBe(201)
+    expect(await detail(id)).toMatchObject({ scheduledRegistrationAt: "2099-05-09T07:00:00.000Z" })
+  })
+
   it("launches a due, ready event without any organizer or participant request", async () => {
     const { id } = await fixture()
     expect((await schedule(id, FUTURE_WALL_TIME)).status).toBe(200)

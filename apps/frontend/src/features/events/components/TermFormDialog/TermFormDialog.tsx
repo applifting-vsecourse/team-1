@@ -21,6 +21,7 @@ import { TermDateAndPriceFields } from "@/features/events/components/TermDateAnd
 import { useTermForm } from "./hooks/useTermForm"
 import { TermDueStep } from "./TermDueStep"
 import { TermFormFooter } from "./TermFormFooter"
+import { TermLaunchStep } from "./TermLaunchStep"
 
 type TermFormDialogProps = {
   eventId: string
@@ -52,7 +53,15 @@ export function TermFormDialog({
   const { form, step, startsOn, endsOn, due, shouldWarnAboutStays, isPending, error, submit } =
     state
   const fields = { form, startsOn, endsOn, isPending }
-  const description = isPaymentDateFixed ? null : t("terms.form.description")
+  const isNarrow = isPaymentDateFixed || step === "launch"
+  const description = isNarrow ? null : t("terms.form.description")
+  const isSecondStep = step === "due" || step === "launch"
+  const stepTitle =
+    step === "due"
+      ? t("terms.form.dueStep")
+      : step === "launch"
+        ? t("terms.form.launchStep")
+        : t("terms.form.periodStep")
   return (
     <Dialog
       open
@@ -61,10 +70,7 @@ export function TermFormDialog({
       }}
     >
       <DialogContent
-        className={cn(
-          "gap-4 p-4 sm:p-6",
-          isPaymentDateFixed ? "sm:max-w-lg" : "max-sm:px-3 sm:max-w-200",
-        )}
+        className={cn("gap-4 p-4 sm:p-6", isNarrow ? "sm:max-w-lg" : "max-sm:px-3 sm:max-w-200")}
         aria-describedby={description ? "term-form-description" : undefined}
         closeButtonDisabled={isPending}
         onInteractOutside={(event) => event.preventDefault()}
@@ -88,12 +94,19 @@ export function TermFormDialog({
           >
             {step !== "single" ? (
               <DialogStep
-                step={step === "due" ? 2 : 1}
+                step={isSecondStep ? 2 : 1}
                 total={2}
-                title={t(step === "due" ? "terms.form.dueStep" : "terms.form.periodStep")}
+                title={stepTitle}
               />
             ) : null}
-            {step === "due" && term ? (
+            {step === "launch" ? (
+              <TermLaunchStep
+                key={startsOn}
+                startsOn={startsOn}
+                launch={state.launch}
+                isPending={isPending}
+              />
+            ) : step === "due" && term ? (
               <TermDueStep
                 key={startsOn}
                 startsOn={startsOn}

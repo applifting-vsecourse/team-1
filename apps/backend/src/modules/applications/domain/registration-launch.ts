@@ -31,6 +31,7 @@ export type RegistrationLaunchRejection =
   | "REGISTRATION_NOT_READY"
   | "REGISTRATION_INVALID_TIME"
   | "REGISTRATION_TIME_IN_PAST"
+  | "REGISTRATION_AFTER_TERM_START"
 
 type LaunchDecision =
   | { kind: "launch"; rejection?: RegistrationLaunchRejection }
@@ -56,10 +57,40 @@ export function decideRegistrationLaunch(
   }
   if (command.scheduledFor === null) return { kind: "schedule", scheduledAt: null }
 
-  const scheduledAt = parsePragueLaunchTime(command.scheduledFor)
-  if (!scheduledAt) return { kind: "reject", rejection: "REGISTRATION_INVALID_TIME" }
-  if (scheduledAt <= now) return { kind: "reject", rejection: "REGISTRATION_TIME_IN_PAST" }
-  return { kind: "schedule", scheduledAt }
+  return decideLaunchTime(command.scheduledFor, state.terms, now)
+}
+
+/** A launch is scheduled from today to the day before the nearest term that has not started (D-387). */
+function decideLaunchTime(wallClock: string, terms: { startsOn: Date }[], now: Date) {
+  const reject = (rejection: RegistrationLaunchRejection) => ({
+    kind: "reject" as const,
+    rejection,
+  })
+  const scheduledAt = parsePragueLaunchTime(wallClock)
+  if (!scheduledAt) return reject("REGISTRATION_INVALID_TIME")
+  if (scheduledAt <= now) return reject("REGISTRATION_TIME_IN_PAST")
+  const today = todayInPrague(now)
+  const launchDay = todayInPrague(scheduledAt)
+  if (terms.some(({ startsOn }) => startsOn > today && launchDay >= startsOn)) {
+    return reject("REGISTRATION_AFTER_TERM_START")
+  }
+  return { kind: "schedule" as const, scheduledAt }
+}
+
+/** `null`: the new term leaves the scheduled launch as it is. */
+export function decideLaunchForNewTerm(
+  state: RegistrationLaunchState,
+  startsOn: Date,
+  scheduledFor: string | undefined,
+  now: Date,
+) {
+  const { scheduledRegistrationAt: scheduled, registrationLaunchedAt } = state
+  if (!scheduled || registrationLaunchedAt) return null
+  if (startsOn <= todayInPrague(now) || todayInPrague(scheduled) < startsOn) return null
+  if (!scheduledFor) {
+    return { kind: "reject" as const, rejection: "REGISTRATION_AFTER_TERM_START" as const }
+  }
+  return decideLaunchTime(scheduledFor, [...state.terms, { startsOn }], now)
 }
 
 const pragueClock = new Intl.DateTimeFormat("en-GB", {

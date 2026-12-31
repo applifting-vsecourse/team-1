@@ -1,4 +1,5 @@
 import {
+  decideLaunchForNewTerm,
   decideRegistrationLaunch,
   parsePragueLaunchTime,
   RegistrationLaunchState,
@@ -80,5 +81,55 @@ describe("decideRegistrationLaunch", () => {
       kind: "reject",
       rejection: "REGISTRATION_ALREADY_LAUNCHED",
     })
+  })
+})
+
+describe("allowed launch days (D-387)", () => {
+  const now = new Date("2027-07-05T10:00:00Z")
+  const term = (day: string) => ({
+    startsOn: new Date(day),
+    endsOn: new Date(day),
+    roomCount: 0,
+  })
+  const state = (...days: string[]): RegistrationLaunchState => ({
+    scheduledRegistrationAt: null,
+    registrationLaunchedAt: null,
+    evaluationModePending: false,
+    terms: days.map(term),
+  })
+  const decide = (current: RegistrationLaunchState, scheduledFor: string) =>
+    decideRegistrationLaunch(current, { scheduledFor }, now).kind
+
+  it.each([
+    ["2027-07-05T13:00", "schedule"],
+    ["2027-07-18T23:59", "schedule"],
+    ["2027-07-19T00:00", "reject"],
+    ["2027-08-01T09:00", "reject"],
+  ])("decides %s before a term starting on 19 July", (scheduledFor, kind) => {
+    expect(decide(state("2027-08-02", "2027-07-19"), scheduledFor)).toBe(kind)
+  })
+
+  it("ignores a term that has started and has no upper bound without an upcoming one", () => {
+    expect(decide(state("2027-07-05", "2027-07-19"), "2027-07-10T09:00")).toBe("schedule")
+    expect(decide(state("2027-07-05"), "2028-01-01T09:00")).toBe("schedule")
+    expect(decide(state(), "2028-01-01T09:00")).toBe("schedule")
+  })
+
+  const planned = {
+    ...state("2027-08-02"),
+    scheduledRegistrationAt: new Date("2027-07-18T22:00:00Z"), // 19 July, midnight in Prague
+  }
+  const forNewTerm = (startsOn: string, scheduledFor?: string) =>
+    decideLaunchForNewTerm(planned, new Date(startsOn), scheduledFor, now)
+
+  it("asks for a new launch time only when the new term begins by the scheduled day", () => {
+    expect(forNewTerm("2027-07-20")).toBeNull()
+    expect(forNewTerm("2027-07-05")).toBeNull()
+    expect(forNewTerm("2027-07-19")).toEqual({
+      kind: "reject",
+      rejection: "REGISTRATION_AFTER_TERM_START",
+    })
+    expect(forNewTerm("2027-07-19", "2027-07-19T09:00")?.kind).toBe("reject")
+    expect(forNewTerm("2027-07-19", "2027-07-18T09:00")?.kind).toBe("schedule")
   })
 })

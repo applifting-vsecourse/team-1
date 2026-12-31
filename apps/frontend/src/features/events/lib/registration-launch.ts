@@ -1,6 +1,6 @@
 import { currentLanguage, i18n } from "@/i18n"
 import { formatDate } from "@/lib/date"
-import { todayIsoInAppZone } from "@/lib/date-input"
+import { isIsoDate, parseTimeInput, todayIsoInAppZone } from "@/lib/date-input"
 
 import type { OrganizerEvent } from "@/features/events/api/events"
 
@@ -28,6 +28,41 @@ export function registrationDateTime(instant: string) {
     date: formatDate(date),
     time: currentLanguage() === "cs" ? time.replace(/^0/, "") : time,
   })
+}
+
+/**
+ * The nearest term that has not started: a launch is scheduled before it (D-387). The server
+ * checks the same rule in `decideLaunchTime`.
+ */
+export function nearestUpcomingTerm<T extends { startsOn: string }>(
+  terms: T[],
+  today = todayIsoInAppZone(),
+): T | undefined {
+  return terms
+    .filter(({ startsOn }) => startsOn > today)
+    .sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0]
+}
+
+export type LaunchTimeError =
+  "REGISTRATION_INVALID_TIME" | "REGISTRATION_TIME_IN_PAST" | "REGISTRATION_AFTER_TERM_START"
+
+export function checkLaunchTime(
+  date: string,
+  time: string,
+  terms: { startsOn: string }[],
+  at = new Date(),
+): { scheduledFor: string } | { error: LaunchTimeError } {
+  const parsedTime = parseTimeInput(time)
+  if (!isIsoDate(date) || !parsedTime) return { error: "REGISTRATION_INVALID_TIME" }
+  const now = pragueLaunchFields(at)
+  const upcoming = nearestUpcomingTerm(terms, now.date)
+  // With a term, a past day is outside the allowed days as much as a late one.
+  if (upcoming && (date < now.date || date >= upcoming.startsOn)) {
+    return { error: "REGISTRATION_AFTER_TERM_START" }
+  }
+  const scheduledFor = `${date}T${parsedTime}`
+  if (scheduledFor <= `${now.date}T${now.time}`) return { error: "REGISTRATION_TIME_IN_PAST" }
+  return { scheduledFor }
 }
 
 export function canLaunchNow(event: OrganizerEvent) {

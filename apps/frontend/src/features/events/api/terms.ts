@@ -73,7 +73,10 @@ export const termCancellationStatusQueryOptions = (eventId: string) =>
   })
 
 /** `POST /api/organizer/events/:eventId/terms`. */
-export async function createTerm(eventId: string, input: TermInput): Promise<EventTerm> {
+export async function createTerm(
+  eventId: string,
+  input: TermInput & { registrationAt?: string },
+): Promise<EventTerm> {
   return termSchema.parse(await api.post(termsPath(eventId), { json: input }).json())
 }
 

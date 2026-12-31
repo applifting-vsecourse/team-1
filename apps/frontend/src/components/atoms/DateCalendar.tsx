@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import {
   addMonths,
   clamp,
@@ -45,6 +45,8 @@ type Props = (PropsRangeRequired | PropsSingleRequired) & {
   min?: Date
   unavailablePeriod?: { from: Date; to: Date }
   max?: Date
+  /** Replaces the texts under the grid. */
+  footer?: ReactNode
 }
 type View = "days" | "months" | "years"
 
@@ -63,6 +65,7 @@ export function DateCalendar({
   min,
   max,
   unavailablePeriod,
+  footer,
   isDisabled = false,
   isCompact = false,
   className,
@@ -285,23 +288,24 @@ export function DateCalendar({
               range_middle: "calendar-middle",
             }}
           />
-          {unavailablePeriod && max ? (
-            <div className="flex flex-col gap-2 text-sm">
-              <p className="flex items-center gap-2">
-                <span className="h-3 w-5 rounded bg-disabled" />
-                {t("calendar.termRange", {
-                  range: formatDateRange(unavailablePeriod.from, unavailablePeriod.to, {
-                    shouldShowYear: true,
-                  }),
-                })}
-              </p>
-              <p className="max-w-64 text-muted-foreground">
-                {t("calendar.latestDue", { date: formatDate(max) })}
-              </p>
-            </div>
-          ) : isCompact ? null : (
-            <p className="text-sm text-muted-foreground">{t(hint)}</p>
-          )}
+          {footer ??
+            (unavailablePeriod && max ? (
+              <div className="flex flex-col gap-2 text-sm">
+                <p className="flex items-center gap-2">
+                  <span className="h-3 w-5 rounded bg-disabled" />
+                  {t("calendar.termRange", {
+                    range: formatDateRange(unavailablePeriod.from, unavailablePeriod.to, {
+                      shouldShowYear: true,
+                    }),
+                  })}
+                </p>
+                <p className="max-w-64 text-muted-foreground">
+                  {t("calendar.latestDue", { date: formatDate(max) })}
+                </p>
+              </div>
+            ) : isCompact ? null : (
+              <p className="text-sm text-muted-foreground">{t(hint)}</p>
+            ))}
           <img
             ref={first}
             src={startCorner}

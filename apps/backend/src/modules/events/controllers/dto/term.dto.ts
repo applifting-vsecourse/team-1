@@ -60,6 +60,17 @@ export class NewTermDto extends TermDto {
   paymentDueOn?: string
 }
 
+export class CreateTermDto extends NewTermDto {
+  @ApiPropertyOptional({
+    example: "2027-06-21T09:00",
+    description:
+      "New launch time (Prague), required when the scheduled launch is not before this term.",
+  })
+  @IsOptional()
+  @IsString()
+  registrationAt?: string
+}
+
 export class CancelTermDto {
   @ApiPropertyOptional({ example: "Areál není v srpnovém termínu k dispozici" })
   @IsOptional()
