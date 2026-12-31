@@ -2,6 +2,7 @@ import { devices, expect, test } from "@playwright/test"
 import {
   chooseEvaluationMode,
   createEventWithTerm,
+  TERM_YEAR,
   launchRegistration,
 } from "./support/event-setup"
 import {
@@ -103,8 +104,8 @@ test.describe("Event setup", () => {
     await page.getByRole("button", { name: "Add term" }).first().click()
     const term = page.getByRole("dialog", { name: "Add term" })
     await term.getByLabel("Term name").fill("Druhý termín E2E")
-    await term.getByLabel("Start date").fill("11/07/2027")
-    await term.getByLabel("End date").fill("17/07/2027")
+    await term.getByLabel("Start date").fill(`11/07/${TERM_YEAR}`)
+    await term.getByLabel("End date").fill(`17/07/${TERM_YEAR}`)
     await term.getByLabel("Term price").fill("4500")
     await term.getByRole("button", { name: "Add term" }).click()
     await expect(page.getByText("The term Druhý termín E2E was added.")).toBeVisible()
@@ -125,14 +126,14 @@ test.describe("Event setup", () => {
       .click()
     await page.getByRole("link", { name: "Schedule", exact: true }).click()
     const launchForm = page.locator("form").filter({ has: page.getByLabel("Launch time") })
-    await launchForm.getByLabel("Launch date").fill("01/06/2027")
+    await launchForm.getByLabel("Launch date").fill(`01/06/${TERM_YEAR}`)
     await launchForm.getByLabel("Launch time").fill("09:00")
     await launchForm.getByRole("button", { name: "Schedule launch" }).click()
-    await expect(page.getByText("1 Jun 2027 at 09:00 (Prague)", { exact: true })).toBeVisible()
+    await expect(page.getByText(`1 Jun ${TERM_YEAR} at 09:00 (Prague)`, { exact: true })).toBeVisible()
     await page.getByRole("button", { name: "Change time" }).click()
     await launchForm.getByLabel("Launch time").fill("10:30")
     await launchForm.getByRole("button", { name: "Save changes" }).click()
-    await expect(page.getByText("1 Jun 2027 at 10:30 (Prague)", { exact: true })).toBeVisible()
+    await expect(page.getByText(`1 Jun ${TERM_YEAR} at 10:30 (Prague)`, { exact: true })).toBeVisible()
     await page.getByRole("button", { name: "Cancel schedule" }).click()
     await expect(page.getByRole("button", { name: "Schedule launch" })).toBeVisible()
   })

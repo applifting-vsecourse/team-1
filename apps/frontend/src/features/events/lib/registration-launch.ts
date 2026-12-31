@@ -65,6 +65,24 @@ export function checkLaunchTime(
   return { scheduledFor }
 }
 
+/**
+ * A new start on or before the scheduled launch day forces a new launch time (D-400); the one
+ * check behind the second step of adding, duplicating and moving a term.
+ */
+export function isLaunchTooLate(
+  event:
+    { scheduledRegistrationAt: string | null; registrationLaunchedAt: string | null } | undefined,
+  newStarts: string[],
+) {
+  const scheduled = event?.scheduledRegistrationAt
+  if (!scheduled || event.registrationLaunchedAt) return false
+  const launchDay = pragueLaunchFields(new Date(scheduled)).date
+  const today = todayIsoInAppZone()
+  return newStarts.some(
+    (startsOn) => isIsoDate(startsOn) && startsOn > today && launchDay >= startsOn,
+  )
+}
+
 export function canLaunchNow(event: OrganizerEvent) {
   return event.missing.length === 0 && !event.allTermsStarted
 }

@@ -3,6 +3,7 @@ import { useState } from "react"
 import { todayIsoInAppZone } from "@/lib/date-input"
 
 import type { EventTerm, TermInput } from "@/features/events/api/terms"
+import { useLaunchReschedule } from "@/features/events/hooks/useLaunchReschedule"
 import { useBatchTermMutation } from "@/features/events/hooks/useTermMutations"
 import { planBatchTermDates, shiftTermPeriodByWeeks } from "@/features/events/lib/batch-term-dates"
 import {
@@ -43,6 +44,7 @@ export function useBatchTermDialog({
   const [shouldIncludeExtraBeds, setIncludeExtraBeds] = useState(false)
   const [hasSubmitted, setSubmitted] = useState(false)
   const [isReviewing, setReviewing] = useState(false)
+  const [isOnLaunch, setOnLaunch] = useState(false)
   const mutation = useBatchTermMutation(eventId)
   const isPending = mutation.isPending
 
@@ -53,6 +55,12 @@ export function useBatchTermDialog({
     isFixedDateRequired: isPaymentDateFixed && !isPriceChange,
     today: todayIsoInAppZone(),
   })
+  const launch = useLaunchReschedule({
+    eventId,
+    newTerms: isSeries ? termPeriods : [period],
+    isEnabled: !isPriceChange && hasPeriod,
+  })
+  const isLaunchStep = isOnLaunch && launch.isNeeded
   const firstPaymentStart = firstPaymentPeriod?.startsOn
   const priceCzk = Number(price)
   const invalidPrice = termPriceError(price)
@@ -72,6 +80,20 @@ export function useBatchTermDialog({
       ...(firstPaymentStart !== undefined &&
         dates.startsOn >= firstPaymentStart && { paymentDueOn }),
     })
+    if (action.kind === "series") {
+      if (!isValidCount) return
+      if (!isReviewing) return setReviewing(true)
+    }
+    if (launch.isNeeded && !isLaunchStep) {
+      launch.reset()
+      mutation.reset()
+      return setOnLaunch(true)
+    }
+    const newLaunch = isLaunchStep ? launch.check() : undefined
+    if (newLaunch === null) return
+    const onError = (failure: Error) => {
+      if (launch.reload(failure)) setOnLaunch(false)
+    }
     switch (action.kind) {
       case "price":
         if (action.termIds.length === 0) return
@@ -85,30 +107,29 @@ export function useBatchTermDialog({
           {
             kind: "duplicate",
             termId: action.term.id,
-            input: { ...termInput(period), includeExtraBeds: shouldIncludeExtraBeds },
+            input: {
+              ...termInput(period),
+              ...newLaunch,
+              includeExtraBeds: shouldIncludeExtraBeds,
+            },
           },
-          { onSuccess: (ids) => onSaved(ids, 1) },
+          { onSuccess: (ids) => onSaved(ids, 1), onError },
         )
         break
       case "series":
-        if (!isValidCount) return
-        if (!isReviewing) {
-          setReviewing(true)
-          return
-        }
         mutation.mutate(
-          {
-            kind: "series",
-            terms: termPeriods.map(termInput),
-          },
-          { onSuccess: (ids) => onSaved(ids, count) },
+          { kind: "series", terms: termPeriods.map(termInput), ...newLaunch },
+          { onSuccess: (ids) => onSaved(ids, count), onError },
         )
         break
     }
   }
 
   const goBack = () => {
-    if (isReviewing) {
+    if (isLaunchStep) {
+      mutation.reset()
+      setOnLaunch(false)
+    } else if (isReviewing) {
       mutation.reset()
       setSubmitted(false)
       setReviewing(false)
@@ -148,6 +169,14 @@ export function useBatchTermDialog({
     hasPeriodError,
     submit,
     goBack,
+    launch: {
+      ...launch,
+      change: (field: "date" | "time", value: string) => {
+        launch.change(field, value)
+        mutation.reset()
+      },
+    },
+    isLaunchStep,
     error: mutation.error,
   }
 }

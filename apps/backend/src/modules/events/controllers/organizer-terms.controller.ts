@@ -1,10 +1,9 @@
 import {
   BulkTermPriceDto,
   CancelTermDto,
-  CreateTermDto,
   DuplicateTermDto,
-  NewTermDto,
   TermSeriesDto,
+  TermWithLaunchDto,
 } from "@/modules/events/controllers/dto/term.dto"
 import {
   CancelTermResponseDto,
@@ -60,7 +59,7 @@ export class OrganizerTermsController {
   async create(
     @User() user: Identity,
     @Param("eventId") eventId: string,
-    @Body() dto: CreateTermDto,
+    @Body() dto: TermWithLaunchDto,
   ): Promise<TermResponseDto> {
     return TermResponseDto.fromDomain(await this.terms.create(user, eventId, dto))
   }
@@ -77,7 +76,7 @@ export class OrganizerTermsController {
     @Param("eventId") eventId: string,
     @Body() dto: TermSeriesDto,
   ): Promise<void> {
-    return this.terms.createSeries(user, eventId, dto.terms)
+    return this.terms.createSeries(user, eventId, dto.terms, dto.registrationAt)
   }
 
   @Post(":termId/duplicate")
@@ -127,7 +126,7 @@ export class OrganizerTermsController {
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("termId") termId: string,
-    @Body() dto: NewTermDto,
+    @Body() dto: TermWithLaunchDto,
   ): Promise<TermResponseDto> {
     return TermResponseDto.fromDomain(await this.terms.update(user, eventId, termId, dto))
   }

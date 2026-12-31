@@ -1,7 +1,7 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
   canLaunchRegistration,
-  decideLaunchForNewTerm,
+  decideLaunchForNewStarts,
   decideRegistrationLaunch,
   RegistrationLaunchCommand,
   RegistrationLaunchRejection,
@@ -19,6 +19,7 @@ const rejectionStatus: Record<RegistrationLaunchRejection, HttpStatus> = {
   REGISTRATION_INVALID_TIME: HttpStatus.BAD_REQUEST,
   REGISTRATION_TIME_IN_PAST: HttpStatus.BAD_REQUEST,
   REGISTRATION_AFTER_TERM_START: HttpStatus.BAD_REQUEST,
+  REGISTRATION_SCHEDULE_CHANGED: HttpStatus.CONFLICT,
 }
 
 @Injectable()
@@ -49,16 +50,17 @@ export class RegistrationLaunchService {
     throw new AppException(status, rejection)
   }
 
-  /** Runs before the term is written; a rejection rolls the whole creation back. */
-  async rescheduleForNewTerm(
+  /** Runs before the terms are written; a rejection rolls the whole write back. */
+  async rescheduleForNewStarts(
     tx: Transaction,
     eventId: string,
-    startsOn: string,
+    startsOn: string[],
     scheduledFor?: string,
   ): Promise<void> {
     const state = await this.repository.findState(tx, eventId)
     if (!state) return
-    const decision = decideLaunchForNewTerm(state, new Date(startsOn), scheduledFor, new Date())
+    const days = startsOn.map((day) => new Date(day))
+    const decision = decideLaunchForNewStarts(state, days, scheduledFor, new Date())
     if (!decision) return
     if (decision.kind === "reject") {
       throw new AppException(rejectionStatus[decision.rejection], decision.rejection)

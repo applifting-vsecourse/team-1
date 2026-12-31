@@ -1217,6 +1217,7 @@
       "lastPayment": "Payment is due by {{date}}, the day before the term starts.",
       "launchStep": "Registration launch",
       "launchWarning": "The new term starts on {{start}}. The launch scheduled for {{dateTime}} would be after the start.",
+      "launchWarningMoved": "The term now starts on {{start}}. The launch scheduled for {{dateTime}} would be after the start.",
       "launchWarningTitle": "Change the registration launch date",
       "missingDue": "The term now starts on {{start}} and has no payment due date yet.",
       "name": "Term name",

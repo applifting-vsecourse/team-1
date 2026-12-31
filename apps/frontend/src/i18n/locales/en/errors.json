@@ -115,6 +115,7 @@
   "REGISTRATION_NOT_LAUNCHED": "Registration has not launched yet.",
   "REGISTRATION_NOT_READY": "The event does not yet meet the requirements for launching registration.",
   "REGISTRATION_PAUSED": "The organizer has paused registration",
+  "REGISTRATION_SCHEDULE_CHANGED": "The scheduled launch has changed in the meantime. Check it and save again.",
   "REGISTRATION_TIME_IN_PAST": "Enter a time in the future.",
   "ROOM_ASSIGNMENT_LOCKED": "The assignment is locked. Reload the distribution and confirm the change.",
   "ROOM_ASSIGNMENT_NO_MATCHING_ROOM": "The other term has no room with the same name.",

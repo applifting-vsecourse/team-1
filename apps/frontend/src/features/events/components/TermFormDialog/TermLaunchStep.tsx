@@ -10,40 +10,37 @@ import { formatDate } from "@/lib/date"
 import { isoToLocalDate, localDateToIso, todayIsoInAppZone } from "@/lib/date-input"
 
 import { LaunchCalendarNote } from "@/features/events/components/LaunchCalendarNote"
+import type { LaunchReschedule } from "@/features/events/hooks/useLaunchReschedule"
 import { latestPaymentDate } from "@/features/events/lib/payment-date"
 import { registrationDateTime } from "@/features/events/lib/registration-launch"
 
-import type { useTermForm } from "./hooks/useTermForm"
-
 // Figma: Přidat termín · krok 2 ze 2, Spuštění · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28462-67702 (mobile 28462-68283), vybráno 28462-68784 (mobile 28462-69375)
 export function TermLaunchStep({
-  startsOn,
   launch,
   isPending,
 }: {
-  startsOn: string
-  launch: ReturnType<typeof useTermForm>["launch"]
+  launch: LaunchReschedule
   isPending: boolean
 }) {
   const { t } = useTranslation("events")
   const { t: errorText } = useTranslation("errors")
   const id = useId()
-  const { limitingTerm: term, scheduled } = launch
+  const { limitingTerm: term, scheduled, newStart } = launch
   const today = isoToLocalDate(todayIsoInAppZone())
   const latest = term && latestPaymentDate(term.startsOn)
   const max = latest ? isoToLocalDate(latest) : undefined
   const from = term && isoToLocalDate(term.startsOn)
   const to = term && isoToLocalDate(term.endsOn)
   const [month, setMonth] = useState(max ?? new Date())
-  if (!term || !scheduled || !today || !max || !from) return null
+  if (!term || !scheduled || !newStart || !today || !max || !from) return null
   return (
     <>
       <Alert variant="warning">
         <TriangleAlert />
         <AlertTitle>{t("terms.form.launchWarningTitle")}</AlertTitle>
         <AlertDescription>
-          {t("terms.form.launchWarning", {
-            start: formatDate(startsOn),
+          {t(launch.isMove ? "terms.form.launchWarningMoved" : "terms.form.launchWarning", {
+            start: formatDate(newStart),
             dateTime: registrationDateTime(scheduled),
           })}
         </AlertDescription>

@@ -15,13 +15,13 @@ export class EventSetupService {
     await this.registration.launchDueUnderLock(transaction, eventId)
   }
 
-  async rescheduleForNewTerm(
+  async rescheduleForNewStarts(
     transaction: Transaction,
     eventId: string,
-    startsOn: string,
+    startsOn: string[],
     scheduledFor?: string,
   ): Promise<void> {
-    await this.registration.rescheduleForNewTerm(transaction, eventId, startsOn, scheduledFor)
+    await this.registration.rescheduleForNewStarts(transaction, eventId, startsOn, scheduledFor)
   }
 
   /** Remember a complete setup before a write can undo it. The caller holds the event lock. */

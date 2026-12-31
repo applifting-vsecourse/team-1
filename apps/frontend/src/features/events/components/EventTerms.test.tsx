@@ -104,11 +104,14 @@ function renderTerms(
   created: unknown = firstTerm,
   isPaymentDateFixed = false,
   rooms: () => Response = () => Response.json(sourceRooms),
+  respond: (request: Request) => Response | undefined = () => undefined,
 ) {
   sentBodies.length = 0
   const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
     if (request.method !== "GET") sentBodies.push(await request.clone().json())
+    const override = respond(request)
+    if (override) return override
     if (request.url.endsWith("/bulk-price") || request.url.endsWith("/series")) {
       return new Response(null, { status: 204 })
     }
@@ -1008,5 +1011,140 @@ describe("EventTerms", () => {
       within(dialog).queryByText("The result of the cancellation cannot be verified"),
     ).not.toBeInTheDocument()
     expect(within(dialog).queryByRole("button", { name: "Check term status" })).toBeNull()
+  })
+})
+
+// Every way of adding or moving a term asks for the same second step (D-400).
+describe("EventTerms with a scheduled launch", () => {
+  const isEventRead = (request: Request) =>
+    request.method === "GET" && request.url.endsWith("/events/e1")
+
+  function renderScheduled(
+    respond: (request: Request) => Response | undefined = () => undefined,
+    scheduled: () => string | null = () => "2027-07-30T07:00:00.000Z",
+  ) {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2027-06-01T12:00:00Z"))
+    renderTerms(
+      terms,
+      firstTerm,
+      false,
+      undefined,
+      (request) =>
+        respond(request) ??
+        (isEventRead(request)
+          ? Response.json({
+              ...event,
+              terms: [],
+              scheduledRegistrationAt: scheduled(),
+              registrationLaunchedAt: null,
+            })
+          : undefined),
+    )
+    return userEvent.setup()
+  }
+
+  async function openTermAction(user: ReturnType<typeof userEvent.setup>, action: string) {
+    await user.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))
+    await user.click(screen.getByRole("menuitem", { name: action }))
+  }
+
+  async function chooseLaunchDay(user: ReturnType<typeof userEvent.setup>, day: string) {
+    expect(await screen.findByText("Change the registration launch date")).toBeVisible()
+    await user.click(within(screen.getByRole("grid")).getByText(day))
+  }
+
+  it("asks for a new launch time before duplicating a term", async () => {
+    const user = renderScheduled()
+    await openTermAction(user, "Duplicate")
+    const dialog = within(screen.getByRole("dialog", { name: "Duplicate term" }))
+    await user.click(await dialog.findByRole("button", { name: "Next" }))
+    expect(sentBodies).toHaveLength(0)
+    await chooseLaunchDay(user, "10")
+    await user.click(dialog.getByRole("button", { name: "Duplicate" }))
+    await waitFor(() =>
+      expect(sentBodies).toEqual([
+        expect.objectContaining({ startsOn: "2027-07-19", registrationAt: "2027-07-10T09:00" }),
+      ]),
+    )
+  })
+
+  it("asks for it after the review of a series", async () => {
+    const user = renderScheduled()
+    await user.click(await screen.findByRole("button", { name: "Add series" }))
+    const dialog = within(screen.getByRole("dialog", { name: "Add series" }))
+    await user.click(dialog.getByRole("button", { name: /First term/ }))
+    const calendar = within(await screen.findByRole("grid"))
+    await user.click(calendar.getByText("14"))
+    await user.click(calendar.getByText("18"))
+    await user.type(dialog.getByLabelText("Term price (CZK) *"), "5600")
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    await user.click(await dialog.findByRole("button", { name: "Next" }))
+    await chooseLaunchDay(user, "10")
+    await user.click(dialog.getByRole("button", { name: "Create series" }))
+    await waitFor(() =>
+      expect(sentBodies).toEqual([expect.objectContaining({ registrationAt: "2027-06-10T09:00" })]),
+    )
+  })
+
+  it("asks for it when a term moves to an earlier day", async () => {
+    const user = renderScheduled(undefined, () => "2027-07-10T07:00:00.000Z")
+    await openTermAction(user, "Edit")
+    const dialog = within(screen.getByRole("dialog", { name: "Edit term and price" }))
+    const start = dialog.getByRole("textbox", { name: /start date/i })
+    await user.clear(start)
+    await user.type(start, "08/07/2027")
+    await user.click(await dialog.findByRole("button", { name: "Continue" }))
+    expect(screen.getByText(/The term now starts on 8 Jul 2027/, { exact: false })).toBeVisible()
+    await chooseLaunchDay(user, "7")
+    await user.click(dialog.getByRole("button", { name: "Save changes" }))
+    await waitFor(() =>
+      expect(sentBodies).toEqual([
+        expect.objectContaining({ startsOn: "2027-07-08", registrationAt: "2027-07-07T09:00" }),
+      ]),
+    )
+  })
+
+  it("keeps the filled form open when the server goes down", async () => {
+    let isDown = false
+    const user = renderScheduled((request) => {
+      if (request.method === "POST") isDown = true
+      return isDown ? new Response("{}", { status: 503 }) : undefined
+    })
+    await user.click((await screen.findAllByRole("button", { name: "Add term" }))[0]!)
+    const dialog = within(screen.getByRole("dialog", { name: "Add term" }))
+    await user.type(dialog.getByRole("textbox", { name: /start date/i }), "02/08/2027")
+    await user.type(dialog.getByRole("textbox", { name: /end date/i }), "08/08/2027")
+    await user.type(dialog.getByRole("spinbutton", { name: /price/i }), "5200")
+    await user.click(dialog.getByRole("button", { name: "Add term" }))
+    expect(await dialog.findByRole("alert")).toBeVisible()
+    expect(dialog.getByRole("spinbutton", { name: /price/i })).toHaveValue(5200)
+  })
+
+  it("returns to the form when the schedule was cancelled meanwhile", async () => {
+    let isCancelled = false
+    const user = renderScheduled(
+      (request) => {
+        if (request.method !== "POST" || isCancelled) return undefined
+        isCancelled = true
+        return Response.json(
+          { statusCode: 409, code: "REGISTRATION_SCHEDULE_CHANGED", message: "changed" },
+          { status: 409 },
+        )
+      },
+      () => (isCancelled ? null : "2027-07-30T07:00:00.000Z"),
+    )
+    await openTermAction(user, "Duplicate")
+    const dialog = within(screen.getByRole("dialog", { name: "Duplicate term" }))
+    await user.click(await dialog.findByRole("button", { name: "Next" }))
+    await chooseLaunchDay(user, "10")
+    await user.click(dialog.getByRole("button", { name: "Duplicate" }))
+    expect(await dialog.findByText(/has changed in the meantime/)).toBeVisible()
+    await waitFor(() =>
+      expect(dialog.queryByText("Change the registration launch date")).not.toBeInTheDocument(),
+    )
+    await user.click(dialog.getByRole("button", { name: "Duplicate" }))
+    await waitFor(() => expect(sentBodies).toHaveLength(2))
+    expect(sentBodies[1]).not.toHaveProperty("registrationAt")
   })
 })

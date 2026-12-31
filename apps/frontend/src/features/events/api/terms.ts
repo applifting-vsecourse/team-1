@@ -40,6 +40,8 @@ export type TermInput = {
   endsOn: string
   priceCzk: number
   paymentDueOn?: string
+  /** A new launch time, when this term overtakes the scheduled one. */
+  registrationAt?: string
 }
 
 const termsPath = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}/terms`
@@ -73,15 +75,16 @@ export const termCancellationStatusQueryOptions = (eventId: string) =>
   })
 
 /** `POST /api/organizer/events/:eventId/terms`. */
-export async function createTerm(
-  eventId: string,
-  input: TermInput & { registrationAt?: string },
-): Promise<EventTerm> {
+export async function createTerm(eventId: string, input: TermInput): Promise<EventTerm> {
   return termSchema.parse(await api.post(termsPath(eventId), { json: input }).json())
 }
 
-export async function createTermSeries(eventId: string, terms: TermInput[]): Promise<void> {
-  await api.post(`${termsPath(eventId)}/series`, { json: { terms } })
+export async function createTermSeries(
+  eventId: string,
+  terms: TermInput[],
+  registrationAt?: string,
+): Promise<void> {
+  await api.post(`${termsPath(eventId)}/series`, { json: { terms, registrationAt } })
 }
 
 export async function duplicateTerm(

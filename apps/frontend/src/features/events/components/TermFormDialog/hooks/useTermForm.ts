@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useQuery } from "@tanstack/react-query"
 import type { TFunction } from "i18next"
 import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -9,25 +8,18 @@ import { z } from "zod"
 import { isIsoDate } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
 
-import { eventQueryOptions } from "@/features/events/api/events"
 import type { EventTerm } from "@/features/events/api/terms"
 import {
   haveDatesChanged,
-  isLaunchTooLate,
-  termStep,
+  termSteps,
 } from "@/features/events/components/TermFormDialog/lib/term-step"
+import { useLaunchReschedule } from "@/features/events/hooks/useLaunchReschedule"
 import { useCreateTerm, useUpdateTerm } from "@/features/events/hooks/useTermMutations"
 import {
   hasTermBegun,
   paymentDateError,
   paymentDateErrorParams,
 } from "@/features/events/lib/payment-date"
-import {
-  checkLaunchTime,
-  nearestUpcomingTerm,
-  pragueLaunchFields,
-  type LaunchTimeError,
-} from "@/features/events/lib/registration-launch"
 import { isWithinMaxTermLength } from "@/features/events/lib/term-length"
 import { MAX_TERM_PRICE_CZK, termPriceError } from "@/features/events/lib/term-price"
 
@@ -102,14 +94,7 @@ export function useTermForm({
 }) {
   const { t } = useTranslation("events")
   const isPaymentDateRequired = isPaymentDateFixed && !term
-  const [isOnSecondStep, setIsOnSecondStep] = useState(false)
-  // Only a new term can force another launch time (D-387).
-  const event = useQuery({ ...eventQueryOptions(eventId), enabled: !term })
-  const [launch, setLaunch] = useState<{ date: string; time: string | null }>({
-    date: "",
-    time: null,
-  })
-  const [launchError, setLaunchError] = useState<LaunchTimeError | null>(null)
+  const [stepIndex, setStepIndex] = useState(0)
   const schema = useMemo(() => createSchema(t, isPaymentDateRequired), [t, isPaymentDateRequired])
   const form = useForm<TermFormValues>({
     resolver: zodResolver(schema),
@@ -122,61 +107,55 @@ export function useTermForm({
     },
   })
   const [startsOn, endsOn] = useWatch({ control: form.control, name: ["startsOn", "endsOn"] })
-  const scheduled = event.data?.scheduledRegistrationAt
-  const step = termStep(
-    isPaymentDateFixed,
-    term,
-    startsOn,
-    isOnSecondStep,
-    isLaunchTooLate(event.data, startsOn),
-  )
-  // The planned time of day stays until the organizer types another one.
-  const launchTime = launch.time ?? (scheduled ? pragueLaunchFields(new Date(scheduled)).time : "")
-  const newTerm = { startsOn, endsOn }
-  const launchTerms = [...(event.data?.terms ?? []), newTerm]
-  const limitingTerm = nearestUpcomingTerm(launchTerms)
-  const shouldWarnAboutStays = step !== "due" && haveDatesChanged(term, startsOn, endsOn)
+  // Only a new term, or a move to an earlier day, can overtake the launch (D-400).
+  const isEarlier = !term || (isIsoDate(startsOn) && startsOn < term.startsOn)
+  const launch = useLaunchReschedule({
+    eventId,
+    newTerms: [{ startsOn, endsOn }],
+    movedTermId: term?.id,
+    isEnabled: isEarlier,
+  })
+  const steps = termSteps(isPaymentDateFixed, term, startsOn, launch.isNeeded)
+  const index = Math.min(stepIndex, steps.length - 1)
+  const step = steps[index]!
+  const shouldWarnAboutStays =
+    step !== "due" && step !== "launch" && haveDatesChanged(term, startsOn, endsOn)
   const due = useWatch({ control: form.control, name: "paymentDueOn" })
   const create = useCreateTerm(eventId)
   const update = useUpdateTerm(eventId, term?.id ?? "")
   const mutation = term ? update : create
 
   const onSubmit = (values: TermFormValues) => {
-    if (step === "period") {
-      if (term) form.setValue("paymentDueOn", "")
-      setLaunch((previous) => ({ ...previous, date: "" }))
-      setLaunchError(null)
-      setIsOnSecondStep(true)
-      return
-    }
     if (step === "due" && paymentDateError(values.paymentDueOn, values.startsOn)) return
-    const checked = step === "launch" ? checkLaunchTime(launch.date, launchTime, launchTerms) : null
-    if (checked && "error" in checked) {
-      setLaunchError(checked.error)
+    if (index < steps.length - 1) {
+      if (step === "period" && term) form.setValue("paymentDueOn", "")
+      if (steps[index + 1] === "launch") launch.reset()
+      setStepIndex(index + 1)
       return
     }
+    const newLaunch = step === "launch" ? launch.check() : undefined
+    if (newLaunch === null) return
     mutation.mutate(
       {
         name: values.name,
         startsOn: values.startsOn,
         endsOn: values.endsOn,
         priceCzk: Number(values.priceCzk),
-        ...((isPaymentDateRequired || step === "due") &&
+        ...((isPaymentDateRequired || steps.includes("due")) &&
           !hasTermBegun(values.startsOn) && { paymentDueOn: values.paymentDueOn }),
-        ...(checked && { registrationAt: checked.scheduledFor }),
+        ...newLaunch,
       },
       {
         onSuccess: (saved) => onSaved(term ? "edited" : "added", saved),
-        // Somebody else may have scheduled the launch meanwhile; the next try then offers step two.
-        onError: () => {
-          if (!term) void event.refetch()
+        onError: (failure) => {
+          if (launch.reload(failure)) setStepIndex(0)
         },
       },
     )
   }
 
-  function backToPeriod() {
-    setIsOnSecondStep(false)
+  function goBack() {
+    setStepIndex(index - 1)
     mutation.reset()
   }
 
@@ -186,21 +165,17 @@ export function useTermForm({
     startsOn,
     endsOn,
     due,
+    stepNumber: index + 1,
+    stepTotal: steps.length,
     launch: {
-      date: launch.date,
-      time: launchTime,
-      scheduled,
-      limitingTerm,
-      isNewTerm: limitingTerm === newTerm,
-      error: launchError,
+      ...launch,
       change: (field: "date" | "time", value: string) => {
-        setLaunch((previous) => ({ ...previous, [field]: value }))
-        setLaunchError(null)
+        launch.change(field, value)
         mutation.reset()
       },
     },
     shouldWarnAboutStays,
-    backToPeriod,
+    goBack,
     isPending: mutation.isPending,
     error: mutation.error,
     isSaveDisabled:

@@ -55,7 +55,6 @@ export function TermFormDialog({
   const fields = { form, startsOn, endsOn, isPending }
   const isNarrow = isPaymentDateFixed || step === "launch"
   const description = isNarrow ? null : t("terms.form.description")
-  const isSecondStep = step === "due" || step === "launch"
   const stepTitle =
     step === "due"
       ? t("terms.form.dueStep")
@@ -94,15 +93,14 @@ export function TermFormDialog({
           >
             {step !== "single" ? (
               <DialogStep
-                step={isSecondStep ? 2 : 1}
-                total={2}
+                step={state.stepNumber}
+                total={state.stepTotal}
                 title={stepTitle}
               />
             ) : null}
             {step === "launch" ? (
               <TermLaunchStep
                 key={startsOn}
-                startsOn={startsOn}
                 launch={state.launch}
                 isPending={isPending}
               />
@@ -144,7 +142,9 @@ export function TermFormDialog({
               step={step}
               onCancelTerm={onCancelTerm}
               onClose={onClose}
-              backToPeriod={state.backToPeriod}
+              stepNumber={state.stepNumber}
+              stepTotal={state.stepTotal}
+              goBack={state.goBack}
               isPending={isPending}
               isSaveDisabled={state.isSaveDisabled}
             />

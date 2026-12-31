@@ -1,5 +1,5 @@
 import {
-  decideLaunchForNewTerm,
+  decideLaunchForNewStarts,
   decideRegistrationLaunch,
   parsePragueLaunchTime,
   RegistrationLaunchState,
@@ -119,17 +119,48 @@ describe("allowed launch days (D-387)", () => {
     ...state("2027-08-02"),
     scheduledRegistrationAt: new Date("2027-07-18T22:00:00Z"), // 19 July, midnight in Prague
   }
-  const forNewTerm = (startsOn: string, scheduledFor?: string) =>
-    decideLaunchForNewTerm(planned, new Date(startsOn), scheduledFor, now)
+  const forStarts = (
+    starts: string[],
+    scheduledFor?: string,
+    current: RegistrationLaunchState = planned,
+  ) =>
+    decideLaunchForNewStarts(
+      current,
+      starts.map((day) => new Date(day)),
+      scheduledFor,
+      now,
+    )
 
-  it("asks for a new launch time only when the new term begins by the scheduled day", () => {
-    expect(forNewTerm("2027-07-20")).toBeNull()
-    expect(forNewTerm("2027-07-05")).toBeNull()
-    expect(forNewTerm("2027-07-19")).toEqual({
+  it("asks for a new launch time only when a new start is by the scheduled day", () => {
+    expect(forStarts(["2027-07-20"])).toBeNull()
+    expect(forStarts(["2027-07-05"])).toBeNull()
+    expect(forStarts([])).toBeNull()
+    expect(forStarts(["2027-07-19"])).toEqual({
       kind: "reject",
       rejection: "REGISTRATION_AFTER_TERM_START",
     })
-    expect(forNewTerm("2027-07-19", "2027-07-19T09:00")?.kind).toBe("reject")
-    expect(forNewTerm("2027-07-19", "2027-07-18T09:00")?.kind).toBe("schedule")
+    expect(forStarts(["2027-07-19"], "2027-07-19T09:00")?.kind).toBe("reject")
+    expect(forStarts(["2027-07-19"], "2027-07-18T09:00")?.kind).toBe("schedule")
+  })
+
+  it("lets the nearest of several new terms decide", () => {
+    const starts = ["2027-07-26", "2027-07-12"]
+    expect(forStarts(starts, "2027-07-12T09:00")?.kind).toBe("reject")
+    expect(forStarts(starts, "2027-07-11T09:00")?.kind).toBe("schedule")
+  })
+
+  it.each([
+    ["cancelled", { scheduledRegistrationAt: null }, "REGISTRATION_SCHEDULE_CHANGED"],
+    [
+      "moved early enough",
+      { scheduledRegistrationAt: new Date("2027-07-10T07:00:00Z") },
+      "REGISTRATION_SCHEDULE_CHANGED",
+    ],
+    ["launched", { registrationLaunchedAt: now }, "REGISTRATION_ALREADY_LAUNCHED"],
+  ])("never drops a chosen time when the schedule was %s meanwhile", (_, change, rejection) => {
+    expect(forStarts(["2027-07-19"], "2027-07-18T09:00", { ...planned, ...change })).toEqual({
+      kind: "reject",
+      rejection,
+    })
   })
 })

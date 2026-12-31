@@ -21,6 +21,7 @@ import {
   useBatchTermDialog,
   type BatchTermDialogProps,
 } from "@/features/events/components/BatchTermDialog/useBatchTermDialog"
+import { TermLaunchStep } from "@/features/events/components/TermFormDialog/TermLaunchStep"
 
 export type { BatchTermAction } from "@/features/events/components/BatchTermDialog/useBatchTermDialog"
 
@@ -42,7 +43,13 @@ export function BatchTermDialog(props: BatchTermDialogProps) {
     submit,
     goBack,
     error,
+    launch,
+    isLaunchStep,
   } = state
+  const isDuplicate = !isSeries && !isPriceChange
+  const stepTotal = (isSeries ? 2 : 1) + (launch.isNeeded ? 1 : 0)
+  const stepNumber = isLaunchStep ? stepTotal : isReviewing ? 2 : 1
+  const isLastStep = isPriceChange || stepNumber === stepTotal
   const title = isSeries
     ? t("terms.batch.addSeries")
     : isPriceChange
@@ -84,16 +91,27 @@ export function BatchTermDialog(props: BatchTermDialogProps) {
             submit()
           }}
         >
-          {isSeries ? (
+          {isSeries || (isDuplicate && launch.isNeeded) ? (
             <DialogStep
-              step={isReviewing ? 2 : 1}
-              total={2}
+              step={stepNumber}
+              total={stepTotal}
               title={t(
-                isReviewing ? "terms.batch.seriesStepReview" : "terms.batch.seriesStepTerms",
+                isLaunchStep
+                  ? "terms.form.launchStep"
+                  : isReviewing
+                    ? "terms.batch.seriesStepReview"
+                    : isSeries
+                      ? "terms.batch.seriesStepTerms"
+                      : "terms.form.periodStep",
               )}
             />
           ) : null}
-          {isReviewing ? (
+          {isLaunchStep ? (
+            <TermLaunchStep
+              launch={launch}
+              isPending={isPending}
+            />
+          ) : isReviewing ? (
             <TermSeriesReview
               name={name}
               priceCzk={priceCzk}
@@ -128,9 +146,9 @@ export function BatchTermDialog(props: BatchTermDialogProps) {
                 if (event.detail <= 1) goBack()
               }}
             >
-              {isSeries
-                ? t(isReviewing ? "common:dialogStep.back" : "common:dialogStep.cancel")
-                : t("terms.form.close")}
+              {stepNumber > 1
+                ? t("common:dialogStep.back")
+                : t(isSeries ? "common:dialogStep.cancel" : "terms.form.close")}
             </Button>
             <PendingButton
               type="submit"
@@ -139,10 +157,11 @@ export function BatchTermDialog(props: BatchTermDialogProps) {
               }}
               size="lg"
               isPending={isPending}
+              disabled={isLaunchStep && !launch.date}
             >
               {isPending
                 ? t("terms.form.saving")
-                : isSeries && !isReviewing
+                : !isLastStep
                   ? t("common:dialogStep.next")
                   : submitLabel}
             </PendingButton>

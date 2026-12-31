@@ -1217,6 +1217,7 @@
       "lastPayment": "Splatnost nejpozději {{date}}, den před začátkem termínu.",
       "launchStep": "Spuštění přihlášek",
       "launchWarning": "Nový termín začíná {{start}}. Naplánované spuštění {{dateTime}} by bylo až po začátku.",
+      "launchWarningMoved": "Termín nově začíná {{start}}. Naplánované spuštění {{dateTime}} by bylo až po začátku.",
       "launchWarningTitle": "Změňte datum spuštění přihlášek",
       "missingDue": "Termín nově začíná {{start}} a nemá dosud nastavenou splatnost.",
       "name": "Název termínu",

@@ -25,12 +25,13 @@ export function useRegistrationScheduleForm(event: OrganizerEvent, finishEditing
   )
   const [error, setError] = useState<LaunchTimeError | null>(null)
   const mutation = useRegistrationLaunch(event.id)
-  const upcoming = nearestUpcomingTerm(event.terms)
+  // Read again when the calendar opens: the form can stay open over midnight.
+  const [today, setToday] = useState(todayIsoInAppZone)
+  const upcoming = nearestUpcomingTerm(event.terms, today)
   const latest = upcoming && latestPaymentDate(upcoming.startsOn)
 
   function rangeMessage() {
     if (!upcoming || !latest) return errorText("REGISTRATION_AFTER_TERM_START")
-    const today = todayIsoInAppZone()
     const isSameYear = today.slice(0, 4) === latest.slice(0, 4)
     return t("registration.dateOutOfRange", {
       from: isSameYear ? formatDayMonth(today) : formatDate(today),
@@ -69,6 +70,8 @@ export function useRegistrationScheduleForm(event: OrganizerEvent, finishEditing
     message,
     // Only the date is wrong when it falls outside the allowed days.
     isTimeInvalid: Boolean(message) && error !== "REGISTRATION_AFTER_TERM_START",
+    today,
+    refreshToday: () => setToday(todayIsoInAppZone()),
     upcoming,
     latest,
     isPending: mutation.isPending,

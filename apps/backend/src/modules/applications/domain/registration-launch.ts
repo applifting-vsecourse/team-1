@@ -32,6 +32,7 @@ export type RegistrationLaunchRejection =
   | "REGISTRATION_INVALID_TIME"
   | "REGISTRATION_TIME_IN_PAST"
   | "REGISTRATION_AFTER_TERM_START"
+  | "REGISTRATION_SCHEDULE_CHANGED"
 
 type LaunchDecision =
   | { kind: "launch"; rejection?: RegistrationLaunchRejection }
@@ -77,20 +78,36 @@ function decideLaunchTime(wallClock: string, terms: { startsOn: Date }[], now: D
   return { kind: "schedule" as const, scheduledAt }
 }
 
-/** `null`: the new term leaves the scheduled launch as it is. */
-export function decideLaunchForNewTerm(
+/**
+ * The one rule for every way of adding or moving a term: a launch that is not before a new start
+ * has to move with it (D-400). `null`: the schedule stays as it is.
+ */
+export function decideLaunchForNewStarts(
   state: RegistrationLaunchState,
-  startsOn: Date,
+  newStarts: Date[],
   scheduledFor: string | undefined,
   now: Date,
 ) {
+  const reject = (rejection: RegistrationLaunchRejection) => ({
+    kind: "reject" as const,
+    rejection,
+  })
   const { scheduledRegistrationAt: scheduled, registrationLaunchedAt } = state
-  if (!scheduled || registrationLaunchedAt) return null
-  if (startsOn <= todayInPrague(now) || todayInPrague(scheduled) < startsOn) return null
-  if (!scheduledFor) {
-    return { kind: "reject" as const, rejection: "REGISTRATION_AFTER_TERM_START" as const }
+  const today = todayInPrague(now)
+  const isTooLate =
+    scheduled &&
+    !registrationLaunchedAt &&
+    newStarts.some((startsOn) => startsOn > today && todayInPrague(scheduled) >= startsOn)
+  if (!isTooLate) {
+    // A new time was chosen for a schedule that somebody changed meanwhile: say so, never drop it.
+    if (!scheduledFor) return null
+    return reject(
+      registrationLaunchedAt ? "REGISTRATION_ALREADY_LAUNCHED" : "REGISTRATION_SCHEDULE_CHANGED",
+    )
   }
-  return decideLaunchTime(scheduledFor, [...state.terms, { startsOn }], now)
+  if (!scheduledFor) return reject("REGISTRATION_AFTER_TERM_START")
+  const terms = [...state.terms, ...newStarts.map((startsOn) => ({ startsOn }))]
+  return decideLaunchTime(scheduledFor, terms, now)
 }
 
 const pragueClock = new Intl.DateTimeFormat("en-GB", {
