@@ -245,9 +245,6 @@ export function PaymentCorrection({
               isLoading={isPreviewLoading}
             />
           )}
-          {!isStale && !isRefund ? (
-            <p className="text-sm text-muted-foreground">{t("payment.correctionKeepsHistory")}</p>
-          ) : null}
           {formError && !isOverLimit ? (
             <p
               role="alert"

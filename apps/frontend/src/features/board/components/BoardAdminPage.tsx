@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Pencil, Trash2 } from "lucide-react"
+import { Pencil, Plus, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Seo } from "@/components/atoms/Seo"
@@ -48,6 +48,7 @@ export function BoardAdminPage({ eventId }: { eventId: string }) {
               setEditor({})
             }}
           >
+            <Plus aria-hidden />
             {t("admin.new")}
           </Button>
         }
@@ -76,7 +77,7 @@ export function BoardAdminPage({ eventId }: { eventId: string }) {
                 <TableHead className="w-28 px-2 sm:w-48 md:w-64 md:px-4">
                   {t("admin.columns.terms")}
                 </TableHead>
-                <TableHead className="w-14 px-2 sm:w-24">
+                <TableHead className="w-15 px-2 sm:w-30 md:w-24">
                   <span className="sr-only">{t("admin.columns.actions")}</span>
                 </TableHead>
               </TableRow>
@@ -100,8 +101,7 @@ export function BoardAdminPage({ eventId }: { eventId: string }) {
                         type="button"
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={t("admin.edit")}
-                        title={t("admin.edit")}
+                        aria-label={t("admin.edit", { title: post.title })}
                         onClick={() => {
                           setEditor({ postId: post.id })
                         }}
@@ -112,8 +112,7 @@ export function BoardAdminPage({ eventId }: { eventId: string }) {
                         type="button"
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={t("admin.delete")}
-                        title={t("admin.delete")}
+                        aria-label={t("admin.delete", { title: post.title })}
                         onClick={() => {
                           setDeleting(post)
                         }}

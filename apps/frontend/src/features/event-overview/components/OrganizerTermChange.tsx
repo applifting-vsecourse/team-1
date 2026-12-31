@@ -112,7 +112,7 @@ export function OrganizerTermChange({
       if (isAddOnly) {
         notify.success(t(`termChange.${action}.done`))
       } else {
-        notify.success(t("termChange.done.title"), t("termChange.done.description"))
+        notify.success(t("termChange.done.title"))
       }
       await Promise.all([
         client.invalidateQueries({ queryKey: overviewKeys.all() }),

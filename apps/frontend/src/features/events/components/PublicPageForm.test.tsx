@@ -252,47 +252,21 @@ describe("PublicPageForm", () => {
     expect(screen.getByText("Add an event photo")).toBeInTheDocument()
   })
 
-  it("offers the organization's e-mail until the event has its own", async () => {
-    renderForm({ ...event, contactEmail: null })
+  it("leaves an empty contact e-mail empty and saves only what is typed", async () => {
+    const sent = renderForm({ ...event, contactEmail: null })
     const user = userEvent.setup()
     await open(user)
 
     const email = screen.getByLabelText("Contact e-mail")
-    const hint = "The suggested organization e-mail address is saved only if you enter it."
-    expect(email).toHaveAttribute("placeholder", "office@alpine.example")
     expect(email).toHaveValue("")
-    expect(email).toHaveAccessibleDescription(hint)
+    expect(email).not.toHaveAttribute("placeholder")
+    expect(email).not.toHaveAccessibleDescription()
 
-    await user.type(email, "info@alpine.example")
-    expect(screen.queryByText(hint)).not.toBeInTheDocument()
-    await user.clear(email)
-    expect(email).toHaveAccessibleDescription(hint)
-
-    await user.click(screen.getByRole("checkbox", { name: "List the event in the catalog" }))
+    await user.type(screen.getByLabelText("Event name"), "!")
     await user.click(screen.getByRole("button", { name: "Save public details" }))
-    expect(email).toHaveAccessibleDescription(
-      `Fill this in before listing the event in the catalog. ${hint}`,
-    )
-  })
 
-  it("does not offer an organization e-mail the API would refuse", async () => {
-    renderForm({
-      ...event,
-      contactEmail: null,
-      organizationContactEmail: `${"a".repeat(201)}@x.cz`,
-    })
-    await open(userEvent.setup())
-
-    expect(screen.getByLabelText("Contact e-mail")).toHaveAttribute("placeholder", "")
-    expect(screen.getByLabelText("Contact e-mail")).not.toHaveAccessibleDescription()
-  })
-
-  it("keeps the event's own e-mail over the organization's", async () => {
-    renderForm()
-    await open(userEvent.setup())
-
-    expect(screen.getByLabelText("Contact e-mail")).toHaveValue("info@alpine.example")
-    expect(screen.getByLabelText("Contact e-mail")).not.toHaveAccessibleDescription()
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]?.body).toEqual({ name: "Letní kemp Lipno 2027!" })
   })
 
   it("lists the offered terms with their prices, not the cancelled ones", async () => {
@@ -353,12 +327,7 @@ describe("PublicPageForm", () => {
     expect(sent[0]!.method).toBe("PATCH")
     expect(sent[0]!.url).toContain("/organizer/events/e1/public-page")
     expect(sent[0]!.body).toEqual({ location: "Praha ", publishedInCatalog: true })
-    await vi.waitFor(() =>
-      expect(notify.success).toHaveBeenCalledWith(
-        "Public details are saved.",
-        "The event is listed in the catalog. The public event page shows the same details.",
-      ),
-    )
+    await vi.waitFor(() => expect(notify.success).toHaveBeenCalledWith("Public details are saved."))
     expect(screen.getByRole("button", { name: "Public details" })).toHaveAttribute(
       "aria-expanded",
       "false",

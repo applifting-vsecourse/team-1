@@ -1,19 +1,16 @@
+import { createHash } from "node:crypto"
 import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
 import { computeSummaryPayableAmount } from "@/modules/applications/domain/pricing"
 import { parseVariableSymbol } from "@/modules/applications/domain/variable-symbol"
 
-/**
- * Parser of the Fio CSV statement (US-42, D-125): semicolon separated, a preamble above the header
- * row with `ID operace`, `Datum`, `Objem`, `Měna`, `VS`, `Název protiúčtu` and `Zpráva pro příjemce`.
- */
 export type StatementRow = {
-  /** Id of the operation at the bank (`ID operace`). */
+  /** The bank ID or a stable key with the occurrence number for mapped rows. */
   externalId: string
   /** `YYYY-MM-DD` */
   bookedOn: string
   /** Hundredths of CZK; negative = outgoing. */
   amountCents: number
-  /** Currency code of the statement row; null when the export has no such column. */
+  /** Currency code of the statement row; null when the bank leaves it unspecified. */
   currency: string | null
   variableSymbol: string | null
   counterpartyName: string | null
@@ -41,7 +38,6 @@ export class InvalidStatementError extends Error {}
 const FIELD_ALIASES: Record<string, string> = {
   id: "id operace",
   date: "datum",
-  currency: "měna",
   amount: "objem",
   variableSymbol: "vs",
   name: "název protiúčtu",
@@ -77,6 +73,7 @@ export function splitCsv(text: string, delimiter: string): string[][] {
       field = ""
     } else field += char
   }
+  if (quoted) throw new InvalidStatementError("Unclosed quotation")
   if (field !== "" || row.length) {
     row.push(field)
     rows.push(row)
@@ -84,8 +81,56 @@ export function splitCsv(text: string, delimiter: string): string[][] {
   return rows
 }
 
+function currencyScope(label: string): "account" | "payment" | undefined {
+  const words = normalize(label).split(/[^\p{L}]+/u)
+  if (words.some((word) => /^(účtu|uctu|account)$/.test(word))) return "account"
+  if (words.some((word) => /^(platby|transakce|payment|transaction)$/.test(word))) return "payment"
+  return undefined
+}
+
+type CurrencyColumns = { all: number[]; selected: number[] }
+
+function currencyColumns(headers: string[], amount: number): CurrencyColumns {
+  const candidates: number[] = []
+  headers.forEach((header, index) => {
+    const name = normalize(header)
+    if (index === amount || /\b(kurz|rate)\b/.test(name)) return
+    if (/^(částka|castka|objem|amount)\s*(\(|v |in )/.test(name)) return
+    if (/(?:^|[^\p{L}])(?:měna|měny|mena|meny|currency)(?:$|[^\p{L}])/u.test(name))
+      candidates.push(index)
+  })
+  const scope = currencyScope(headers[amount])
+  if (!scope) return { all: candidates, selected: candidates }
+  const paired = candidates.filter((index) => currencyScope(headers[index]) === scope)
+  const selected = paired.length
+    ? paired
+    : candidates.filter((index) => !currencyScope(headers[index]))
+  return { all: candidates, selected }
+}
+
+function readCurrency(row: string[], { all, selected }: CurrencyColumns): string | null {
+  let currency: string | null = null
+  for (const index of selected) {
+    const value = row[index]?.trim().toUpperCase()
+    if (!value) continue
+    if (!/^[A-Z]{3}$/.test(value) || (currency && currency !== value))
+      throw new InvalidStatementError("Invalid or ambiguous currency")
+    currency = value
+  }
+  // Only default to CZK when the bank gives no currency on either side of a conversion.
+  if (!currency && all.some((index) => row[index]?.trim()))
+    throw new InvalidStatementError("Currency does not match the amount column")
+  return currency
+}
+
+type AutomaticHeader = {
+  index: number
+  columns: Record<string, number>
+  currencies: CurrencyColumns
+}
+
 /** The row with the required columns, found below the preamble of the Fio export. */
-function findHeader(rows: string[][]): { index: number; columns: Record<string, number> } | null {
+function findHeader(rows: string[][]): AutomaticHeader | null {
   for (let i = 0; i < rows.length; i++) {
     const names = rows[i].map(normalize)
     const columns: Record<string, number> = {}
@@ -98,22 +143,34 @@ function findHeader(rows: string[][]): { index: number; columns: Record<string, 
       columns.date !== undefined &&
       columns.amount !== undefined &&
       columns.variableSymbol !== undefined
-    )
-      return { index: i, columns }
+    ) {
+      return { index: i, columns, currencies: currencyColumns(names, columns.amount) }
+    }
   }
   return null
 }
 
 /** `1 443,50`, `1443.50`, `-1034` → hundredths; null when it is not a number. */
 export function parseAmountCents(value: string): number | null {
-  const cleaned = value.replace(/[\s\u00a0]/g, "").replace(",", ".")
+  let cleaned = value
+    .trim()
+    .replace(/\s*CZK$/i, "")
+    .replace(/\s/g, "")
+  if (/^[+-]?\d{1,3}(,\d{3})+\.\d{1,2}$/.test(cleaned)) cleaned = cleaned.replace(/,/g, "")
+  if (/^[+-]?\d{1,3}(\.\d{3})+,\d{1,2}$/.test(cleaned)) cleaned = cleaned.replace(/\./g, "")
+  cleaned = cleaned.replace(",", ".")
   if (!/^[+-]?\d+(\.\d{1,2})?$/.test(cleaned)) return null
   return Math.round(Number(cleaned) * 100)
 }
 
 /** `15.05.2026` → `2026-05-15`; null for anything else or a date that does not exist. */
 export function parseStatementDate(value: string): string | null {
-  const text = value.trim()
+  const text = value
+    .trim()
+    .replace(/[T ](?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/, "")
+    .replace(/\//g, ".")
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)
+  if (iso) return parseStatementDate([iso[3], iso[2], iso[1]].join("."))
   const czech = /^(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})$/.exec(text)
   if (!czech) return null
   const [day, month, year] = [Number(czech[1]), Number(czech[2]), Number(czech[3])]
@@ -127,15 +184,144 @@ export function parseStatementDate(value: string): string | null {
   return date.toISOString().slice(0, 10)
 }
 
-export function parseBankStatement(input: string): ParsedStatement {
-  if (input.length > MAX_STATEMENT_CHARS) throw new InvalidStatementError("Statement too large")
+export type StatementColumns = {
+  date: number
+  amount: number
+  variableSymbol: number
+  payer?: number
+  message?: number
+  paymentId?: number
+}
+
+export type StatementPreview = { needsMapping: true; headers: string[]; rows: string[][] }
+
+export function validateColumns(value: unknown, width: number): StatementColumns {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new InvalidStatementError()
+  const required = ["date", "amount", "variableSymbol"]
+  const allowed = [...required, "payer", "message", "paymentId"]
+  const indices = Object.values(value) as unknown[]
+  if (
+    !required.every((key) => Object.keys(value).includes(key)) ||
+    Object.keys(value).some((key) => !allowed.includes(key)) ||
+    indices.some(
+      (index) =>
+        typeof index !== "number" || !Number.isInteger(index) || index < 0 || index >= width,
+    ) ||
+    new Set(indices).size !== indices.length
+  )
+    throw new InvalidStatementError()
+  return value as StatementColumns
+}
+
+type CsvRecords = { rows: string[][]; delimiter: string }
+type AutomaticCsv = CsvRecords & {
+  kind: "automatic"
+  fio: boolean
+  header: AutomaticHeader
+}
+type GenericCsv = CsvRecords & {
+  kind: "generic"
+  index: number
+  headers: string[]
+  samples: string[][]
+  headerHash: string
+}
+
+function isTransactionHeader(row: string[]): boolean {
+  if (row.length < 3) return false
+  const labels = row.map(normalize).filter(Boolean)
+  if (labels.length < 3) return false
+  if (labels.some((label) => parseStatementDate(label) || parseAmountCents(label) !== null))
+    return false
+  // Only skip account summaries. An account column can also be part of a transaction.
+  const account = /^(účet|číslo účtu|account|account number)$/
+  const metadata = /^(od|do|from|to|období|period|banka|bank|měna|currency|zůstatek|balance)$/
+  if (!labels.some((label) => account.test(label))) return true
+  return labels.some((label) => !account.test(label) && !metadata.test(label))
+}
+
+function populatedWidth(row: string[]): number {
+  let width = row.length
+  while (width && !row[width - 1].trim()) width--
+  return width
+}
+
+function findGenericTable(text: string, rows: string[][]): CsvRecords & { index: number } {
+  let best: (CsvRecords & { index: number; matches: number }) | undefined
+  for (const delimiter of [";", ",", "\t", "|"]) {
+    if (!text.includes(delimiter)) continue
+    const records = delimiter === ";" ? rows : splitCsv(text, delimiter)
+    // Choosing the header must not depend on the first payment being valid.
+    const index = records.findIndex(isTransactionHeader)
+    if (index < 0 || index === records.length - 1) continue
+    // Free text may contain another delimiter, even in several consecutive records.
+    // Exports sometimes pad only the header or only the payments with empty cells.
+    const header = records[index]
+    const minWidth = populatedWidth(header)
+    let matches = 0
+    for (let i = index + 1; i < records.length; i++) {
+      const row = records[i]
+      if (row.length >= minWidth && populatedWidth(row) <= header.length) matches++
+    }
+    if (!best || matches > best.matches || (matches === best.matches && index < best.index))
+      best = { rows: records, delimiter, index, matches }
+  }
+  if (!best) throw new InvalidStatementError()
+  return best
+}
+
+export function readStatement(input: string): AutomaticCsv | GenericCsv {
+  if (input.length > MAX_STATEMENT_CHARS || input.includes("\0")) throw new InvalidStatementError()
   const text = input.replace(/^\uFEFF/, "")
   const rows = splitCsv(text, ";")
   const header = findHeader(rows)
-  if (!header) throw new InvalidStatementError("Missing header with ID, date, amount and VS")
-  const headerIndex = header.index
-  const columns = header.columns
+  if (header) {
+    // The short generic format shares Fio's four required labels.
+    const fio =
+      header.currencies.all.length > 0 ||
+      rows.slice(0, header.index).some((row) => row.some((value) => /\bfio\b/i.test(value)))
+    return { kind: "automatic", rows, header, delimiter: ";", fio }
+  }
+  const { rows: records, delimiter, index } = findGenericTable(text, rows)
+  const headers = records[index].map((value) => value.trim())
+  const samples = records
+    .slice(index + 1)
+    .filter((row) => row.some((value) => value.trim()))
+    .slice(0, 3)
+  if (!samples.length) throw new InvalidStatementError()
+  const headerHash = createHash("sha256").update(JSON.stringify(headers)).digest("hex")
+  return { kind: "generic", rows: records, index, headers, samples, headerHash, delimiter }
+}
 
+export function parseBankStatement(input: string | AutomaticCsv): ParsedStatement {
+  const csv = typeof input === "string" ? readStatement(input) : input
+  if (csv.kind !== "automatic") throw new InvalidStatementError()
+  return parseStatementRows(csv.rows, csv.header.index, csv.header.columns, csv.header.currencies)
+}
+
+export function parseMappedStatement(csv: GenericCsv, mapping: StatementColumns): ParsedStatement {
+  const { date, amount, variableSymbol, payer, message, paymentId } = mapping
+  return parseStatementRows(
+    csv.rows,
+    csv.index,
+    { date, amount, variableSymbol, name: payer, message, id: paymentId },
+    currencyColumns(csv.headers, amount),
+    true,
+  )
+}
+
+function parseStatementRows(
+  rows: string[][],
+  headerIndex: number,
+  columns: Record<string, number | undefined>,
+  currencies: CurrencyColumns,
+  mapped = false,
+): ParsedStatement {
+  const occurrences = new Map<string, number>()
+  const lastMappedIndex = Math.max(
+    ...Object.values(columns).filter((value): value is number => value !== undefined),
+    currencies.all.reduce((last, index) => Math.max(last, index), -1),
+  )
   const incoming: StatementRow[] = []
   const incomingRecords: number[] = []
   const ignoredRecords: number[] = []
@@ -143,27 +329,41 @@ export function parseBankStatement(input: string): ParsedStatement {
   for (const [offset, row] of rows.slice(headerIndex + 1).entries()) {
     const record = headerIndex + 1 + offset
     if (row.every((cell) => cell.trim() === "")) continue
+    if (mapped && row.length <= lastMappedIndex)
+      throw new InvalidStatementError("Truncated statement record")
     const cell = (key: string): string =>
       columns[key] === undefined ? "" : (row[columns[key]] ?? "").trim()
     const bookedOn = parseStatementDate(cell("date"))
     const amountCents = parseAmountCents(cell("amount"))
-    if (bookedOn === null || amountCents === null)
+    if (bookedOn === null || amountCents === null || amountCents > 2147483647)
       throw new InvalidStatementError(`Invalid row: ${row.join(";").slice(0, 80)}`)
     if (amountCents <= 0) {
       ignoredCount++
       ignoredRecords.push(record)
       continue
     }
-    const rawCurrency = cell("currency").toUpperCase()
-    const currency = rawCurrency || null
-    if (currency !== null && !/^[A-Z]{3}$/.test(currency))
-      throw new InvalidStatementError(`Invalid currency: ${currency.slice(0, 10)}`)
-    const variableSymbol = cell("variableSymbol") || null
+    const currency = readCurrency(row, currencies)
+    const symbol = cell("variableSymbol")
+    const variableSymbol = /^\d{1,10}$/.test(symbol) ? String(Number(symbol)) : symbol || null
     const counterpartyName = cell("name") || null
     const message = cell("message") || null
-    const externalId = cell("id")
-    if (!externalId)
-      throw new InvalidStatementError(`Row without ID operace: ${row.join(";").slice(0, 80)}`)
+    let externalId = cell("id")
+    if (!externalId && !mapped) throw new InvalidStatementError("Missing payment ID")
+    if (!externalId) {
+      // Only payments without a bank ID need an occurrence number.
+      const identity = [
+        bookedOn,
+        amountCents,
+        variableSymbol,
+        counterpartyName,
+        message,
+        currency ?? "CZK",
+      ]
+      const hash = createHash("sha256").update(JSON.stringify(identity)).digest("hex")
+      const occurrence = (occurrences.get(hash) ?? 0) + 1
+      occurrences.set(hash, occurrence)
+      externalId = "csv:" + hash + ":" + occurrence
+    }
     incoming.push({
       externalId,
       bookedOn,
