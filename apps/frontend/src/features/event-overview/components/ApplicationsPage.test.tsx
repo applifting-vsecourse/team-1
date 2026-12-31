@@ -64,6 +64,7 @@ const application = {
   amountDueCzk: 1000,
   amountPaidCzk: 400,
   amountOwedCzk: 600,
+  amountOverpaidCzk: 0,
   paymentStatus: "PARTIALLY_PAID",
   terms: [
     {
@@ -1073,6 +1074,30 @@ describe("ApplicationsPage", () => {
       const row = (await screen.findByRole("link", { name: "Jana Test" })).closest("li")!
       await userEvent.setup().click(within(row).getByText("Confirmed", { exact: true }))
       expect(await screen.findByText("Application detail page")).toBeInTheDocument()
+    })
+    it("shows an overpayment as a triangle that opens its amount, not the detail", async () => {
+      setup(
+        [
+          {
+            ...application,
+            amountOwedCzk: 0,
+            amountOverpaidCzk: 500,
+            paymentStatus: "OVERPAID",
+          },
+        ],
+        false,
+        undefined,
+        null,
+        {},
+      )
+      const row = (await screen.findByRole("link", { name: "Jana Test" })).closest("li")!
+      expect(within(row).getByText("Paid", { exact: true })).toBeVisible()
+      expect(within(row).queryByText("Overpaid")).not.toBeInTheDocument()
+      await userEvent
+        .setup()
+        .click(within(row).getByRole("button", { name: /^Overpayment: CZK\s500$/ }))
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(/Overpayment: CZK\s500/)
+      expect(screen.queryByText("Application detail page")).not.toBeInTheDocument()
     })
     it("keeps the detail link as the keyboard path", async () => {
       setup([application], false, undefined, null, {})

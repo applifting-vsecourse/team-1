@@ -170,7 +170,6 @@ function ConfirmAutomaticDialog({
             <X aria-hidden="true" />
           </Button>
         </DialogHeader>
-        <p>{t("paymentReminder.dialogBody", { count: preview.applications })}</p>
         <p className="rounded-md bg-status-success-bg px-4 py-3 text-sm">
           {t("paymentReminder.dialogSummary", {
             count: preview.applications,

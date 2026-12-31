@@ -33,6 +33,10 @@ apps/e2e/blob-report/
 apps/frontend/build-e2e/
 apps/e2e/test-results-mail.log
 
+# Database backups (docs/ZALOHY.md): personal data, never committed
+*.dump
+*.dump.gpg
+
 # Python bytecode (skripty v .claude/skills a docs/*/generate.py)
 __pycache__/
 *.pyc

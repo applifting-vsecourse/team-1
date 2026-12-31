@@ -680,7 +680,9 @@ describe("CostsPage · expenses of an item", () => {
 
     expect(await screen.findByRole("grid")).toBeInTheDocument()
     expect(document.querySelector('[data-slot="date-calendar"]')).toHaveClass("w-72")
-    expect(screen.queryByText(/corners mark/)).not.toBeInTheDocument()
+    expect(document.querySelector('[data-slot="date-calendar"] [role="status"]')).toHaveClass(
+      "sr-only",
+    )
   })
 
   it.each(["", "0", "-5", "10.5"])("refuses the amount %j and sends nothing", async (amount) => {

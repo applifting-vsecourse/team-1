@@ -69,7 +69,14 @@ function renderOverview(
             ...occupancy,
             terms: [
               ...occupancy.terms,
-              { ...occupancy.terms[0], id: "t2", name: "Autumn week", waitlisted: 0 },
+              {
+                ...occupancy.terms[0],
+                id: "t2",
+                name: "Autumn week",
+                team: 4,
+                free: -2,
+                waitlisted: 0,
+              },
             ],
           }
     if (url.endsWith("/attention") || url.endsWith("/occupancy")) await waitForOverview
@@ -181,6 +188,11 @@ describe("EventOverview", () => {
     )
 
     expect(await screen.findByRole("heading", { name: "Occupancy by term" })).toBeVisible()
+    // The team's beds count, as in Capacity: 48 confirmed + 4 of the team on 50 beds.
+    expect(screen.getByText("52 / 50")).toBeVisible()
+    expect(screen.getAllByRole("button", { name: /^Over capacity/ })).toHaveLength(1)
+    expect(screen.getByRole("button", { name: "Over capacity: 2" })).toBeVisible()
+    expect(screen.queryByText("-2")).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "View applications" })).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "View waitlist" })).not.toBeInTheDocument()
   })

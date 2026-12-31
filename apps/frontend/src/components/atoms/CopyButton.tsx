@@ -12,7 +12,6 @@ export function CopyButton({
   label,
   successMessage,
   errorMessage,
-  onCopyResult,
   showLabel: shouldShowLabel = false,
   shouldHideLabelBelowMd = false,
   showIcon: shouldShowIcon = true,
@@ -26,7 +25,6 @@ export function CopyButton({
   shouldHideLabelBelowMd?: boolean
   successMessage?: string
   errorMessage?: string
-  onCopyResult?: (didCopy: boolean) => void
 } & Pick<ComponentProps<typeof Button>, "variant" | "size">) {
   const [isFallbackOpen, setIsFallbackOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -36,11 +34,9 @@ export function CopyButton({
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value)
-      onCopyResult?.(true)
       setCopyCount((count) => count + 1)
       notify.success(successMessage ?? t("clipboard.copied"))
     } catch {
-      onCopyResult?.(false)
       setCopyCount(0)
       if (errorMessage) notify.error(errorMessage)
       setIsFallbackOpen(true)

@@ -421,6 +421,19 @@ describe("designed status states", () => {
       }),
     )
   })
+  it.each([
+    ["WAITLISTED", false],
+    ["TO_EVALUATE", true],
+    ["CONFIRMED", true],
+  ] as const)("fills the phone screen for %s: %s", async (status, isFullScreen) => {
+    const allowedStatuses = ["WAITLISTED", "CONFIRMED", "CANCELLED"]
+    get.mockReturnValue({
+      json: () => Promise.resolve([term({ status, owedCzk: 500, allowedStatuses })]),
+    })
+    setup()
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Change status" }))
+    expect(screen.getByRole("dialog").classList.contains("max-sm:h-dvh")).toBe(isFullScreen)
+  })
   it("keeps the selected state after an error and allows retry", async () => {
     get.mockReturnValue({ json: () => Promise.resolve([term()]) })
     patch.mockRejectedValueOnce(new Error("private server detail"))

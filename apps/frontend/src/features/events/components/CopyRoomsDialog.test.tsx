@@ -162,7 +162,7 @@ describe("copying rooms into a term", () => {
     await pickSource(user)
     await reviewCopy(user)
     expect(screen.getByText("Add the copied rooms?")).toBeInTheDocument()
-    expect(screen.getByText(/After the copy · Rooms: 3 · Beds: 13/)).toBeInTheDocument()
+    expect(screen.getByText(/After copying · Rooms: 3 · Beds: 13/)).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Add 2 rooms" }))
     expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/copy", {
       json: { sourceTermId: "t2", strategy: "ADD", includeExtraBeds: false },
@@ -270,14 +270,14 @@ describe("copying rooms into a term", () => {
       await pickSource(user)
       await reviewCopy(user)
       expect(
-        screen.getByText(/After the copy · Rooms: 3 · Beds: 15 \(extra beds: 2\)/),
+        screen.getByText(/After copying · Rooms: 3 · Beds: 15 \(extra beds: 2\)/),
       ).toBeInTheDocument()
 
       await user.click(screen.getByRole("button", { name: "Back" }))
       await user.click(screen.getByRole("checkbox", { name: "Copy extra beds as well" }))
       await reviewCopy(user)
       expect(
-        screen.getByText(/After the copy · Rooms: 3 · Beds: 17 \(extra beds: 4\)/),
+        screen.getByText(/After copying · Rooms: 3 · Beds: 17 \(extra beds: 4\)/),
       ).toBeInTheDocument()
       await user.click(screen.getByRole("button", { name: "Add 2 rooms" }))
       expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/copy", {

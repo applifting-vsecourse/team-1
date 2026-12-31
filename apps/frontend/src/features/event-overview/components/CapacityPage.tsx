@@ -10,6 +10,7 @@ import { CapacityProgress } from "@/components/atoms/CapacityProgress"
 import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { OverCapacityTooltip } from "@/components/molecules/OverCapacityTooltip"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { TermLabel } from "@/components/molecules/TermLabel"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -33,8 +34,9 @@ const GENDERS = ["FEMALE", "MALE"] as const
 /**
  * Capacity of an event: the list of all terms (women / men side by side in
  * gendered rooms, one bar in shared rooms) and, with `termId`, the detail of
- * one term. A whole row or card is the link; the numbers are plain text.
+ * one term. The link of a term covers its whole row.
  */
+// Figma (Design system v2): Kapacita · tabulka termínů · nad kapacitou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28383-95062 (360 px: 28383-95369)
 // Figma v2: Kapacita · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=18770-24198 (mobile 18770-24345).
 export function CapacityPage({ eventId, termId }: { eventId: string; termId?: string }) {
   const { t } = useTranslation("eventOverview")
@@ -109,7 +111,7 @@ function ManageRoomsButton({
   )
 }
 
-/** "48 / 50" with its bar; the figure turns red when more are confirmed than there are beds. */
+/** "48 / 50" with its bar; over the beds the bar is red and the figure gets the triangle. */
 function Filled({
   label,
   confirmed,
@@ -131,13 +133,9 @@ function Filled({
         label={label}
         className="min-w-0 flex-1 lg:max-w-30"
       />
-      <span
-        className={cn(
-          "shrink-0 text-sm font-medium whitespace-nowrap tabular-nums",
-          confirmed + team > capacity && "text-destructive",
-        )}
-      >
+      <span className="flex shrink-0 items-center gap-1 text-sm font-medium whitespace-nowrap tabular-nums">
         {confirmed + team} / {capacity}
+        <OverCapacityTooltip excess={confirmed + team - capacity} />
       </span>
     </span>
   )
@@ -155,10 +153,7 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
   return (
     <Card className="gap-4 p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h3 className="text-lg font-semibold tracking-tight">{t("capacity.tableTitle")}</h3>
-          <p className="text-sm text-muted-foreground">{t("capacity.tableHint")}</p>
-        </div>
+        <h3 className="text-lg font-semibold tracking-tight">{t("capacity.tableTitle")}</h3>
         <ManageRoomsButton eventId={eventId} />
       </div>
       <div>
@@ -189,18 +184,21 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
               key={term.id}
               className="border-b border-border last:border-b-0"
             >
-              <Link
-                to={ROUTES.organizer.eventCapacity}
-                params={{ eventId }}
-                search={{ termId: term.id }}
+              {/* The term's link stretches over the row (its ::after); the over-capacity triangle sits above it. */}
+              <div
                 className={cn(
-                  "relative -mx-3 grid grid-cols-1 gap-x-4 gap-y-2 rounded-md px-3 py-3 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring lg:mx-0 lg:grid-cols-none lg:items-center lg:py-2.5",
+                  "relative -mx-3 grid grid-cols-1 gap-x-4 gap-y-2 rounded-md px-3 py-3 hover:bg-muted/50 lg:mx-0 lg:grid-cols-none lg:items-center lg:py-2.5",
                   columns,
                 )}
               >
-                <span className="pr-8 lg:pr-0">
+                <Link
+                  to={ROUTES.organizer.eventCapacity}
+                  params={{ eventId }}
+                  search={{ termId: term.id }}
+                  className="pr-8 outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring lg:pr-0"
+                >
                   <TermLabel term={term} />
-                </span>
+                </Link>
                 {term.byGender ? (
                   GENDERS.map((gender) => (
                     <Cell
@@ -262,7 +260,7 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
                   aria-hidden
                   className="absolute top-4 right-0 size-5 text-muted-foreground lg:static lg:justify-self-end"
                 />
-              </Link>
+              </div>
             </li>
           ))}
         </ul>
@@ -289,6 +287,7 @@ function Cell({
   )
 }
 
+// Figma (Design system v2): Kapacita · detail termínu · nad kapacitou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28383-82659 (360 px: 28383-82876)
 // Figma: Kapacita · organizační tým · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28321-151833 (mobile 28321-152640)
 // Figma (Design system v2): Kapacita · detail termínu / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-290322
 // Kapacita · detail termínu / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-290616
@@ -305,7 +304,6 @@ function TermDetail({ eventId, term }: { eventId: string; term: TermOccupancy })
       ? storedIncrease
       : undefined
   const changedFigures = increase && byGender?.[increase.gender]
-  const overCapacity = byGender ? GENDERS.filter((gender) => byGender[gender].free < 0) : []
   const isWomenOnly = byGender !== null && byGender.FEMALE.free > 0 && byGender.MALE.free <= 0
   const isMenOnly = byGender !== null && byGender.MALE.free > 0 && byGender.FEMALE.free <= 0
 
@@ -386,24 +384,6 @@ function TermDetail({ eventId, term }: { eventId: string; term: TermOccupancy })
           </AlertDescription>
         </Alert>
       ) : null}
-      {overCapacity.length > 0 && byGender ? (
-        <Alert variant="destructive">
-          <TriangleAlert aria-hidden="true" />
-          <AlertTitle className="line-clamp-none">{t("capacity.overCapacityTitle")}</AlertTitle>
-          <AlertDescription>
-            {overCapacity.map((gender) => (
-              <p key={gender}>
-                {t("capacity.overCapacity", {
-                  gender: t(gender === "FEMALE" ? "capacity.women" : "capacity.men"),
-                  excess: -byGender[gender].free,
-                  confirmed: byGender[gender].confirmed,
-                  capacity: byGender[gender].capacity,
-                })}
-              </p>
-            ))}
-          </AlertDescription>
-        </Alert>
-      ) : null}
       {byGender && (isWomenOnly || isMenOnly) ? (
         <Alert
           role="status"
@@ -413,12 +393,6 @@ function TermDetail({ eventId, term }: { eventId: string; term: TermOccupancy })
           <AlertTitle className="line-clamp-none">
             {t(isWomenOnly ? "capacity.womenOnlyTitle" : "capacity.menOnlyTitle")}
           </AlertTitle>
-          <AlertDescription className="text-status-info">
-            {t("capacity.confirmedOnly")}{" "}
-            {isWomenOnly
-              ? t("capacity.remainingWomen", { count: byGender.FEMALE.free })
-              : t("capacity.remainingMen", { count: byGender.MALE.free })}
-          </AlertDescription>
         </Alert>
       ) : null}
     </>
@@ -429,9 +403,7 @@ function freeText(
   figures: OccupancyFigures,
   t: ReturnType<typeof useTranslation<"eventOverview">>["t"],
 ) {
-  return figures.free < 0
-    ? t("capacity.missingBeds", { count: -figures.free })
-    : t("capacity.freePlaces", { count: figures.free })
+  return t("capacity.freePlaces", { count: Math.max(0, figures.free) })
 }
 
 /** A figure of the term; the whole card opens the confirmed applications behind it. */
@@ -451,19 +423,16 @@ function MetricCard({
   const { t } = useTranslation("eventOverview")
   const team = figures.team ?? 0
   const occupied = figures.confirmed + team
-  const isOver = occupied > figures.capacity
 
   return (
-    <Card className={cn("gap-2 px-6", isOver && "border-destructive bg-destructive/8")}>
+    <Card className="gap-2 px-6">
       <h4 className="text-xs font-medium text-muted-foreground">{label}</h4>
-      <p
-        className={cn(
-          "text-4xl font-bold tracking-tight tabular-nums",
-          isOver && "text-destructive",
-        )}
-      >
-        {occupied} / {figures.capacity}
-      </p>
+      <div className="flex items-center gap-2">
+        <p className="text-4xl font-bold tracking-tight tabular-nums">
+          {occupied} / {figures.capacity}
+        </p>
+        <OverCapacityTooltip excess={occupied - figures.capacity} />
+      </div>
       <CapacityProgress
         confirmed={figures.confirmed}
         team={team}
