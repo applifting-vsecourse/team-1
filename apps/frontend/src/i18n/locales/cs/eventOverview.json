@@ -45,13 +45,11 @@
     "detail": "Detail",
     "dueAndOwed": "K úhradě / dluh",
     "empty": "Pro tento výběr jsme nenašli žádné přihlášky.",
-    "emptyIndividualHint": "Přihlášky s tímto požadavkem se tu objeví, jakmile ho některý přihlašovatel uvede. Můžete také zrušit filtry.",
     "emptyIndividualTitle": "Nikdo zatím nežádá o individuální ubytování",
     "error": "Přihlášky se nepodařilo načíst",
     "female": "žena",
     "filters": "Filtry",
     "filtersCount": "Filtry ({{count}})",
-    "filtersImmediate": "Změny filtrů se projeví okamžitě.",
     "hideTerms": "Zobrazit méně",
     "individualAccommodation": "Individuální ubytování",
     "male": "muž",
@@ -71,11 +69,11 @@
     "searchPlaceholder": "Jméno, e-mail, VS",
     "showAllTerms": "Zobrazit všechny ({{count}})",
     "showApplications": "Zobrazit přihlášky",
-    "sort": "Řazení: nejnověji přijaté přihlášky",
-    "sortQueue": "Řazení: podle pořadí zaslání, nejstarší nahoře",
-    "sortWaitlist": "Řazení: pořadí náhradníků",
+    "sort": "Nejnovější nahoře",
+    "sortQueue": "Nejstarší nahoře",
+    "sortWaitlist": "Podle pořadí náhradníků",
     "status": "Stav",
-    "statusLocked": "Stav je dán zvoleným pohledem. Pro jiný stav přepněte pohled nad tabulkou.",
+    "statusLocked": "Stav určuje pohled nad tabulkou.",
     "submitted": "Přijato",
     "term": "Termín",
     "termCount": {
@@ -110,7 +108,6 @@
     "unpaid": "Nezaplaceno",
     "waitlistFilter": "Náhradníci",
     "waitlistFreeBed": "Náhradníci s volným lůžkem",
-    "waitlistNote": "Přijetí náhradníka řešte v jeho detailu. Nejprve ověřte volné lůžko; platební údaje pošlete až po potvrzení.",
     "waitlistNoteTitle": "Náhradníci mají pořadí, místo zatím nemají potvrzené.",
     "waitlistTitle": "Pořadník náhradníků",
     "waitlisted": "Náhradník",
@@ -118,7 +115,6 @@
   },
   "attention": {
     "clear": {
-      "body": "Žádné přihlášky, náhradníci, nezaplacené částky ani žádosti teď nečekají na vyřízení.",
       "title": "Teď nic nevyžaduje pozornost"
     },
     "debt": {
@@ -132,19 +128,15 @@
     "heading": "Co vyžaduje pozornost",
     "loadFailed": "Nepodařilo se načíst, co vyžaduje pozornost",
     "overCapacity": {
-      "body": "Spoje, které si vybralo víc účastníků, než je kapacita",
       "title": "Překročená kapacita dopravy: {{count}}"
     },
     "requests": {
-      "body": "Požadované změny a odhlášení",
       "title": "Žádosti ke schválení: {{count}}"
     },
     "substitutes": {
-      "body": "Uvolněná lůžka v odpovídající skupině",
       "title": "Náhradníci k vyřešení: {{count}}"
     },
     "toEvaluate": {
-      "body": "Přihlášky čekající na rozhodnutí",
       "title": "Čeká na vyhodnocení: {{count}}"
     }
   },
@@ -157,18 +149,15 @@
     "title": "Účast byla potvrzena automaticky"
   },
   "automaticCapacity": {
-    "genderRule": "O potvrzení rozhoduje volné lůžko pro pohlaví účastníka. Každý termín se posuzuje samostatně.",
-    "genderTitle": "Kapacita podle pohlaví: ženy {{women}}/{{womenBeds}} · muži {{men}}/{{menBeds}}",
+    "genderTitle": "Ženy: {{women}} / {{womenBeds}} · Muži: {{men}} / {{menBeds}}",
     "heading": "Přihlášky · automatické vyhodnocení",
-    "menFull": "Mužská kapacita je plná. Další muž je náhradník, žena může získat volné ženské lůžko. Každý termín se posuzuje samostatně.",
-    "receipt": "Rozhoduje pořadí přijetí na serveru. Přihláška se uloží i při plné kapacitě.",
-    "sharedFull": "Společná kapacita je plná. Další přihláška se uloží jako náhradník. Jiný termín se posuzuje samostatně.",
-    "sharedRule": "O potvrzení rozhoduje volné lůžko ve společné kapacitě. Každý termín se posuzuje samostatně.",
-    "sharedTitle_few": "Společná kapacita: {{confirmed}}/{{beds}} lůžek",
-    "sharedTitle_many": "Společná kapacita: {{confirmed}}/{{beds}} lůžek",
-    "sharedTitle_one": "Společná kapacita: {{confirmed}}/{{beds}} lůžka",
-    "sharedTitle_other": "Společná kapacita: {{confirmed}}/{{beds}} lůžek",
-    "womenFull": "Ženská kapacita je plná. Další žena je náhradnice, muž může získat volné mužské lůžko. Každý termín se posuzuje samostatně."
+    "menFull": "Mužská kapacita je plná. Další muž bude náhradník.",
+    "sharedFull": "Kapacita je plná. Další přihláška bude mezi náhradníky.",
+    "sharedTitle_few": "Společná kapacita: {{confirmed}} / {{beds}}",
+    "sharedTitle_many": "Společná kapacita: {{confirmed}} / {{beds}}",
+    "sharedTitle_one": "Společná kapacita: {{confirmed}} / {{beds}}",
+    "sharedTitle_other": "Společná kapacita: {{confirmed}} / {{beds}}",
+    "womenFull": "Ženská kapacita je plná. Další žena bude náhradnice."
   },
   "bankStatement": {
     "back": "Zpět na platby",
@@ -889,7 +878,6 @@
   },
   "queue": {
     "empty": "Všechny přihlášky jsou vyhodnocené.",
-    "emptyHint": "Nové přihlášky v ručním režimu se objeví v této frontě.",
     "loading": "Načítám…",
     "proposalCount": "{{view}}, počet lůžek čekajících na potvrzení: {{count}}",
     "status": "K vyhodnocení",
@@ -912,7 +900,7 @@
     "bedMale": "pánské lůžko",
     "bedShared": "lůžko",
     "confirm": "Potvrdit náhradníka",
-    "confirmed": "Náhradník je potvrzen. Přihlašovateli odešel e-mail.",
+    "confirmed": "Náhradník je potvrzen.",
     "dialogBodyLast": "Obsadí poslední volné {{bed}} v termínu {{term}}. K úhradě: {{price}}",
     "dialogBodyLastNoPayment": "Obsadí poslední volné {{bed}} v termínu {{term}}.",
     "dialogBodyMore": "Obsadí jedno volné {{bed}} v termínu {{term}}. K úhradě: {{price}}",

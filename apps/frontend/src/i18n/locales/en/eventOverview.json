@@ -45,13 +45,11 @@
     "detail": "Detail",
     "dueAndOwed": "Due / debt",
     "empty": "We found no applications matching this selection.",
-    "emptyIndividualHint": "Applications with this request will show up here as soon as an applicant makes it. You can also clear the filters.",
     "emptyIndividualTitle": "Nobody has asked for individual accommodation yet",
     "error": "Could not load applications",
     "female": "woman",
     "filters": "Filters",
     "filtersCount": "Filters ({{count}})",
-    "filtersImmediate": "Filter changes take effect immediately.",
     "hideTerms": "Show fewer",
     "individualAccommodation": "Individual accommodation",
     "male": "man",
@@ -71,11 +69,11 @@
     "searchPlaceholder": "Name, e-mail, VS",
     "showAllTerms": "Show all ({{count}})",
     "showApplications": "Show applications",
-    "sort": "Sorted: most recently received applications",
-    "sortQueue": "Sorted: in order of receipt, oldest first",
-    "sortWaitlist": "Sorted: waitlist order",
+    "sort": "Newest first",
+    "sortQueue": "Oldest first",
+    "sortWaitlist": "Waitlist order",
     "status": "Status",
-    "statusLocked": "The status is set by the chosen view. Switch the view above the table to see other statuses.",
+    "statusLocked": "Status is set by the view above the table.",
     "submitted": "Received",
     "term": "Term",
     "termCount": {
@@ -110,7 +108,6 @@
     "unpaid": "Unpaid",
     "waitlistFilter": "Waitlist",
     "waitlistFreeBed": "Substitutes with a free bed",
-    "waitlistNote": "A waitlist is kept per term and bed group (women, men, or shared rooms), in order of receipt. Confirm a waitlisted applicant in their detail; first check for a free bed and send payment details only after confirmation.",
     "waitlistNoteTitle": "Waitlisted applicants have a place in the queue, not a confirmed place.",
     "waitlistTitle": "Substitute waitlist",
     "waitlisted": "Waitlisted",
@@ -118,7 +115,6 @@
   },
   "attention": {
     "clear": {
-      "body": "No applications, waitlisted applicants, outstanding payments or requests need attention.",
       "title": "Everything is up to date"
     },
     "debt": {
@@ -132,19 +128,15 @@
     "heading": "Needs your attention",
     "loadFailed": "Could not load what needs your attention",
     "overCapacity": {
-      "body": "Rides chosen by more participants than their capacity",
       "title": "Transport over capacity: {{count}}"
     },
     "requests": {
-      "body": "Requested changes and withdrawals",
       "title": "Requests awaiting approval: {{count}}"
     },
     "substitutes": {
-      "body": "Freed beds in the matching group",
       "title": "Substitutes to resolve: {{count}}"
     },
     "toEvaluate": {
-      "body": "Applications awaiting a decision",
       "title": "Awaiting evaluation: {{count}}"
     }
   },
@@ -157,18 +149,15 @@
     "title": "Attendance was confirmed automatically"
   },
   "automaticCapacity": {
-    "genderRule": "Confirmation depends on a free bed for the participant’s gender. Each term is evaluated separately.",
-    "genderTitle": "Capacity by gender: women {{women}}/{{womenBeds}} · men {{men}}/{{menBeds}}",
+    "genderTitle": "Women: {{women}} / {{womenBeds}} · Men: {{men}} / {{menBeds}}",
     "heading": "Applications · automatic evaluation",
-    "menFull": "The men’s beds are full. The next man joins the waitlist. A woman can still take a free women’s bed. Each term is evaluated separately.",
-    "receipt": "Applications are evaluated in the order the server receives them. Applications are saved even when the term is full.",
-    "sharedFull": "The shared capacity is full. The next application joins the waitlist. Each term is evaluated separately.",
-    "sharedRule": "Confirmation depends on a free bed in the shared capacity. Each term is evaluated separately.",
-    "sharedTitle_few": "Shared capacity: {{confirmed}}/{{beds}} beds",
-    "sharedTitle_many": "Shared capacity: {{confirmed}}/{{beds}} beds",
-    "sharedTitle_one": "Shared capacity: {{confirmed}}/{{beds}} bed",
-    "sharedTitle_other": "Shared capacity: {{confirmed}}/{{beds}} beds",
-    "womenFull": "The women’s beds are full. The next woman joins the waitlist. A man can still take a free men’s bed. Each term is evaluated separately."
+    "menFull": "Men’s capacity is full. The next man joins the waitlist.",
+    "sharedFull": "Capacity is full. The next application joins the waitlist.",
+    "sharedTitle_few": "Shared capacity: {{confirmed}} / {{beds}}",
+    "sharedTitle_many": "Shared capacity: {{confirmed}} / {{beds}}",
+    "sharedTitle_one": "Shared capacity: {{confirmed}} / {{beds}}",
+    "sharedTitle_other": "Shared capacity: {{confirmed}} / {{beds}}",
+    "womenFull": "Women’s capacity is full. The next woman joins the waitlist."
   },
   "bankStatement": {
     "back": "Back to payments",
@@ -889,7 +878,6 @@
   },
   "queue": {
     "empty": "All applications are evaluated.",
-    "emptyHint": "New applications in manual mode will appear in this queue.",
     "loading": "Loading…",
     "proposalCount": "{{view}}, beds waiting for confirmation: {{count}}",
     "status": "Awaiting evaluation",
@@ -912,7 +900,7 @@
     "bedMale": "men's bed",
     "bedShared": "bed",
     "confirm": "Confirm substitute",
-    "confirmed": "The substitute is confirmed. The applicant has been e-mailed.",
+    "confirmed": "The substitute is confirmed.",
     "dialogBodyLast": "Takes the last free {{bed}} in {{term}}. Amount due: {{price}}",
     "dialogBodyLastNoPayment": "Takes the last free {{bed}} in {{term}}.",
     "dialogBodyMore": "Takes one free {{bed}} in {{term}}. Amount due: {{price}}",

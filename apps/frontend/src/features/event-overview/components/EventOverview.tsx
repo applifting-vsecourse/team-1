@@ -17,7 +17,7 @@ import { ROUTES } from "@/app/routes"
 import { CardGrid } from "@/components/molecules/CardGrid"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -122,7 +122,6 @@ function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryRe
             className="text-status-success"
           />
           <AlertTitle>{t("attention.clear.title")}</AlertTitle>
-          <AlertDescription>{t("attention.clear.body")}</AlertDescription>
         </Alert>
       )}
       <CardGrid className={isClear ? "items-stretch opacity-72" : "items-stretch"}>
@@ -144,9 +143,7 @@ function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryRe
             to={ROUTES.organizer.eventTransport}
             search={{ term: data.transportOverCapacity.termId ?? undefined }}
             title={t("attention.overCapacity.title", { count: overCapacity })}
-          >
-            {t("attention.overCapacity.body")}
-          </AttentionCard>
+          />
         )}
         <AttentionCard
           eventId={eventId}
@@ -167,7 +164,6 @@ function attentionCards(data: Attention, t: Translate) {
       icon: ClipboardList,
       count: data.toEvaluateCount,
       title: t("attention.toEvaluate.title", { count: data.toEvaluateCount }),
-      body: t("attention.toEvaluate.body"),
       search: { status: "TO_EVALUATE" },
     },
     {
@@ -175,7 +171,6 @@ function attentionCards(data: Attention, t: Translate) {
       icon: Clock,
       count: data.substituteCount,
       title: t("attention.substitutes.title", { count: data.substituteCount }),
-      body: t("attention.substitutes.body"),
       // The waitlist view (tab, order, freed-bed filling) with the free-bed filter, so the
       // list has as many rows as the card counts.
       search: { status: "WAITLISTED", waitlist: "FREE_BED" },
@@ -196,7 +191,6 @@ function attentionCards(data: Attention, t: Translate) {
       icon: RefreshCw,
       count: data.changeRequestCount,
       title: t("attention.requests.title", { count: data.changeRequestCount }),
-      body: t("attention.requests.body"),
       search: { view: "CHANGE_REQUESTS" },
     },
   ] satisfies {
@@ -204,7 +198,7 @@ function attentionCards(data: Attention, t: Translate) {
     key: string
     count: number
     title: string
-    body: string
+    body?: string
     search: ApplicationsSearch
   }[]
 }
@@ -226,7 +220,7 @@ function AttentionCard({
     | typeof ROUTES.organizer.eventEmailDeliveryIssues
     | typeof ROUTES.organizer.eventTransport
   search?: ApplicationsSearch
-  children: ReactNode
+  children?: ReactNode
 }) {
   return (
     <Link
@@ -249,7 +243,7 @@ function AttentionCard({
             className="size-5 shrink-0 text-muted-foreground"
           />
         </div>
-        <p className="text-sm text-muted-foreground">{children}</p>
+        {children && <p className="text-sm text-muted-foreground">{children}</p>}
       </Card>
     </Link>
   )
