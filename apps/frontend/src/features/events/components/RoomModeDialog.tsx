@@ -106,10 +106,7 @@ export function RoomModeDialog({
         </DialogDescription>
         {isAssignmentNeeded ? (
           <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-              <h3 className="text-lg font-semibold">{t("rooms.modeChange.assignHeading")}</h3>
-              <p className="text-sm text-muted-foreground">{t("rooms.modeChange.assignBody")}</p>
-            </div>
+            <h3 className="text-lg font-semibold">{t("rooms.modeChange.assignHeading")}</h3>
             {term.rooms.map((room) => (
               <fieldset
                 key={room.id}
@@ -146,7 +143,6 @@ export function RoomModeDialog({
             ))}
           </div>
         ) : null}
-        <p className="text-sm text-muted-foreground">{t("rooms.modeChange.hint")}</p>
         {mutation.isError ? (
           <ErrorState
             title={t("rooms.saveFailed")}
