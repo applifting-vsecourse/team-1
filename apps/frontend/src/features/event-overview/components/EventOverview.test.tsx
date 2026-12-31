@@ -217,6 +217,9 @@ describe("EventOverview", () => {
     })
     expect(await screen.findByRole("link", { name: /Awaiting evaluation: 0/ })).toBeVisible()
     expect(screen.getByRole("link", { name: /Substitutes to resolve: 0/ })).toBeVisible()
+    // The card fills its stretched link: nothing clickable below the outline.
+    const link = screen.getByRole("link", { name: /Awaiting evaluation: 0/ })
+    expect(link.firstElementChild).toHaveClass("h-full")
     expect(screen.getByRole("status")).toHaveTextContent("Everything is up to date")
     expect(screen.queryByRole("link", { name: /Transport over capacity/ })).not.toBeInTheDocument()
     expect(await screen.findByText(/^Summer week · /)).toBeVisible()
