@@ -300,7 +300,6 @@ describe("TransportList", () => {
       terms: [{ ...listing.terms[0]!, transports: [over, own] }, listing.terms[1]!],
     })
 
-    // In the field and in the open list the warning is an icon with a name, not a text.
     const field = await screen.findByRole("combobox", { name: /Term/ })
     expect(within(field).getByRole("img", { name: "Capacity exceeded" })).toBeVisible()
     expect(field).not.toHaveTextContent("Capacity exceeded")
