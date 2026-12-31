@@ -248,8 +248,8 @@ describe("RetainedRefundDialog", () => {
       ),
     ).toBeInTheDocument()
     expect(screen.getByLabelText("Refund *")).toHaveAttribute("aria-invalid", "true")
-    // The amounts read on opening may be what the limit just disproved.
-    expect(screen.getByRole("dialog")).not.toHaveTextContent("Kept:")
+    // The limit agrees with the amounts read on opening, so they stay as drawn.
+    expect(screen.getByRole("dialog")).toHaveTextContent("Kept:")
     // The limit is said once, under the field.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Record refund" })).toBeDisabled()

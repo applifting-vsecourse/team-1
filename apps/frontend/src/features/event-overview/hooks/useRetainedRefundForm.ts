@@ -113,6 +113,8 @@ export function useRetainedRefundForm({
     isAwaitingSplit: isValid && !split,
     /** Not a form error: revalidating the field, as on blur, would drop it. */
     limitMessage,
+    /** Something was recorded meanwhile, so the amounts read on opening no longer hold. */
+    hasLimitMoved: limitMessage !== null && maximum !== term.refundableCzk + term.retainedCzk,
     /** Why there is no split to confirm; the limit of the refund shows under the field instead. */
     previewProblem:
       isPaused || (previewError && !limitMessage)

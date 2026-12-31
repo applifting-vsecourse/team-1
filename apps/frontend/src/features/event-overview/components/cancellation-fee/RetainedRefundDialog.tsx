@@ -51,6 +51,7 @@ export function RetainedRefundDialog({
     split,
     isAwaitingSplit,
     limitMessage,
+    hasLimitMoved,
     previewProblem,
     error,
     forgetError,
@@ -80,7 +81,7 @@ export function RetainedRefundDialog({
         <DialogDescription className="text-base text-foreground">
           {/* The split line repeats both amounts, so the context drops them once it shows. */}
           {/* The amounts read on opening are not repeated once they can no longer be trusted. */}
-          {isUncertain || limitMessage || previewProblem || error
+          {isUncertain || hasLimitMoved || previewProblem || error
             ? termLine(term)
             : overpaymentCzk === 0
               ? t("cancellationFee.contextKept", {
