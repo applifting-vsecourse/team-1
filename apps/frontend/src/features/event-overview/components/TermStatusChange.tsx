@@ -95,7 +95,7 @@ export function TermStatusChange({
     >
       <DialogContent
         showCloseButton={!mutation.isPending}
-        className="max-h-[calc(100dvh-2rem)] gap-6 overflow-y-auto p-6 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:content-start sm:max-w-150"
+        className="max-h-[calc(100dvh-2rem)] gap-6 overflow-y-auto p-6 max-sm:top-auto max-sm:bottom-4 max-sm:translate-y-0 sm:max-w-150"
         onEscapeKeyDown={(event) => {
           if (mutation.isPending) event.preventDefault()
         }}
