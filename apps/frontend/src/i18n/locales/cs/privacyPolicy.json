@@ -1,8 +1,8 @@
 {
-  "effective": "Verze 1.2, platné od 23. 12. 2026.",
+  "effective": "Verze 1.3, platné od 1. 1. 2027.",
   "sections": {
     "access": {
-      "paragraph": "Údaje přihlášek vidí jen organizátoři organizace, které akce patří. Údaje jedné organizace jsou odděleny od ostatních organizací. Údaje nepředáváme dalším stranám k jejich vlastním účelům. U zdravotních údajů účastníka včetně stravovacích omezení se zaznamenává, kdo a kdy je zadal nebo změnil a který organizátor je zobrazil. Záznam neobsahuje samotné údaje, vidí ho jen organizátoři organizace a uchovává se po dobu existence přihlášky.",
+      "paragraph": "Údaje přihlášek vidí organizátoři organizace, které akce patří. Jakmile organizátor zveřejní rozdělení do pokojů, uvidí na stránce Moje přihláška křestní jméno a iniciály potvrzeného účastníka také přihlašovatelé ostatních potvrzených účastníků ve stejném pokoji. Další údaje z jeho přihlášky jim neukazujeme. Účastníka s individuálním ubytováním spolubydlícím neukazujeme vůbec. Údaje jedné organizace jsou odděleny od ostatních organizací. Údaje nepředáváme dalším stranám k jejich vlastním účelům. U zdravotních údajů účastníka včetně stravovacích omezení se zaznamenává, kdo a kdy je zadal nebo změnil a který organizátor je zobrazil. Záznam neobsahuje samotné údaje, vidí ho jen organizátoři organizace a uchovává se po dobu existence přihlášky.",
       "title": "3. Komu se údaje zpřístupňují"
     },
     "changes": {

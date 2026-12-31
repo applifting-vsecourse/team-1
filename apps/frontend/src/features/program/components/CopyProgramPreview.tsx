@@ -103,10 +103,7 @@ export function CopyProgramPreview({
             </AlertDescription>
           ) : null}
           {plan.overlaps.length > 0 ? (
-            <>
-              <AlertTitle>{t("copy.timeOverlaps", { count: plan.overlaps.length })}</AlertTitle>
-              <AlertDescription>{t("copy.overlapCanCopy")}</AlertDescription>
-            </>
+            <AlertTitle>{t("copy.timeOverlaps", { count: plan.overlaps.length })}</AlertTitle>
           ) : null}
         </Alert>
       ) : null}

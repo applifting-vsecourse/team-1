@@ -84,11 +84,11 @@ export function WaitlistRow({
         </CollapsibleContent>
       </div>
       {offers.length > 0 && (
-        <div className="mr-5 flex flex-wrap items-center gap-2 max-sm:mt-2">
+        <div className="mr-5 flex flex-col items-start gap-2 max-sm:mt-2 sm:items-end">
           {offers.map((offer) => (
             <div
               key={offer.term.id}
-              className="flex items-center gap-2"
+              className="flex flex-wrap items-center gap-2 sm:justify-end"
             >
               <Badge variant="success">
                 {t(`substitutes.free${freeBedKind(offer)}`, {
