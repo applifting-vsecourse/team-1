@@ -6,8 +6,8 @@
       "terms": "Termíny",
       "title": "Nadpis"
     },
-    "delete": "Smazat",
-    "edit": "Upravit",
+    "delete": "Smazat: {{title}}",
+    "edit": "Upravit: {{title}}",
     "empty": "Tady se zobrazí příspěvky, které přidáte pro přihlašovatele akce.",
     "loadFailed": "Nástěnku se nepodařilo načíst.",
     "new": "Nový příspěvek",
