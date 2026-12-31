@@ -7835,6 +7835,8 @@ rozhodnuti:
   stav: platne
   meni:
   - D-274
+  zmeneno_v:
+  - D-400
   z_otazek: []
   dokumentace:
   - soubor: docs/PROJEKT.md
@@ -8114,3 +8116,26 @@ rozhodnuti:
   - D-295
   z_otazek: []
   dokumentace: []
+- id: D-400
+  nazev: 'Naplánované spuštění přihlášek: nejbližší nezahájený termín a další cesty'
+  text: 'Horní hranice naplánovaného spuštění je den před prvním dnem nejbližšího termínu, který ještě nezačal. Když už všechny termíny začaly, horní hranice není, stejně jako u akce bez termínu. Změna naplánovaného spuštění se vynutí i při duplikaci termínu, přidání série a posunu termínu na dřívější datum, stejným krokem jako při vytvoření termínu; u série rozhoduje nejbližší nový termín.'
+  typ: produkt
+  oblast: nastavení akce
+  datum: '2026-12-31'
+  zdroj:
+  - popis: 'otázky z PR #1503, rozhodnutí PM 31. 12. 2026'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1503#issuecomment-8252345215
+  us:
+  - label: '#1419'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1419
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-387
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: 'sekce 5: povolené dny naplánovaného spuštění'
+    stav: hotovo
+    commit: '7838f9909'

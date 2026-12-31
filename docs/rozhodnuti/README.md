@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**382 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**383 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -122,6 +122,7 @@ _Nic._
 | [D-394](#d-394) | Požadované dokumenty akce: tištěné i nahrané online | 2026-12-30 | mění [D-319](#d-319), mění [D-326](#d-326), mění [D-330](#d-330) |
 | [D-397](#d-397) | Požadované dokumenty: po kom se chtějí a co jde smazat | 2026-12-30 | mění [D-394](#d-394) |
 | [D-399](#d-399) | Dialogy neříkají, že přihlašovatel dostane e-mail | 2026-12-30 | mění [D-295](#d-295) |
+| [D-400](#d-400) | Naplánované spuštění přihlášek: nejbližší nezahájený termín a další cesty | 2026-12-31 | mění [D-387](#d-387) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -272,6 +273,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-400](#d-400) | Naplánované spuštění přihlášek: nejbližší nezahájený termín a další cesty | 2026-12-31 | `pm` | produkt |
 | [D-387](#d-387) | Naplánované spuštění přihlášek: povolené dny | 2026-12-28 | `pm` | produkt |
 | [D-386](#d-386) | Veřejný odkaz je dostupný už po naplánování spuštění přihlášek | 2026-12-28 | `pm` | produkt |
 | [D-377](#d-377) | Značka „Nové“ u automaticky zapnutých modulů | 2026-12-20 | `pm` | produkt |
@@ -4812,6 +4814,7 @@ _Nic._
 - **Dotčené US:** [#1419](https://github.com/applifting-vsecourse/team-1/issues/1419)
 - **Zdroj:** [rozhodnutí PM 28. 12. 2026, business review #248, #1419](https://github.com/applifting-vsecourse/team-1/issues/1419)
 - **Mění:** [D-274](#d-274)
+- **Změněno v:** [D-400](#d-400)
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (ac271368f), sekce 5: povolené dny naplánovaného spuštění
 
 <a id="d-388"></a>
@@ -4955,3 +4958,15 @@ _Nic._
 - **Dotčené US:** [#629](https://github.com/applifting-vsecourse/team-1/issues/629), [#1023](https://github.com/applifting-vsecourse/team-1/issues/1023)
 - **Zdroj:** [otázka z auditu textů v #629, rozhodnutí PM 30. 12. 2026](https://github.com/applifting-vsecourse/team-1/issues/629#issuecomment-7050957412)
 - **Mění:** [D-295](#d-295)
+
+<a id="d-400"></a>
+
+### D-400 – Naplánované spuštění přihlášek: nejbližší nezahájený termín a další cesty
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** nastavení akce
+- **Datum:** 2026-12-31 · **Rozhodl:** `pm`
+- **Text:** Horní hranice naplánovaného spuštění je den před prvním dnem nejbližšího termínu, který ještě nezačal. Když už všechny termíny začaly, horní hranice není, stejně jako u akce bez termínu. Změna naplánovaného spuštění se vynutí i při duplikaci termínu, přidání série a posunu termínu na dřívější datum, stejným krokem jako při vytvoření termínu; u série rozhoduje nejbližší nový termín.
+- **Dotčené US:** [#1419](https://github.com/applifting-vsecourse/team-1/issues/1419)
+- **Zdroj:** [otázky z PR #1503, rozhodnutí PM 31. 12. 2026](https://github.com/applifting-vsecourse/team-1/pull/1503#issuecomment-8252345215)
+- **Mění:** [D-387](#d-387)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (7838f9909), sekce 5: povolené dny naplánovaného spuštění
