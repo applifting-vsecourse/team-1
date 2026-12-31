@@ -42,49 +42,50 @@ export function PaymentEditorPreview({
   const previewValue = preview
     ? previewCzk(hasOverpayment ? preview.overpaymentCzk : preview.debtCzk)
     : ""
+  // Nothing may follow the warning: an empty wrapper would still take a gap in the form.
+  if (hasOverpayment) {
+    return (
+      <Alert className="border-status-warning bg-status-warning-bg">
+        <AlertTitle className="line-clamp-none">{t("payment.overpaymentWarning")}</AlertTitle>
+        <AlertDescription className="text-base">
+          {t(
+            preview.isOverpaymentIncrease
+              ? "payment.overpaymentIncreaseWarningDescription"
+              : "payment.overpaymentWarningDescription",
+            { amount: previewValue },
+          )}
+        </AlertDescription>
+      </Alert>
+    )
+  }
   return (
-    <>
-      {hasOverpayment ? (
-        <Alert className="border-status-warning bg-status-warning-bg">
-          <AlertTitle className="line-clamp-none">{t("payment.overpaymentWarning")}</AlertTitle>
-          <AlertDescription className="text-base">
-            {t(
-              preview.isOverpaymentIncrease
-                ? "payment.overpaymentIncreaseWarningDescription"
-                : "payment.overpaymentWarningDescription",
-              { amount: previewValue },
-            )}
-          </AlertDescription>
-        </Alert>
+    <div aria-live="polite">
+      {isRefund && receipt !== undefined ? (
+        <DetailItem label={t("payment.afterCorrection")}>
+          {t("payment.refundResult", {
+            paid: formatCzk(paid),
+            newPaid: formatCzk(paid - receipt),
+            overpayment: formatCzk(overpayment - receipt),
+          })}
+        </DetailItem>
+      ) : preview && isFromPayments ? (
+        <p className="text-sm">
+          {t("payment.preview")} {previewValue}
+        </p>
+      ) : preview && termId !== undefined ? (
+        <DetailItem label={t("payment.afterCorrection")}>
+          {t("payment.paymentResult", {
+            paid: formatCzk(paid),
+            newPaid: previewCzk(preview.paidCzk),
+            owed: previewValue,
+          })}
+        </DetailItem>
+      ) : preview ? (
+        <div className="flex flex-col gap-1 border-t pt-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+          <span className="text-sm text-muted-foreground">{t("payment.preview")}</span>
+          <span className="text-lg font-semibold tabular-nums">{previewValue}</span>
+        </div>
       ) : null}
-      <div aria-live="polite">
-        {isRefund && receipt !== undefined ? (
-          <DetailItem label={t("payment.afterCorrection")}>
-            {t("payment.refundResult", {
-              paid: formatCzk(paid),
-              newPaid: formatCzk(paid - receipt),
-              overpayment: formatCzk(overpayment - receipt),
-            })}
-          </DetailItem>
-        ) : hasOverpayment ? null : preview && isFromPayments ? ( // The warning already says the amount.
-          <p className="text-sm">
-            {t("payment.preview")} {previewValue}
-          </p>
-        ) : preview && termId !== undefined ? (
-          <DetailItem label={t("payment.afterCorrection")}>
-            {t("payment.paymentResult", {
-              paid: formatCzk(paid),
-              newPaid: previewCzk(preview.paidCzk),
-              owed: previewValue,
-            })}
-          </DetailItem>
-        ) : preview ? (
-          <div className="flex flex-col gap-1 border-t pt-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-            <span className="text-sm text-muted-foreground">{t("payment.preview")}</span>
-            <span className="text-lg font-semibold tabular-nums">{previewValue}</span>
-          </div>
-        ) : null}
-      </div>
-    </>
+    </div>
   )
 }
