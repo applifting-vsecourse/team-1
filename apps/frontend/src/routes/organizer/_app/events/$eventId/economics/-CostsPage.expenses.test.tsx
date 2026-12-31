@@ -11,7 +11,8 @@ import { notify } from "@/lib/notify"
 import { footerButtonNames } from "@/test/dialog-footer"
 
 import type { Expense } from "@/features/economics/api/costs"
-import { CostsPage } from "@/features/economics/components/CostsPage"
+
+import { CostsPage } from "./-CostsPage"
 
 const deposit = {
   id: "deposit",

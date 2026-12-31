@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { i18n } from "@/i18n"
 import { footerButtonNames } from "@/test/dialog-footer"
 
-import { CostsPage } from "@/features/economics/components/CostsPage"
+import { CostsPage } from "./-CostsPage"
 
 const category = (id: string, name: string, defaultKey: string | null = null) => ({
   id,

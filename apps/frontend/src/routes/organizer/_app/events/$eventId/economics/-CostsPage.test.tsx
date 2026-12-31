@@ -7,7 +7,7 @@ import { i18n } from "@/i18n"
 import { notify } from "@/lib/notify"
 import { footerButtonNames } from "@/test/dialog-footer"
 
-import { CostsPage } from "@/features/economics/components/CostsPage"
+import { CostsPage } from "./-CostsPage"
 
 const item = (id: string, name: string, amount: number) => ({
   id,
