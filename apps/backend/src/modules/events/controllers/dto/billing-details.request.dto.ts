@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from "@nestjs/swagger"
 import { IsOptional, IsString, MaxLength } from "class-validator"
 
-/** Every part is optional; a blank one clears it. Only the formats are checked, by the domain. */
+/** A blank part is no value; what must be there and the formats are checked by the domain. */
 export class SaveBillingDetailsDto {
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
