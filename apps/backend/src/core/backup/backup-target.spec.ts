@@ -2,7 +2,7 @@ import { backupObjectKeys, backupTarget, connectionEnv, s3Region } from "./backu
 
 const settings = {
   databaseUrl: "postgresql://togena:p%40ss@db:5432/togena?schema=public",
-  passphrase: "secret",
+  publicKey: "a2V5",
   endpoint: "https://s3.eu-central-003.backblazeb2.com/",
   bucket: "zalohy",
   accessKeyId: "id",
@@ -11,7 +11,7 @@ const settings = {
 
 describe("backupTarget", () => {
   it("is off when nothing is set", () => {
-    expect(backupTarget({ databaseUrl: settings.databaseUrl, passphrase: "" })).toBeNull()
+    expect(backupTarget({ databaseUrl: settings.databaseUrl, publicKey: "" })).toBeNull()
   })
 
   it("refuses half-filled settings", () => {
@@ -20,6 +20,7 @@ describe("backupTarget", () => {
 
   it("builds the bucket address and region from the endpoint", () => {
     expect(backupTarget(settings)).toMatchObject({
+      publicKey: Buffer.from("key"),
       bucketUrl: "https://s3.eu-central-003.backblazeb2.com/zalohy",
       region: "eu-central-003",
     })

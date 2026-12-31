@@ -13,7 +13,7 @@ jest.mock("./database-backup", () => ({
 }))
 
 const config = {
-  backupPassphrase: "secret",
+  backupPublicKey: "a2V5",
   backupS3Endpoint: "https://s3.eu-central-003.backblazeb2.com",
   backupS3Bucket: "zalohy",
   backupS3AccessKeyId: "id",
@@ -56,7 +56,7 @@ describe("DatabaseBackupScheduler", () => {
 
   it("does nothing without settings", async () => {
     start({
-      backupPassphrase: "",
+      backupPublicKey: "",
       backupS3Endpoint: "",
       backupS3Bucket: "",
       backupS3AccessKeyId: "",

@@ -169,8 +169,8 @@ export class Config {
 
   // Database backups (docs/ZALOHY.md). All five empty = off; empty strings because the deploy
   // image sets them to "" when the secret is missing.
-  @Env("BACKUP_PASSPHRASE", { defaultValue: "" })
-  readonly backupPassphrase!: string
+  @Env("BACKUP_PUBLIC_KEY", { defaultValue: "" })
+  readonly backupPublicKey!: string
 
   @Env("BACKUP_S3_ENDPOINT", { defaultValue: "" })
   readonly backupS3Endpoint!: string

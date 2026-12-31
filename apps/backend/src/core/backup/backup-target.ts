@@ -1,6 +1,6 @@
 export type BackupTarget = {
   connection: Record<string, string>
-  passphrase: string
+  publicKey: Buffer
   /** `<endpoint>/<bucket>`, path-style. */
   bucketUrl: string
   region: string
@@ -10,7 +10,8 @@ export type BackupTarget = {
 
 export type BackupSettings = {
   databaseUrl?: string
-  passphrase?: string
+  /** OpenPGP public key in Base64. */
+  publicKey?: string
   endpoint?: string
   bucket?: string
   accessKeyId?: string
@@ -19,14 +20,14 @@ export type BackupSettings = {
 
 /** `null` = backups are off. Half-filled settings are a mistake worth failing on, not "off". */
 export function backupTarget(settings: BackupSettings): BackupTarget | null {
-  const { databaseUrl, passphrase, endpoint, bucket, accessKeyId, secretAccessKey } = settings
-  if (!passphrase && !endpoint && !bucket && !accessKeyId && !secretAccessKey) return null
-  if (!databaseUrl || !passphrase || !endpoint || !bucket || !accessKeyId || !secretAccessKey) {
+  const { databaseUrl, publicKey, endpoint, bucket, accessKeyId, secretAccessKey } = settings
+  if (!publicKey && !endpoint && !bucket && !accessKeyId && !secretAccessKey) return null
+  if (!databaseUrl || !publicKey || !endpoint || !bucket || !accessKeyId || !secretAccessKey) {
     throw new Error("Database backup settings are incomplete")
   }
   return {
     connection: connectionEnv(databaseUrl),
-    passphrase,
+    publicKey: Buffer.from(publicKey, "base64"),
     bucketUrl: `${endpoint.replace(/\/+$/, "")}/${bucket}`,
     region: s3Region(endpoint),
     accessKeyId,

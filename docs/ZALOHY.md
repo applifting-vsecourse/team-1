@@ -7,7 +7,7 @@ Přijatelná ztráta dat je nejvýše den, v týdnu otevření přihlášek nejv
 K databázi stagingu se zvenku nepřipojíme, proto zálohuje backend (`apps/backend/src/core/backup`), minutu po startu a pak každých 30 minut:
 
 1. vytvoří dump celé databáze (`pg_dump` 17),
-2. zašifruje ho heslem (GPG, AES-256), protože obsahuje osobní a zdravotní údaje účastníků; nezašifrovaný se na disk neukládá,
+2. zašifruje ho veřejným klíčem (GPG), protože obsahuje osobní a zdravotní údaje účastníků; otevře ho jen soukromý klíč týmu, který na serveru není; nezašifrovaný se na disk neukládá,
 3. nahraje ho do Backblaze B2 jako `recent/togena-<čas UTC>.dump.gpg`; první zálohu každého dne (UTC) uloží také jako `daily/togena-<datum>.dump.gpg`.
 
 Selhání aplikaci neovlivní. Zapíše se do logu, do Sentry a do heartbeatu. Bez nastavení (lokálně, v testech) se nezálohuje.
@@ -25,23 +25,32 @@ Půlhodinové zálohy (`recent/`) se uchovávají 3 dny, denní (`daily/`) 30 dn
 
    V Caps & Alerts nastavte denní limity na 0 USD a zapněte upozornění. Klíč (Application Key) vytvořte s právem Read and Write **jen pro tento bucket**.
 
-2. **GitHub Secrets** (Settings → Secrets and variables → Actions):
+2. **Klíč k šifrování.** Jednou, na svém počítači:
+
+   ```sh
+   read -rs BACKUP_PASSPHRASE && export BACKUP_PASSPHRASE # nové dlouhé heslo ze správce hesel
+   gpg --batch --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --quick-generate-key "Togena zálohy" default default never
+   gpg --armor --batch --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --export-secret-keys "Togena zálohy" > togena-zalohy-soukromy.asc
+   gpg --export "Togena zálohy" | base64 | tr -d '\n' # hodnota BACKUP_PUBLIC_KEY
+   ```
+
+   Soubor `togena-zalohy-soukromy.asc` a heslo uložte do týmového správce hesel a soubor pak smažte. **Bez soukromého klíče a hesla jsou zálohy nečitelné.** Do GitHubu ani do image nepatří.
+
+3. **GitHub Secrets** (Settings → Secrets and variables → Actions):
 
    | Secret                        | Hodnota                                                                |
    | ----------------------------- | ---------------------------------------------------------------------- |
-   | `BACKUP_PASSPHRASE`           | dlouhé náhodné heslo (`openssl rand -base64 32`)                       |
+   | `BACKUP_PUBLIC_KEY`           | veřejný klíč v Base64 z kroku 2                                        |
    | `BACKUP_S3_ENDPOINT`          | endpoint z detailu bucketu, `https://s3.eu-central-….backblazeb2.com`  |
    | `BACKUP_S3_BUCKET`            | název bucketu                                                          |
    | `BACKUP_S3_ACCESS_KEY_ID`     | keyID klíče                                                            |
    | `BACKUP_S3_SECRET_ACCESS_KEY` | applicationKey klíče                                                   |
    | `BACKUP_HEARTBEAT_URL`        | volitelný heartbeat v Better Stacku ([`MONITORING.md`](MONITORING.md)) |
 
-   Heslo `BACKUP_PASSPHRASE` uložte i mimo GitHub (týmový správce hesel). Secret zpětně přečíst nejde a **bez hesla jsou zálohy nečitelné**.
+   Hodnoty se při sestavení vloží do image backendu, stejně jako klíč k Resendu. Kdo má přístup do registru kurzu, může je přečíst: zálohy neotevře, ale mohl by je smazat. Klíč k úložišti proto platí jen pro tento bucket.
 
-   Hodnoty se při sestavení vloží do image backendu, stejně jako klíč k Resendu. Kdo má přístup do registru kurzu, může je přečíst; proto klíč platí jen pro tento bucket.
-
-3. **Nasazení.** Actions → Build & Deploy → Run workflow. Nové hodnoty platí až po nasazení.
-4. **Ověření.** Do pár minut po nasazení přibude v bucketu soubor v `recent/` i `daily/`. Jeden stáhněte a obnovte podle [Zkoušky obnovy](#zkouška-obnovy). Když nic nepřibude, podívejte se do logu backendu na „Database backup failed“.
+4. **Nasazení.** Actions → Build & Deploy → Run workflow. Nové hodnoty platí až po nasazení.
+5. **Ověření.** Do pár minut po nasazení přibude v bucketu soubor v `recent/` i `daily/`. Jeden stáhněte a obnovte podle [Zkoušky obnovy](#zkouška-obnovy). Když nic nepřibude, podívejte se do logu backendu na „Database backup failed“.
 
 ## Volba úložiště
 
@@ -55,7 +64,7 @@ V úložišti je najednou zhruba 220 záloh, do 10 GB se tedy vejdou, dokud má 
 
 ## Obnova
 
-Potřebujete Docker, `gpg`, AWS CLI, heslo `BACKUP_PASSPHRASE` a přístup do bucketu i k cílové databázi. K databázi stagingu se zvenku nedostaneme, obnovu do ní proto musí spustit správci kurzu. Obnova **nahradí celé schéma `public`**: vše zapsané po vytvoření zálohy se ztratí. Obnovujte stejným uživatelem, pod kterým běží aplikace (a který schéma `public` vlastní): záloha nenese vlastníky ani práva, po obnově jiným uživatelem by aplikace k datům nesměla.
+Potřebujete Docker, `gpg`, AWS CLI, soukromý klíč s heslem ze správce hesel (`gpg --batch --import togena-zalohy-soukromy.asc`, heslo do `BACKUP_PASSPHRASE`) a přístup do bucketu i k cílové databázi. K databázi stagingu se zvenku nedostaneme, obnovu do ní proto musí spustit správci kurzu. Obnova **nahradí celé schéma `public`**: vše zapsané po vytvoření zálohy se ztratí. Obnovujte stejným uživatelem, pod kterým běží aplikace (a který schéma `public` vlastní): záloha nenese vlastníky ani práva, po obnově jiným uživatelem by aplikace k datům nesměla.
 
 1. **Zastavte backend** (umí to správce hostingu), aby během obnovy nevznikaly nové zápisy a neodcházely e-maily.
 2. Vyberte a stáhněte zálohu (čas v názvu je UTC):

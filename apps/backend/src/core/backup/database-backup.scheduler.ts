@@ -38,7 +38,7 @@ export class DatabaseBackupScheduler implements OnApplicationBootstrap, OnApplic
     try {
       return backupTarget({
         databaseUrl: process.env.DATABASE_URL,
-        passphrase: this.config.backupPassphrase,
+        publicKey: this.config.backupPublicKey,
         endpoint: this.config.backupS3Endpoint,
         bucket: this.config.backupS3Bucket,
         accessKeyId: this.config.backupS3AccessKeyId,

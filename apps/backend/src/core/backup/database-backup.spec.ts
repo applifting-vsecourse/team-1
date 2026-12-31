@@ -6,7 +6,7 @@ import { backUpDatabase } from "./database-backup"
 
 const target: BackupTarget = {
   connection: { PGHOST: "db", PGPASSWORD: "db-password" },
-  passphrase: "secret",
+  publicKey: Buffer.from("public-key"),
   bucketUrl: "https://s3.example.com/zalohy",
   region: "eu-central-003",
   accessKeyId: "id",
@@ -27,7 +27,10 @@ describe("backUpDatabase", () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "backup-spec-"))
     process.env.PATH = `${dir}${path.delimiter}${originalPath}`
     install("pg_dump", "printf dump")
-    install("gpg", 'for last; do :; done\n{ cat <&3; printf ":"; cat; } > "$last"')
+    install(
+      "gpg",
+      'while [ "$1" != --recipient-file ]; do shift; done\n{ cat "$2"; printf ":"; cat; } > "$5"',
+    )
     install(
       "curl",
       `cat > ${dir}/config\necho "$@" >> ${dir}/curl.log
@@ -48,7 +51,7 @@ esac`,
       "recent/togena-2026-12-31T100000Z.dump.gpg",
     )
 
-    expect(fs.readFileSync(path.join(dir, "uploaded"), "utf8")).toBe("secret:dump")
+    expect(fs.readFileSync(path.join(dir, "uploaded"), "utf8")).toBe("public-key:dump")
     expect(calls().map((call) => call.split("/zalohy/")[1])).toEqual([
       "recent/togena-2026-12-31T100000Z.dump.gpg",
       "daily/togena-2026-12-31.dump.gpg",
