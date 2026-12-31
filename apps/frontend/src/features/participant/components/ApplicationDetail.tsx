@@ -12,7 +12,7 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 
 import { applicationEditQueryOptions } from "@/features/participant/api/applicationEdit"
 import { myApplicationQueryOptions } from "@/features/participant/api/applications"
-import { ApplicationEditHistory } from "@/features/participant/components/ApplicationEditHistory"
+import { ApplicationEditHistory } from "@/features/participant/components/ApplicationEditHistory/ApplicationEditHistory"
 import { ApplicationTodoCard } from "@/features/participant/components/ApplicationTodoCard"
 import { ArchivedApplicationCard } from "@/features/participant/components/ArchivedApplicationCard"
 import { LogisticsSection } from "@/features/participant/components/LogisticsSection"
