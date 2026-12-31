@@ -108,7 +108,7 @@ export function useProgramBlockForm({
       } catch {
         return
       }
-      notify.success(t("saved"), t("savedDescription"), `program-block-saved:${eventId}`)
+      notify.success(t("saved"), undefined, `program-block-saved:${eventId}`)
       onClose()
     },
     ({ place, description }) => {

@@ -3,6 +3,7 @@
     "cancel": "Zrušit",
     "edit": "Upravit",
     "empty": "Zatím nevyplněno.",
+    "fieldRequired": "Vyplňte toto pole.",
     "fields": {
       "address": "Adresa",
       "city": "Obec",
@@ -17,6 +18,7 @@
     "hint": "Nepovinné. Uvedeme je na faktuře za poplatek za akce.",
     "loadFailed": "Fakturační údaje se nepodařilo načíst",
     "notFilled": "Nevyplněno",
+    "requiredNote": "* Povinná pole",
     "save": "Uložit",
     "saved": "Fakturační údaje jsou uložené.",
     "title": "Fakturační údaje"

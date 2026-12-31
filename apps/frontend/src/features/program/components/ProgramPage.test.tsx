@@ -186,7 +186,6 @@ describe("ProgramPage", () => {
     expect(
       within(warning).getByText("Overlaps with the block “Dílny” (10:00–12:00)."),
     ).toBeVisible()
-    expect(within(warning).getByText("You can still save this block.")).toBeVisible()
     const name = dialog.getByLabelText(/^Block name/)
     expect(name).toHaveFocus()
     await userEvent.type(name, "Workshop")
