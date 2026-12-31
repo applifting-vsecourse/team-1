@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { MealOptionsEditor } from "@/features/meals/components/MealOptionsEditor"
+import { MealOptionsEditor } from "@/features/meals/components/MealOptionsEditor/MealOptionsEditor"
 
 const { success } = vi.hoisted(() => ({ success: vi.fn() }))
 vi.mock("@/lib/notify", () => ({ notify: { success } }))
