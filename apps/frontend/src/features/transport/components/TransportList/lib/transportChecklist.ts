@@ -5,7 +5,7 @@ import { formatDate, formatTime, formatWeekday } from "@/lib/date"
 import { termLine } from "@/lib/term-label"
 
 import type { TransportParticipants, TransportSummary } from "@/features/transport/api/transport"
-import { absenceLabel } from "@/features/transport/lib/absence"
+import { absenceLabel } from "@/features/transport/components/TransportList/lib/absence"
 
 function capacitySummary(
   t: TFunction<"transport">,

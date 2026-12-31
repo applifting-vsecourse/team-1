@@ -15,7 +15,7 @@ import { notify } from "@/lib/notify"
 import { spreadsheetDateTime } from "@/lib/spreadsheet-date"
 
 import { transportKeys } from "@/features/transport/api/transport"
-import { TransportList } from "@/features/transport/components/TransportList"
+import { TransportList } from "@/features/transport/components/TransportList/TransportList"
 
 const { writeXlsxFile } = vi.hoisted(() => ({
   writeXlsxFile:
