@@ -11,7 +11,6 @@
     "cancelOpen": "Odhlásit se",
     "cancelRequestTitle": "Požádat o odhlášení",
     "cancelScope": "Co chcete odhlásit?",
-    "cancelScopeHint": "Jeden termín nebo celá přihláška",
     "cancelTitle": "Odhlásit přihlášku",
     "confirmCancel": "Potvrdit odhlášení",
     "confirmChange": "Potvrdit změnu",
@@ -111,12 +110,7 @@
     "terms": {
       "waitlistNote": "Když se lůžko neuvolní do začátku termínu, přihláška v tomto termínu se zruší."
     },
-    "title": "Detail přihlášky",
-    "toEvaluate": {
-      "alertText": "Platební údaje dostanete po potvrzení účasti.",
-      "alertTitle": "Zatím nic neplaťte.",
-      "note": "Organizátor přihlášku posoudí v každém termínu zvlášť. Zatím nejde o potvrzenou účast ani o zařazení mezi náhradníky."
-    }
+    "title": "Detail přihlášky"
   },
   "edit": {
     "accommodationHeading": "Individuální řešení ubytování",
@@ -131,9 +125,8 @@
     "birthDateInvalid": "Zadejte platné datum narození.",
     "cancel": "Zrušit",
     "contactHeading": "Kontakt přihlášky",
-    "contactHint": "Tato změna upraví kontakt přihlášky. Přihlašovací e-mail se mění v nastavení účtu.",
+    "contactHint": "Přihlašovací e-mail změníte v nastavení účtu.",
     "discard": "Zahodit změny",
-    "discardDescription": "Změny v přihlášce ještě nejsou uložené. Pokud odejdete, o rozepsané úpravy přijdete.",
     "discardTitle": "Zahodit změny?",
     "firstName": "Jméno *",
     "historyAccommodation": "požadavek na ubytování",
@@ -161,10 +154,8 @@
     "saveErrorTitle": "Změny se nepodařilo uložit",
     "title": "Upravit přihlášku",
     "toast": {
-      "organizerNotified": "Organizátor dostal upozornění.",
       "saved": "Změny byly uloženy"
-    },
-    "valuesPreserved": "Vyplněné údaje zůstaly zachované."
+    }
   },
   "list": {
     "dueOn": "splatnost {{date}}",
@@ -247,8 +238,8 @@
     "loadError": "Žádosti se nepodařilo načíst",
     "message": {
       "APPROVED": {
-        "cancel": "Organizátor žádost schválil. Výsledek najdete také v e-mailu.",
-        "change": "Organizátor změnu schválil. Výsledek najdete také v e-mailu."
+        "cancel": "Organizátor žádost schválil.",
+        "change": "Organizátor změnu schválil."
       },
       "REJECTED": {
         "cancel": "Organizátor žádost zamítl. Vaše původní účast zůstává platná.",
@@ -304,7 +295,6 @@
     "cancel": "Zrušit",
     "dateLabel": "Datum",
     "delete": "Smazat všechny údaje",
-    "deleteBody": "Smažou se oba zadané údaje o pobytu účastníka v tomto termínu.",
     "deleteConfirm": "Smazat údaje",
     "deleteTitle": "Smazat příjezd a odjezd?",
     "departure": "Odjezd",

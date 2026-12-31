@@ -120,7 +120,6 @@ export function DeleteTransportDialog({
           <Alert>
             <Info aria-hidden />
             <AlertTitle>{t("deleteUnusedInfo")}</AlertTitle>
-            <AlertDescription>{t("deleteUnusedEffect")}</AlertDescription>
           </Alert>
         )}
         {mutation.isError ? (

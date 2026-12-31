@@ -118,7 +118,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
       ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: programKeys.event(eventId) })
-      notify.success(t("saved"), t("savedDescription"))
+      notify.success(t("saved"))
     },
     onError: (error) => notify.error(t("saveFailed"), error.message),
   })

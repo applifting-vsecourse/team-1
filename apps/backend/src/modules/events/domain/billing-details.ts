@@ -1,6 +1,6 @@
 import { ErrorCode } from "@/shared/errors/error-code"
 
-/** Billing details of an organization (D-368); every part is optional. */
+/** Billing details of an organization (D-368); filling them in is optional. */
 export type BillingDetails = {
   name: string | null
   ico: string | null
@@ -51,13 +51,17 @@ export function normalizeBillingDetails(input: Partial<BillingDetails>): Billing
   }
 }
 
-/** The first format error, in the order of the form; the formats only, not whether the company exists. */
+/**
+ * Why the details cannot be saved: the first format error in the order of the form (formats only, not
+ * whether the company exists), then anything the invoice needs and is missing (D-391).
+ */
 export function billingDetailsError(details: BillingDetails): ErrorCode | null {
   if (details.ico !== null && !/^\d{8}$/.test(details.ico)) return "BILLING_ICO_INVALID"
   if (details.dic !== null && !/^[A-Z]{2}\d{8,10}$/.test(details.dic)) return "BILLING_DIC_INVALID"
   if (details.postalCode !== null && !/^\d{3} \d{2}$/.test(details.postalCode)) {
     return "BILLING_POSTAL_CODE_INVALID"
   }
+  if (missingBillingFields(details).length > 0) return "BILLING_DETAILS_INCOMPLETE"
   return null
 }
 

@@ -29,7 +29,7 @@ export class OrganizationBillingService {
     return withMissing(await this.repository.findOrganizationDetails(organizationId))
   }
 
-  /** Only the format is checked; every part may stay empty, and any organizer may save. */
+  /** Saving takes the name and the whole address (D-391), and any organizer may save. */
   async save(
     user: Identity,
     organizationId: string,
