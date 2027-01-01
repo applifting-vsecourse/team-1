@@ -444,9 +444,9 @@ describe("CostsPage · expense from the reserve", () => {
 })
 
 describe("CostsPage · changing a draw", () => {
-  const expand = async (list: CostOverview) => {
+  const expand = async (list: CostOverview, onWrite?: () => Response) => {
     const user = userEvent.setup()
-    const writes = renderPage(list)
+    const writes = renderPage(list, onWrite)
     const table = within(await screen.findByRole("table"))
     await user.click(table.getByRole("button", { name: "Show expenses: Budget reserve" }))
     return { user, writes, table }
@@ -488,6 +488,27 @@ describe("CostsPage · changing a draw", () => {
       expect(table.queryByRole("button", { name: "Delete expense: Repairs" })).toBeNull()
     },
   )
+
+  it("uses the refreshed draw amount after losing the response to an edit", async () => {
+    const list = overview(reserveOf(100, [draw("d1", 80, "Fuel", null)]))
+    const { user, table } = await expand(list, () => {
+      list.reserve = reserveOf(100, [draw("d1", 20, "Fuel", null)])
+      return json({}, 502)
+    })
+    await user.click(table.getByRole("button", { name: "Edit expense: Fuel" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
+    const amount = dialog.getByLabelText("Amount (CZK) *")
+    await user.clear(amount)
+    await user.type(amount, "20")
+    const save = dialog.getByRole("button", { name: "Save" })
+    await user.click(save)
+    await waitFor(() => expect(save).toBeEnabled())
+
+    await user.clear(amount)
+    await user.type(amount, "120")
+    expect(dialog.getByText(/Left in the reserve: CZK 100/)).toBeVisible()
+    expect(dialog.getByText("The reserve will be overdrawn by CZK 20.")).toBeVisible()
+  })
 
   it("counts the existing overdraft but replaces the draw being edited", async () => {
     const { user, table, writes } = await expand(

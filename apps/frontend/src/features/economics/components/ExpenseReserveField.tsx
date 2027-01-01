@@ -24,10 +24,9 @@ export function ExpenseReserveField({
   const isAvailable = reserve && !reserve.closed
   if (!isAvailable && !isDrawn) return null
 
-  // Replace the previous draw when editing. A negative balance still contributes to the warning.
-  const balance = reserve
-    ? reserve.amount - reserve.paid + (expense?.fromReserve ? expense.amount : 0)
-    : 0
+  // The list can refresh while editing, so use the draw included in the current paid total.
+  const draw = expense && reserve?.expenses.find(({ id }) => id === expense.id)
+  const balance = reserve ? reserve.amount - reserve.paid + (draw?.amount ?? 0) : 0
   const overdraw = (parseAmount(amount, currentLanguage()) ?? 0) - balance
 
   return (
