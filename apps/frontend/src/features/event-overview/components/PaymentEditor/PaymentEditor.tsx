@@ -11,15 +11,15 @@ import {
 import { cn } from "@/lib/utils"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import { RetainedRefundDialog } from "@/features/event-overview/components/cancellation-fee/RetainedRefundDialog"
 import { usePaymentEditor } from "@/features/event-overview/components/PaymentEditor/hooks/usePaymentEditor"
 import type { RecordType } from "@/features/event-overview/components/PaymentEditor/lib/payment-editor"
 import { PaymentAmountFields } from "@/features/event-overview/components/PaymentEditor/PaymentAmountFields"
 import { PaymentBankMatches } from "@/features/event-overview/components/PaymentEditor/PaymentBankMatches"
 import { PaymentEditorActions } from "@/features/event-overview/components/PaymentEditor/PaymentEditorActions"
+import { PaymentEditorChoices } from "@/features/event-overview/components/PaymentEditor/PaymentEditorChoices"
 import { PaymentEditorPreview } from "@/features/event-overview/components/PaymentEditor/PaymentEditorPreview"
 import { PaymentScopeSummary } from "@/features/event-overview/components/PaymentEditor/PaymentScopeSummary"
-import { PaymentTermChoice } from "@/features/event-overview/components/PaymentEditor/PaymentTermChoice"
-import { PaymentTypeChoice } from "@/features/event-overview/components/PaymentEditor/PaymentTypeChoice"
 
 export type { RecordType } from "@/features/event-overview/components/PaymentEditor/lib/payment-editor"
 
@@ -37,11 +37,6 @@ type Props = {
   onCloseAutoFocus?: (event: Event) => void
 }
 
-/**
- * Record a payment or a refund: a Payment / Refund switch, the term, the amount, the
- * result after saving and Back / Record on the right. A refund is offered only for terms the
- * backend reports an overpayment for (`refundableTermId`, `refundableCzk`) and is limited by it.
- */
 // Figma v2: US-111 Zapsat platbu k termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21524-72082 (360 px: node-id=21524-72479)
 // Figma v2: US-111 Vratka není dostupná · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21524-77365 (360 px: node-id=21524-77723)
 export function PaymentEditor({
@@ -55,8 +50,36 @@ export function PaymentEditor({
 }: Props) {
   const { t } = useTranslation("eventOverview")
   const editor = usePaymentEditor({ application, initialTerm, initialType, onRecorded, onClose })
-  const { bankMatches, mutation, isRefund, isRefundUnavailable, shouldShowRefundUnavailable } =
-    editor
+  const {
+    bankMatches,
+    mutation,
+    isRefund,
+    isRefundUnavailable,
+    shouldShowRefundUnavailable,
+    retainedRefundTerm,
+  } = editor
+  const choices = (
+    <PaymentEditorChoices
+      application={application}
+      editor={editor}
+      isFromPayments={isFromPayments}
+    />
+  )
+  if (retainedRefundTerm) {
+    return (
+      <RetainedRefundDialog
+        key={retainedRefundTerm.termId}
+        application={application}
+        term={retainedRefundTerm}
+        isFromList={isFromPayments}
+        onClose={onClose}
+        onRecorded={() => onRecorded?.("refund", retainedRefundTerm.termId)}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
+        {choices}
+      </RetainedRefundDialog>
+    )
+  }
   const name = `${application.firstName} ${application.lastName}`
   const title = isFromPayments
     ? t(isRefund ? "payment.refundFor" : "payment.recordFor", { name })
@@ -97,29 +120,7 @@ export function PaymentEditor({
             editor.submit()
           }}
         >
-          {!isFromPayments && (
-            <PaymentTypeChoice
-              type={editor.type}
-              isPending={mutation.isPending}
-              onChange={editor.changeType}
-            />
-          )}
-          {shouldShowRefundUnavailable && (
-            <p
-              role="status"
-              className="text-sm text-muted-foreground"
-            >
-              {t("payment.refundUnavailable")}
-            </p>
-          )}
-          <PaymentTermChoice
-            terms={isRefund ? editor.refundTerms : application.terms}
-            termChoice={editor.termChoice}
-            isRefund={isRefund}
-            isRefundUnavailable={isRefundUnavailable}
-            isPending={mutation.isPending}
-            onChange={editor.changeTerm}
-          />
+          {choices}
           <PaymentScopeSummary
             scope={editor.scope}
             term={editor.term}

@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-router"
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { NetworkError } from "ky"
+import { HTTPError, NetworkError } from "ky"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { RowList } from "@/components/molecules/RowList"
@@ -919,6 +919,127 @@ describe("PaymentDetail", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent("Kept: CZK 1,000")
   })
 
+  it.each(["card", "bottom"])(
+    "records the same split from the %s refund button",
+    async (action) => {
+      const user = userEvent.setup()
+      get.mockImplementation((path: string) => ({
+        json: () =>
+          Promise.resolve(
+            path.endsWith("/refund-preview")
+              ? {
+                  overpaymentCzk: 1000,
+                  retainedCzk: 2000,
+                  fromRetainedCzk: 500,
+                  overpaymentAfterCzk: 0,
+                  retainedAfterCzk: 1500,
+                }
+              : cancelledPayment(3000, 2000),
+          ),
+      }))
+      post.mockResolvedValue(undefined)
+      setup()
+
+      const actions = await screen.findAllByRole("button", { name: "Record refund" })
+      expect(actions).toHaveLength(2)
+      await user.click(actions[action === "card" ? 0 : 1]!)
+      expect(screen.getByRole("dialog")).toHaveTextContent(/Overpayment: .*1,000.* · Kept: .*2,000/)
+      expect(screen.queryByRole("radio", { name: "Refund" })).not.toBeInTheDocument()
+      await user.click(screen.getByLabelText("Refund *"))
+      await user.paste("1500")
+      expect(
+        await screen.findByText(/Overpayment: CZK 1,000 → CZK 0 · Kept: CZK 2,000 → CZK 1,500/),
+      ).toBeVisible()
+      expect(get).toHaveBeenCalledWith(
+        "organizer/applications/a1/payments/refund-preview",
+        expect.objectContaining({
+          searchParams: { amountCzk: 1500, termId: "t1" },
+        }),
+      )
+      expect(post).not.toHaveBeenCalled()
+      await user.click(screen.getByRole("button", { name: "Record refund" }))
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+      expect(post).toHaveBeenCalledExactlyOnceWith("organizer/applications/a1/payments/refunds", {
+        json: {
+          requestId: expect.any(String) as unknown,
+          amountCzk: 1500,
+          termId: "t1",
+          fromRetained: true,
+          expectedOverpaymentCzk: 1000,
+          expectedRetainedCzk: 2000,
+        },
+      })
+    },
+  )
+
+  it("switches between a regular and a combined refund when the organizer chooses another term", async () => {
+    const user = userEvent.setup()
+    const data = cancelledPayment(3000, 2000)
+    const ordinary = term({ ...second, paidCzk: 6100 })
+    respondWith(() => ({
+      ...data,
+      terms: [...data.terms, ordinary],
+      refundableTermId: ordinary.termId,
+    }))
+    setup()
+    await user.click((await screen.findAllByRole("button", { name: "Record refund" })).at(-1)!)
+    expect(screen.getByLabelText("Amount *")).toHaveValue("500")
+    await user.click(screen.getByRole("combobox", { name: "Term *" }))
+    await user.click(screen.getByRole("option", { name: /12–18 Jul 2027/ }))
+    expect(screen.getByLabelText("Refund *")).toHaveValue("")
+    expect(screen.getByRole("dialog")).toHaveTextContent(/Overpayment: .*1,000.* · Kept: .*2,000/)
+    await user.click(screen.getByRole("combobox", { name: "Term *" }))
+    await user.click(screen.getByRole("option", { name: /19–25 Jul 2027/ }))
+    expect(screen.getByLabelText("Amount *")).toHaveValue("500")
+    expect(screen.queryByLabelText("Refund *")).not.toBeInTheDocument()
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it("requires a split if another organizer adds a kept amount while the refund is open", async () => {
+    const user = userEvent.setup()
+    respondWith(() => cancelledPayment(3000, 0))
+    const client = setup()
+    await user.click((await screen.findAllByRole("button", { name: "Record refund" })).at(-1)!)
+    expect(screen.getByLabelText("Amount *")).toHaveValue("3000")
+    client.setQueryData(paymentQueryOptions("a1").queryKey, cancelledPayment(3000, 2000))
+    expect(await screen.findByLabelText("Refund *")).toHaveValue("")
+    expect(screen.getByRole("dialog")).toHaveTextContent(/Overpayment: .*1,000.* · Kept: .*2,000/)
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it("refreshes the card when another organizer removes the fee before the first preview", async () => {
+    const user = userEvent.setup()
+    let data = cancelledPayment(3000, 2000)
+    const missing = Object.assign(
+      new HTTPError(
+        new Response(null, { status: 409 }),
+        new Request("https://example.test/"),
+        {} as never,
+      ),
+      { code: "CANCELLATION_FEE_NOT_FOUND" },
+    )
+    get.mockImplementation((path: string) => ({
+      json: () =>
+        path.endsWith("/refund-preview") ? Promise.reject(missing) : Promise.resolve(data),
+    }))
+    setup()
+    await screen.findByRole("button", { name: "Edit kept amount" })
+    const refund = () =>
+      within(card("12–18 Jul 2027")).getByRole("button", { name: "Record refund" })
+    await user.click(refund())
+    data = cancelledPayment(3000, 0)
+    await user.type(screen.getByLabelText("Refund *"), "5")
+    expect(await screen.findByText(/No kept amount remains.*close this dialog/)).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Record refund" })).toBeDisabled()
+    await user.click(screen.getByRole("button", { name: "Back" }))
+    await screen.findByRole("button", { name: "Record kept amount" })
+    await user.click(refund())
+    expect(screen.getByLabelText("Amount *")).toHaveValue("3000")
+    expect(screen.getByRole("dialog")).toHaveTextContent(/you can refund at most CZK 3,000/)
+    expect(post).not.toHaveBeenCalled()
+  })
+
   it("shows the overpayment and the variable symbol for an overpaid term", async () => {
     respondWith(() =>
       application(
@@ -966,6 +1087,35 @@ describe("PaymentDetail refund of an overpayment (#399)", () => {
     expect(within(dialog).getByRole("radio", { name: "Refund" })).toBeChecked()
     expect(within(dialog).getByRole("combobox", { name: "Term *" })).toHaveTextContent(/500/)
     expect(within(dialog).getByLabelText("Amount *")).toHaveValue("500")
+  })
+
+  it("keeps the refund of a kept amount open when the reload of the payments fails", async () => {
+    const cancelled = () => {
+      const data = application([{ ...first, status: "CANCELLED", paidCzk: 2000 }])
+      data.terms[0] = {
+        ...data.terms[0]!,
+        refundableCzk: 0,
+        retainedCzk: 2000,
+        retainedOn: "2027-03-05",
+      }
+      return data
+    }
+    respondWith(cancelled)
+    const client = setup()
+    const user = userEvent.setup()
+    const card = (await screen.findByText("Variable symbol")).closest<HTMLElement>(
+      "[data-slot=card]",
+    )!
+    await user.click(within(card).getByRole("button", { name: "Record refund" }))
+
+    get.mockReturnValue({ json: () => Promise.reject(new Error("offline")) })
+    await client.invalidateQueries()
+
+    // The error reaches the screen a tick later; wait for it to be sure it never does.
+    await expect(
+      screen.findByText("Payment details could not be loaded", {}, { timeout: 200 }),
+    ).rejects.toThrow()
+    expect(screen.getByRole("dialog")).toBeInTheDocument()
   })
 })
 
