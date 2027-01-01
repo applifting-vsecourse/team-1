@@ -786,7 +786,8 @@
     "typePayment": "Platba",
     "typeRefund": "Vratka",
     "uncertainCorrection": "Obnovte historii a ověřte, zda oprava proběhla, než ji zopakujete.",
-    "uncertainRecord": "Nevíme, jestli se platba zapsala. Obnovte přehled a zkontrolujte ji.",
+    "uncertainPayment": "Nevíme, jestli se platba zapsala. Obnovte přehled a zkontrolujte ji.",
+    "uncertainRecord": "Výsledek zápisu není ověřený.",
     "waitlistedRecordHint": "Platbu zapíšete, až se místo potvrdí.",
     "wholeApplication": "Celá přihláška (souhrn)",
     "wholeApplicationTitle": "Celá přihláška"

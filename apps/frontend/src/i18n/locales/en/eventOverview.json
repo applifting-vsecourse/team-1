@@ -786,7 +786,8 @@
     "typePayment": "Payment",
     "typeRefund": "Refund",
     "uncertainCorrection": "Refresh the history to check whether the correction was applied before trying again.",
-    "uncertainRecord": "We don’t know whether the payment was recorded. Refresh the overview and check the payment.",
+    "uncertainPayment": "We don’t know whether the payment was recorded. Refresh the overview and check the payment.",
+    "uncertainRecord": "The result of this entry could not be verified.",
     "waitlistedRecordHint": "You can record a payment once the place is confirmed.",
     "wholeApplication": "Whole application (summary)",
     "wholeApplicationTitle": "Whole application"
