@@ -4,7 +4,7 @@ import {
   singleLockedRoom,
   termLine,
   type OtherTermOffer,
-} from "@/features/events/components/room-assignment-terms"
+} from "@/features/events/lib/room-assignment-terms"
 
 // Figma: Přesunout účastníka · potvrzení zámku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-243820 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-244094
 export function RoomMoveLockDetails({

@@ -1,9 +1,9 @@
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
-import { OrganizerTermChange } from "@/features/event-overview/components/OrganizerTermChange"
-import { OrganizerWithdrawal } from "@/features/event-overview/components/OrganizerWithdrawal"
-import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor"
-import { TermStatusChange } from "@/features/event-overview/components/TermStatusChange"
+import { OrganizerTermChange } from "@/features/event-overview/components/OrganizerTermChange/OrganizerTermChange"
+import { OrganizerWithdrawal } from "@/features/event-overview/components/OrganizerWithdrawal/OrganizerWithdrawal"
+import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor/PaymentEditor"
+import { TermStatusChange } from "@/features/event-overview/components/TermStatusChange/TermStatusChange"
 import type { useTermDialogs } from "@/features/event-overview/hooks/useTermDialogs"
 
 /** Rendered outside the rows: a data reload may remove the menu that opened one of these dialogs. */

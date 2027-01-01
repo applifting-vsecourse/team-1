@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
 import { OverpaymentTooltip } from "@/features/event-overview/components/OverpaymentTooltip"
-import type { RecordType } from "@/features/event-overview/components/PaymentEditor"
+import type { RecordType } from "@/features/event-overview/components/PaymentEditor/PaymentEditor"
 import { PaymentReminderRow } from "@/features/event-overview/components/PaymentReminderRow"
 import { SummaryItem } from "@/features/event-overview/components/PaymentSummaryItem"
 import { settledPaymentStatus } from "@/features/event-overview/lib/settled-payment-status"
@@ -130,7 +130,10 @@ export function OrganizerTermPaymentCard({
               variant="outline"
               size="lg"
               className="h-auto min-h-control w-full flex-1 whitespace-normal"
-              onClick={() => (canRefund ? onRecord("refund") : onCancellationFee("refund"))}
+              onClick={() =>
+                // With a kept amount one refund covers both, so it has its own dialog (D-392).
+                term.retainedCzk > 0 ? onCancellationFee("refund") : onRecord("refund")
+              }
             >
               {t("payment.returnOverpayment")}
             </Button>

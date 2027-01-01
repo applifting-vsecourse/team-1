@@ -5,7 +5,8 @@ import { Card } from "@/components/ui/card"
 import { formatCzk } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
-import { amountClass, Metric, SignedAmount } from "@/features/economics/components/Metric"
+import { amountClass, Metric } from "@/features/economics/components/Metric"
+import { SignedAmount } from "@/features/economics/components/SignedAmount"
 import type { evaluateScenario } from "@/features/economics/lib/scenario"
 
 // Figma (Design system v2): Co kdyby · souhrn · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-143017; ztráta 27782-143254, nezaplatí se 27782-143491
@@ -55,7 +56,7 @@ export function ScenarioSummary({ outcome }: { outcome: ReturnType<typeof evalua
                 >
                   {margin < 0
                     ? t("breakEven.shortfall", { total: -margin })
-                    : t("breakEven.reserve", { total: margin })}
+                    : t("breakEven.aboveBreakEven", { total: margin })}
                 </span>
               ) : null}
             </>

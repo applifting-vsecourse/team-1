@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/date"
 import { cn } from "@/lib/utils"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
-import { ParticipantEditDialog } from "@/features/event-overview/components/ParticipantEditDialog"
+import { ParticipantEditDialog } from "@/features/event-overview/components/ParticipantEditDialog/ParticipantEditDialog"
 
 type ParticipantDetailsProps = {
   application: Pick<

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Seo } from "@/components/atoms/Seo"
 import { AuthLayout } from "@/components/templates/AuthLayout"
 
-import { SetPasswordForm } from "@/features/auth/components/SetPasswordForm"
+import { SetPasswordForm } from "@/features/auth/components/SetPasswordForm/SetPasswordForm"
 import { useSession } from "@/features/auth/hooks/useSession"
 import { guardSetPassword } from "@/features/auth/lib/guard-set-password"
 

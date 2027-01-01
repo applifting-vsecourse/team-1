@@ -12,7 +12,7 @@ import { useEventModules } from "@/lib/event-modules"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
-import { OrganizerTermChange } from "@/features/event-overview/components/OrganizerTermChange"
+import { OrganizerTermChange } from "@/features/event-overview/components/OrganizerTermChange/OrganizerTermChange"
 import { TermDialogs } from "@/features/event-overview/components/TermDialogs"
 import { TermStatusRow } from "@/features/event-overview/components/TermStatusRow"
 import { useTermDialogs } from "@/features/event-overview/hooks/useTermDialogs"
@@ -36,7 +36,9 @@ export function TermStatuses({
   const cardRef = useRef<HTMLDivElement>(null)
   const dialogs = useTermDialogs(cardRef)
   if (isPending) return <LoadingState />
-  if (error) {
+  const paymentTerm = application?.terms.find((term) => term.termId === dialogs.paymentTermId)
+  // The editor can hold a refund whose outcome is still uncertain after a failed refresh.
+  if (error && !(data && paymentTerm)) {
     // The dialogs leave the page with the rows; kept open, they would come back after the retry.
     if (dialogs.isAnyOpen) dialogs.closeAll()
     return (

@@ -10,7 +10,11 @@ import {
   paymentQueryOptions,
   type PaymentApplication,
 } from "@/features/event-overview/api/payments"
-import { PaymentEditor, type RecordType } from "@/features/event-overview/components/PaymentEditor"
+import { RetainedRefundDialog } from "@/features/event-overview/components/cancellation-fee/RetainedRefundDialog"
+import {
+  PaymentEditor,
+  type RecordType,
+} from "@/features/event-overview/components/PaymentEditor/PaymentEditor"
 
 /**
  * The record dialog opened from a list row: a payment on the whole application, or a refund of the
@@ -55,10 +59,26 @@ export function RowPaymentEditor({
     setInitialData(query.data)
   }
   if (initialData) {
+    const initialTerm = isRefund
+      ? initialData.terms.find((item) => item.termId === termId)
+      : undefined
+    // With a kept amount one refund covers both, as on the term's card.
+    if (initialTerm && initialTerm.retainedCzk > 0) {
+      return (
+        <RetainedRefundDialog
+          application={initialData}
+          term={initialTerm}
+          isFromList
+          onClose={onClose}
+          onRecorded={() => onRecorded?.(type, termId)}
+          onCloseAutoFocus={onCloseAutoFocus}
+        />
+      )
+    }
     return (
       <PaymentEditor
         application={query.data ?? initialData}
-        term={isRefund ? initialData.terms.find((item) => item.termId === termId) : undefined}
+        term={initialTerm}
         initialType={type}
         isFromPayments={isFromPayments}
         onClose={onClose}

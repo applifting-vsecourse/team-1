@@ -65,3 +65,12 @@ export function formatDayHeader(isoDay: string): { weekday: string; date: string
     date: new Intl.DateTimeFormat(locale, { day: "numeric", month: "numeric" }).format(day),
   }
 }
+
+/** The day a new block is offered on: the shown one, unless it lies outside the term (kept only for its blocks) and can't take a new block. */
+export function newBlockDate(
+  term: { startsOn: string; endsOn: string; blocks: { date: string }[] },
+  selected: string | null,
+): string {
+  const shown = resolveDay(term, selected)
+  return shown >= term.startsOn && shown <= term.endsOn ? shown : term.startsOn
+}

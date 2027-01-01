@@ -1,4 +1,5 @@
 import { isOpenForApplications, PublicEvent } from "@/modules/applications/domain/public-event"
+import { hasPublicRegistrationLink } from "@/modules/applications/domain/registration-launch"
 import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { PublicEventsRepository } from "@/modules/applications/repositories/public-events.repository"
@@ -13,12 +14,13 @@ export class PublicEventsService {
     private readonly registration: RegistrationLaunchService,
   ) {}
 
-  /** The event behind an application link; an unknown or not yet open link is a 404. */
+  /** The event behind an application link; an unknown or unpublished link is a 404. */
   async getByPublicToken(publicToken: string): Promise<PublicEvent> {
     await this.registration.launchDue({ publicToken })
     const found = await this.repository.findByPublicToken(publicToken)
     if (
-      !found?.registrationLaunchedAt ||
+      !found ||
+      !hasPublicRegistrationLink(found.event) ||
       !isOpenForApplications({
         termCount: found.event.terms.length,
         termsWithoutRooms: found.termsWithoutRooms,

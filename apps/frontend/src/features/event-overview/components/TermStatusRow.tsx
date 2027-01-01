@@ -9,9 +9,9 @@ import { cn } from "@/lib/utils"
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import { termChangeOptionsQueryOptions } from "@/features/event-overview/api/termChange"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
+import { termChangeCandidates } from "@/features/event-overview/components/OrganizerTermChange/lib/term-change"
 import { RowActionsMenu } from "@/features/event-overview/components/RowActionsMenu"
 import { TermStatusDetails } from "@/features/event-overview/components/TermStatusDetails"
-import { termChangeCandidates } from "@/features/event-overview/lib/term-change-candidates"
 
 const statusTone = {
   CONFIRMED: "positive",
@@ -56,7 +56,7 @@ export function TermStatusRow({
       (status) => !isConfirmed || (status === "WAITLISTED" && term.owedCzk > 0),
     )
   const canChangeTerm =
-    (isActive || isCancelled) && termChangeCandidates(options.data, term).length > 0
+    (isActive || isCancelled) && termChangeCandidates(options.data ?? [], term).length > 0
   return (
     <li
       data-term-id={term.termId}

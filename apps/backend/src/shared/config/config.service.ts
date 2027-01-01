@@ -166,4 +166,25 @@ export class Config {
   @Env("EMAIL_VERIFICATION_BYPASS_ENABLED", { expose: true, defaultValue: false })
   @IsBoolean()
   readonly emailVerificationBypassEnabled!: boolean
+
+  // Database backups (docs/ZALOHY.md). All five empty = off; empty strings because the deploy
+  // image sets them to "" when the secret is missing.
+  @Env("BACKUP_PUBLIC_KEY", { defaultValue: "" })
+  readonly backupPublicKey!: string
+
+  @Env("BACKUP_S3_ENDPOINT", { defaultValue: "" })
+  readonly backupS3Endpoint!: string
+
+  @Env("BACKUP_S3_BUCKET", { defaultValue: "" })
+  readonly backupS3Bucket!: string
+
+  @Env("BACKUP_S3_ACCESS_KEY_ID", { defaultValue: "" })
+  readonly backupS3AccessKeyId!: string
+
+  @Env("BACKUP_S3_SECRET_ACCESS_KEY", { defaultValue: "" })
+  readonly backupS3SecretAccessKey!: string
+
+  // Pinged after every backup, `/fail` after a failed one (docs/MONITORING.md).
+  @Env("BACKUP_HEARTBEAT_URL", { defaultValue: "" })
+  readonly backupHeartbeatUrl!: string
 }

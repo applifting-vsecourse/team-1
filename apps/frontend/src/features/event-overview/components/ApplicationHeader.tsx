@@ -10,7 +10,7 @@ import type { ApplicationOrigin } from "@/lib/application-detail-link"
 import { useEventModules } from "@/lib/event-modules"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
-import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor"
+import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor/PaymentEditor"
 
 const BACK = {
   payments: { to: ROUTES.organizer.eventPayments, label: "payment.backToPayments" },

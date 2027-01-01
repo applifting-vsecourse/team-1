@@ -1,4 +1,5 @@
-import { Prisma, User } from "@/generated/prisma/client"
+import { Prisma } from "@/generated/prisma/client"
+import { SeedUser } from "@/scripts/seed/repositories/seed-account.repository"
 import { Rng } from "./rng"
 
 export const STRESS_ORGANIZATION_NAME = "Togena stres test"
@@ -32,7 +33,7 @@ export type StressContext = {
   /** The transaction the whole stress data set is written in. */
   prisma: Prisma.TransactionClient
   rng: Rng
-  organizer: User
-  participant: User
+  organizer: SeedUser
+  participant: SeedUser
   organizationId: string
 }

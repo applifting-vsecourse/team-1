@@ -756,6 +756,7 @@ rozhodnuti:
     url: https://github.com/applifting-vsecourse/team-1/issues/153
   stav: platne
   zmeneno_v:
+  - D-403
   - D-318
   - D-154
   z_otazek: []
@@ -3308,6 +3309,8 @@ rozhodnuti:
   stav: platne
   meni:
   - D-044
+  zmeneno_v:
+  - D-403
   z_otazek: []
   dokumentace: []
   poznamka: 'Doporučení: schválit; Figma se opraví podle kódu.'
@@ -6369,6 +6372,8 @@ rozhodnuti:
   stav: platne
   meni:
   - D-044
+  zmeneno_v:
+  - D-403
   z_otazek: []
   dokumentace: []
 - id: D-319
@@ -6844,6 +6849,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-402
   z_otazek: []
   dokumentace: []
 - id: D-344
@@ -6968,6 +6975,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-401
   z_otazek: []
   dokumentace: []
 - id: D-351
@@ -7835,6 +7844,8 @@ rozhodnuti:
   stav: platne
   meni:
   - D-274
+  zmeneno_v:
+  - D-400
   z_otazek: []
   dokumentace:
   - soubor: docs/PROJEKT.md
@@ -8091,6 +8102,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-401
   z_otazek: []
   dokumentace: []
 - id: D-399
@@ -8112,5 +8125,89 @@ rozhodnuti:
   stav: platne
   meni:
   - D-295
+  z_otazek: []
+  dokumentace: []
+- id: D-400
+  nazev: 'Naplánované spuštění přihlášek: nejbližší nezahájený termín a další cesty'
+  text: 'Horní hranice naplánovaného spuštění je den před prvním dnem nejbližšího termínu, který ještě nezačal. Když už všechny termíny začaly, horní hranice není, stejně jako u akce bez termínu. Změna naplánovaného spuštění se vynutí i při duplikaci termínu, přidání série a posunu termínu na dřívější datum, stejným krokem jako při vytvoření termínu; u série rozhoduje nejbližší nový termín.'
+  typ: produkt
+  oblast: nastavení akce
+  datum: '2026-12-31'
+  zdroj:
+  - popis: 'otázky z PR #1503, rozhodnutí PM 31. 12. 2026'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1503#issuecomment-8252345215
+  us:
+  - label: '#1419'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1419
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-387
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: 'sekce 5: povolené dny naplánovaného spuštění'
+    stav: hotovo
+    commit: '7838f9909'
+- id: D-401
+  nazev: 'Zálohuje se staging a kdy se zavře ticket záloh'
+  text: 'Zálohuje se staging, protože jiné prostředí nebude a při prezentaci slouží jako produkce. Zálohuje ho backend, přístup k databázi zvenku proto není potřeba. Ticket #76 se zavře, až v úložišti přibývají zálohy, je v něm nastavené mazání po 30 dnech a jedna záloha se obnovila lokálně; obnova přímo do stagingu se nevyžaduje. Úložiště a doba uchování z D-398 platí dál.'
+  typ: technicke
+  oblast: technický základ
+  datum: '2026-12-31'
+  zdroj:
+  - popis: 'dotaz vývojáře v PR #1523, rozhodnutí PM 31. 12. 2026'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1523#issuecomment-8261423607
+  us:
+  - label: '#76'
+    url: https://github.com/applifting-vsecourse/team-1/issues/76
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-350
+  - D-398
+  z_otazek: []
+  dokumentace: []
+- id: D-402
+  nazev: 'Zapnutí modulu se vždy potvrzuje dialogem s cenou'
+  text: 'Každé zapnutí modulu se potvrzuje dialogem s cenou, i u akce bez přihlášky, a to stejně z menu akce i z Nastavení. U akce bez přihlášky dialog říká, že modul půjde vypnout, jen dokud akce nebude mít žádnou přihlášku; u akce s přihláškou, že už vypnout nepůjde. Vypnutí modulu se nemění.'
+  typ: produkt
+  oblast: platforma
+  datum: '2026-12-31'
+  zdroj:
+  - popis: 'business review 31. 12. 2026, #1529'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1529
+  us:
+  - label: '#1529'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1529
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-343
+  z_otazek: []
+  dokumentace: []
+
+- id: D-403
+  nazev: 'Dluh v seznamu přihlášek a součet po odeslání za více účastníků se neukazují'
+  text: 'Seznam přihlášek neukazuje výši dluhu, ani ve sloupci na desktopu, ani na kartě na 360 px; ukazuje jen stav úhrady a výše dluhu je v Platbách. Stránka po odeslání přihlášky za více účastníků neukazuje součet k úhradě ani počet plateb; částku a vlastní variabilní symbol má každý účastník zvlášť. Ostatní části D-044, D-154 a D-318 platí dál.'
+  typ: produkt
+  oblast: přehledy
+  datum: '2027-01-01'
+  zdroj:
+  - popis: 'UX pilot, nálezy N04 a N08, rozhodnutí PM 1. 1. 2027, #1543'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1543
+  us:
+  - label: '#1543'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1543
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-044
+  - D-154
+  - D-318
   z_otazek: []
   dokumentace: []
