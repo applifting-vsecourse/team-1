@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { RefreshCw } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Seo } from "@/components/atoms/Seo"
@@ -52,7 +51,6 @@ function ScenarioView({ overview }: { overview: CostOverview }) {
               setChanges({})
             }}
           >
-            <RefreshCw aria-hidden />
             {t("scenarios.reset")}
           </Button>
         </div>

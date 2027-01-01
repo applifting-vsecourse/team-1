@@ -88,10 +88,9 @@ export function ReserveTableBody({
               <Button
                 data-reserve-record
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 className={rowButton}
                 aria-label={t("actions.record", { name })}
-                title={t("actions.record", { name })}
                 onClick={actions.onDraw}
               >
                 <Plus aria-hidden />
@@ -104,7 +103,7 @@ export function ReserveTableBody({
             />
             <Button
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               className={rowButton}
               aria-expanded={isOpen}
               aria-label={t(isOpen ? "actions.collapse" : "actions.expand", { name })}

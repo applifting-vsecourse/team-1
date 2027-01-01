@@ -10,7 +10,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
-// The empty desktop view has its primary action outside SectionActions, so its shared menu is hidden.
 export function AddReserveMenu({ onAdd }: { onAdd: () => void }) {
   const { t } = useTranslation(["economics", "common"])
   return (
@@ -18,6 +17,7 @@ export function AddReserveMenu({ onAdd }: { onAdd: () => void }) {
       <DropdownMenuTrigger asChild>
         <Button
           data-reserve-toolbar
+          className="self-end"
           variant="outline"
           size="icon-lg"
           aria-label={t("common:sectionActions.more")}

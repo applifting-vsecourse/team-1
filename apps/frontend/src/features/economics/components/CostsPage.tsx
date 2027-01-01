@@ -1,17 +1,15 @@
 import { useRef, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { CircleX, Settings2 } from "lucide-react"
+import { CircleX, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ListSkeleton } from "@/components/molecules/ListSkeleton"
-import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { currentLanguage } from "@/i18n"
 
@@ -54,7 +52,7 @@ type OpenDialog =
   | { kind: "editExpense" | "deleteExpense"; item: ListedCostItem | null; expense: Expense }
 
 /** The controls the focus goes back to after a dialog, the first one that is still there. */
-const openers = (dialog: OpenDialog, isDesktop: boolean): string[] => {
+const openers = (dialog: OpenDialog): string[] => {
   if (dialog.kind === "add") return []
   if (dialog.kind === "reserve" || dialog.kind === "deleteReserve") {
     return ["[data-reserve-menu]", toolbarMenu]
@@ -67,7 +65,7 @@ const openers = (dialog: OpenDialog, isDesktop: boolean): string[] => {
     return [`[${action}="${dialog.expense.id}"]`, "[data-reserve-menu]"]
   }
   if (!dialog.item) {
-    const toolbar = isDesktop ? "[data-expense-toolbar]" : toolbarMenu
+    const toolbar = "[data-expense-toolbar]"
     if (!("expense" in dialog)) {
       return dialog.kind === "record" && dialog.isFromToolbar
         ? [toolbar]
@@ -84,6 +82,7 @@ const openers = (dialog: OpenDialog, isDesktop: boolean): string[] => {
   return [`[${control}="${dialog.expense.id}"]`, record, item]
 }
 
+// Figma: Náklady · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-103536 (360 px: 28384-103634)
 // Figma (Design system v2): #814 Náklady · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27769-124257; prázdný stav 27775-21797 / 27775-22008, načítání 27775-22129 / 27775-22346, chyba 27775-22473 / 27775-22684
 // Figma (Design system v2): #825 Náklady · filtr podle kategorie · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-153140 (360 px: node-id=27782-155840)
 export function CostsPage({
@@ -102,9 +101,6 @@ export function CostsPage({
   const isDesktop = useIsDesktop()
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const [isManagingCategories, setIsManagingCategories] = useState(false)
-  const manageCategories = () => {
-    setIsManagingCategories(true)
-  }
   const [isReserveOpen, setIsReserveOpen] = useState(false)
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
   const [categoryId, setCategoryId] = useState(ALL_CATEGORIES)
@@ -160,12 +156,12 @@ export function CostsPage({
   // The dialogs have no trigger of their own, so the page says where the focus goes back to.
   const focusBack = (event: Event) => {
     event.preventDefault()
-    returnFocus(dialog ? openers(dialog, isDesktop) : [])
+    returnFocus(dialog ? openers(dialog) : [])
   }
 
   const focusCategoriesOpener = (event: Event) => {
     event.preventDefault()
-    returnFocus([isDesktop ? "[data-cost-categories]" : toolbarMenu])
+    returnFocus(["[data-cost-categories]"])
   }
 
   return (
@@ -188,75 +184,40 @@ export function CostsPage({
           }}
         />
         {hasFailed ? null : (
-          <SectionActions
-            hasDesktopMenu={!reserve}
-            secondary={
-              overview ? (
-                <>
-                  <Button
-                    data-expense-toolbar
-                    variant="outline"
-                    size="lg"
-                    onClick={openExpense}
-                  >
-                    {t("expense.record")}
-                  </Button>
-                  <Button
-                    data-cost-categories
-                    variant="outline"
-                    size="lg"
-                    onClick={manageCategories}
-                  >
-                    <Settings2 aria-hidden />
-                    {t("categories.manage")}
-                  </Button>
-                </>
-              ) : null
-            }
-            primary={
-              isAddInEmptyState ? (
-                <AddReserveMenu onAdd={addReserve} />
-              ) : (
+          <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:justify-end">
+            {overview ? (
+              <>
                 <Button
-                  data-cost-add
+                  data-expense-toolbar
+                  variant="outline"
                   size="lg"
-                  onClick={open}
+                  onClick={openExpense}
                 >
-                  {t("add")}
+                  {t("expense.record")}
                 </Button>
-              )
-            }
-            menu={
-              overview && !isAddInEmptyState && (!isDesktop || !reserve) ? (
-                <>
-                  {!isDesktop ? (
-                    <>
-                      <DropdownMenuItem
-                        className={sectionMenuItemClassName}
-                        onSelect={openExpense}
-                      >
-                        {t("expense.record")}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        className={sectionMenuItemClassName}
-                        onSelect={manageCategories}
-                      >
-                        {t("categories.manage")}
-                      </DropdownMenuItem>
-                    </>
-                  ) : null}
-                  {!reserve ? (
-                    <DropdownMenuItem
-                      className={sectionMenuItemClassName}
-                      onSelect={addReserve}
-                    >
-                      {t("reserve.add")}
-                    </DropdownMenuItem>
-                  ) : null}
-                </>
-              ) : null
-            }
-          />
+                <Button
+                  data-cost-categories
+                  variant="outline"
+                  size="lg"
+                  onClick={() => setIsManagingCategories(true)}
+                >
+                  {t("categories.manage")}
+                </Button>
+              </>
+            ) : null}
+            {isAddInEmptyState ? null : (
+              <Button
+                data-cost-add
+                size="lg"
+                onClick={open}
+              >
+                <Plus aria-hidden />
+                <Plus aria-hidden />
+                {t("add")}
+              </Button>
+            )}
+            {overview && !reserve ? <AddReserveMenu onAdd={addReserve} /> : null}
+          </div>
         )}
       </div>
       {overview ? <EventResultSummary result={overview.result} /> : null}
@@ -296,6 +257,7 @@ export function CostsPage({
                 className="h-12 w-full"
                 onClick={open}
               >
+                <Plus aria-hidden />
                 {t("add")}
               </Button>
             ) : undefined

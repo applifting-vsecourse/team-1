@@ -389,9 +389,7 @@ describe("CostsPage", () => {
       "BusCZK 12,000Plan: CZK 12,000 · Paid: CZK 0",
     ])
     expect(cards.getByText("Plan: CZK 57,000 · Paid: CZK 0")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Add item" }).parentElement).toHaveClass(
-      "max-lg:flex-1",
-    )
+    expect(screen.getByRole("button", { name: "Add item" }).parentElement).toHaveClass("flex-col")
   })
 
   it("speaks Czech with the copy of the design", async () => {
@@ -416,7 +414,7 @@ describe("CostsPage", () => {
   })
 
   it.each([false, true])(
-    "keeps one primary action and a single menu on a phone (has reserve: %s)",
+    "shows the three costs actions directly on a phone (has reserve: %s)",
     async (hasReserve) => {
       const user = userEvent.setup()
       window.innerWidth = 360
@@ -429,24 +427,23 @@ describe("CostsPage", () => {
         overview: answering(hasReserve ? { ...empty, reserve: reserveOf(100) } : empty),
       })
 
-      const more = await screen.findByRole("button", { name: "More actions" })
-      const add = screen.getByRole("button", { name: "Add item" })
-      expect(add.parentElement?.nextElementSibling).toBe(more)
-      expect(screen.getByRole("button", { name: "Record expense" }).parentElement).toHaveClass(
-        "max-lg:hidden",
-      )
-      await user.click(more)
-      const items = await screen.findAllByRole("menuitem")
-      expect(texts(items)).toEqual([
-        "Record expense",
-        "Manage categories",
-        ...(hasReserve ? [] : ["Add reserve"]),
-      ])
-      for (const action of items) expect(action.querySelector("svg")).toBeNull()
-      await user.click(items[0]!)
+      const record = await screen.findByRole("button", { name: "Record expense" })
+      expect(record.querySelector("svg")).toBeNull()
+      expect(
+        screen.getByRole("button", { name: "Manage categories" }).querySelector("svg"),
+      ).toBeNull()
+      expect(screen.getByRole("button", { name: "Add item" }).querySelector("svg")).toBeTruthy()
+      if (hasReserve) {
+        expect(screen.queryByRole("button", { name: "More actions" })).toBeNull()
+      } else {
+        await user.click(screen.getByRole("button", { name: "More actions" }))
+        expect(texts(await screen.findAllByRole("menuitem"))).toEqual(["Add reserve"])
+        await user.keyboard("{Escape}")
+      }
+      await user.click(record)
       await screen.findByRole("dialog", { name: "Record expense" })
       await user.keyboard("{Escape}")
-      await waitFor(() => expect(more).toHaveFocus())
+      await waitFor(() => expect(record).toHaveFocus())
     },
   )
 

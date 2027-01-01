@@ -1,5 +1,5 @@
 import { Fragment, useId } from "react"
-import { ChevronDown, Ellipsis, Lock, Pencil, Plus, Trash2, Undo2 } from "lucide-react"
+import { ChevronDown, Ellipsis, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import {
@@ -188,10 +188,9 @@ export function CostList({
                             <Button
                               data-cost-record={item.id}
                               variant="ghost"
-                              size="icon"
+                              size="icon-sm"
                               className={rowButton}
                               aria-label={t("actions.record", { name: item.name })}
-                              title={t("actions.record", { name: item.name })}
                               onClick={() => {
                                 actions.onRecord(item)
                               }}
@@ -206,7 +205,7 @@ export function CostList({
                           />
                           <Button
                             variant="ghost"
-                            size="icon"
+                            size="icon-sm"
                             className={rowButton}
                             aria-expanded={isOpen}
                             aria-label={t(isOpen ? "actions.collapse" : "actions.expand", {
@@ -259,7 +258,7 @@ export function CostList({
                         <Button
                           data-expense-unassigned-menu
                           variant="ghost"
-                          size="icon"
+                          size="icon-sm"
                           className={rowButton}
                           aria-label={t("actions.menu", { name: unassignedLabel })}
                         >
@@ -279,7 +278,7 @@ export function CostList({
                     <Button
                       data-expense-unassigned
                       variant="ghost"
-                      size="icon"
+                      size="icon-sm"
                       className={rowButton}
                       aria-expanded={isUnassignedOpen}
                       aria-label={t(isUnassignedOpen ? "actions.collapse" : "actions.expand", {
@@ -426,7 +425,7 @@ function ItemMenu({
         <Button
           data-cost-item={item.id}
           variant="ghost"
-          size="icon"
+          size="icon-sm"
           className={className}
           aria-label={t("actions.menu", { name: item.name })}
         >
@@ -445,7 +444,6 @@ function ItemMenu({
               actions.onSetClosed(item, false)
             }}
           >
-            <Undo2 aria-hidden />
             {t("actions.reopen")}
           </DropdownMenuItem>
         ) : (
@@ -458,7 +456,6 @@ function ItemMenu({
                   actions.onRecord(item)
                 }}
               >
-                <Plus aria-hidden />
                 {t("expense.record")}
               </DropdownMenuItem>
             ) : null}
@@ -468,7 +465,6 @@ function ItemMenu({
                 actions.onEdit(item)
               }}
             >
-              <Pencil aria-hidden />
               {t("actions.edit")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -478,7 +474,6 @@ function ItemMenu({
                 actions.onSetClosed(item, true)
               }}
             >
-              <Lock aria-hidden />
               {t("actions.close")}
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -488,7 +483,6 @@ function ItemMenu({
                 actions.onDelete(item)
               }}
             >
-              <Trash2 aria-hidden />
               {t("actions.delete")}
             </DropdownMenuItem>
           </>

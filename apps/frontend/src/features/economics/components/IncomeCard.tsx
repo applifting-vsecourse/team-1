@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { useState } from "react"
+import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { EmptyState } from "@/components/molecules/EmptyState"
@@ -49,6 +50,7 @@ export function IncomeCard({
       className="w-full lg:w-auto"
       onClick={() => setDialog({ type: "add" })}
     >
+      <Plus aria-hidden />
       {t("income.add")}
     </Button>
   )

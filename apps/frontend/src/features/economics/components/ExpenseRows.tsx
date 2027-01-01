@@ -24,7 +24,7 @@ type Props = {
   actions: ExpenseActions
 }
 
-export const iconButton = "size-9 text-muted-foreground hover:bg-card active:bg-card"
+export const iconButton = "text-muted-foreground hover:bg-card active:bg-card"
 /** The line at the left of the expenses of an item: they belong to it. */
 export const line = "border-l-2 border-border"
 
@@ -151,7 +151,7 @@ export function ExpenseButtons({
     <div className="flex shrink-0 justify-end">
       {expense.receipts.length > 0 ? (
         <ExpenseReceiptDialog
-          className={iconButton}
+          className={`size-9 ${iconButton}`}
           eventId={actions.eventId}
           expenseId={expense.id}
           name={name}
@@ -163,10 +163,9 @@ export function ExpenseButtons({
           <Button
             data-cost-expense={expense.id}
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             className={iconButton}
             aria-label={t("expense.editNamed", { name })}
-            title={t("expense.editNamed", { name })}
             onClick={() => {
               actions.onEditExpense(item, expense)
             }}
@@ -176,10 +175,9 @@ export function ExpenseButtons({
           <Button
             data-cost-expense-delete={expense.id}
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             className={iconButton}
             aria-label={t("expense.deleteNamed", { name })}
-            title={t("expense.deleteNamed", { name })}
             onClick={() => {
               actions.onDeleteExpense(item, expense)
             }}

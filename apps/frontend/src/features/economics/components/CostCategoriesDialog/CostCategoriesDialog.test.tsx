@@ -175,7 +175,7 @@ describe("cost categories dialog (US-823)", () => {
     await waitFor(() => expect(document.activeElement).toHaveAttribute("data-cost-categories"))
   })
 
-  it("opens categories from the shared phone menu and returns focus to its trigger", async () => {
+  it("returns focus to the categories button on a phone", async () => {
     const user = userEvent.setup()
     window.innerWidth = 360
     vi.stubGlobal("matchMedia", () => ({
@@ -185,12 +185,11 @@ describe("cost categories dialog (US-823)", () => {
     }))
     renderPage()
 
-    const more = await screen.findByRole("button", { name: "More actions" })
-    await user.click(more)
-    await user.click(await screen.findByRole("menuitem", { name: "Manage categories" }))
+    const manage = await screen.findByRole("button", { name: "Manage categories" })
+    await user.click(manage)
     const dialog = within(await screen.findByRole("dialog", { name: "Cost categories" }))
     await user.click(dialog.getAllByRole("button", { name: "Close" })[0]!)
-    await waitFor(() => expect(more).toHaveFocus())
+    await waitFor(() => expect(manage).toHaveFocus())
   })
 
   it("adds a category, clears the field and reloads the lists", async () => {

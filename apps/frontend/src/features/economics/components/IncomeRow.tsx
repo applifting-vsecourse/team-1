@@ -13,7 +13,7 @@ import type { Income } from "@/features/economics/api/costs"
 
 // The buttons of an income row.
 // 44 px touch target on a phone, 36 px on desktop.
-const iconButton = "size-control text-muted-foreground hover:bg-card active:bg-card md:size-9"
+const iconButton = "text-muted-foreground hover:bg-card active:bg-card"
 
 // Figma (Design system v2): Další příjmy · Storno poplatky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-158452 (360 px: 28384-158594)
 // Figma: Další příjmy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-110125 (360 px: 28384-110730)
@@ -86,10 +86,9 @@ export function IncomeRow({
             <Button
               data-income-edit={income.id}
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               className={iconButton}
               aria-label={t("income.editNamed", { name: income.name })}
-              title={t("income.editNamed", { name: income.name })}
               onClick={() => {
                 onEdit(income)
               }}
@@ -99,10 +98,9 @@ export function IncomeRow({
             <Button
               data-income-delete={income.id}
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               className={iconButton}
               aria-label={t("income.deleteNamed", { name: income.name })}
-              title={t("income.deleteNamed", { name: income.name })}
               onClick={() => {
                 onDelete(income)
               }}
