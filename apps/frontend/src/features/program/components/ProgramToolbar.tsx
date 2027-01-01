@@ -16,6 +16,7 @@ export function ProgramToolbar({
   terms,
   termId,
   selectorRef,
+  isMovePending,
   onTermChange,
   onCopy,
   onAdd,
@@ -23,6 +24,7 @@ export function ProgramToolbar({
   terms: TermProgram[]
   termId: string
   selectorRef: RefObject<HTMLButtonElement | null>
+  isMovePending: boolean
   onTermChange: (termId: string) => void
   onCopy: () => void
   onAdd: () => void
@@ -55,6 +57,7 @@ export function ProgramToolbar({
             <Button
               variant="outline"
               size="lg"
+              disabled={isMovePending}
               onClick={onCopy}
             >
               {t("copy.open")}
@@ -64,6 +67,7 @@ export function ProgramToolbar({
         menu={
           <DropdownMenuItem
             className={sectionMenuItemClassName}
+            disabled={isMovePending}
             onSelect={onCopy}
           >
             {t("copy.open")}
