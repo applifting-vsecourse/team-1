@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 
-import { formatDate } from "@/lib/date"
+import { formatDateInAppZone } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
 import type { PaymentTerm } from "@/features/event-overview/api/payments"
@@ -48,7 +48,7 @@ export function TermStatusDetails({
             debt: formatCzk(term.debtCzk),
           })}
           {hasPayments && isConfirmed && term.debtCzk > 0 && payment?.paymentDueAt
-            ? t("termStatus.deadline", { date: formatDate(payment.paymentDueAt) })
+            ? t("termStatus.deadline", { date: formatDateInAppZone(payment.paymentDueAt) })
             : null}
         </p>
       ) : null}

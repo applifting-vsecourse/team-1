@@ -1,6 +1,7 @@
 import { parseISO } from "date-fns"
 
 import { currentLanguage, INTL_LOCALES, type Language } from "@/i18n"
+import { todayIsoInAppZone } from "@/lib/date-input"
 
 type DateInput = string | number | Date
 
@@ -11,6 +12,11 @@ export function formatDate(date: DateInput, language: Language = currentLanguage
   return new Intl.DateTimeFormat(INTL_LOCALES[language], { dateStyle: "medium" }).format(
     toDate(date),
   )
+}
+
+/** Calendar day of an instant in the organization's time zone, independent of the browser. */
+export function formatDateInAppZone(instant: string, language: Language = currentLanguage()) {
+  return formatDate(todayIsoInAppZone(new Date(instant)), language)
 }
 
 /** cs: `7. února 2027`, en: `7 February 2027` */

@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest"
 
-import { formatDateRange, formatMonthRange, formatMonthShort } from "@/lib/date"
+import {
+  formatDateInAppZone,
+  formatDateRange,
+  formatMonthRange,
+  formatMonthShort,
+} from "@/lib/date"
+
+describe("formatDateInAppZone", () => {
+  it("keeps a preview and a saved deadline on the same Prague day across UTC midnight", () => {
+    expect(formatDateInAppZone("2027-01-10T23:59:00Z", "en")).toBe("11 Jan 2027")
+    expect(formatDateInAppZone("2027-01-11T00:01:00Z", "en")).toBe("11 Jan 2027")
+    expect(formatDateInAppZone("2027-07-10T22:01:00Z", "cs")).toBe("11. 7. 2027")
+  })
+})
 
 describe("formatDateRange", () => {
   it("writes a week inside one month the way the price list does (cs)", () => {

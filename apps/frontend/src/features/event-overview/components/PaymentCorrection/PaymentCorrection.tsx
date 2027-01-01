@@ -10,6 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { apiErrorCode } from "@/lib/api-client"
+import { formatDateTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
@@ -75,6 +77,8 @@ export function PaymentCorrection({
               {t(isRefund ? "payment.typeRefund" : "payment.typePayment")}{" "}
               {formatCzk(payment.amountCzk)}
               {originalTerm ? ` · ${termTitle(originalTerm)}` : ""}
+              {" · "}
+              {t("payment.correctionRecorded", { date: formatDateTime(payment.createdAt) })}
             </dd>
           </dl>
           {!isStale && (
@@ -108,7 +112,9 @@ export function PaymentCorrection({
               role="alert"
               className="text-sm text-destructive"
             >
-              {isStale && <strong className="mb-1 block">{t("payment.staleCorrection")}</strong>}
+              {isStale && apiErrorCode(error) === "PAYMENT_RECEIPT_ALREADY_CANCELLED" && (
+                <strong className="mb-1 block">{t("payment.staleCorrection")}</strong>
+              )}
               {isUncertain ? t("payment.uncertainCorrection") : error.message}
             </p>
           ) : null}

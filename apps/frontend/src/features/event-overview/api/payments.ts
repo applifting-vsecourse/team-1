@@ -95,6 +95,7 @@ const correctionPreviewSchema = z.object({
       owedCzk: z.number().int(),
       changeCzk: z.number().int(),
       allocatedCzk: z.number().int().optional(),
+      newPaymentDueAt: z.string().datetime().nullish(),
     }),
   ),
 })
@@ -253,10 +254,14 @@ export async function correctPayment(
   payment: Payment,
   requestId: string,
   amountCzk: number,
-  termId?: string,
+  termId: string | undefined,
+  preview: CorrectionPreview,
 ) {
+  const expectedDueDates = preview.terms.flatMap(({ termId, newPaymentDueAt }) =>
+    newPaymentDueAt ? [{ termId, dueAt: newPaymentDueAt }] : [],
+  )
   await api.patch(`${path(id)}/${encodeURIComponent(payment.id)}`, {
-    json: { requestId, amountCzk, ...(termId === undefined ? {} : { termId }) },
+    json: { requestId, amountCzk, expectedDueDates, ...(termId === undefined ? {} : { termId }) },
   })
 }
 

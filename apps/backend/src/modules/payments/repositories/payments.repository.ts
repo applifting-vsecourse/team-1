@@ -147,6 +147,8 @@ export type RecordPaymentInput = {
 export type PaymentDebtNotice = {
   amountOwedCzk: number
   terms: (PaidTermNotice & {
+    termId: string
+    renewed: boolean
     termNumber: number
     amountOwedCzk: number
     paymentDueAt: Date | null
@@ -346,7 +348,7 @@ export class PaymentsRepository {
   async correct(
     transaction: Transaction,
     input: RecordPaymentInput & { receiptId: string },
-  ): Promise<{ debt: PaymentDebtNotice | null; paid: PaidTermNotice[] } | null> {
+  ): Promise<{ debt: PaymentDebtNotice | null; paid: PaidTermNotice[]; replayed: boolean } | null> {
     const { applicationId, organizationId, receiptId, requestId } = input
     if (receiptId === requestId)
       throw new AppException(HttpStatus.CONFLICT, "PAYMENT_ALREADY_RECORDED")
@@ -393,7 +395,7 @@ export class PaymentsRepository {
           (input.isRefund ? -input.amountCzk! : input.amountCzk)
       )
         throw new AppException(HttpStatus.CONFLICT, "PAYMENT_ALREADY_RECORDED")
-      return { debt: null, paid: [] }
+      return { debt: null, paid: [], replayed: true }
     }
     if (original.some((row) => row.cancelledAt !== null))
       throw new AppException(HttpStatus.CONFLICT, "PAYMENT_RECEIPT_ALREADY_CANCELLED")
@@ -407,7 +409,7 @@ export class PaymentsRepository {
     const paid = await this.closedDebts(tx, applicationId, paidBefore)
     await this.queuePaymentCorrection(tx, input, requestId, debt)
     await this.queuePaymentReceived(tx, input, paid)
-    return { debt, paid }
+    return { debt, paid, replayed: false }
   }
 
   private async confirmedTermBalances(
@@ -416,6 +418,7 @@ export class PaymentsRepository {
   ): Promise<
     {
       id: string
+      termId: string
       termNumber: number
       owedCzk: number
       paymentPeriodStartedAt: Date | null
@@ -444,6 +447,7 @@ export class PaymentsRepository {
     })
     return terms.map((term) => ({
       id: term.id,
+      termId: term.termId,
       termNumber: term.term.number,
       owedCzk: computeTermOwed(term, term.payments),
       paymentPeriodStartedAt: term.paymentPeriodStartedAt,
@@ -484,6 +488,8 @@ export class PaymentsRepository {
       data: { paymentPeriodStartedAt: restartedAt },
     })
     const terms = renewal.indebtedTerms.map((term) => ({
+      termId: term.termId,
+      renewed: renewal.renewedTermIds.includes(term.id),
       name: term.name,
       startsOn: term.startsOn,
       endsOn: term.endsOn,

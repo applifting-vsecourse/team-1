@@ -10,6 +10,8 @@ class TermCorrectionPreviewDto {
   @ApiProperty() termId!: string
   @ApiProperty() owedCzk!: number
   @ApiProperty() allocatedCzk!: number
+  @ApiProperty({ type: String, format: "date-time", required: false, nullable: true })
+  newPaymentDueAt?: Date | null
   @ApiProperty() changeCzk!: number
 }
 

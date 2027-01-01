@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { applicationPaymentsLink } from "@/lib/application-detail-link"
-import { formatDate } from "@/lib/date"
+import { formatDate, formatDateInAppZone } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { paymentStatusBadge } from "@/lib/payment-status-badge"
 import { termLine } from "@/lib/term-label"
@@ -91,7 +91,7 @@ export function PaymentOverviewRow({
             {/* Not in the frame: the list owes a due date for every application, and its reminder. */}
             <span className="flex flex-wrap gap-x-1 text-muted-foreground">
               <span>
-                {t("paymentsOverview.dueOn")} {formatDate(entry.paymentDueAt)}
+                {t("paymentsOverview.dueOn")} {formatDateInAppZone(entry.paymentDueAt)}
               </span>
               {reminder ? (
                 <>
