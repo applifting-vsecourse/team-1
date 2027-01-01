@@ -6,6 +6,7 @@ import { RegistrationLaunchService } from "./registration-launch.service"
 describe(RegistrationLaunchService.name, () => {
   it("skips locking unready events and continues launching after an event fails", async () => {
     const state = {
+      registrationScheduleChanged: false,
       scheduledRegistrationAt: new Date("2000-01-01"),
       registrationLaunchedAt: null,
       evaluationModePending: false,

@@ -32,6 +32,15 @@ export class PublicEventResponseDto {
   @ApiProperty()
   registrationPaused!: boolean
 
+  @ApiProperty()
+  registrationScheduleChanged!: boolean
+
+  @ApiProperty({ type: String, nullable: true, format: "date-time" })
+  scheduledRegistrationAt!: string | null
+
+  @ApiProperty({ type: String, nullable: true, format: "date-time" })
+  registrationLaunchedAt!: string | null
+
   @ApiProperty({ example: "Letní kemp 2027" })
   name!: string
 
@@ -47,6 +56,9 @@ export class PublicEventResponseDto {
   static fromDomain(event: PublicEvent): PublicEventResponseDto {
     return {
       registrationPaused: event.registrationPaused,
+      registrationScheduleChanged: event.registrationScheduleChanged,
+      scheduledRegistrationAt: event.scheduledRegistrationAt?.toISOString() ?? null,
+      registrationLaunchedAt: event.registrationLaunchedAt?.toISOString() ?? null,
       name: event.name,
       description: event.description,
       location: event.location,

@@ -3,11 +3,13 @@ import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { DateTile } from "@/components/atoms/DateTile"
+import { RegistrationNotice } from "@/components/molecules/RegistrationNotice"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { COMPACT_LIMITS, compactList } from "@/lib/compact-list"
 import { formatTermPrice } from "@/lib/money"
+import { isAwaitingLaunch } from "@/lib/public-registration"
 import { termDates, termName } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
@@ -66,7 +68,9 @@ export function CatalogEventTerms({ event }: { event: CatalogEventDetail }) {
             : t("event.showMoreTerms", { count: hiddenCount })}
         </Button>
       ) : null}
-      {event.registrationPaused ? (
+      {isAwaitingLaunch(event) ? (
+        <RegistrationNotice event={event} />
+      ) : event.registrationPaused ? (
         <Alert
           variant="warning"
           className="border-status-warning/30"
