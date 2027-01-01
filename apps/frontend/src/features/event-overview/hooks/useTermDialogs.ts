@@ -1,51 +1,43 @@
-import { useState, type RefObject } from "react"
+import { useRef, useState, type RefObject } from "react"
 
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { useReturnFocus } from "@/features/event-overview/hooks/useReturnFocus"
 
-/** Which dialog of the term card is open, and where the focus goes back to after it. */
+type TermAction =
+  | { kind: "payment"; termId: string }
+  | { kind: "status"; term: TermStatusDetail }
+  | { kind: "withdraw"; termId: string | null }
+  | { kind: "change"; term: TermStatusDetail | null }
+
 export function useTermDialogs(cardRef: RefObject<HTMLDivElement | null>) {
-  const [paymentTermId, setPaymentTermId] = useState<string | null>(null)
-  const [change, setChange] = useState<TermStatusDetail | null>(null)
-  // The term the withdrawal dialog opens on; `null` there means the whole application.
-  const [withdrawal, setWithdrawal] = useState<{ termId: string | null } | null>(null)
-  const [termChange, setTermChange] = useState<TermStatusDetail | null>(null)
+  const [dialog, setDialog] = useState<(TermAction & { id: number }) | null>(null)
+  const latest = useRef(0)
   const focus = useReturnFocus(cardRef)
 
-  return {
-    focus,
-    paymentTermId,
-    setPaymentTermId,
-    change,
-    setChange,
-    withdrawal,
-    setWithdrawal,
-    termChange,
-    setTermChange,
-    isAnyOpen: Boolean(paymentTermId ?? change ?? withdrawal ?? termChange),
-    closeAll: () => {
-      setPaymentTermId(null)
-      setChange(null)
-      setWithdrawal(null)
-      setTermChange(null)
-    },
-    openStatusChange: (term: TermStatusDetail, trigger: HTMLElement) => {
-      focus.remember(trigger)
-      setChange(term)
-    },
-    openTermChange: (term: TermStatusDetail, trigger: HTMLElement) => {
-      focus.remember(trigger)
-      setTermChange(term)
-    },
-    openWithdrawal: (term: TermStatusDetail, trigger: HTMLElement) => {
-      focus.remember(trigger)
-      setWithdrawal({ termId: term.termId })
-    },
-    settleOnTerm: (termId: string | null) =>
-      focus.settle(() =>
-        cardRef.current?.querySelector<HTMLElement>(
-          `[data-term-id="${termId}"] [aria-haspopup="menu"]`,
-        ),
-      ),
+  // A reload can hide a dialog while its write is still pending. Even the same term can be
+  // opened again, so only the latest opening may close the dialog or move focus.
+  const open = (action: TermAction, trigger: HTMLElement) => {
+    focus.remember(trigger)
+    setDialog({ ...action, id: ++latest.current })
   }
+  const settleOnTerm = (termId: string | null) => {
+    if (dialog?.id !== latest.current) return
+    focus.settle(() =>
+      termId
+        ? cardRef.current?.querySelector<HTMLElement>(
+            `[data-term-id="${termId}"] [aria-haspopup="menu"]`,
+          )
+        : null,
+    )
+  }
+  const close = () => {
+    if (dialog?.id !== latest.current) return false
+    setDialog(null)
+    focus.restore()
+    // A cancelled term gets a new ⋯, not the one that opened the dialog.
+    if (dialog.kind === "status") settleOnTerm(dialog.term.termId)
+    return true
+  }
+
+  return { dialog, open, close, settleOnTerm, dismiss: () => setDialog(null) }
 }

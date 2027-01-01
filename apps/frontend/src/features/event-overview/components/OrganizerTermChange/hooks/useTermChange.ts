@@ -34,7 +34,7 @@ export function useTermChange({
   term: TermStatusDetail | null
   existingTermIds: string[]
   isSourceGone?: boolean
-  onClose?: () => void
+  onClose?: () => boolean
   onSaved?: () => void
 }) {
   const { t } = useTranslation("eventOverview")
@@ -43,7 +43,7 @@ export function useTermChange({
   const fetchingTerms = useIsFetching({ queryKey: overviewKeys.termStatuses(applicationId) })
   const action = termChangeAction(term)
   const isAddOnly = action !== "swap"
-  const [dialog, setDialog] = useState<"open" | "closed" | "lost">(term ? "open" : "closed")
+  const [dialog, setDialog] = useState<"open" | "closed" | "lost">("open")
   const isOpen = dialog === "open"
   const [nextId, setNextId] = useState("")
   const [isOverCapacityConfirmed, setIsOverCapacityConfirmed] = useState(false)
@@ -63,24 +63,15 @@ export function useTermChange({
   const isMissingCapacityConfirmation =
     shouldConfirmCapacity && shouldShowCapacityError && !isOverCapacityConfirmed
 
-  const reset = (state: "closed" | "lost") => {
-    setDialog(state)
-    setIsOverCapacityConfirmed(false)
-    setShowCapacityError(false)
-  }
   const close = () => {
-    reset("closed")
-    onClose?.()
+    setDialog("closed")
+    return onClose?.() ?? true
   }
   const mutation = useMutation({
     mutationFn: () => changeTerms(applicationId, termIds, isOverCapacityConfirmed, isAddOnly),
     onSuccess: async () => {
-      close()
-      setNextId("")
-      if (isAddOnly) {
-        notify.success(t(`termChange.${action}.done`))
-      } else {
-        notify.success(t("termChange.done.title"))
+      if (close()) {
+        notify.success(t(isAddOnly ? `termChange.${action}.done` : "termChange.done.title"))
       }
       await Promise.all([
         client.invalidateQueries({ queryKey: overviewKeys.all() }),
@@ -124,7 +115,7 @@ export function useTermChange({
     !mutation.isPending &&
     !options.isFetching &&
     fetchingTerms === 0
-  if (isOfferGone) reset("lost")
+  if (isOfferGone) setDialog("lost")
   const reportLostOffer = useEffectEvent(() => {
     onClose?.()
     onSaved?.()
@@ -137,11 +128,6 @@ export function useTermChange({
     action,
     candidates,
     isOpen,
-    open: () => {
-      mutation.reset()
-      setNextId("")
-      setDialog("open")
-    },
     close,
     nextId,
     selectTerm,

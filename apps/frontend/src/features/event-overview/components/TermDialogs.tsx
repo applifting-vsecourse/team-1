@@ -22,64 +22,58 @@ export function TermDialogs({
   activeTerms: TermStatusDetail[]
   hasPayments: boolean
 }) {
-  const { focus, change, withdrawal, termChange } = dialogs
-  const paymentTerm = application?.terms.find((term) => term.termId === dialogs.paymentTermId)
+  const { dialog, close, settleOnTerm } = dialogs
+  if (!dialog) return null
+  if (dialog.kind === "payment") {
+    const paymentTerm = application?.terms.find((term) => term.termId === dialog.termId)
+    return application && paymentTerm ? (
+      <PaymentEditor
+        application={application}
+        term={paymentTerm}
+        onClose={close}
+      />
+    ) : null
+  }
+  if (dialog.kind === "withdraw") {
+    return (
+      <OrganizerWithdrawal
+        applicationId={applicationId}
+        application={application}
+        terms={activeTerms}
+        initialTermId={dialog.termId}
+        onSaved={() => settleOnTerm(dialog.termId)}
+        onClose={close}
+      />
+    )
+  }
+  if (dialog.kind === "status") {
+    return (
+      <TermStatusChange
+        applicationId={applicationId}
+        term={dialog.term}
+        hasPayments={hasPayments}
+        onClose={close}
+      />
+    )
+  }
+
+  const original = dialog.term
   // A swap needs its term still active, a restoration still cancelled.
   const source = terms.find(
     (term) =>
-      term.termId === termChange?.termId &&
+      term.termId === original?.termId &&
       term.status !== "ARCHIVED" &&
-      (term.status === "CANCELLED") === (termChange.status === "CANCELLED"),
+      (term.status === "CANCELLED") === (original.status === "CANCELLED"),
   )
-
   return (
-    <>
-      {application && paymentTerm ? (
-        <PaymentEditor
-          application={application}
-          term={paymentTerm}
-          onClose={() => dialogs.setPaymentTermId(null)}
-        />
-      ) : null}
-      {withdrawal ? (
-        <OrganizerWithdrawal
-          applicationId={applicationId}
-          application={application}
-          terms={activeTerms}
-          initialTermId={withdrawal.termId}
-          onSaved={() => dialogs.settleOnTerm(withdrawal.termId)}
-          onClose={() => {
-            dialogs.setWithdrawal(null)
-            focus.restore()
-          }}
-        />
-      ) : null}
-      {change ? (
-        <TermStatusChange
-          applicationId={applicationId}
-          term={change}
-          hasPayments={hasPayments}
-          onClose={() => {
-            dialogs.setChange(null)
-            focus.restore()
-            // A cancelled term gets a new ⋯, not the one that opened the dialog.
-            dialogs.settleOnTerm(change.termId)
-          }}
-        />
-      ) : null}
-      {termChange ? (
-        <OrganizerTermChange
-          applicationId={applicationId}
-          application={application}
-          term={source ?? termChange}
-          isSourceGone={!source}
-          onSaved={() => dialogs.settleOnTerm(termChange.termId)}
-          onClose={() => {
-            dialogs.setTermChange(null)
-            focus.restore()
-          }}
-        />
-      ) : null}
-    </>
+    <OrganizerTermChange
+      applicationId={applicationId}
+      application={application}
+      term={source ?? original}
+      existingTermIds={terms.map((term) => term.termId)}
+      isSourceGone={original !== null && !source}
+      onSaved={() => settleOnTerm(original?.termId ?? null)}
+      onClose={close}
+    />
   )
 }

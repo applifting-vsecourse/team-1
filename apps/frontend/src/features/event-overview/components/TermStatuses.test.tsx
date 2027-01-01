@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { i18n } from "@/i18n"
 import { NO_OPTIONAL_MODULES } from "@/lib/event-modules"
+import { notify } from "@/lib/notify"
 import { applicationKeys, eventKeys } from "@/lib/queryKeys"
 import { footerButtonNames } from "@/test/dialog-footer"
 
@@ -591,6 +592,102 @@ describe("TermStatuses", () => {
   const card = () => screen.getByRole("list").parentElement
   const confirmed = term({ status: "CONFIRMED", allowedStatuses: [] })
 
+  async function startRestoration(secondStatus: "CANCELLED" | "CONFIRMED") {
+    const second = term({ termId: "t2", name: "T2", status: secondStatus, allowedStatuses: [] })
+    const options = Promise.withResolvers<void>()
+    let isRestored = false
+    get.mockImplementation((path: string, params?: { searchParams: { termIds: string } }) => ({
+      json: async () => {
+        if (path.endsWith("/terms")) return [isRestored ? confirmed : cancelled, second]
+        if (path.endsWith("change-options")) {
+          if (isRestored) await options.promise
+          return [option("t1", isRestored), option("t2", secondStatus === "CONFIRMED")]
+        }
+        if (path.endsWith("change-preview")) {
+          const termId = params?.searchParams.termIds
+          return {
+            ...preview,
+            added: [{ ...added, termId, fits: false, genderFree: 0 }],
+            removed: [],
+          }
+        }
+        return { terms: [], overpaymentCzk: 0 }
+      },
+    }))
+    const { client } = setup()
+    const user = userEvent.setup()
+    await openMenu(user, /More actions: T1/)
+    await user.click(screen.getByRole("menuitem", { name: "Restore term" }))
+    const first = await screen.findByRole("dialog")
+    await user.click(await within(first).findByRole("checkbox"))
+
+    const reload = async () => {
+      isRestored = true
+      const pending = client.invalidateQueries()
+      await waitFor(() => expect(first).not.toBeInTheDocument())
+      return async () => {
+        options.resolve()
+        await pending
+        await screen.findByRole("button", { name: "More actions: T1", hidden: true })
+      }
+    }
+    const openSecond = async (action: string) => {
+      await openMenu(user, /More actions: T2/)
+      await user.click(screen.getByRole("menuitem", { name: action }))
+      return screen.findByRole("dialog")
+    }
+    return { client, user, first, reload, openSecond }
+  }
+
+  it("requires separate capacity consent when restoring another full term during a reload", async () => {
+    const { user, reload, openSecond } = await startRestoration("CANCELLED")
+    const finishReload = await reload()
+    const dialog = await openSecond("Restore term")
+    const consent = await within(dialog).findByRole("checkbox")
+    await finishReload()
+
+    expect(consent).not.toBeChecked()
+    await user.click(within(dialog).getByRole("button", { name: "Restore term" }))
+    expect(consent).toHaveAttribute("aria-invalid", "true")
+    expect(put).not.toHaveBeenCalled()
+  })
+
+  it("returns focus to the second menu after the previous restoration loses its offer", async () => {
+    const { user, reload, openSecond } = await startRestoration("CONFIRMED")
+    const finishReload = await reload()
+    await openSecond("Withdraw")
+    await finishReload()
+    await user.keyboard("{Escape}")
+
+    await waitFor(() => expect(trigger("T2")).toHaveFocus())
+  })
+
+  it("keeps the second restoration open when the first write finishes late", async () => {
+    const success = vi.spyOn(notify, "success")
+    const write = Promise.withResolvers<typeof saved>()
+    put.mockReturnValue({ json: () => write.promise })
+    const { client, user, first, reload, openSecond } = await startRestoration("CANCELLED")
+    await user.click(within(first).getByRole("button", { name: "Restore term" }))
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith("organizer/applications/a1/terms", {
+        json: { termIds: ["t1"], confirmOverCapacity: true, addOnly: true },
+      }),
+    )
+    const finishReload = await reload()
+    await finishReload()
+    const second = await openSecond("Restore term")
+    write.resolve(saved)
+    await waitFor(() => expect(client.isMutating()).toBe(0))
+
+    expect(put).toHaveBeenCalledOnce()
+    expect(success).not.toHaveBeenCalled()
+    success.mockRestore()
+    expect(second).toBeVisible()
+    expect(within(second).getByRole("checkbox")).not.toBeChecked()
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(trigger("T2")).toHaveFocus())
+  })
+
   it("shows the reloaded dates of the term being swapped", async () => {
     const move = reloading(
       [confirmed],
@@ -680,6 +777,37 @@ describe("TermStatuses", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     },
   )
+
+  it("keeps the edited refund amount when reloading the terms fails", async () => {
+    let isFailing = false
+    get.mockImplementation((path: string) => ({
+      json: () => {
+        if (!path.endsWith("/terms")) return Promise.resolve([])
+        if (isFailing) return Promise.reject(new Error("offline"))
+        return Promise.resolve([confirmed])
+      },
+    }))
+    const { client } = setup(true, {
+      id: "a1",
+      eventId: "",
+      terms: [{ ...confirmed, paidCzk: 7400, dueCzk: 6900, owedCzk: -500, refundableCzk: 500 }],
+      refundableTermId: "t1",
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Record payment" }))
+    await user.click(screen.getByRole("radio", { name: "Refund" }))
+    const amount = screen.getByLabelText("Amount *")
+    await user.clear(amount)
+    await user.type(amount, "35")
+
+    isFailing = true
+    await client.invalidateQueries({ queryKey: overviewKeys.termStatuses("a1") })
+    await waitFor(() =>
+      expect(client.getQueryState(overviewKeys.termStatuses("a1"))?.status).toBe("error"),
+    )
+    await user.type(amount, "0")
+    expect(screen.getByLabelText("Amount *")).toHaveValue("350")
+  })
 
   it("returns the focus to the term's ⋯ once a term change is reloaded", async () => {
     const swap = reloading(

@@ -1,8 +1,6 @@
-import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog } from "@/components/ui/dialog"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
@@ -18,7 +16,6 @@ export function OrganizerTermChange({
   application,
   term,
   existingTermIds = [],
-  triggerClassName,
   isSourceGone,
   onClose,
   onSaved,
@@ -28,9 +25,8 @@ export function OrganizerTermChange({
   /** A current term to swap, a cancelled term to restore, or null to add a new term. */
   term: TermStatusDetail | null
   existingTermIds?: string[]
-  triggerClassName?: string
   isSourceGone?: boolean
-  onClose?: () => void
+  onClose?: () => boolean
   onSaved?: () => void
 }) {
   const { t } = useTranslation("eventOverview")
@@ -51,22 +47,9 @@ export function OrganizerTermChange({
     <Dialog
       open={change.isOpen}
       onOpenChange={(isNowOpen) => {
-        if (isNowOpen) change.open()
-        else if (!isPending) change.close()
+        if (!isNowOpen && !isPending) change.close()
       }}
     >
-      {term ? null : (
-        <DialogTrigger asChild>
-          <Button
-            variant="outline"
-            size="lg"
-            className={triggerClassName}
-          >
-            <Plus aria-hidden />
-            {actionLabel}
-          </Button>
-        </DialogTrigger>
-      )}
       {term && action === "swap" ? (
         <TermSwapDialog
           description={

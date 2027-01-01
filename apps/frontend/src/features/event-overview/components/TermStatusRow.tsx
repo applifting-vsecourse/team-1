@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { Badge } from "@/components/ui/badge"
@@ -7,7 +6,7 @@ import { termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
-import { termChangeOptionsQueryOptions } from "@/features/event-overview/api/termChange"
+import type { TermChangeOption } from "@/features/event-overview/api/termChange"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { termChangeCandidates } from "@/features/event-overview/components/OrganizerTermChange/lib/term-change"
 import { RowActionsMenu } from "@/features/event-overview/components/RowActionsMenu"
@@ -24,7 +23,7 @@ const statusTone = {
 // Figma (Design system v2): #1207 Detail přihlášky · akce v menu ⋯ a tužka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-89464 (360 px: node-id=28384-89759)
 export function TermStatusRow({
   term,
-  applicationId,
+  options,
   application,
   hasPayments = true,
   onChangeStatus,
@@ -33,7 +32,7 @@ export function TermStatusRow({
   onRecordPayment,
 }: {
   term: TermStatusDetail
-  applicationId: string
+  options: TermChangeOption[]
   application: PaymentApplication | undefined
   /** The event has the Platby module; without it there is no payment to record. */
   hasPayments?: boolean
@@ -41,10 +40,9 @@ export function TermStatusRow({
   /** Swaps an active term, restores a cancelled one. */
   onChangeTerm: (trigger: HTMLElement) => void
   onWithdraw: (trigger: HTMLElement) => void
-  onRecordPayment: () => void
+  onRecordPayment: (trigger: HTMLElement) => void
 }) {
   const { t } = useTranslation("eventOverview")
-  const options = useQuery(termChangeOptionsQueryOptions(applicationId))
   const isCancelled = term.status === "CANCELLED"
   const isActive = !isCancelled && term.status !== "ARCHIVED"
   const isConfirmed = term.status === "CONFIRMED"
@@ -55,8 +53,7 @@ export function TermStatusRow({
     term.allowedStatuses.some(
       (status) => !isConfirmed || (status === "WAITLISTED" && term.owedCzk > 0),
     )
-  const canChangeTerm =
-    (isActive || isCancelled) && termChangeCandidates(options.data ?? [], term).length > 0
+  const canChangeTerm = (isActive || isCancelled) && termChangeCandidates(options, term).length > 0
   return (
     <li
       data-term-id={term.termId}
@@ -91,7 +88,7 @@ export function TermStatusRow({
             variant="outline"
             size="sm"
             className="max-md:h-control max-md:flex-1"
-            onClick={onRecordPayment}
+            onClick={(event) => onRecordPayment(event.currentTarget)}
           >
             {t("payment.record")}
           </Button>

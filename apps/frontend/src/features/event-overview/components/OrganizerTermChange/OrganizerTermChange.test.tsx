@@ -243,7 +243,6 @@ it("previews and adds a term without replacing the active term", async () => {
   })
   setup(null)
   const user = userEvent.setup()
-  await user.click(await screen.findByRole("button", { name: "Add term" }))
   const dialog = await screen.findByRole("dialog")
   expect(within(dialog).queryByText("Adam Dvořák")).not.toBeInTheDocument()
   expect(dialog).not.toHaveAttribute("aria-describedby")
@@ -294,8 +293,7 @@ it("requires confirmation in the same add dialog when there is no free bed", asy
   })
   setup(null)
   const user = userEvent.setup()
-  await user.click(await screen.findByRole("button", { name: "Add term" }))
-  const dialog = within(screen.getByRole("dialog"))
+  const dialog = within(await screen.findByRole("dialog"))
   await user.click(dialog.getByRole("combobox", { name: "Term *" }))
   await user.click(await screen.findByRole("option", { name: /Second/ }))
 

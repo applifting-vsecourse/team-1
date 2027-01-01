@@ -1,5 +1,6 @@
 import { useRef } from "react"
-import type { UseQueryResult } from "@tanstack/react-query"
+import { useQuery, type UseQueryResult } from "@tanstack/react-query"
+import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
@@ -11,8 +12,9 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { useEventModules } from "@/lib/event-modules"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
+import { termChangeOptionsQueryOptions } from "@/features/event-overview/api/termChange"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
-import { OrganizerTermChange } from "@/features/event-overview/components/OrganizerTermChange/OrganizerTermChange"
+import { termChangeCandidates } from "@/features/event-overview/components/OrganizerTermChange/lib/term-change"
 import { TermDialogs } from "@/features/event-overview/components/TermDialogs"
 import { TermStatusRow } from "@/features/event-overview/components/TermStatusRow"
 import { useTermDialogs } from "@/features/event-overview/hooks/useTermDialogs"
@@ -35,12 +37,15 @@ export function TermStatuses({
   const { payments: hasPayments } = useEventModules(application?.eventId ?? "")
   const cardRef = useRef<HTMLDivElement>(null)
   const dialogs = useTermDialogs(cardRef)
+  const { dialog, open } = dialogs
+  const { data: options = [] } = useQuery(termChangeOptionsQueryOptions(applicationId))
   if (isPending) return <LoadingState />
-  const paymentTerm = application?.terms.find((term) => term.termId === dialogs.paymentTermId)
+  const hasPaymentTerm =
+    dialog?.kind === "payment" && application?.terms.some((term) => term.termId === dialog.termId)
   // The editor can hold a refund whose outcome is still uncertain after a failed refresh.
-  if (error && !(data && paymentTerm)) {
+  if (error && !(data && hasPaymentTerm)) {
     // The dialogs leave the page with the rows; kept open, they would come back after the retry.
-    if (dialogs.isAnyOpen) dialogs.closeAll()
+    if (dialog) dialogs.dismiss()
     return (
       <ErrorState
         title={t("termStatus.errorTitle")}
@@ -49,6 +54,12 @@ export function TermStatuses({
       />
     )
   }
+  const canAdd =
+    termChangeCandidates(
+      options,
+      null,
+      data.map((term) => term.termId),
+    ).length > 0
   const active = data.filter((term) => term.status !== "CANCELLED" && term.status !== "ARCHIVED")
   return (
     <>
@@ -57,23 +68,23 @@ export function TermStatuses({
         title={t(data.length === 0 ? "termStatus.emptyTitle" : "termStatus.title")}
         actions={
           <div className="flex flex-col gap-2 sm:flex-row">
-            <OrganizerTermChange
-              applicationId={applicationId}
-              application={application}
-              term={null}
-              existingTermIds={data.map((term) => term.termId)}
-              onSaved={() => dialogs.focus.settle()}
-              triggerClassName="w-full sm:w-auto"
-            />
+            {canAdd ? (
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full sm:w-auto"
+                onClick={(event) => open({ kind: "change", term: null }, event.currentTarget)}
+              >
+                <Plus aria-hidden />
+                {t("termChange.add.label")}
+              </Button>
+            ) : null}
             {active.length > 1 ? (
               <Button
                 variant="destructive"
                 size="lg"
                 className={NEGATIVE}
-                onClick={(event) => {
-                  dialogs.focus.remember(event.currentTarget)
-                  dialogs.setWithdrawal({ termId: null })
-                }}
+                onClick={(event) => open({ kind: "withdraw", termId: null }, event.currentTarget)}
               >
                 {t("withdrawal.triggerWhole")}
               </Button>
@@ -95,13 +106,15 @@ export function TermStatuses({
                 <TermStatusRow
                   key={term.termId}
                   term={term}
-                  applicationId={applicationId}
+                  options={options}
                   application={application}
                   hasPayments={hasPayments}
-                  onChangeStatus={(trigger) => dialogs.openStatusChange(term, trigger)}
-                  onChangeTerm={(trigger) => dialogs.openTermChange(term, trigger)}
-                  onWithdraw={(trigger) => dialogs.openWithdrawal(term, trigger)}
-                  onRecordPayment={() => dialogs.setPaymentTermId(term.termId)}
+                  onChangeStatus={(trigger) => open({ kind: "status", term }, trigger)}
+                  onChangeTerm={(trigger) => open({ kind: "change", term }, trigger)}
+                  onWithdraw={(trigger) => open({ kind: "withdraw", termId: term.termId }, trigger)}
+                  onRecordPayment={(trigger) =>
+                    open({ kind: "payment", termId: term.termId }, trigger)
+                  }
                 />
               ))}
             </ul>
@@ -109,6 +122,7 @@ export function TermStatuses({
         </Card>
       </PageSection>
       <TermDialogs
+        key={dialog?.id}
         dialogs={dialogs}
         applicationId={applicationId}
         application={application}
