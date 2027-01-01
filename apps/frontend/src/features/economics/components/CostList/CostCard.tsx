@@ -8,14 +8,14 @@ import { formatCzk } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
 import type { ListedCostItem } from "@/features/economics/api/costs"
+import { ClosedBadge } from "@/features/economics/components/CostRowParts/ClosedBadge"
+import { CostConsumption } from "@/features/economics/components/CostRowParts/CostConsumption"
+import { Saved } from "@/features/economics/components/CostRowParts/Saved"
 import { ExpenseCardRows } from "@/features/economics/components/ExpenseRows/ExpenseCardRows"
 import { OverPlanTooltip } from "@/features/economics/components/OverPlanTooltip"
 import { calculationText } from "@/features/economics/lib/calculation"
 
-import { ClosedBadge } from "./ClosedBadge"
-import { CostConsumption } from "./CostConsumption"
 import { ItemMenu } from "./ItemMenu"
-import { Saved } from "./Saved"
 import type { ListProps } from "./types"
 
 /** One item on a phone; opening the card shows its expenses. */

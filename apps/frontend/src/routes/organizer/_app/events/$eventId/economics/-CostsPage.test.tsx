@@ -7,6 +7,8 @@ import { i18n } from "@/i18n"
 import { notify } from "@/lib/notify"
 import { footerButtonNames } from "@/test/dialog-footer"
 
+import { reserveOf } from "@/features/economics/lib/reserve.fixture"
+
 import { CostsPage } from "./-CostsPage"
 
 const item = (id: string, name: string, amount: number) => ({
@@ -148,11 +150,36 @@ const width = window.innerWidth
 
 afterEach(async () => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   window.innerWidth = width
   await i18n.changeLanguage("en")
 })
 
 describe("CostsPage", () => {
+  it("offers a text-only add action in the reserve menu", async () => {
+    const user = userEvent.setup()
+    renderPage({ overview: answering(empty) })
+    await user.click(await screen.findByRole("button", { name: "More actions" }))
+    const add = await screen.findByRole("menuitem", { name: "Add reserve" })
+    expect(add.querySelector("svg")).toBeNull()
+  })
+
+  it.each([false, true])(
+    "separates Delete from the text-only reserve actions (closed: %s)",
+    async (isClosed) => {
+      const user = userEvent.setup()
+      renderPage({ overview: answering({ ...empty, reserve: reserveOf(0, [], isClosed) }) })
+      const table = within(await screen.findByRole("table"))
+      await user.click(table.getByRole("button", { name: "More actions: Budget reserve" }))
+      const menu = within(await screen.findByRole("menu"))
+      const items = menu.getAllByRole("menuitem")
+      for (const action of items) expect(action.querySelector("svg")).toBeNull()
+      const remove = menu.getByRole("menuitem", { name: "Delete reserve" })
+      expect(items.at(-1)).toBe(remove)
+      expect(remove.previousElementSibling).toBe(menu.getByRole("separator"))
+    },
+  )
+
   it("opens the overpayments explanation by touch from the collected metric", async () => {
     const user = userEvent.setup()
     renderPage({
@@ -200,13 +227,27 @@ describe("CostsPage", () => {
       paid: 50_000,
       forecast: 50_000,
       expenses: [
-        { id: "rent-expense", amount: 50_000, date: "2026-11-20", description: "Rental bill" },
+        {
+          id: "rent-expense",
+          version: "v1",
+          amount: 50_000,
+          date: "2026-11-20",
+          description: "Rental bill",
+        },
       ],
     }
     const bus = {
       ...item("bus", "Bus", 12_000),
       paid: 6_000,
-      expenses: [{ id: "bus-expense", amount: 6_000, date: "2026-11-20", description: "Bus bill" }],
+      expenses: [
+        {
+          id: "bus-expense",
+          version: "v1",
+          amount: 6_000,
+          date: "2026-11-20",
+          description: "Bus bill",
+        },
+      ],
     }
     const overview = {
       ...filled,
@@ -287,6 +328,7 @@ describe("CostsPage", () => {
   it("filters expenses without a cost item under Other even when Other has no items", async () => {
     const expense = {
       id: "supplies",
+      version: "v1",
       amount: 1_250,
       date: "2026-11-20",
       description: "First aid kit",
@@ -374,22 +416,59 @@ describe("CostsPage", () => {
     expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument()
   })
 
-  it("keeps the add button in the header on a phone, where the empty state has none", async () => {
-    // Below `lg` all three actions stay together in the header, one of them in the empty state would be a fourth.
-    vi.stubGlobal("matchMedia", () => ({
-      matches: false,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }))
-    renderPage({ overview: answering(empty) })
+  it.each([false, true])(
+    "keeps one primary action and a single menu on a phone (has reserve: %s)",
+    async (hasReserve) => {
+      const user = userEvent.setup()
+      window.innerWidth = 360
+      vi.stubGlobal("matchMedia", () => ({
+        matches: false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }))
+      renderPage({
+        overview: answering(hasReserve ? { ...empty, reserve: reserveOf(100) } : empty),
+      })
 
-    await screen.findByRole("heading", { name: "No costs yet" })
-    const add = screen.getByRole("button", { name: "Add item" })
-    expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1)
-    expect(add).toHaveClass("max-lg:h-10")
-    expect(screen.getByRole("button", { name: "Manage categories" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Record expense" })).toBeInTheDocument()
-    vi.unstubAllGlobals()
+      const more = await screen.findByRole("button", { name: "More actions" })
+      const add = screen.getByRole("button", { name: "Add item" })
+      expect(add.parentElement?.nextElementSibling).toBe(more)
+      expect(screen.getByRole("button", { name: "Record expense" }).parentElement).toHaveClass(
+        "max-lg:hidden",
+      )
+      await user.click(more)
+      const items = await screen.findAllByRole("menuitem")
+      expect(texts(items)).toEqual([
+        "Record expense",
+        "Manage categories",
+        ...(hasReserve ? [] : ["Add reserve"]),
+      ])
+      for (const action of items) expect(action.querySelector("svg")).toBeNull()
+      await user.click(items[0]!)
+      await screen.findByRole("dialog", { name: "Record expense" })
+      await user.keyboard("{Escape}")
+      await waitFor(() => expect(more).toHaveFocus())
+    },
+  )
+
+  it("only offers Add reserve in the desktop menu while a reserve is missing", async () => {
+    const user = userEvent.setup()
+    renderPage({ overview: answering(filled) })
+    await user.click(await screen.findByRole("button", { name: "More actions" }))
+    const add = await screen.findByRole("menuitem", { name: "Add reserve" })
+    expect(screen.getAllByRole("menuitem")).toHaveLength(1)
+    await user.click(add)
+    await screen.findByRole("dialog", { name: "Add reserve" })
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.getByRole("button", { name: "More actions" })).toHaveFocus())
+  })
+
+  it("omits the desktop toolbar menu when a reserve already exists", async () => {
+    renderPage({ overview: answering({ ...filled, reserve: reserveOf(100) }) })
+    await screen.findByRole("table")
+    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull()
+    expect(screen.getByRole("button", { name: "Record expense" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Manage categories" })).toBeEnabled()
   })
 
   it("shows the skeleton with the add button while loading", async () => {

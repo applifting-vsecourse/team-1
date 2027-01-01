@@ -16,15 +16,18 @@ export function ExpenseButtons({
   item,
   expense,
   actions,
+  isLocked = false,
 }: {
   item: ListedCostItem | null
   expense: Expense
   actions: ExpenseActions
+  /** The reserve a draw is from is closed (D-212): it can only be looked at. */
+  isLocked?: boolean
 }) {
   const { t } = useTranslation("economics")
   const name = expenseName(expense)
 
-  const canChangeExpense = !item?.closed
+  const canChangeExpense = !isLocked && !item?.closed
   if (!canChangeExpense && expense.receipts.length === 0) return null
 
   return (

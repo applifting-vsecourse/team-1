@@ -4,6 +4,8 @@ import { formatCzk } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
 import type { CostOverview } from "@/features/economics/api/costs"
+import { ReserveCard } from "@/features/economics/components/ReserveRows/ReserveCard"
+import type { ReserveRowsProps } from "@/features/economics/components/ReserveRows/reserveRows"
 
 import { CostCard } from "./CostCard"
 import { CostCardsTotal } from "./CostCardsTotal"
@@ -17,11 +19,13 @@ export function CostCards({
   unassigned,
   totalLabel,
   total,
+  reserve,
   ...props
 }: ListProps &
   Pick<CostOverview, "categories" | "total"> & {
     unassigned?: CostOverview["unassignedExpenses"]
     totalLabel: string
+    reserve?: ReserveRowsProps
   }) {
   const { t } = useTranslation("economics")
   return (
@@ -51,6 +55,12 @@ export function CostCards({
         <UnassignedCard
           unassigned={unassigned}
           {...props}
+        />
+      ) : null}
+      {reserve ? (
+        <ReserveCard
+          key={reserve.reserve.id}
+          {...reserve}
         />
       ) : null}
       <CostCardsTotal

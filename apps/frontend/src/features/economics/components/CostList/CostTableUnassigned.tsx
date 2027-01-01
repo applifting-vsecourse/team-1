@@ -13,11 +13,15 @@ import { formatCzk } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
 import type { CostOverview } from "@/features/economics/api/costs"
+import {
+  amountCell,
+  onRowClick,
+  openingRow,
+  rowButton,
+} from "@/features/economics/components/CostRowParts/costRow"
 import { ExpenseTableRows } from "@/features/economics/components/ExpenseRows/ExpenseTableRows"
 import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 
-import { onRowClick } from "./lib/on-row-click"
-import { amountCell, openingRow, rowButton } from "./styles"
 import type { ListProps } from "./types"
 
 /** The expenses without an item, as a last group of the table. */

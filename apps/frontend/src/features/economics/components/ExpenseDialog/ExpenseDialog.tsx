@@ -4,14 +4,16 @@ import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Form } from "@/components/ui/form"
 import { useBlockStrayFileDrop } from "@/hooks/useBlockStrayFileDrop"
+import { translatedErrorMessage } from "@/lib/api-client"
 
-import type { Expense, ListedCostItem } from "@/features/economics/api/costs"
+import type { Expense, ListedCostItem, Reserve } from "@/features/economics/api/costs"
 import { ExpenseReceiptField } from "@/features/economics/components/ExpenseReceiptField/ExpenseReceiptField"
 
 import { ExpenseDialogFooter } from "./ExpenseDialogFooter"
 import { ExpenseFields } from "./ExpenseFields"
 import { ExpenseItemSelect } from "./ExpenseItemSelect"
 import { ExpenseItemSummary } from "./ExpenseItemSummary"
+import { ExpenseReserveField } from "./ExpenseReserveField"
 import { useExpenseForm } from "./hooks/useExpenseForm"
 
 // Figma (Design system v2): #818 Dialog · Zapsat výdaj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-49776 (360 px: node-id=27774-49880)
@@ -22,6 +24,8 @@ export function ExpenseDialog({
   item,
   expense,
   availableItems,
+  reserve,
+  isFromReserve = false,
   onRecorded,
   onDelete,
   onClose,
@@ -30,8 +34,11 @@ export function ExpenseDialog({
   eventId: string
   item: ListedCostItem | null
   expense?: Expense
-  /** Called after a new expense is recorded. */
-  onRecorded?: (itemId: string | null) => void
+  reserve?: Reserve | null
+  /** A new expense starts with the reserve ticked. */
+  isFromReserve?: boolean
+  /** Expand the destination of a new or moved expense. */
+  onRecorded?: (itemId: string | null, isFromReserve: boolean) => void
   availableItems?: Pick<ListedCostItem, "id" | "name">[]
   onDelete?: () => void
   onClose: () => void
@@ -39,8 +46,18 @@ export function ExpenseDialog({
 }) {
   const { t } = useTranslation("economics")
   useBlockStrayFileDrop()
-  const { form, itemId, setItemId, receiptDraft, mutation, receiptError, submit, isPending } =
-    useExpenseForm({ eventId, item, expense, onRecorded, onClose })
+  const {
+    form,
+    itemId,
+    setItemId,
+    receiptDraft,
+    mutation,
+    receiptError,
+    submit,
+    reserveDraw,
+    isSubmitDisabled,
+    isPending,
+  } = useExpenseForm({ eventId, item, expense, reserve, isFromReserve, onRecorded, onClose })
   const itemOptions = expense ? undefined : availableItems
 
   return (
@@ -86,6 +103,13 @@ export function ExpenseDialog({
                 />
               ) : null}
               <ExpenseFields control={form.control} />
+              <ExpenseReserveField
+                reserve={reserve}
+                onSelectReserve={reserveDraw.selectReserve}
+                balance={reserveDraw.balance}
+                isCheckingDraw={reserveDraw.isCheckingDraw || isPending}
+                isDrawUnknown={reserveDraw.isDrawUnknown}
+              />
               <ExpenseReceiptField
                 draft={receiptDraft}
                 serverError={receiptError}
@@ -100,12 +124,16 @@ export function ExpenseDialog({
             <p className="text-sm text-muted-foreground">{t("dialog.requiredNote")}</p>
             {mutation.isError && !receiptError ? (
               <Alert variant="destructive">
-                <AlertTitle>{mutation.error.message}</AlertTitle>
+                <AlertTitle>
+                  {translatedErrorMessage(mutation.error) ?? t("expense.saveUnconfirmed")}
+                </AlertTitle>
               </Alert>
             ) : null}
             <ExpenseDialogFooter
               isEdit={Boolean(expense)}
               isPending={isPending}
+              isCheckingDraw={reserveDraw.isCheckingDraw}
+              isSubmitDisabled={isSubmitDisabled}
               onDelete={onDelete}
             />
           </form>

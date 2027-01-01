@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 
-import { amountCell } from "./styles"
+import { amountCell } from "@/features/economics/components/CostRowParts/costRow"
 
 export function CostTableHeader() {
   const { t } = useTranslation("economics")

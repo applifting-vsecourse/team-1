@@ -3,9 +3,9 @@ import { formatCzk } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
 import type { CostOverview } from "@/features/economics/api/costs"
+import { amountCell } from "@/features/economics/components/CostRowParts/costRow"
 
 import { CostTableItem } from "./CostTableItem"
-import { amountCell } from "./styles"
 import type { ListProps } from "./types"
 
 export function CostTableCategory({

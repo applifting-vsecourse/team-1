@@ -144,7 +144,9 @@ describe("organizers page", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "More actions: jana@example.com" }),
     )
-    await userEvent.click(screen.getByRole("menuitem", { name: "Cancel invitation" }))
+    const cancel = screen.getByRole("menuitem", { name: "Cancel invitation" })
+    expect(cancel.querySelector("svg")).toBeNull()
+    await userEvent.click(cancel)
 
     await waitFor(() => expect(success).toHaveBeenCalledWith("Invitation cancelled"))
     expect(remove).toHaveBeenCalledWith("organizer/organizations/org/invitations/i1")

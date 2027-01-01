@@ -11,11 +11,13 @@ import { notify } from "@/lib/notify"
 import { footerButtonNames } from "@/test/dialog-footer"
 
 import type { Expense } from "@/features/economics/api/costs"
+import { draw, reserveOf } from "@/features/economics/lib/reserve.fixture"
 
 import { CostsPage } from "./-CostsPage"
 
 const deposit = {
   id: "deposit",
+  version: "v1",
   amount: 90_000,
   date: "2026-11-20",
   description: "Deposit",
@@ -23,6 +25,7 @@ const deposit = {
 }
 const unnamed = {
   id: "unnamed",
+  version: "v1",
   amount: 6_000,
   date: "2026-11-28",
   description: null,
@@ -431,7 +434,12 @@ describe("CostsPage · expenses of an item", () => {
         [
           "POST",
           "cost-items/rent/expenses",
-          { amount: 120, date: todayIsoInAppZone(), description: null },
+          {
+            amount: 120,
+            date: todayIsoInAppZone(),
+            description: null,
+            draftKey: expect.any(String) as string,
+          },
         ],
       ]),
     )
@@ -536,6 +544,7 @@ describe("CostsPage · expenses of an item", () => {
             amount: 90_000,
             date: "2026-11-20",
             description: "Deposit",
+            originalVersion: deposit.version,
             removeReceiptIds: ["r1"],
           },
         ],
@@ -575,6 +584,7 @@ describe("CostsPage · expenses of an item", () => {
     const [first, second] = writes.map((write) => (write as [string, string, string])[2])
     expect(first).toContain('"removeReceiptIds":["old","current"]')
     expect(second).toContain('"removeReceiptIds":["current"]')
+    expect(second).toContain('"originalVersion":"v1"')
     expect(second).toContain("Content-Type: image/png")
     expect(second).toContain('"description":"Deposit"')
     expect(second?.match(/"receiptKeys":\[[^\]]+\]/)?.[0]).toEqual(
@@ -763,7 +773,12 @@ describe("CostsPage · expenses of an item", () => {
           [
             "POST",
             "cost-items/rent/expenses",
-            { amount: 6_000, date: todayIsoInAppZone(), description: null },
+            {
+              amount: 6_000,
+              date: todayIsoInAppZone(),
+              description: null,
+              draftKey: expect.any(String) as string,
+            },
           ],
         ]),
       )
@@ -828,7 +843,12 @@ describe("CostsPage · expenses of an item", () => {
       [
         "PUT",
         "cost-items/rent/expenses/deposit",
-        { amount: 186_000, date: "2026-11-20", description: "Rest" },
+        {
+          amount: 186_000,
+          date: "2026-11-20",
+          description: "Rest",
+          originalVersion: deposit.version,
+        },
       ],
     ])
     expect(success).toHaveBeenCalledWith("Expense saved")
@@ -854,7 +874,8 @@ describe("CostsPage · expenses of an item", () => {
 
   it("deletes from the edit dialog once confirmed; the item stays open", async () => {
     const success = vi.spyOn(notify, "success")
-    const writes = renderPage(overview(unnamed), (_, state) => {
+    const writes = renderPage(overview(unnamed), (request, state) => {
+      expect(new URL(request.url).searchParams.get("version")).toBe(unnamed.version)
       state.list = overview()
       return Promise.resolve(new Response(null, { status: 204 }))
     })
@@ -906,6 +927,52 @@ describe("CostsPage · expenses of an item", () => {
     expect(footerButtonNames()).toEqual(["Cancel", "Delete with expenses"])
     await user.click(dialog.getByRole("button", { name: "Cancel" }))
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(writes).toEqual([])
+  })
+
+  const openItemEdit = async () => {
+    const user = userEvent.setup()
+    const table = await findTable()
+    await user.click(table.getByRole("button", { name: "More actions: Venue rental" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }))
+    const edit = within(await screen.findByRole("dialog", { name: "Edit item" }))
+    return { user, table, edit }
+  }
+
+  it.each([true, false])(
+    "counts an expense once when its source changes during item editing (now from reserve: %s)",
+    async (isFromReserve) => {
+      const expense = draw("d1", 80, "Repair", "rent")
+      const ordinary = { ...overview({ ...expense, fromReserve: false }), reserve: reserveOf(100) }
+      const drawn = { ...overview(), reserve: reserveOf(100, [expense]) }
+      const list = isFromReserve ? ordinary : drawn
+      renderPage(list)
+      const { user, table, edit } = await openItemEdit()
+
+      Object.assign(list, isFromReserve ? drawn : ordinary)
+      window.dispatchEvent(new Event("visibilitychange"))
+      await table.findByText(isFromReserve ? "Left: CZK 20" : "Left: CZK 100")
+      await user.click(edit.getByRole("button", { name: "Delete item" }))
+
+      const dialog = await screen.findByRole("dialog", { name: "Delete item?" })
+      expect(dialog).toHaveAccessibleDescription(
+        /Its expenses will be deleted too: 1 \(total CZK\s80\)/,
+      )
+    },
+  )
+
+  it("does not offer to delete a replacement item with the same name", async () => {
+    const list = overview(deposit)
+    const writes = renderPage(list)
+    const { user, edit } = await openItemEdit()
+    list.categories[0]!.items[0]!.id = "replacement"
+    window.dispatchEvent(new Event("visibilitychange"))
+    await waitFor(() =>
+      expect(document.querySelector('[data-cost-item="replacement"]')).not.toBeNull(),
+    )
+    await user.click(edit.getByRole("button", { name: "Delete item" }))
+
+    expect(screen.queryByRole("dialog")).toBeNull()
     expect(writes).toEqual([])
   })
 
@@ -1052,6 +1119,7 @@ describe("CostsPage · closing an item (D-212)", () => {
   const closedList = (receiptFileName?: string) => {
     const list = overview({
       id: "print",
+      version: "v1",
       amount: 4_590,
       date: "2026-11-25",
       description: "Print",
@@ -1159,8 +1227,8 @@ describe("CostsPage · closing an item (D-212)", () => {
     )
   })
 
-  it("offers only „Reopen item“ and reopens", async () => {
-    const writes = renderPage(closedList())
+  it("offers only „Reopen item“ and reports the change returned by the server", async () => {
+    const writes = renderPage(closedList(), () => json({ forecastChange: 410 }))
     const user = userEvent.setup()
     const table = await findTable()
     await user.click(table.getByRole("button", { name: "More actions: Venue rental" }))
@@ -1175,16 +1243,17 @@ describe("CostsPage · closing an item (D-212)", () => {
     })
   })
 
-  it("closes an open item and says how much the costs changed", async () => {
+  it("reports the server change when another organizer moves an expense before closing", async () => {
     const list = overview({
       id: "print",
+      version: "v1",
       amount: 4_590,
       date: "2026-11-25",
       description: "Print",
       receipts: [],
     })
     Object.assign(list.categories[0]!.items[0]!, { plan: 5_000, amount: 5_000, forecast: 5_000 })
-    const writes = renderPage(list)
+    const writes = renderPage(list, () => json({ forecastChange: -20 }))
     const user = userEvent.setup()
     const table = await findTable()
     await user.click(table.getByRole("button", { name: "More actions: Venue rental" }))
@@ -1194,14 +1263,27 @@ describe("CostsPage · closing an item (D-212)", () => {
       expect(writes).toEqual([["POST", "cost-items/rent/close", undefined]])
     })
     await waitFor(() => {
-      expect(success).toHaveBeenCalledWith("Item closed · Event costs −CZK 410")
+      expect(success).toHaveBeenCalledWith("Item closed · Event costs −CZK 20")
     })
+  })
+
+  it("reports no change when another organizer has already reopened the item", async () => {
+    const user = userEvent.setup()
+    const success = vi.spyOn(notify, "success")
+    renderPage(closedList(), () => json({ forecastChange: 0 }))
+    const table = await findTable()
+    await user.click(table.getByRole("button", { name: "More actions: Venue rental" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Reopen item" }))
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith("Item reopened · Event costs unchanged"),
+    )
   })
 })
 
 describe("CostsPage · unassigned expenses", () => {
   const supplies = {
     id: "supplies",
+    version: "v1",
     receipts: [],
     amount: 1_250,
     date: "2026-11-22",
@@ -1253,6 +1335,7 @@ describe("CostsPage · unassigned expenses", () => {
           amount: 1_250,
           date: todayIsoInAppZone(),
           description: "First aid kit",
+          draftKey: expect.any(String) as string,
         },
       ],
     ])
@@ -1283,6 +1366,7 @@ describe("CostsPage · unassigned expenses", () => {
           amount: 1_250,
           date: todayIsoInAppZone(),
           description: null,
+          draftKey: expect.any(String) as string,
         },
       ],
     ])
@@ -1416,9 +1500,10 @@ describe("CostsPage · unassigned expenses", () => {
   })
 
   it("edits and deletes an unassigned expense without offering a category", async () => {
-    const updated = { ...supplies, description: "Bandages" }
+    const updated = { ...supplies, description: "Bandages", version: "v2" }
     const writes = renderPage(unassignedOverview([supplies]), (request, state) => {
       if (request.method === "DELETE") {
+        expect(new URL(request.url).searchParams.get("version")).toBe(updated.version)
         state.list = unassignedOverview()
         return new Response(null, { status: 204 })
       }
@@ -1444,7 +1529,16 @@ describe("CostsPage · unassigned expenses", () => {
       expect(screen.queryByRole("table")).not.toBeInTheDocument()
     })
     expect(writes).toEqual([
-      ["PUT", "expenses/supplies", { amount: 1_250, date: supplies.date, description: "Bandages" }],
+      [
+        "PUT",
+        "expenses/supplies",
+        {
+          amount: 1_250,
+          date: supplies.date,
+          description: "Bandages",
+          originalVersion: supplies.version,
+        },
+      ],
       ["DELETE", "expenses/supplies", undefined],
     ])
   })

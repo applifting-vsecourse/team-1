@@ -72,7 +72,7 @@ describe("EventResultPage", () => {
     await i18n.changeLanguage("cs")
     renderPage(overview)
     expect(screen.getByRole("heading", { name: "Bod zvratu" })).toBeInTheDocument()
-    expect(screen.getByText("Rezerva: 7")).toBeInTheDocument()
+    expect(screen.getByText("Nad bodem zvratu: 7")).toBeInTheDocument()
     expect(screen.getByText("Potřebný počet účastníků: 89")).toBeInTheDocument()
   })
 
@@ -188,7 +188,7 @@ describe("EventResultPage", () => {
   })
 
   it.each([
-    [96, 120, 5200, ["Margin: 7", "Participants needed: 89"]],
+    [96, 120, 5200, ["Above break-even: 7", "Participants needed: 89"]],
     [70, 120, 5200, ["Short by: 19", "Participants needed: 89"]],
     [70, 0, 5200, ["Short by: 19", "Participants needed: 89"]],
     [
@@ -240,7 +240,7 @@ describe("EventResultPage", () => {
       estimate: { averagePrice: 4900, priceSource: "TERMS", capacity: 120 },
     })
     expect(screen.getByText("94").closest("p")).toHaveTextContent(/^Participants needed: 94$/)
-    expect(screen.queryByText(/Margin|Short by/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Above break-even|Short by/)).not.toBeInTheDocument()
     expect(await openHelp()).toContain("\n\nEstimate from the average term price")
   })
 

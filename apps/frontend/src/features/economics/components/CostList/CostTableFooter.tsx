@@ -2,8 +2,7 @@ import { TableCell, TableFooter, TableRow } from "@/components/ui/table"
 import { formatCzk } from "@/lib/money"
 
 import type { CostOverview } from "@/features/economics/api/costs"
-
-import { amountCell } from "./styles"
+import { amountCell } from "@/features/economics/components/CostRowParts/costRow"
 
 export function CostTableFooter({ label, total }: { label: string; total: CostOverview["total"] }) {
   return (

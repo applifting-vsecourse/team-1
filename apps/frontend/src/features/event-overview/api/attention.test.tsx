@@ -10,6 +10,8 @@ const attention = {
   substituteCount: 0,
   debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
   changeRequestCount: 0,
+  missingDocumentCount: 0,
+  nearestDocumentDue: null,
   emailDeliveryIssues: { failed: 0, uncertain: 0 },
   transportOverCapacity: { count: 1, termId: "t1" },
 }

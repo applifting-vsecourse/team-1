@@ -103,7 +103,23 @@ describe("EventModulesCard", () => {
     },
   )
 
-  it("saves only what was ticked, with a toast", async () => {
+  it("switches modules off without a confirmation before the first application", async () => {
+    const user = userEvent.setup()
+    renderCard({ ...base, modules: { ...base.modules, payments: true } })
+    put.mockReturnValue({ json: () => Promise.resolve(base) })
+    await user.click(screen.getByRole("checkbox", { name: "Payments" }))
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith("organizer/events/e1/modules", { json: base.modules }),
+    )
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("confirms the price before enabling a module even without applications", async () => {
+    post.mockReturnValueOnce({
+      json: () =>
+        Promise.resolve({ current: fee, proposed: { ...fee, pricePerParticipantCzk: 65 } }),
+    })
     put.mockReturnValue({
       json: () =>
         Promise.resolve({
@@ -117,6 +133,12 @@ describe("EventModulesCard", () => {
     expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled()
     await user.click(screen.getByRole("checkbox", { name: "Payments" }))
     await user.click(screen.getByRole("button", { name: "Save changes" }))
+
+    const dialog = screen.getByRole("dialog", { name: "Enable the Payments module?" })
+    expect(await within(dialog).findByText(/45 → CZK 65/)).toBeVisible()
+    expect(within(dialog).getByText(/Once the event receives its first application/)).toBeVisible()
+    expect(put).not.toHaveBeenCalled()
+    await user.click(within(dialog).getByRole("button", { name: "Enable module" }))
 
     await waitFor(() => expect(notify.success).toHaveBeenCalledWith("Event modules saved."))
     expect(put).toHaveBeenCalledWith("organizer/events/e1/modules", {

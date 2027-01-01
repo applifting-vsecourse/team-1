@@ -4,31 +4,34 @@ import { useTranslation } from "react-i18next"
 import { SectionActions } from "@/components/molecules/SectionActions"
 import { Button } from "@/components/ui/button"
 
-// On a phone all three actions stay in sight, one under another and a size lower; the shared row
-// would keep the secondary ones in „⋯“.
-// The shared row grows its children; in a column that would squash them, hence the `flex-none`.
-const stackedActions =
-  "max-lg:flex-col max-lg:items-stretch max-lg:*:flex-none! max-lg:*:flex-col max-lg:*:items-stretch max-lg:*:*:flex-none!"
-const toolbarAction = "max-lg:h-10"
+import { AddReserveMenu } from "@/features/economics/components/AddReserveMenu"
+import { CostsMenu } from "@/features/economics/components/CostsMenu"
 
 export function CostsActions({
   hasOverview,
+  hasReserve,
   hasAdd,
+  isDesktop,
   onAdd,
   onRecordExpense,
   onManageCategories,
+  onAddReserve,
 }: {
   /** Recording and categories need the loaded list. */
   hasOverview: boolean
+  hasReserve: boolean
+  /** The empty state on a desktop has its own add button. */
   hasAdd: boolean
+  isDesktop: boolean
   onAdd: () => void
   onRecordExpense: () => void
   onManageCategories: () => void
+  onAddReserve: () => void
 }) {
   const { t } = useTranslation("economics")
   return (
     <SectionActions
-      className={stackedActions}
+      hasDesktopMenu={!hasReserve}
       secondary={
         hasOverview ? (
           <>
@@ -36,7 +39,6 @@ export function CostsActions({
               data-expense-toolbar
               variant="outline"
               size="lg"
-              className={toolbarAction}
               onClick={onRecordExpense}
             >
               {t("expense.record")}
@@ -45,7 +47,6 @@ export function CostsActions({
               data-cost-categories
               variant="outline"
               size="lg"
-              className={toolbarAction}
               onClick={onManageCategories}
             >
               <Settings2 aria-hidden />
@@ -59,11 +60,23 @@ export function CostsActions({
           <Button
             data-cost-add
             size="lg"
-            className={toolbarAction}
             onClick={onAdd}
           >
             {t("add")}
           </Button>
+        ) : (
+          <AddReserveMenu onAdd={onAddReserve} />
+        )
+      }
+      menu={
+        hasOverview && hasAdd && (!isDesktop || !hasReserve) ? (
+          <CostsMenu
+            isDesktop={isDesktop}
+            hasReserve={hasReserve}
+            onRecordExpense={onRecordExpense}
+            onManageCategories={onManageCategories}
+            onAddReserve={onAddReserve}
+          />
         ) : null
       }
     />

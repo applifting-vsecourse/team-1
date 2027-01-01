@@ -7,10 +7,15 @@ import { DialogClose, DialogFooter } from "@/components/ui/dialog"
 export function ExpenseDialogFooter({
   isEdit,
   isPending,
+  isCheckingDraw,
+  isSubmitDisabled,
   onDelete,
 }: {
   isEdit: boolean
   isPending: boolean
+  /** Finding out whether an unconfirmed draw was saved; only sending waits for it. */
+  isCheckingDraw: boolean
+  isSubmitDisabled: boolean
   onDelete?: () => void
 }) {
   const { t } = useTranslation("economics")
@@ -45,7 +50,8 @@ export function ExpenseDialogFooter({
         type="submit"
         size="xl"
         className="px-5"
-        isPending={isPending}
+        disabled={isSubmitDisabled}
+        isPending={isPending || isCheckingDraw}
       >
         {t(isEdit ? "edit.submit" : "expense.record")}
       </PendingButton>

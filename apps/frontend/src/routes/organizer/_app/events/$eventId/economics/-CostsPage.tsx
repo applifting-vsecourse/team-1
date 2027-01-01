@@ -16,10 +16,10 @@ import { CostsLoadError } from "@/features/economics/components/CostsLoadError"
 import { CostsOverviewList } from "@/features/economics/components/CostsOverviewList"
 import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
 import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
-import { useCategoryFilter } from "@/features/economics/hooks/useCategoryFilter"
-import { useCostClosing } from "@/features/economics/hooks/useCostClosing"
+import { ALL_CATEGORIES, useCategoryFilter } from "@/features/economics/hooks/useCategoryFilter"
+import { useCostActions } from "@/features/economics/hooks/useCostActions"
 import { useIsDesktop } from "@/features/economics/hooks/useIsDesktop"
-import { openers, type OpenCostDialog } from "@/features/economics/lib/cost-dialog"
+import { openers, TOOLBAR_MENU, type OpenCostDialog } from "@/features/economics/lib/cost-dialog"
 import { returnFocus } from "@/features/economics/lib/focus"
 
 // Figma (Design system v2): #814 Náklady · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27769-124257; prázdný stav 27775-21797 / 27775-22008, načítání 27775-22129 / 27775-22346, chyba 27775-22473 / 27775-22684
@@ -43,10 +43,15 @@ export function CostsPage({
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
   const overview = query.data
   const { selectedCategory, setCategoryId } = useCategoryFilter(overview)
-  const closing = useCostClosing(eventId)
-  const isEmpty = overview?.itemCount === 0 && overview.unassignedExpenses.expenses.length === 0
+  const reserve = overview?.reserve ?? null
+  const { itemActions, reserveRows, setIsReserveOpen } = useCostActions({
+    eventId,
+    overview,
+    onOpenDialog: setDialog,
+  })
+  const isEmpty =
+    overview?.itemCount === 0 && overview.unassignedExpenses.expenses.length === 0 && !reserve
   const hasFailed = !overview && query.isError
-  // The empty state has its own add button on a desktop; on a phone all three actions stay together in the header.
   const isAddInEmptyState = isEmpty && isDesktop
   const open = () => {
     setDialog({ kind: "add" })
@@ -62,12 +67,12 @@ export function CostsPage({
   // The dialogs have no trigger of their own, so the page says where the focus goes back to.
   const focusBack = (event: Event) => {
     event.preventDefault()
-    returnFocus(dialog ? openers(dialog) : [])
+    returnFocus(dialog ? openers(dialog, isDesktop) : [])
   }
 
   const focusCategoriesOpener = (event: Event) => {
     event.preventDefault()
-    returnFocus(["[data-cost-categories]"])
+    returnFocus([isDesktop ? "[data-cost-categories]" : TOOLBAR_MENU])
   }
 
   return (
@@ -77,7 +82,10 @@ export function CostsPage({
         isTitleHidden
         title={t("title")}
       />
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+      <div
+        data-cost-toolbar
+        className="flex flex-col gap-6 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between"
+      >
         <EconomicsViews
           view="costs"
           onChange={(view) => {
@@ -89,13 +97,18 @@ export function CostsPage({
         {hasFailed ? null : (
           <CostsActions
             hasOverview={Boolean(overview)}
+            hasReserve={Boolean(reserve)}
             hasAdd={!isAddInEmptyState}
+            isDesktop={isDesktop}
             onAdd={open}
             onRecordExpense={() => {
               setDialog({ kind: "record", item: null, isFromToolbar: true })
             }}
             onManageCategories={() => {
               setIsManagingCategories(true)
+            }}
+            onAddReserve={() => {
+              setDialog({ kind: "reserve" })
             }}
           />
         )}
@@ -118,39 +131,28 @@ export function CostsPage({
           overview={overview}
           selectedCategory={selectedCategory}
           onCategoryChange={setCategoryId}
+          reserve={reserveRows}
           openIds={openIds}
           onOpenChange={setItemOpen}
-          actions={{
-            eventId,
-            onRecord: (item) => {
-              setDialog({ kind: "record", item })
-            },
-            onEdit: (item) => {
-              setDialog({ kind: "edit", item })
-            },
-            onDelete: (item) => {
-              setDialog({ kind: "delete", item })
-            },
-            onSetClosed: (item, isClosed) => {
-              closing.mutate({ item, isClosed })
-            },
-            onEditExpense: (item, expense) => {
-              setDialog({ kind: "editExpense", item, expense })
-            },
-            onDeleteExpense: (item, expense) => {
-              setDialog({ kind: "deleteExpense", item, expense })
-            },
-          }}
+          actions={itemActions}
         />
       )}
       {dialog ? (
         <CostDialogs
           eventId={eventId}
           dialog={dialog}
-          categories={overview?.categories}
+          overview={overview}
           onChange={setDialog}
           onExpenseRecorded={(groupId) => {
             setItemOpen(groupId, true)
+          }}
+          onReserveDrawn={() => {
+            // No category filter includes the reserve.
+            setCategoryId(ALL_CATEGORIES)
+            setIsReserveOpen(true)
+          }}
+          onReserveSaved={() => {
+            setCategoryId(ALL_CATEGORIES)
           }}
           onCloseAutoFocus={focusBack}
         />

@@ -8,16 +8,20 @@ import { formatCzk } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
 import type { ListedCostItem } from "@/features/economics/api/costs"
+import { ClosedBadge } from "@/features/economics/components/CostRowParts/ClosedBadge"
+import { CostConsumption } from "@/features/economics/components/CostRowParts/CostConsumption"
+import {
+  amountCell,
+  onRowClick,
+  openingRow,
+  rowButton,
+} from "@/features/economics/components/CostRowParts/costRow"
+import { Saved } from "@/features/economics/components/CostRowParts/Saved"
 import { ExpenseTableRows } from "@/features/economics/components/ExpenseRows/ExpenseTableRows"
 import { OverPlanTooltip } from "@/features/economics/components/OverPlanTooltip"
 import { calculationText } from "@/features/economics/lib/calculation"
 
-import { ClosedBadge } from "./ClosedBadge"
-import { CostConsumption } from "./CostConsumption"
 import { ItemMenu } from "./ItemMenu"
-import { onRowClick } from "./lib/on-row-click"
-import { Saved } from "./Saved"
-import { amountCell, openingRow, rowButton } from "./styles"
 import type { ListProps } from "./types"
 
 /** One item as a row of the table, followed by its expenses when opened. */

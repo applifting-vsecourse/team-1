@@ -7,7 +7,12 @@ import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 
 import type { Expense } from "@/features/economics/api/costs"
 
-export type ExpenseValues = { amount: string; date: string; description: string }
+export type ExpenseValues = {
+  amount: string
+  date: string
+  description: string
+  fromReserve: boolean
+}
 
 export function expenseSchema(t: TFunction<"economics">, language: Language) {
   return z.object({
@@ -20,14 +25,20 @@ export function expenseSchema(t: TFunction<"economics">, language: Language) {
       ),
     date: z.string().refine(isIsoDate, t("expense.dateInvalid")),
     description: z.string(),
+    fromReserve: z.boolean(),
   })
 }
 
-/** A new expense starts with today's date. */
-export function expenseDefaults(expense: Expense | undefined, language: Language): ExpenseValues {
+/** A new expense starts with today's date, and from the reserve when it was opened there. */
+export function expenseDefaults(
+  expense: Expense | undefined,
+  language: Language,
+  isFromReserve = false,
+): ExpenseValues {
   return {
     amount: expense ? groupAmount(String(expense.amount), language) : "",
     date: expense?.date ?? todayIsoInAppZone(),
     description: expense?.description ?? "",
+    fromReserve: expense ? Boolean(expense.fromReserve) : isFromReserve,
   }
 }

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next"
 
 import type { CostOverview } from "@/features/economics/api/costs"
+import type { ReserveRowsProps } from "@/features/economics/components/ReserveRows/reserveRows"
 
 import { CostCards } from "./CostCards"
 import { CostTable } from "./CostTable"
@@ -26,6 +27,8 @@ export function CostList({
   Pick<CostOverview, "categories" | "total"> & {
     isFiltered: boolean
     unassignedExpenses?: CostOverview["unassignedExpenses"]
+    /** The budget reserve below the categories; not with a category filter (D-388). */
+    reserve?: ReserveRowsProps
   }) {
   const { t } = useTranslation("economics")
   const categories = categoryGroups.filter(({ items }) => items.length > 0)

@@ -56,7 +56,7 @@ export function ScenarioSummary({ outcome }: { outcome: ReturnType<typeof evalua
                 >
                   {margin < 0
                     ? t("breakEven.shortfall", { total: -margin })
-                    : t("breakEven.reserve", { total: margin })}
+                    : t("breakEven.aboveBreakEven", { total: margin })}
                 </span>
               ) : null}
             </>

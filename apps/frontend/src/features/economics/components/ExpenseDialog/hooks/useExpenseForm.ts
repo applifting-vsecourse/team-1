@@ -1,7 +1,6 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import { currentLanguage } from "@/i18n"
@@ -9,20 +8,14 @@ import { parseAmount } from "@/lib/amount"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
-import {
-  costKeys,
-  createExpense,
-  updateExpense,
-  type Expense,
-  type ExpenseInput,
-  type ListedCostItem,
-} from "@/features/economics/api/costs"
+import type { Expense, ListedCostItem, Reserve } from "@/features/economics/api/costs"
 import { NO_ITEM } from "@/features/economics/components/ExpenseDialog/constants"
 import {
   expenseDefaults,
   expenseSchema,
   type ExpenseValues,
 } from "@/features/economics/components/ExpenseDialog/lib/expense-form"
+import { useExpenseMutation } from "@/features/economics/hooks/useExpenseMutation"
 import {
   receiptErrorFromApi,
   useExpenseReceiptDraft,
@@ -33,44 +26,38 @@ export function useExpenseForm({
   eventId,
   item,
   expense,
+  reserve,
+  isFromReserve,
   onRecorded,
   onClose,
 }: {
   eventId: string
   item: ListedCostItem | null
   expense: Expense | undefined
-  onRecorded?: (itemId: string | null) => void
+  reserve: Reserve | null | undefined
+  isFromReserve: boolean
+  onRecorded?: (itemId: string | null, isFromReserve: boolean) => void
   onClose: () => void
 }) {
   const { t } = useTranslation("economics")
   const language = currentLanguage()
-  const client = useQueryClient()
-  const draftKey = useRef<string | undefined>(undefined)
   const receiptDraft = useExpenseReceiptDraft(expense?.receipts)
   const [itemId, setItemId] = useState(item?.id ?? NO_ITEM)
   const selectedItemId = itemId === NO_ITEM ? null : itemId
   const form = useForm<ExpenseValues>({
     resolver: zodResolver(expenseSchema(t, language)),
-    defaultValues: expenseDefaults(expense, language),
+    defaultValues: expenseDefaults(expense, language, isFromReserve),
   })
-  const mutation = useMutation({
-    mutationFn: async (input: ExpenseInput) => {
-      if (!expense) {
-        // Keep the key if the user removes all files after a lost response.
-        if (input.receipts?.length) draftKey.current ??= crypto.randomUUID()
-        return createExpense(eventId, selectedItemId, {
-          ...input,
-          removeReceiptKeys: undefined,
-          draftKey: draftKey.current,
-        })
-      }
-      await updateExpense(eventId, selectedItemId, expense.id, input)
-      return null
-    },
-    // The dialog stays pending until the list is current, also after a refused change.
-    onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
-  })
+  const { mutation, preview, selectReserve, isCheckingDraw, isDrawUnknown } = useExpenseMutation(
+    eventId,
+    selectedItemId,
+    reserve,
+    expense,
+  )
+  const isFromReserveChecked = useWatch({ control: form.control, name: "fromReserve" })
+  const isReserveUnavailable = !reserve || reserve.closed
   const submit = form.handleSubmit(async (values) => {
+    if (isCheckingDraw || (values.fromReserve && isReserveUnavailable)) return
     receiptDraft.clearFeedback()
     let recorded
     try {
@@ -79,12 +66,14 @@ export function useExpenseForm({
         amount: parseAmount(values.amount, language)!,
         date: values.date,
         description: values.description.trim() || null,
+        ...((values.fromReserve || reserve) && { fromReserve: values.fromReserve }),
+        ...(values.fromReserve && preview),
         ...receiptDraft.input,
       })
     } catch {
       return
     }
-    if (!recorded) {
+    if (!recorded || recorded.replayed) {
       notify.success(t("expense.saved"))
     } else {
       const { forecastChange } = recorded
@@ -93,7 +82,9 @@ export function useExpenseForm({
           ? t("expense.recordedChanged", { change: `+${formatCzk(forecastChange)}` })
           : t("expense.recorded"),
       )
-      onRecorded?.(selectedItemId)
+    }
+    if (!expense || Boolean(expense.fromReserve) !== values.fromReserve) {
+      onRecorded?.(selectedItemId, values.fromReserve)
     }
     onClose()
   })
@@ -105,6 +96,8 @@ export function useExpenseForm({
     mutation,
     receiptError: receiptErrorFromApi(mutation.error),
     submit,
+    reserveDraw: { balance: preview.reserveBalance, selectReserve, isCheckingDraw, isDrawUnknown },
+    isSubmitDisabled: isFromReserveChecked && isReserveUnavailable,
     isPending: mutation.isPending || form.formState.isSubmitting,
   }
 }

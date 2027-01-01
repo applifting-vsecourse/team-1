@@ -44,7 +44,7 @@ export function ScenariosPage({
       />
       {query.isError ? <OverviewError onRetry={() => void query.refetch()} /> : null}
       {overview ? (
-        overview.itemCount === 0 && !overview.hasUnassignedExpenses ? (
+        overview.itemCount === 0 && !overview.hasUnassignedExpenses && !overview.reserve ? (
           <NoCosts onShowCosts={onShowCosts} />
         ) : (
           // A scenario of one event never carries over to another.

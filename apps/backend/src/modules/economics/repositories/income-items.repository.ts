@@ -36,9 +36,9 @@ export class IncomeItemsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Oldest day first; incomes of one day in the order they were recorded. */
-  findByEvent(eventId: string, organizationId: string): Promise<IncomeItem[]> {
-    return this.prisma.incomeItem
-      .findMany({
+  findByEvent(eventId: string, organizationId: string, tx: Transaction): Promise<IncomeItem[]> {
+    return prismaTransaction(tx)
+      .incomeItem.findMany({
         where: { eventId, organizationId },
         select,
         orderBy: [{ date: "asc" }, { createdAt: "asc" }, { id: "asc" }],

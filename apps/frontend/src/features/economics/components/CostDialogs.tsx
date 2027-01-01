@@ -2,27 +2,34 @@ import type { CostOverview } from "@/features/economics/api/costs"
 import { CostItemDialog } from "@/features/economics/components/CostItemDialog/CostItemDialog"
 import { DeleteCostItemDialog } from "@/features/economics/components/DeleteCostItemDialog"
 import { DeleteExpenseDialog } from "@/features/economics/components/DeleteExpenseDialog"
+import { DeleteReserveDialog } from "@/features/economics/components/DeleteReserveDialog"
 import { ExpenseDialog } from "@/features/economics/components/ExpenseDialog/ExpenseDialog"
-import type { OpenCostDialog } from "@/features/economics/lib/cost-dialog"
+import { ReserveDialog } from "@/features/economics/components/ReserveDialog"
+import { itemDeletion, type OpenCostDialog } from "@/features/economics/lib/cost-dialog"
 import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 
-/** The dialog of the cost list that is open: an item or an expense, saved or deleted. */
+/** The dialog of the cost list that is open: an item, an expense or the reserve, saved or deleted. */
 export function CostDialogs({
   eventId,
   dialog,
-  categories,
+  overview,
   onChange,
   onExpenseRecorded,
+  onReserveDrawn,
+  onReserveSaved,
   onCloseAutoFocus,
 }: {
   eventId: string
   dialog: OpenCostDialog
-  categories: CostOverview["categories"] | undefined
+  overview: CostOverview | undefined
   onChange: (dialog: OpenCostDialog | null) => void
   /** Id of the group the new expense went to. */
   onExpenseRecorded: (groupId: string) => void
+  onReserveDrawn: () => void
+  onReserveSaved: () => void
   onCloseAutoFocus: (event: Event) => void
 }) {
+  const reserve = overview?.reserve ?? null
   const close = () => {
     onChange(null)
   }
@@ -31,6 +38,7 @@ export function CostDialogs({
       <DeleteCostItemDialog
         eventId={eventId}
         item={dialog.item}
+        reserve={reserve}
         onClose={close}
         onCloseAutoFocus={onCloseAutoFocus}
       />
@@ -45,11 +53,14 @@ export function CostDialogs({
         availableItems={
           dialog.kind === "record" && dialog.isFromToolbar
             ? // A closed item takes no expense until it is reopened (D-212).
-              categories?.flatMap(({ items }) => items.filter((item) => !item.closed))
+              overview?.categories.flatMap(({ items }) => items.filter((item) => !item.closed))
             : undefined
         }
-        onRecorded={(itemId) => {
-          onExpenseRecorded(itemId ?? UNASSIGNED_EXPENSES)
+        reserve={reserve}
+        isFromReserve={dialog.kind === "record" && dialog.isFromReserve}
+        onRecorded={(itemId, isFromReserve) => {
+          if (isFromReserve) onReserveDrawn()
+          else onExpenseRecorded(itemId ?? UNASSIGNED_EXPENSES)
         }}
         onDelete={
           dialog.kind === "editExpense"
@@ -74,6 +85,29 @@ export function CostDialogs({
       />
     )
   }
+  if (dialog.kind === "deleteReserve") {
+    return (
+      <DeleteReserveDialog
+        eventId={eventId}
+        reserve={dialog.reserve}
+        hasDraws={reserve?.id === dialog.reserve.id && reserve.expenses.length > 0}
+        onClose={close}
+        onCloseAutoFocus={onCloseAutoFocus}
+      />
+    )
+  }
+  if (dialog.kind === "reserve") {
+    return (
+      <ReserveDialog
+        eventId={eventId}
+        original={dialog.reserve}
+        hasReserve={Boolean(reserve)}
+        onSaved={onReserveSaved}
+        onClose={close}
+        onCloseAutoFocus={onCloseAutoFocus}
+      />
+    )
+  }
   return (
     <CostItemDialog
       eventId={eventId}
@@ -81,7 +115,7 @@ export function CostDialogs({
       onDelete={
         dialog.kind === "edit"
           ? () => {
-              onChange({ kind: "delete", item: dialog.item })
+              onChange(itemDeletion(overview, dialog.item))
             }
           : undefined
       }

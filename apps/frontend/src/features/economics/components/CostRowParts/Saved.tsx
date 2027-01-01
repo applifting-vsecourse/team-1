@@ -2,10 +2,7 @@ import { useTranslation } from "react-i18next"
 
 import { formatCzk } from "@/lib/money"
 
-import type { ListedCostItem } from "@/features/economics/api/costs"
-
-/** „Ušetřeno: X“ under the amount that counts into the result, when a closed item came under its plan. */
-export function Saved({ item, id }: { item: ListedCostItem; id?: string }) {
+export function Saved({ item, id }: { item: { closed: boolean; saved: number }; id?: string }) {
   const { t } = useTranslation("economics")
   if (!item.closed || item.saved <= 0) return null
   return (

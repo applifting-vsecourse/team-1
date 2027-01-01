@@ -6,13 +6,25 @@ import { formatCzk } from "@/lib/money"
 import type { CostOverview } from "@/features/economics/api/costs"
 
 type Categories = CostOverview["categorySummaries"]
+type ReserveSummary = NonNullable<CostOverview["reserveSummary"]>
 
 // Figma (Design system v2): Náklady podle kategorií · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-145862
-export function CostCategoriesChart({ categories }: { categories: Categories }) {
+export function CostCategoriesChart({
+  categories,
+  reserve,
+}: {
+  categories: Categories
+  /** The reserve without the draws counted in an item's category (D-388). */
+  reserve?: ReserveSummary | null
+}) {
   const { t } = useTranslation("economics")
-  if (categories.length === 0) return null
+  if (categories.length === 0 && !reserve) return null
+  const rows = [
+    ...categories,
+    ...(reserve ? [{ id: "reserve", name: t("reserve.title"), ...reserve }] : []),
+  ]
   // The longest bar belongs to the most expensive category.
-  const largest = Math.max(...categories.map(({ forecast }) => forecast))
+  const largest = Math.max(...rows.map(({ forecast }) => forecast))
 
   return (
     <Card className="gap-3 p-5">
@@ -32,7 +44,7 @@ export function CostCategoriesChart({ categories }: { categories: Categories }) 
         </span>
       </div>
       <ul className="flex flex-col gap-3">
-        {categories.map(({ id, name, forecast, paid }) => (
+        {rows.map(({ id, name, forecast, paid }) => (
           <li
             key={id}
             className="flex min-w-0 flex-col gap-1"
