@@ -2,9 +2,11 @@ import { useTranslation } from "react-i18next"
 
 import { CopyButton } from "@/components/atoms/CopyButton"
 import { PaymentQrDownload } from "@/components/molecules/PaymentQrDownload"
+import { formatDate } from "@/lib/date"
 import { summaryPaymentSpayd } from "@/lib/payment-qr"
 
 import type { SubmittedApplication } from "@/features/application-form/api/submissionStatus"
+import { nearestDeadline } from "@/features/application-form/components/ApplicationSummary/lib/nearest-deadline"
 import { SummaryRow } from "@/features/application-form/components/ApplicationSummary/SummaryRow"
 
 /** Where and how to pay what is left: variable symbol, account and QR. */
@@ -16,6 +18,7 @@ export function PaymentRows({
   eventName: string
 }) {
   const { t } = useTranslation(["applicationForm", "common"])
+  const deadline = nearestDeadline(payment)
   return (
     <>
       <SummaryRow
@@ -40,6 +43,9 @@ export function PaymentRows({
       >
         {payment.bankAccount}
       </SummaryRow>
+      {deadline ? (
+        <SummaryRow label={t("confirmation.summary.deadline")}>{formatDate(deadline)}</SummaryRow>
+      ) : null}
       <SummaryRow label={t("confirmation.summary.qr")}>
         <PaymentQrDownload
           layout="confirmation"

@@ -13,6 +13,8 @@ import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { i18n } from "@/i18n"
+
 import type { SubmissionStatus as Data } from "@/features/application-form/api/submissionStatus"
 import type { SignedInParticipant } from "@/features/application-form/components/AccountBlock/lib/account-action"
 
@@ -42,6 +44,7 @@ const person = (
   start: string,
   end: string,
   amountCzk = 6900,
+  deadline?: string,
 ) => ({
   id: `app-${number}`,
   firstName,
@@ -55,6 +58,12 @@ const person = (
       ? {
           bankAccount: "123456789/0800",
           summary: { variableSymbol: `${Number(number)}000`, payableCzk: amountCzk },
+          terms: [
+            {
+              owedCzk: amountCzk,
+              paymentDeadline: amountCzk > 0 ? (deadline ?? "2027-01-10T12:00:00.000Z") : null,
+            },
+          ],
         }
       : null,
 })
@@ -191,6 +200,100 @@ describe("SubmissionStatus", () => {
     expect(within(summary).getByRole("button", { name: "Copy variable symbol" })).toBeVisible()
     expect(within(summary).getByRole("button", { name: "Copy account number" })).toBeVisible()
     expect(within(summary).getByRole("button", { name: "Download QR code" })).toBeVisible()
+  })
+
+  describe("due date", () => {
+    it("shows the due date of the payment under the payment details", async () => {
+      await renderStatus(data())
+
+      const summary = summaryOf("Jana")
+      expect(within(summary).getByText("Due date")).toBeVisible()
+      expect(within(summary).getByText("10 Jan 2027")).toBeVisible()
+    })
+
+    it("shows each participant's own due date", async () => {
+      await renderStatus(
+        data({
+          applications: [
+            jana(),
+            person(
+              "Matěj",
+              "Novák",
+              "0049",
+              "CONFIRMED",
+              "2027-08-02",
+              "2027-08-08",
+              7400,
+              "2027-01-12T12:00:00.000Z",
+            ),
+          ],
+        }),
+      )
+
+      expect(within(summaryOf("Jana")).getByText("10 Jan 2027")).toBeVisible()
+      expect(within(summaryOf("Matěj")).getByText("12 Jan 2027")).toBeVisible()
+    })
+
+    it("names the nearest date when an application owes several terms", async () => {
+      const base = jana()
+      const payment = base.payment
+      if (!payment) throw new Error("Missing payment")
+      await renderStatus(
+        data({
+          applications: [
+            {
+              ...base,
+              payment: {
+                ...payment,
+                terms: [
+                  { owedCzk: 3000, paymentDeadline: "2027-02-01T12:00:00.000Z" },
+                  { owedCzk: 3900, paymentDeadline: "2027-01-10T12:00:00.000Z" },
+                  { owedCzk: 0, paymentDeadline: null },
+                ],
+              },
+            },
+          ],
+        }),
+      )
+
+      expect(within(summaryOf("Jana")).getByText("10 Jan 2027")).toBeVisible()
+      expect(within(summaryOf("Jana")).queryByText("1 Feb 2027")).toBeNull()
+    })
+
+    it("has no due date for a waitlisted application or one with nothing to pay", async () => {
+      await renderStatus(
+        data({
+          applications: [
+            person("Jana", "Nováková", "0048", "CONFIRMED", "2027-07-12", "2027-07-18", 0),
+            person("Matěj", "Novák", "0049", "WAITLISTED", "2027-07-19", "2027-07-25"),
+          ],
+        }),
+      )
+
+      expect(screen.queryByText("Due date")).not.toBeInTheDocument()
+    })
+
+    it("has no due date for an application to be evaluated", async () => {
+      await renderStatus(data({ applications: [jana("TO_EVALUATE")] }))
+
+      expect(screen.queryByText("Due date")).not.toBeInTheDocument()
+    })
+
+    it("is labelled in Czech with the Czech date format", async () => {
+      await act(() => i18n.changeLanguage("cs"))
+      try {
+        await renderStatus(data())
+
+        const summary = screen
+          .getByText(/^Jana Nováková · přihláška č\./)
+          .closest<HTMLElement>("[data-slot=card]")
+        if (!summary) throw new Error("No summary")
+        expect(within(summary).getByText("Splatnost")).toBeVisible()
+        expect(within(summary).getByText("10. 1. 2027")).toBeVisible()
+      } finally {
+        await act(() => i18n.changeLanguage("en"))
+      }
+    })
   })
 
   it("asks for no payment once nothing is left to pay, e.g. on a later visit after paying", async () => {

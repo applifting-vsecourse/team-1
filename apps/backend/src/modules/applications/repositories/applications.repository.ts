@@ -15,6 +15,11 @@ import { OccupancySnapshot } from "@/modules/applications/domain/submission"
 import { termLabel } from "@/modules/applications/domain/term-label"
 import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
+import {
+  FIXED_PAYMENT_DATE_SELECT,
+  PAYMENT_PERIOD_SELECT,
+  toPaymentPeriod,
+} from "@/modules/applications/repositories/payment-period.select"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
 import { QueuedEmail, queuedEmailJob } from "@/modules/participants/domain/queued-email"
 import { AppException } from "@/shared/errors/app.exception"
@@ -81,10 +86,14 @@ export class ApplicationsRepository {
       where,
       include: {
         organization: { select: { name: true, bankAccount: true } },
+        paymentPeriodChanges: PAYMENT_PERIOD_SELECT.paymentPeriodChanges,
         terms: {
           where: { cancelledAt: null },
           orderBy: [{ startsOn: "asc" }, { endsOn: "asc" }, { id: "asc" }],
-          include: { _count: { select: { rooms: true } } },
+          include: {
+            _count: { select: { rooms: true } },
+            paymentDateChanges: FIXED_PAYMENT_DATE_SELECT.paymentDateChanges,
+          },
         },
       },
     })
@@ -99,13 +108,15 @@ export class ApplicationsRepository {
       termsWithoutRooms: event.terms.filter((term) => term._count.rooms === 0).length,
       evaluationModePending: event.evaluationModePending,
       registrationPaused: event.registrationPausedAt !== null,
-      terms: event.terms.map(({ id, name, startsOn, endsOn, number, priceCzk }) => ({
-        id,
-        name,
-        startsOn: isoDate(startsOn),
-        endsOn: isoDate(endsOn),
-        number,
-        priceCzk,
+      paymentPeriod: toPaymentPeriod(event),
+      terms: event.terms.map((term) => ({
+        id: term.id,
+        name: term.name,
+        startsOn: isoDate(term.startsOn),
+        endsOn: isoDate(term.endsOn),
+        number: term.number,
+        priceCzk: term.priceCzk,
+        fixedPaymentDate: term,
       })),
     }
   }
@@ -247,6 +258,7 @@ export class ApplicationsRepository {
           accessToken: application.accessToken,
           firstName: application.firstName,
           terms,
+          submittedAt,
         })
       }
       await this.emailJobs.enqueue(tx, [

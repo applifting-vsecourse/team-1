@@ -1,5 +1,11 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { SubmissionRecord } from "@/modules/applications/domain/submission-status"
+import {
+  FIXED_PAYMENT_DATE_SELECT,
+  LATEST_CONFIRMATION_SELECT,
+  PAYMENT_PERIOD_SELECT,
+  toPaymentPeriod,
+} from "@/modules/applications/repositories/payment-period.select"
 import { Injectable } from "@nestjs/common"
 
 /** Reads the applications of one submission for the confirmation page (US-25). */
@@ -19,7 +25,7 @@ export class SubmissionStatusRepository {
         eventId: true,
         email: true,
         consentAt: true,
-        event: { select: { name: true, paymentsEnabled: true } },
+        event: { select: { name: true, paymentsEnabled: true, ...PAYMENT_PERIOD_SELECT } },
         organization: { select: { bankAccount: true } },
         user: { select: { mustSetPassword: true } },
       },
@@ -31,7 +37,8 @@ export class SubmissionStatusRepository {
       include: {
         terms: {
           include: {
-            term: true,
+            term: { include: { paymentDateChanges: FIXED_PAYMENT_DATE_SELECT.paymentDateChanges } },
+            statusChanges: LATEST_CONFIRMATION_SELECT,
             payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
           },
         },
@@ -41,6 +48,7 @@ export class SubmissionStatusRepository {
 
     return {
       eventName: first.event.name,
+      paymentPeriod: toPaymentPeriod(first.event),
       bankAccount: first.event.paymentsEnabled ? first.organization.bankAccount : null,
       email: first.email,
       mustSetPassword: first.user?.mustSetPassword ?? false,
@@ -49,16 +57,30 @@ export class SubmissionStatusRepository {
         number: row.number,
         firstName: row.firstName,
         lastName: row.lastName,
-        terms: row.terms.map(({ term, status, priceCzk, payments }) => ({
-          termId: term.id,
-          termNumber: term.number,
-          name: term.name,
-          startsOn: term.startsOn,
-          endsOn: term.endsOn,
-          status,
-          priceCzk,
-          payments,
-        })),
+        terms: row.terms.map(
+          ({
+            term,
+            status,
+            priceCzk,
+            payments,
+            statusChanges,
+            evaluatedAt,
+            paymentPeriodStartedAt,
+          }) => ({
+            termId: term.id,
+            termNumber: term.number,
+            name: term.name,
+            startsOn: term.startsOn,
+            endsOn: term.endsOn,
+            status,
+            priceCzk,
+            payments,
+            // A term confirmed without a recorded change (older data) counts from its evaluation.
+            confirmedAt: statusChanges[0]?.createdAt ?? evaluatedAt,
+            paymentPeriodStartedAt,
+            fixedPaymentDate: term,
+          }),
+        ),
       })),
     }
   }

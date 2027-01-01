@@ -2,6 +2,7 @@ import { Locale } from "@/core/email/locale"
 import { Gender } from "@/shared/domain/gender"
 import { EvaluatedTerm } from "./evaluation"
 import { EvaluationMode } from "./evaluation-mode"
+import type { FixedPaymentDate, PaymentPeriod } from "./payment-deadline"
 
 /** The event behind an application link, with what a submission needs to know. */
 export type SubmissionEvent = {
@@ -18,6 +19,8 @@ export type SubmissionEvent = {
   /** The organizer has not chosen the evaluation mode yet; the link stays closed (US-560). */
   evaluationModePending: boolean
   registrationPaused: boolean
+  /** With the term's start it gives the due date of the payment (D-363). */
+  paymentPeriod: PaymentPeriod
   terms: {
     id: string
     name: string | null
@@ -26,6 +29,7 @@ export type SubmissionEvent = {
     endsOn: string
     number: number
     priceCzk: number
+    fixedPaymentDate: FixedPaymentDate
   }[]
 }
 
@@ -53,4 +57,6 @@ export type SavedApplication = {
   accessToken: string
   firstName: string
   terms: EvaluatedTerm[]
+  /** A confirmed term counts its payment period from the submission. */
+  submittedAt: Date
 }

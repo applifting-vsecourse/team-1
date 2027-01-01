@@ -26,6 +26,7 @@ const event: SubmissionEvent = {
   evaluationMode: "AUTOMATIC",
   termsWithoutRooms: 0,
   evaluationModePending: false,
+  paymentPeriod: { days: 14, changes: [] },
   terms: [
     {
       id: "t1",
@@ -34,6 +35,7 @@ const event: SubmissionEvent = {
       endsOn: "2027-07-10",
       number: 1,
       priceCzk: 4500,
+      fixedPaymentDate: { paymentDueOn: null, paymentDateChanges: [] },
     },
   ],
 }
@@ -50,6 +52,7 @@ const savedApplication = {
   accessToken: "tok",
   firstName: "Eva",
   terms: [{ termId: "t1", status: "CONFIRMED" as const, priceCzk: 4500 }],
+  submittedAt: new Date("2026-11-29T12:00:00Z"),
 }
 
 describe("ApplicationsService", () => {
@@ -228,6 +231,7 @@ describe("ApplicationsService", () => {
                 termNumber: 1,
                 status: "CONFIRMED",
                 priceCzk: 4500,
+                paymentDeadline: "2026-12-13T12:00:00.000Z",
               },
             ],
           }),
@@ -251,6 +255,7 @@ describe("ApplicationsService", () => {
         termNumber: 1,
         status: "CONFIRMED",
         priceCzk: 4500,
+        paymentDeadline: "2026-12-13T12:00:00.000Z",
       },
     ])
   })
@@ -263,6 +268,7 @@ describe("ApplicationsService", () => {
         accessToken: "tok-1",
         firstName: "Eva",
         terms: [{ termId: "t1", status: "CONFIRMED", priceCzk: 4500 }],
+        submittedAt: new Date("2026-11-29T12:00:00Z"),
       },
       {
         id: "a2",
@@ -270,6 +276,7 @@ describe("ApplicationsService", () => {
         accessToken: "tok-2",
         firstName: "Adam",
         terms: [{ termId: "t1", status: "WAITLISTED", priceCzk: 4500 }],
+        submittedAt: new Date("2026-11-29T12:00:00Z"),
       },
     ]
 

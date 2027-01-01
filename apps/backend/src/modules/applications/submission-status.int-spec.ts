@@ -1,5 +1,6 @@
 // US-25: the page after sending is reached by the secret access token and shows every
 // participant of the submission, never a place in the queue.
+import { createHmac } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
@@ -17,7 +18,7 @@ type StatusBody = {
     payment: {
       summary: { variableSymbol: string; payableCzk: number }
       bankAccount: string
-      terms: { termNumber: number; variableSymbol: string }[]
+      terms: { termNumber: number; variableSymbol: string; paymentDeadline: string | null }[]
     } | null
   }[]
 }
@@ -126,6 +127,94 @@ describe("submission status (integration)", () => {
     expect(jana.variableSymbol).not.toBe(matej.variableSymbol)
     expect(jana.paymentStatus).toBe("UNPAID")
     expect(jana.code).toMatch(/^U-\d{4}$/)
+  })
+
+  it("gives the due date the applicant sees after signing in (D-363)", async () => {
+    const organization = await prisma.organization.findFirstOrThrow({
+      where: { name: "Letní kemp z. s." },
+    })
+    const event = await prisma.event.create({
+      data: {
+        organizationId: organization.id,
+        name: "Due date",
+        publicToken: "due-date-event",
+        registrationLaunchedAt: new Date(),
+        terms: {
+          create: {
+            organizationId: organization.id,
+            number: 1,
+            name: "T1",
+            rooms: {
+              create: [{ organizationId: organization.id, name: "A", capacity: 1, gender: "MALE" }],
+            },
+            startsOn: new Date("2027-07-01"),
+            endsOn: new Date("2027-07-02"),
+            priceCzk: 1000,
+          },
+        },
+      },
+      include: { terms: true },
+    })
+    const created = await fetch(api("/public/events/due-date-event/applications"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "due-date@example.com",
+        consent: true,
+        participants: [participant("Dana", "MALE", [event.terms[0].id])],
+      }),
+    })
+    expect(created.status).toBe(201)
+    const { accessToken } = (await created.json()) as { accessToken: string }
+    const [shown] = ((await (await status(accessToken)).json()) as StatusBody).applications
+    expect(shown.payment?.terms[0].paymentDeadline).toEqual(expect.any(String))
+
+    const application = await prisma.application.findUniqueOrThrow({
+      where: { accessToken },
+      include: { user: true },
+    })
+    // The account has no password yet; the signed-in view is what this test compares with.
+    await prisma.user.update({
+      where: { id: application.user!.id },
+      data: { mustSetPassword: false },
+    })
+    const token = `session-due-${application.id}`
+    const now = new Date()
+    await prisma.session.create({
+      data: {
+        id: token,
+        token,
+        userId: application.user!.id,
+        expiresAt: new Date(now.getTime() + 3_600_000),
+        createdAt: now,
+        updatedAt: now,
+      },
+    })
+    const signature = encodeURIComponent(
+      createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "")
+        .update(token)
+        .digest("base64"),
+    )
+    const mine = await fetch(api(`/participant/applications/${application.id}`), {
+      headers: { Cookie: `better-auth.session_token=${token}.${signature}` },
+    })
+    expect(mine.status).toBe(200)
+    const detail = (await mine.json()) as {
+      paymentDetails: { terms: { paymentDeadline: string | null }[] }
+    }
+
+    expect(detail.paymentDetails.terms[0].paymentDeadline).toBe(
+      shown.payment?.terms[0].paymentDeadline,
+    )
+  })
+
+  it("has no due date for a waitlisted application", async () => {
+    const [t1] = termIds
+    const { accessToken } = await submit([participant("Wanda", "FEMALE", [t1])])
+    const [shown] = ((await (await status(accessToken)).json()) as StatusBody).applications
+
+    expect(shown.terms[0].status).toBe("WAITLISTED")
+    expect(shown.payment).toBeNull()
   })
 
   it("opens from the token of any participant and does not mix in other submissions", async () => {

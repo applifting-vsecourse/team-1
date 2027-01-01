@@ -24,6 +24,12 @@ function toDay(value: string | Date): Day {
   return { year, month, day }
 }
 
+/** One day with the year — cs: `10. 1. 2027`, en: `10 Jan 2027`. */
+export function formatDay(value: string | Date, locale: Locale): string {
+  const { year, month, day } = toDay(value)
+  return locale === "cs" ? `${day}. ${month}. ${year}` : `${day} ${EN_MONTHS[month - 1]} ${year}`
+}
+
 /** A run of days with the year — cs: `12.–18. 7. 2027`, en: `12–18 Jul 2027`. */
 export function formatTermDates(
   startsOn: string | Date,
