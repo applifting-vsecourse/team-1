@@ -26,6 +26,7 @@ const previewSchema = z.object({
   overpaymentCzk: z.number().int(),
 })
 export type WithdrawalPreview = z.infer<typeof previewSchema>
+export type WithdrawnTerm = WithdrawalPreview["terms"][number]
 
 const resultSchema = z.object({
   changedAt: z.string(),
