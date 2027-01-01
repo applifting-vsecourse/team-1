@@ -95,6 +95,7 @@ const correctionPreviewSchema = z.object({
       owedCzk: z.number().int(),
       changeCzk: z.number().int(),
       allocatedCzk: z.number().int().optional(),
+      newPaymentDueAt: z.string().datetime().nullish(),
     }),
   ),
 })

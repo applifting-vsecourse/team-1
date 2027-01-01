@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { formatDateTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
@@ -75,6 +76,8 @@ export function PaymentCorrection({
               {t(isRefund ? "payment.typeRefund" : "payment.typePayment")}{" "}
               {formatCzk(payment.amountCzk)}
               {originalTerm ? ` · ${termTitle(originalTerm)}` : ""}
+              {" · "}
+              {t("payment.correctionRecorded", { date: formatDateTime(payment.createdAt) })}
             </dd>
           </dl>
           {!isStale && (

@@ -38,6 +38,50 @@ function preview(
 }
 
 describe("PaymentCorrectionPreview", () => {
+  it("replaces a single allocation with the renewed deadline only while the result is current", () => {
+    const props = {
+      amount: 1500,
+      terms: terms.slice(0, 1),
+      originalAmount: 2000,
+      isUnchanged: false,
+      isLoading: false,
+    }
+    const result = {
+      amountOwedCzk: 500,
+      terms: [
+        {
+          termId: "t1",
+          owedCzk: 500,
+          changeCzk: 500,
+          allocatedCzk: 1500,
+          newPaymentDueAt: "2027-01-10T12:00:00Z",
+        },
+      ],
+    }
+    const { rerender } = render(
+      <PaymentCorrectionPreview
+        {...props}
+        result={result}
+      />,
+    )
+    expect(screen.getByText("New due date: 10 Jan 2027")).toBeVisible()
+    expect(screen.queryByRole("list")).toBeNull()
+    rerender(
+      <PaymentCorrectionPreview
+        {...props}
+        isLoading
+      />,
+    )
+    expect(screen.getByText(/New due date/).parentElement).toHaveClass("invisible")
+    rerender(
+      <PaymentCorrectionPreview
+        {...props}
+        result={{ ...result, terms: [] }}
+      />,
+    )
+    expect(screen.queryByText(/New due date/)).toBeNull()
+  })
+
   it.each([
     [
       "payment with a debt",

@@ -12,6 +12,7 @@ import { NetworkError } from "ky"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { RowList } from "@/components/molecules/RowList"
+import { formatDateTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
@@ -346,6 +347,7 @@ describe("PaymentDetail", () => {
       }),
     )
     const dialog = screen.getByRole("dialog")
+    expect(dialog).toHaveTextContent("recorded " + formatDateTime("2027-03-10T12:00:00Z"))
     expect(within(dialog).getByRole("textbox", { name: "New amount *" })).toHaveValue("500")
     expect(within(dialog).getByText("Nothing changes yet.")).toBeInTheDocument()
     expect(within(dialog).getByRole("button", { name: "Save correction" })).toBeDisabled()

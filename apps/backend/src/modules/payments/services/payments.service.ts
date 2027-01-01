@@ -86,6 +86,8 @@ export class PaymentsService {
     if (original.cancelledAt !== null)
       throw new AppException(HttpStatus.CONFLICT, "PAYMENT_RECEIPT_ALREADY_CANCELLED")
     const result = computePaymentCorrectionPreview({
+      paymentPeriod: application.paymentPeriod,
+      previewedAt: new Date(),
       terms: application.terms.map((term) => ({
         ...term,
         payments: term.payments.filter((row) => row.cancelledAt === null),
