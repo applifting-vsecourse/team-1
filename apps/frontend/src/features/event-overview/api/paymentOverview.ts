@@ -5,6 +5,7 @@ import { api } from "@/lib/api-client"
 
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
+import { readPaymentData } from "./readPaymentData"
 import { reminderRefetchInterval } from "./reminderDelivery"
 
 const debtByReminderSchema = z.object({
@@ -13,7 +14,7 @@ const debtByReminderSchema = z.object({
   NOT_SENT: z.number().int(),
 })
 const paymentOverviewSchema = z.object({
-  hasPendingReminders: z.boolean(),
+  nextReminderAttemptInMs: z.number().int().nonnegative().nullable(),
   debtByFilter: z.object({
     ALL: debtByReminderSchema,
     UNPAID: debtByReminderSchema,
@@ -63,10 +64,14 @@ export const paymentOverviewQueryOptions = (eventId: string) =>
   queryOptions<PaymentOverview>({
     queryKey: overviewKeys.paymentsOf(eventId),
     refetchInterval: reminderRefetchInterval,
-    queryFn: async ({ signal }) =>
-      paymentOverviewSchema.parse(
-        await api
-          .get(`organizer/events/${encodeURIComponent(eventId)}/payments`, { signal })
-          .json(),
+    queryFn: (context) =>
+      readPaymentData(context, async () =>
+        paymentOverviewSchema.parse(
+          await api
+            .get(`organizer/events/${encodeURIComponent(eventId)}/payments`, {
+              signal: context.signal,
+            })
+            .json(),
+        ),
       ),
   })

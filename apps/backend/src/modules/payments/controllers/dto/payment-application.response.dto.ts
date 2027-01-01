@@ -1,5 +1,5 @@
 import { toApplicationCode } from "@/modules/participants/domain/my-application"
-import { paymentSummary } from "@/modules/payments/domain/payment"
+import { nextReminderAttemptInMs, paymentSummary } from "@/modules/payments/domain/payment"
 import { isoDate } from "@/shared/utils/iso-date"
 import { ApiProperty } from "@nestjs/swagger"
 
@@ -128,7 +128,7 @@ export class PaymentApplicationResponseDto {
     description: "Term a refund is offered for first (the most overpaid); null = refund disabled.",
   })
   refundableTermId!: string | null
-  @ApiProperty() hasPendingReminders!: boolean
+  @ApiProperty({ nullable: true, type: Number, minimum: 0 }) nextReminderAttemptInMs!: number | null
   @ApiProperty({ type: [PaymentTermResponseDto] }) terms!: PaymentTermResponseDto[]
   @ApiProperty({ type: [PaymentResponseDto], description: "Receipts, oldest first." })
   payments!: PaymentResponseDto[]
@@ -158,7 +158,10 @@ export class PaymentApplicationResponseDto {
       amountOwedCzk: application.amountOwedCzk,
       payableCzk: application.payableCzk,
       refundableTermId: application.refundableTermId,
-      hasPendingReminders: application.hasPendingReminders,
+      nextReminderAttemptInMs: nextReminderAttemptInMs(
+        application.nextReminderAttemptAt,
+        Date.now(),
+      ),
       terms: application.terms.map((term) => ({
         termId: term.termId,
         termNumber: term.termNumber,

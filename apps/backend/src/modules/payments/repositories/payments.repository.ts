@@ -81,7 +81,7 @@ const toDomain = (row: Row): PaymentApplication => ({
   pronouns: row.pronouns,
   individualAccommodation: row.individualAccommodation,
   accommodationRequest: row.accommodationRequest,
-  hasPendingReminders: row.emailJobs.length > 0,
+  nextReminderAttemptAt: row.emailJobs[0]?.nextAttemptAt ?? null,
   paymentReminderDisabledAt: row.paymentReminderDisabledAt,
   paymentReminderDisabledByName: row.paymentReminderDisabledBy?.name ?? null,
   birthDate: row.birthDate,

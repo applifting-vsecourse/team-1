@@ -60,7 +60,6 @@ export type PaymentTerm = {
 }
 
 export type PaymentApplication = {
-  hasPendingReminders: boolean
   id: string
   eventId: string
   eventName: string
@@ -73,6 +72,7 @@ export type PaymentApplication = {
   pronouns: string | null
   individualAccommodation: boolean
   accommodationRequest: string | null
+  nextReminderAttemptAt: Date | null
   /** The reminder is switched off for the whole application (D-102); null = on. */
   paymentReminderDisabledAt: Date | null
   paymentReminderDisabledByName: string | null
@@ -83,6 +83,10 @@ export type PaymentApplication = {
   /** Phone of the participant (required since D-079); null for an application from before that. */
   phone: string | null
   terms: PaymentTerm[]
+}
+
+export function nextReminderAttemptInMs(nextAttemptAt: Date | null, now: number): number | null {
+  return nextAttemptAt === null ? null : Math.max(0, nextAttemptAt.getTime() - now)
 }
 
 export type PaymentTermSummary = PaymentTerm & {

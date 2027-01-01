@@ -19,7 +19,7 @@ const term = {
 } as PaymentTerm
 const application = {
   id: "a1",
-  hasPendingReminders: false,
+  nextReminderAttemptInMs: null,
   paymentReminderDisabledAt: null,
   paymentReminderDisabledByName: null,
 } as PaymentApplication

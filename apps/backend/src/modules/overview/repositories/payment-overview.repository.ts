@@ -59,7 +59,7 @@ export class PaymentOverviewRepository {
     eventId: string,
     organizationId: string,
   ): Promise<{
-    hasPendingReminders: boolean
+    nextReminderAttemptAt: Date | null
     paymentPeriod: PaymentPeriod
     terms: PaymentOverviewTerm[]
   }> {
@@ -109,7 +109,7 @@ export class PaymentOverviewRepository {
     )
     if (!event) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     return {
-      hasPendingReminders: event.emailJobs.length > 0,
+      nextReminderAttemptAt: event.emailJobs[0]?.nextAttemptAt ?? null,
       paymentPeriod: toPaymentPeriod(event),
       terms: rows.map((row) => ({
         applicationTermId: row.id,

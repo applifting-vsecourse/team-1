@@ -1,5 +1,6 @@
 import type { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
 import { PaymentOverview } from "@/modules/overview/domain/payment-overview"
+import { nextReminderAttemptInMs } from "@/modules/payments/domain/payment"
 import { ApiProperty } from "@nestjs/swagger"
 
 class PaymentOverviewEntryDto {
@@ -54,11 +55,11 @@ export class PaymentOverviewResponseDto {
   @ApiProperty() totalDebtCzk!: number
   @ApiProperty() debtorCount!: number
   @ApiProperty() overdueCount!: number
-  @ApiProperty() hasPendingReminders!: boolean
+  @ApiProperty({ nullable: true, type: Number, minimum: 0 }) nextReminderAttemptInMs!: number | null
   @ApiProperty({ type: [PaymentOverviewEntryDto] }) entries!: PaymentOverviewEntryDto[]
 
   static fromDomain(
-    data: PaymentOverview & { hasPendingReminders: boolean },
+    data: PaymentOverview & { nextReminderAttemptAt: Date | null },
   ): PaymentOverviewResponseDto {
     return {
       totalDebtCzk: data.totalDebtCzk,
@@ -66,7 +67,7 @@ export class PaymentOverviewResponseDto {
       remindedDebtorCount: data.remindedDebtorCount,
       debtorCount: data.debtorCount,
       overdueCount: data.overdueCount,
-      hasPendingReminders: data.hasPendingReminders,
+      nextReminderAttemptInMs: nextReminderAttemptInMs(data.nextReminderAttemptAt, Date.now()),
       entries: data.entries.map((entry) => ({
         ...entry,
         startsOn: entry.startsOn.toISOString().slice(0, 10),

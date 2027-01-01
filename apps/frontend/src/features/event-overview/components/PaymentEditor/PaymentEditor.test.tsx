@@ -79,7 +79,7 @@ const application: PaymentApplication = {
   phone: "+420777123456",
   pronouns: null,
   isEditable: true,
-  hasPendingReminders: false,
+  nextReminderAttemptInMs: null,
   paymentReminderDisabledAt: null,
   paymentReminderDisabledByName: null,
   terms: [
