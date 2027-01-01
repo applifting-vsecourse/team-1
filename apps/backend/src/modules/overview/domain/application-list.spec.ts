@@ -12,6 +12,7 @@ const row: ListedApplication = {
   phone: null,
   submittedAt: new Date(),
   evaluationMode: "AUTOMATIC",
+  missingDocumentCount: 0,
   terms: [
     {
       id: "t1",

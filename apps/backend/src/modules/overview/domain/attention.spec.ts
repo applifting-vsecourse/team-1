@@ -8,6 +8,7 @@ const base = {
   phone: null,
   submittedAt: new Date("2026-10-01"),
   evaluationMode: "MANUAL" as const,
+  missingDocumentCount: 0,
   firstName: "A",
   lastName: "B",
   gender: "FEMALE" as const,
@@ -114,6 +115,21 @@ describe("attention", () => {
       "a2",
       "a4",
     ])
+  })
+
+  it("counts the applications with a missing document with the very filter the card links to", () => {
+    const withMissing = applications.map((application) =>
+      ["a2", "a5"].includes(application.id)
+        ? { ...application, missingDocumentCount: 2 }
+        : application,
+    )
+    const payments = paymentOverview([], { days: 10, changes: [] }, new Date())
+    // Two applications, however many documents each one lacks.
+    expect(computeAttention(withMissing, payments, 0).missingDocumentCount).toBe(2)
+    expect(
+      applicationList(withMissing, ATTENTION_FILTERS.missingDocument).map((row) => row.id),
+    ).toEqual(["a2", "a5"])
+    expect(computeAttention(applications, payments, 0).missingDocumentCount).toBe(0)
   })
 
   it("passes the number of change requests awaiting approval", () => {

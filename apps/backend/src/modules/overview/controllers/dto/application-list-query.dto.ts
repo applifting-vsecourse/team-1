@@ -1,8 +1,10 @@
 import {
   ACCOMMODATION_FILTERS,
+  DOCUMENT_FILTERS,
   FILTERABLE_PAYMENT_STATUSES,
   WAITLIST_FILTERS,
   type AccommodationFilter,
+  type DocumentFilter,
   type FilterablePaymentStatus,
   type WaitlistFilter,
 } from "@/modules/overview/domain/application-list"
@@ -44,4 +46,11 @@ export class ApplicationListQueryDto {
   @IsOptional()
   @IsIn(ACCOMMODATION_FILTERS)
   accommodation?: AccommodationFilter
+  @ApiPropertyOptional({
+    enum: DOCUMENT_FILTERS,
+    description: "MISSING: a required document of the event is not handed in yet (D-394)",
+  })
+  @IsOptional()
+  @IsIn(DOCUMENT_FILTERS)
+  document?: DocumentFilter
 }

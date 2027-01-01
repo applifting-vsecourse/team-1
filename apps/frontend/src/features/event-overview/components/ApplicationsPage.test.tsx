@@ -487,6 +487,36 @@ describe("ApplicationsPage", () => {
       expect(screen.getByText(/Women’s capacity is full/)).toBeVisible()
     })
 
+    it.each([
+      ["SHARED", "Shared capacity: 10 / 10"],
+      ["GENDERED", "Women: 10 / 10 · Men: 10 / 10"],
+    ])("counts the team's bed as occupied (%s)", async (roomMode, numbers) => {
+      const pool = { ...figures(10, 9), team: 1, free: 0 }
+      const byGender = roomMode === "GENDERED" ? { FEMALE: pool, MALE: pool } : null
+      const term = { ...shared, ...pool, roomMode, byGender }
+      setup([application], false, undefined, { terms: [term] }, { term: "t1" }, true)
+      expect(await screen.findByText(numbers)).toBeVisible()
+    })
+
+    it("keeps the sentence for two full pools in a tooltip opened by click or keyboard", async () => {
+      const term = {
+        ...shared,
+        roomMode: "GENDERED",
+        ...figures(20, 20),
+        byGender: { FEMALE: figures(10, 10), MALE: figures(10, 10) },
+      }
+      setup([application], false, undefined, { terms: [term] }, { term: "t1" }, true)
+      const sentence = "Capacity is full. The next application joins the waitlist."
+      const help = await screen.findByRole("button", { name: sentence })
+      expect(screen.queryByText(sentence)).not.toBeInTheDocument()
+      await userEvent.click(help)
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(sentence)
+      await userEvent.keyboard("{Escape}")
+      help.blur()
+      act(() => help.focus())
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(sentence)
+    })
+
     // The selected tab names the section, so the h2 is only for screen readers and the one primary
     // action ends the segment row (DESIGN.md, event header).
     it("names the section only for screen readers and ends the segment row with Add application", async () => {
@@ -615,8 +645,8 @@ describe("ApplicationsPage", () => {
     const dialog = screen.getByRole("dialog", { name: "Filters" })
     expect(dialog).toHaveAttribute("aria-modal", "true")
     expect(dialog).toHaveClass("bottom-0")
-    // Status, payment, term and accommodation.
-    expect(within(dialog).getAllByRole("combobox")).toHaveLength(4)
+    // Status, payment, term, accommodation and documents.
+    expect(within(dialog).getAllByRole("combobox")).toHaveLength(5)
     await user.click(within(dialog).getByRole("button", { name: "Clear filters" }))
     expect(change).toHaveBeenLastCalledWith({})
     expect(within(dialog).getByRole("combobox", { name: "Status" })).toHaveTextContent(

@@ -1,8 +1,8 @@
 /** What was done with the data (D-326). The record never holds the data themselves. */
 export type HealthAccessKind = "VIEWED" | "PRINTED" | "EXPORTED" | "ENTERED" | "CHANGED"
 
-/** Which data: the health restriction, the meal restrictions of one application, or the kitchen summary of a term. */
-export type HealthAccessSubject = "HEALTH" | "MEALS" | "KITCHEN_SUMMARY"
+/** Which data: the health restriction, the meal restrictions of one application, the kitchen summary of a term, or an uploaded document. */
+export type HealthAccessSubject = "HEALTH" | "MEALS" | "KITCHEN_SUMMARY" | "DOCUMENT"
 
 export const HEALTH_ACCESS_PAGE_SIZE = 10
 

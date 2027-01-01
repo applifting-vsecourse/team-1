@@ -5,7 +5,7 @@ export class HealthAccessEntryDto {
   @ApiProperty() id!: string
   @ApiProperty({ enum: ["VIEWED", "PRINTED", "EXPORTED", "ENTERED", "CHANGED"] })
   kind!: HealthAccessRow["kind"]
-  @ApiProperty({ enum: ["HEALTH", "MEALS", "KITCHEN_SUMMARY"] })
+  @ApiProperty({ enum: ["HEALTH", "MEALS", "KITCHEN_SUMMARY", "DOCUMENT"] })
   subject!: HealthAccessRow["subject"]
   @ApiProperty({
     nullable: true,

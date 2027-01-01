@@ -14,6 +14,7 @@ export const ATTENTION_FILTERS = {
   toEvaluate: { status: "TO_EVALUATE" },
   substitutes: { waitlist: "FREE_BED" },
   debt: { payment: "DEBT" },
+  missingDocument: { document: "MISSING" },
 } as const satisfies Record<string, ApplicationFilters>
 
 export type Attention = {
@@ -23,6 +24,8 @@ export type Attention = {
   substituteCount: number
   /** Participants with a debt; the figures are those of the payments overview (US-45). */
   debt: { debtorCount: number; overdueCount: number; totalDebtCzk: number }
+  /** Applications with a required document not handed in yet (D-394). */
+  missingDocumentCount: number
   /** Change requests awaiting approval. */
   changeRequestCount: number
 }
@@ -40,6 +43,7 @@ export function computeAttention(
       overdueCount: payments.overdueCount,
       totalDebtCzk: payments.totalDebtCzk,
     },
+    missingDocumentCount: applicationList(applications, ATTENTION_FILTERS.missingDocument).length,
     changeRequestCount: pendingChangeRequests,
   }
 }
