@@ -14,9 +14,13 @@ export const termChangeAction = (term: TermStatusDetail | null): TermChangeActio
 export function termChangeCandidates(
   options: TermChangeOption[],
   term: TermStatusDetail | null,
-  existingTermIds: string[],
+  existingTermIds: string[] = [],
 ): TermChangeOption[] {
   const action = termChangeAction(term)
+  // The row can already be active while the options still have it as cancelled.
+  if (action === "swap" && !options.some((row) => row.selected && row.id === term?.termId)) {
+    return []
+  }
   return options.filter((row) => {
     if (row.selected) return false
     if (action === "swap") return true

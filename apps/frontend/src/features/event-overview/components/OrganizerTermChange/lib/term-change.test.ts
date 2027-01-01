@@ -58,6 +58,8 @@ describe("term change", () => {
 
   it("offers only the terms the action can use", () => {
     expect(candidateIds(term("t1", "CONFIRMED"))).toEqual(["t3", "t4", "t5"])
+    expect(candidateIds(term("t3", "CONFIRMED"))).toEqual([])
+    expect(candidateIds(term("missing", "CONFIRMED"))).toEqual([])
     expect(candidateIds(term("t3", "CANCELLED"), ["t3"])).toEqual(["t3"])
     expect(candidateIds(null, ["t3"])).toEqual(["t5"])
   })
