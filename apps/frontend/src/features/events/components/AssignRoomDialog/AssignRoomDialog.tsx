@@ -30,8 +30,9 @@ export function AssignRoomDialog(props: AssignRoomDialogProps) {
         closeButtonDisabled={isPending}
         className={cn(
           "flex max-h-[calc(100dvh-2rem)] flex-col gap-3 overflow-hidden bg-card p-4 sm:max-h-[90dvh] sm:max-w-160 sm:gap-4 sm:p-6",
-          isMove &&
-            "gap-4 sm:max-h-[calc(100dvh-2rem)] sm:gap-5 max-sm:[&>[data-slot=dialog-title]]:pr-16",
+          isMove
+            ? "gap-4 sm:max-h-[calc(100dvh-2rem)] sm:gap-5 max-sm:[&>[data-slot=dialog-title]]:pr-16"
+            : "sm:[@media(max-height:480px)]:max-h-[calc(100dvh-2rem)] sm:[@media(max-height:480px)]:gap-2 sm:[@media(max-height:480px)]:py-3",
         )}
       >
         <DialogTitle className={cn("pr-10", isMove && "min-h-control shrink-0 content-center")}>
@@ -55,7 +56,10 @@ export function AssignRoomDialog(props: AssignRoomDialogProps) {
         </DialogDescription>
         <form
           noValidate
-          className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4"
+          className={cn(
+            "flex min-h-0 flex-1 flex-col",
+            isMove ? "gap-3 sm:gap-4" : "gap-[inherit]",
+          )}
           onSubmit={(event) => {
             event.preventDefault()
             steps.submit()
