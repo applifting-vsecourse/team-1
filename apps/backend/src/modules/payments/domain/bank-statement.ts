@@ -466,6 +466,11 @@ export function decideMatch(
     applicationId: application.id,
     termId: term.termId,
     amountCzk,
-    overpaidCzk: Math.max(amountCzk - Math.max(term.owedCzk, 0), 0),
+    overpaidCzk: termOverpaymentCzk(amountCzk, term.owedCzk),
   }
+}
+
+/** Only the part of this payment above the outstanding debt counts towards the statement. */
+export function termOverpaymentCzk(amountCzk: number, owedCzk: number): number {
+  return Math.max(amountCzk - Math.max(owedCzk, 0), 0)
 }

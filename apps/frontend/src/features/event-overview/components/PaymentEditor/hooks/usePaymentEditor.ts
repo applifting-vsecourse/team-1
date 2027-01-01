@@ -33,11 +33,11 @@ export function usePaymentEditor({
   const [type, setType] = useState<RecordType>(initialRefundTerm ? "refund" : "payment")
   const isRefund = type === "refund"
   const isRefundUnavailable = isRefund && application.refundableTermId === null
-  const [termChoice, setTermChoice] = useState(
-    initialRefundTerm?.termId ?? initialTerm?.termId ?? WHOLE_APPLICATION,
-  )
-  // The chosen term; without one the dialog works with the whole application.
+  // Keep the combined refund mounted even if a refresh removes the fee during the write.
+  const [selection, setSelection] = useState(initialRefundTerm ?? initialTerm)
+  const termChoice = selection?.termId ?? WHOLE_APPLICATION
   const term = application.terms.find((candidate) => candidate.termId === termChoice)
+  const retainedRefundTerm = isRefund && selection && selection.retainedCzk > 0 ? selection : null
   const refundTerms = application.terms.filter((candidate) => candidate.refundableCzk > 0)
   // The limit of a refund is the overpayment of the chosen term, computed by the backend.
   const overpayment = isRefund ? (term?.refundableCzk ?? 0) : 0
@@ -68,8 +68,12 @@ export function usePaymentEditor({
     },
   })
   const isUncertain = hasUncertainOutcome(mutation.error)
-  const shouldShowRefundUnavailable =
-    isRefundUnavailable && !mutation.isPending && !mutation.isSuccess && !isUncertain
+  const canEdit = !mutation.isPending && !mutation.isSuccess && !isUncertain
+  const shouldShowRefundUnavailable = isRefundUnavailable && canEdit && !retainedRefundTerm
+  // A newly kept amount requires a split, unless the original write is still being verified.
+  if (canEdit && isRefund && !retainedRefundTerm && term && term.retainedCzk > 0) {
+    setSelection(term)
+  }
 
   const changeType = (next: RecordType) => {
     setType(next)
@@ -78,18 +82,18 @@ export function usePaymentEditor({
       const first = application.terms.find(
         (candidate) => candidate.termId === application.refundableTermId,
       )
-      setTermChoice(first?.termId ?? WHOLE_APPLICATION)
+      setSelection(first)
       setAmount(String(first?.refundableCzk ?? ""))
     } else {
-      setTermChoice(initialTerm?.termId ?? WHOLE_APPLICATION)
+      setSelection(initialTerm)
       setAmount("")
       setAmountMode(scope.payable > 0 ? "remaining" : "custom")
     }
   }
   const changeTerm = (value: string) => {
-    setTermChoice(value)
     setIsInvalid(false)
     const chosen = application.terms.find((candidate) => candidate.termId === value)
+    setSelection(chosen)
     if (isRefund) {
       setAmount(String(chosen?.refundableCzk ?? ""))
     } else {
@@ -121,6 +125,7 @@ export function usePaymentEditor({
   return {
     type,
     term,
+    retainedRefundTerm,
     termChoice,
     refundTerms,
     scope,

@@ -1,5 +1,5 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
+import { lockEventOfApplication, prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { computeTermPaid } from "@/modules/applications/domain/pricing"
 import { CancellationFeeTerm, FeeChange } from "@/modules/economics/domain/cancellation-fee"
 import { Injectable } from "@nestjs/common"
@@ -36,6 +36,7 @@ export class CancellationFeesRepository {
     organizationId: string,
   ): Promise<CancellationFeeContext | null> {
     const tx = prismaTransaction(transaction)
+    await lockEventOfApplication(tx, applicationId)
     await tx.$queryRaw`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`
     const row = await tx.applicationTerm.findFirst({
       where: { applicationId, termId, organizationId },

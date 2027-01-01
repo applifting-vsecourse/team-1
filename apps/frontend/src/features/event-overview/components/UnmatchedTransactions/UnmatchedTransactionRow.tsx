@@ -7,7 +7,7 @@ import { applicationPaymentsLink } from "@/lib/application-detail-link"
 import { formatDate } from "@/lib/date"
 import { formatCurrencyAmount } from "@/lib/money"
 
-import type { UnmatchedTransaction } from "@/features/event-overview/api/bankStatements"
+import type { OnAssigned, UnmatchedTransaction } from "@/features/event-overview/api/bankStatements"
 import { MobileTransactionLabel } from "@/features/event-overview/components/UnmatchedTransactions/MobileTransactionLabel"
 import { UnmatchedTransactionPanel } from "@/features/event-overview/components/UnmatchedTransactions/UnmatchedTransactionPanel"
 
@@ -17,6 +17,7 @@ type UnmatchedTransactionRowProps = {
   /** The panel to assign the payment is asked for under this row. */
   isSelected: boolean
   onOpen: () => void
+  onAssigned?: OnAssigned
   onClose: () => void
 }
 
@@ -26,6 +27,7 @@ export function UnmatchedTransactionRow({
   row,
   isSelected,
   onOpen,
+  onAssigned,
   onClose,
 }: UnmatchedTransactionRowProps) {
   const { t } = useTranslation("eventOverview")
@@ -104,6 +106,7 @@ export function UnmatchedTransactionRow({
             <UnmatchedTransactionPanel
               eventId={eventId}
               transaction={row}
+              onAssigned={onAssigned}
               onClose={onClose}
             />
           </TableCell>

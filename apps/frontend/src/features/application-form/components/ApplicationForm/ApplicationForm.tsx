@@ -66,6 +66,7 @@ export function ApplicationForm({
 }: ApplicationFormProps) {
   const [isClearing, setIsClearing] = useState(false)
   const { form, isRestored } = useApplicationForm(event.terms, draftKey)
+  const clearButton = useRef<HTMLButtonElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const { invalidSubmitCount, reportInvalidSubmit } = useInvalidSubmitFocus(formRef)
   const { review, setReview, heading, edit, backToEditing } = useReviewStep(form.setFocus)
@@ -137,7 +138,10 @@ export function ApplicationForm({
               onGoToFirstError={() => {
                 if (formRef.current) focusFirstInvalidField(formRef.current)
               }}
-              onClear={() => setIsClearing(true)}
+              onClear={(button) => {
+                clearButton.current = button
+                setIsClearing(true)
+              }}
             />
           )}
         </div>
@@ -157,6 +161,7 @@ export function ApplicationForm({
         onOpenChange={setIsClearing}
         onConfirm={clearForm}
         focusAfterClear={() => heading.current?.focus()}
+        focusAfterDismiss={() => clearButton.current?.focus()}
       />
     </Form>
   )
