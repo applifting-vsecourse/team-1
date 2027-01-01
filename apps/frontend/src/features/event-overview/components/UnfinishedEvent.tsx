@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router"
+import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -37,6 +38,7 @@ export function UnfinishedEvent({
               to={ROUTES.organizer.eventTerms}
               params={{ eventId }}
             >
+              <Plus aria-hidden />
               {t("capacity.addTerm")}
             </Link>
           </Button>
@@ -51,6 +53,7 @@ export function UnfinishedEvent({
               to={ROUTES.organizer.eventRooms}
               params={{ eventId }}
             >
+              <Plus aria-hidden />
               {t("capacity.addRoom")}
             </Link>
           </Button>

@@ -11,6 +11,7 @@ import type { EventModules } from "@/lib/event-modules"
 import { termLine } from "@/lib/term-label"
 
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
+import { ApplicationDocuments } from "@/features/event-overview/components/ApplicationDocuments"
 import { OnBehalfLinks } from "@/features/event-overview/components/OnBehalfLinks"
 import type { OrganizerMealState } from "@/features/meals/api/meals"
 import { OrganizerMealRow } from "@/features/meals/components/OrganizerMealRow/OrganizerMealRow"
@@ -67,6 +68,7 @@ export function ApplicationLogistics({
             }}
           />
         ) : null}
+        {modules.documentsLogistics ? <ApplicationDocuments applicationId={applicationId} /> : null}
         {termsWithLogistics?.map((term) => {
           const choice = transport.data?.terms.find(({ termId }) => termId === term.termId)
           const selected = choice?.options.find(({ id }) => id === choice.selectedTransportId)

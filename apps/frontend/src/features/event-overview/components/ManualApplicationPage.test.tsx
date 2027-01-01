@@ -325,6 +325,7 @@ describe("ManualApplicationPage", () => {
     )
     await user.click(screen.getByRole("button", { name: "Create application" }))
     expect(screen.getByRole("heading", { name: "Confirm over capacity" })).toBeInTheDocument()
+    expect(screen.getByText("Occupancy: 1/1 → 2/1")).toBeVisible()
     await user.click(screen.getByRole("checkbox", { name: "I confirm exceeding capacity" }))
     await user.click(screen.getByRole("button", { name: "Create application" }))
 
@@ -420,10 +421,10 @@ describe("ManualApplicationPage", () => {
               terms: [
                 {
                   ...initialOccupancy.terms[0],
-                  confirmed: 1,
+                  team: 1,
                   free: 4,
                   byGender: {
-                    FEMALE: { capacity: 1, confirmed: 1, free: 0, waitlisted: 0 },
+                    FEMALE: { capacity: 1, confirmed: 0, team: 1, free: 0, waitlisted: 0 },
                     MALE: { capacity: 4, confirmed: 0, free: 4, waitlisted: 0 },
                   },
                 },

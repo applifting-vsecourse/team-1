@@ -37,6 +37,8 @@ export class QueuedEmailRepository {
         return this.isPaymentOutdated(email.basis.receiptId, email.basis.settledTermIds)
       case "PAYMENT_OVERDUE":
         return this.isReminderOutdated(email.basis)
+      case "DOCUMENT_RETURNED":
+        return this.isReturnOutdated(email.basis)
       // A cancelled term stays cancelled; the others announce something that stays true.
       case "TERM_CANCELLED":
       case "SUBMISSION_CONFIRMATION":
@@ -44,6 +46,22 @@ export class QueuedEmailRepository {
       case "PAYMENT_CORRECTION":
         return false
     }
+  }
+
+  /** The document is still the one the organizer returned: nobody replaced, deleted or accepted it since. */
+  private async isReturnOutdated(
+    basis: Extract<QueuedEmail, { template: "DOCUMENT_RETURNED" }>["basis"],
+  ): Promise<boolean> {
+    const row = await this.prisma.applicationDocument.findUnique({
+      where: {
+        applicationId_eventDocumentId: {
+          applicationId: basis.applicationId,
+          eventDocumentId: basis.eventDocumentId,
+        },
+      },
+      select: { status: true, decidedAt: true },
+    })
+    return row?.status !== "RETURNED" || row.decidedAt?.toISOString() !== basis.decidedAt
   }
 
   /**
