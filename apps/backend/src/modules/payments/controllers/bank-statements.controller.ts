@@ -125,12 +125,19 @@ export class BankStatementsController {
   }
 
   @Post("bank-transactions/:id/match")
-  @HttpCode(204)
+  @HttpCode(200)
   @ApiOperation({
     summary:
       "Assigns an unmatched transaction to one term of an application as a payment of source BANK_IMPORT (US-562)",
   })
-  @ApiResponse({ status: 204 })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      type: "object",
+      required: ["overpaidCzk"],
+      properties: { overpaidCzk: { type: "integer" } },
+    },
+  })
   @ApiResponse({ status: 400, description: "PAYMENT_TERM_NOT_IN_APPLICATION" })
   @ApiResponse({
     status: 409,
@@ -143,7 +150,7 @@ export class BankStatementsController {
     @Param("id") id: string,
     @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
     body: MatchBankTransactionRequestDto,
-  ): Promise<void> {
-    await this.statements.match(user, eventId, id, body)
+  ): Promise<{ overpaidCzk: number }> {
+    return this.statements.match(user, eventId, id, body)
   }
 }
