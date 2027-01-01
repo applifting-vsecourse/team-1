@@ -34,6 +34,9 @@ export class ReserveService {
       const error = reserveSaveError(current, input.reserveId)
       if (error === "FORBIDDEN") throw this.forbidden()
       if (error) throw new AppException(HttpStatus.CONFLICT, error)
+      // The event may have been deleted while creation waited for its lock.
+      if (!current && !(await this.reserves.eventExists(tx, eventId, organizationId)))
+        throw this.forbidden()
       await this.totals.assertExact(tx, eventId, organizationId, { reserve: checked })
       return current
         ? this.reserves.update(tx, eventId, organizationId, current.id, checked.amount)

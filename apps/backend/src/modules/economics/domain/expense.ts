@@ -8,6 +8,7 @@ import { isoDate } from "@/shared/utils/iso-date"
 export const MAX_EXPENSE_DESCRIPTION_LENGTH = 200
 export type Expense = {
   id: string
+  updatedAt: Date
   /** Null stands for an expense without an item. */
   costItemId: string | null
   /** Whole CZK. */
@@ -24,10 +25,12 @@ export type Expense = {
 
 /** What the organizer enters, for a new expense and for a change of one. */
 export type ExpenseInput = Pick<Expense, "amount" | "date" | "description" | "fromReserve">
+export type StoredExpense = ExpenseInput & Pick<Expense, "updatedAt">
 
 export type DrawPreview = { reserveId?: string; reserveBalance?: number }
 
 export type OriginalExpense = {
+  originalVersion?: string
   originalFromReserve?: boolean
   originalReserveId?: string
   originalAmount?: number
@@ -39,17 +42,30 @@ const sameExpense = (current: ExpenseInput, next: ExpenseInput): boolean =>
   current.description === next.description &&
   current.date.getTime() === next.date.getTime()
 
-/** A draw's preview excludes the edited amount, so it cannot detect a concurrent correction. */
+export function expenseVersionError(
+  current: Pick<Expense, "updatedAt">,
+  version: string | undefined,
+): ErrorCode | null {
+  if (!version) return "VALIDATION_FAILED"
+  return current.updatedAt.toISOString() === version ? null : "COST_EXPENSE_CHANGED"
+}
+
+/** A draw's preview excludes the edited expense, so it cannot detect a concurrent correction. */
 export function expenseEditError(
-  current: ExpenseInput,
+  current: StoredExpense,
   edit: ExpenseInput & OriginalExpense,
   currentReserveId?: string,
 ): ErrorCode | null {
-  if (!current.fromReserve && !edit.fromReserve && !edit.originalFromReserve) return null
+  if (!current.fromReserve && !edit.fromReserve && !edit.originalFromReserve) {
+    // Older clients editing ordinary expenses predate the version field.
+    if (edit.originalVersion === undefined || sameExpense(current, edit)) return null
+    return expenseVersionError(current, edit.originalVersion)
+  }
   if (current.fromReserve !== edit.fromReserve && current.fromReserve !== edit.originalFromReserve)
     return "COST_EXPENSE_SOURCE_CHANGED"
   if (
     typeof edit.originalFromReserve !== "boolean" ||
+    !edit.originalVersion ||
     !Number.isSafeInteger(edit.originalAmount) ||
     (edit.originalFromReserve && !edit.originalReserveId)
   )
@@ -63,7 +79,27 @@ export function expenseEditError(
   // The first attempt may already have saved the new source and amount before the response was lost.
   if (sameExpense(current, edit)) return null
   if (current.fromReserve !== edit.originalFromReserve) return "COST_EXPENSE_SOURCE_CHANGED"
-  return current.amount === edit.originalAmount ? null : "COST_EXPENSE_AMOUNT_CHANGED"
+  if (current.amount !== edit.originalAmount) return "COST_EXPENSE_AMOUNT_CHANGED"
+  return expenseVersionError(current, edit.originalVersion)
+}
+
+/** A replay must not invalidate another dialog. Receipt-only changes must invalidate it. */
+export function expenseUpdate(
+  current: StoredExpense,
+  edit: ExpenseInput,
+  pending: ReceiptChanges,
+  now: Date,
+): StoredExpense | null {
+  if (
+    sameExpense(current, edit) &&
+    !pending.additions.length &&
+    !pending.removeIds.length &&
+    pending.legacy === undefined
+  )
+    return null
+  // Two writes serialized by the event lock can still land in the same millisecond.
+  const updatedAt = new Date(Math.max(now.getTime(), current.updatedAt.getTime() + 1))
+  return { ...edit, updatedAt }
 }
 
 export function drawPreviewError(

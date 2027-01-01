@@ -5,6 +5,8 @@ import {
   drawPreviewError,
   Expense,
   expenseEditError,
+  expenseUpdate,
+  expenseVersionError,
   matchesDraft,
   MAX_EXPENSE_DESCRIPTION_LENGTH,
 } from "./expense"
@@ -22,6 +24,7 @@ const day = (iso: string): Date => new Date(`${iso}T00:00:00.000Z`)
 
 const expense = (costItemId: string, amount: number): Expense => ({
   id: `${costItemId}-${amount}`,
+  updatedAt: day("2026-11-20"),
   costItemId,
   amount,
   date: day("2026-11-20"),
@@ -33,7 +36,13 @@ const expense = (costItemId: string, amount: number): Expense => ({
 describe("expenseEditError", () => {
   const ordinary = expense("bus", 80)
   const draw = { ...ordinary, fromReserve: true }
-  const original = { originalFromReserve: true, originalReserveId: "A", originalAmount: 80 }
+  const originalVersion = draw.updatedAt.toISOString()
+  const original = {
+    originalVersion,
+    originalFromReserve: true,
+    originalReserveId: "A",
+    originalAmount: 80,
+  }
 
   it.each([true, false])(
     "guards the funding source and permits an identical retry (original draw=%s)",
@@ -41,13 +50,14 @@ describe("expenseEditError", () => {
       const current = fromReserve ? draw : ordinary
       const change = {
         ...current,
+        originalVersion,
         fromReserve: !fromReserve,
         originalFromReserve: fromReserve,
         originalReserveId: fromReserve ? "A" : undefined,
         originalAmount: 80,
       }
       expect(expenseEditError(current, change, "A")).toBeNull()
-      expect(expenseEditError(change, change, "A")).toBeNull()
+      expect(expenseEditError({ ...change, updatedAt: day("2026-11-21") }, change, "A")).toBeNull()
       expect(expenseEditError(change, { ...change, description: "Different" }, "A")).toBe(
         "COST_EXPENSE_SOURCE_CHANGED",
       )
@@ -59,8 +69,46 @@ describe("expenseEditError", () => {
 
   it("keeps ordinary edits compatible without letting them remove a new draw", () => {
     expect(expenseEditError(ordinary, { ...ordinary, amount: 25 })).toBeNull()
+    expect(expenseEditError(ordinary, { ...ordinary, originalVersion: "stale", amount: 25 })).toBe(
+      "COST_EXPENSE_CHANGED",
+    )
     expect(expenseEditError(draw, ordinary, "A")).toBe("COST_EXPENSE_SOURCE_CHANGED")
   })
+
+  it.each([true, false])(
+    "preserves corrected details when switching the source (draw=%s)",
+    (fromReserve) => {
+      const updated = {
+        ...ordinary,
+        fromReserve,
+        date: day("2026-12-01"),
+        description: "Bus",
+        updatedAt: day("2026-12-02"),
+      }
+      const switchSource = {
+        ...original,
+        originalFromReserve: fromReserve,
+        ...ordinary,
+        fromReserve: !fromReserve,
+      }
+      expect(expenseEditError(updated, switchSource, "A")).toBe("COST_EXPENSE_CHANGED")
+      expect(expenseEditError(updated, { ...switchSource, originalVersion: undefined }, "A")).toBe(
+        "VALIDATION_FAILED",
+      )
+      expect(
+        expenseEditError(
+          updated,
+          {
+            ...switchSource,
+            date: updated.date,
+            description: updated.description,
+            originalVersion: updated.updatedAt.toISOString(),
+          },
+          "A",
+        ),
+      ).toBeNull()
+    },
+  )
 
   it("checks the original reserve even when unchecking or reselecting the same expense", () => {
     for (const edit of [ordinary, draw]) {
@@ -83,8 +131,41 @@ describe("expenseEditError", () => {
       expenseEditError(draw, { ...changed, ...original, originalAmount: undefined }, "A"),
     ).toBe("VALIDATION_FAILED")
     expect(
-      expenseEditError(ordinary, { ...draw, originalFromReserve: false, originalAmount: 30 }, "A"),
+      expenseEditError(
+        ordinary,
+        { ...draw, originalVersion, originalFromReserve: false, originalAmount: 30 },
+        "A",
+      ),
     ).toBe("COST_EXPENSE_AMOUNT_CHANGED")
+  })
+})
+
+describe("expense versions", () => {
+  const current = expense("bus", 80)
+  const version = current.updatedAt.toISOString()
+  const pending = { additions: [], removeIds: [], legacy: undefined }
+
+  it("only accepts confirmation for the displayed version", () => {
+    expect(expenseVersionError(current, undefined)).toBe("VALIDATION_FAILED")
+    expect(expenseVersionError(current, version)).toBeNull()
+    expect(expenseVersionError(current, "stale")).toBe("COST_EXPENSE_CHANGED")
+  })
+
+  it("advances even within the same millisecond, including for a receipt change", () => {
+    const edited = expenseUpdate(current, { ...current, amount: 150 }, pending, current.updatedAt)!
+    const removed = expenseUpdate(
+      edited,
+      edited,
+      { ...pending, removeIds: ["receipt"] },
+      current.updatedAt,
+    )!
+    expect(edited.updatedAt.getTime()).toBe(current.updatedAt.getTime() + 1)
+    expect(removed.updatedAt.getTime()).toBe(edited.updatedAt.getTime() + 1)
+    expect(expenseVersionError(removed, version)).toBe("COST_EXPENSE_CHANGED")
+  })
+
+  it("does not bump the version for a replay with no pending writes", () => {
+    expect(expenseUpdate(current, { ...current }, pending, day("2026-12-01"))).toBeNull()
   })
 })
 

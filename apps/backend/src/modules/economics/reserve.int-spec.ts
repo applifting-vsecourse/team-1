@@ -2,10 +2,11 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
 type Amounts = { plan: number; paid: number; forecast: number }
-type Draw = { id: string; amount: number; costItemId: string | null }
+type Expense = { id: string; version: string }
+type Draw = Expense & { amount: number; costItemId: string | null }
 type Overview = {
-  categories: { items: (Amounts & { id: string; expenses: { id: string }[] })[] }[]
-  unassignedExpenses: { paid: number; expenses: { id: string }[] }
+  categories: { items: (Amounts & { id: string; expenses: Expense[] })[] }[]
+  unassignedExpenses: { paid: number; expenses: Expense[] }
   categorySummaries: { name: string; forecast: number; paid: number }[]
   reserveSummary: { forecast: number; paid: number } | null
   reserve:
@@ -60,6 +61,9 @@ describe("budget reserve (integration)", () => {
   const deletionPath = (reserveId: string): string => `${reservePath()}?reserveId=${reserveId}`
   const overview = async (): Promise<Overview> =>
     (await (await send("GET", `${event()}/cost-items`, olga)).json()) as Overview
+  const listedDraw = async (): Promise<Draw> => (await overview()).reserve!.expenses[0]
+  const deleteExpense = (path: string, version: string): Promise<Response> =>
+    send("DELETE", `${path}?version=${encodeURIComponent(version)}`, olga)
   const code = async (response: Response): Promise<string> =>
     ((await response.json()) as { code: string }).code
 
@@ -196,6 +200,7 @@ describe("budget reserve (integration)", () => {
         originalFromReserve: true,
         originalAmount: 10_991,
         originalReserveId: reserveId,
+        originalVersion: (await listedDraw()).version,
         fromReserve: true,
         reserveId,
         reserveBalance: 10_989,
@@ -233,6 +238,7 @@ describe("budget reserve (integration)", () => {
         originalFromReserve: true,
         originalReserveId: reserveId,
         originalAmount: 10_991,
+        originalVersion: (await listedDraw()).version,
       }
       const result = await send("PUT", path, olga, {
         ...edit,
@@ -242,7 +248,12 @@ describe("budget reserve (integration)", () => {
       })
       expect(result.status).toBe(200)
       await expectRejected(
-        await send("PUT", path, olga, { ...edit, originalAmount: 2, fromReserve: false }),
+        await send("PUT", path, olga, {
+          ...edit,
+          originalAmount: 2,
+          originalVersion: (await listedDraw()).version,
+          fromReserve: false,
+        }),
       )
       expect(await overview()).toMatchObject({
         reserve: { paid: 2, expenses: [{ id, amount: 2 }] },
@@ -264,8 +275,10 @@ describe("budget reserve (integration)", () => {
       const { id } = (await saved.json()) as { id: string }
       await expectRejected(await change("reopen"))
       const savedAmount = source === "reserve" ? 10_991 : 30_000
-      expect((await overview()).total.forecast).toBe(Number.MAX_SAFE_INTEGER - savedAmount + 2)
-      expect((await send("DELETE", `${event()}/expenses/${id}`, olga)).status).toBe(204)
+      const current = await overview()
+      expect(current.total.forecast).toBe(Number.MAX_SAFE_INTEGER - savedAmount + 2)
+      const [{ version }] = current.unassignedExpenses.expenses
+      expect((await deleteExpense(`${event()}/expenses/${id}`, version)).status).toBe(204)
       expect((await change("reopen")).ok).toBe(true)
       expect((await overview()).total.forecast).toBe(Number.MAX_SAFE_INTEGER)
     })
@@ -396,7 +409,12 @@ describe("budget reserve (integration)", () => {
       expect(item).toMatchObject({ paid: 0, forecast: 30_000, expenses: [] })
       expect(reserve).toMatchObject({ paid: 4750, remaining: 15_250, forecast: 20_000 })
       expect(reserve?.expenses).toEqual([
-        expect.objectContaining({ amount: 4750, costItemId: bus, fromReserve: true }),
+        expect.objectContaining({
+          amount: 4750,
+          costItemId: bus,
+          fromReserve: true,
+          version: expect.stringMatching(/\S/),
+        }),
       ])
       expect(total).toEqual({ plan: 50_000, paid: 4750, forecast: 50_000 })
       expect(result).toMatchObject({ costs: 50_000, paid: 4750 })
@@ -466,10 +484,13 @@ describe("budget reserve (integration)", () => {
         originalFromReserve: true,
         originalReserveId: reserveId,
         originalAmount: 4750,
+        originalVersion: (await listedDraw()).version,
         fromReserve: false,
       })
       expect(ordinary.status).toBe(200)
-      expect((await overview()).reserve?.paid).toBe(0)
+      const current = await overview()
+      expect(current.reserve?.paid).toBe(0)
+      const item = current.categories.flatMap(({ items }) => items).find(({ id }) => id === bus)!
 
       expect(
         (
@@ -478,6 +499,7 @@ describe("budget reserve (integration)", () => {
             date: "2026-11-25",
             originalFromReserve: false,
             originalAmount: 4750,
+            originalVersion: item.expenses[0].version,
             fromReserve: true,
             reserveId,
             reserveBalance: 20_000,
@@ -495,6 +517,7 @@ describe("budget reserve (integration)", () => {
         originalFromReserve: true,
         originalReserveId: reserveId,
         originalAmount: 4750,
+        originalVersion: (await listedDraw()).version,
         fromReserve: false,
       })
       expect(result.status).toBe(200)
@@ -516,6 +539,7 @@ describe("budget reserve (integration)", () => {
         originalFromReserve: true,
         originalReserveId: reserveId,
         originalAmount: 4750,
+        originalVersion: (await listedDraw()).version,
         fromReserve: true,
         reserveId,
         reserveBalance: 20_000,
@@ -533,7 +557,7 @@ describe("budget reserve (integration)", () => {
       expect((await overview()).reserve?.paid).toBe(4750)
       expect((await send("POST", `${item}/reopen`, olga)).status).toBe(200)
       expect((await send("PUT", path, olga, edit)).status).toBe(200)
-      expect((await send("DELETE", path, olga)).status).toBe(204)
+      expect((await deleteExpense(path, (await listedDraw()).version)).status).toBe(204)
     })
 
     it("requires confirmation of all expenses and an open reserve before deleting their item", async () => {
@@ -557,10 +581,46 @@ describe("budget reserve (integration)", () => {
       expect((await overview()).reserve?.paid).toBe(0)
     })
 
-    it("deletes a draw and gives the reserve its amount back", async () => {
-      const { id } = (await (await draw(4750, null)).json()) as { id: string }
+    it.each([true, false])(
+      "keeps a corrected ordinary expense when deleting an earlier draw (item=%s)",
+      async (assigned) => {
+        expect((await draw(80, assigned ? bus : null)).status).toBe(201)
+        const { id, version } = await listedDraw()
+        const path = assigned
+          ? `${event()}/cost-items/${bus}/expenses/${id}`
+          : `${event()}/expenses/${id}`
+        const missing = await send("DELETE", path, olga)
+        expect(missing.status).toBe(400)
+        expect(await code(missing)).toBe("VALIDATION_FAILED")
 
-      expect((await send("DELETE", `${event()}/expenses/${id}`, olga)).status).toBe(204)
+        const move = await send("PUT", path, olga, {
+          amount: 150,
+          date: "2026-11-25",
+          originalFromReserve: true,
+          originalReserveId: reserveId,
+          originalAmount: 80,
+          originalVersion: version,
+          fromReserve: false,
+        })
+        expect(move.status).toBe(200)
+        const stale = await deleteExpense(path, version)
+        expect(stale.status).toBe(409)
+        expect(await code(stale)).toBe("COST_EXPENSE_CHANGED")
+        const current = await overview()
+        expect(current.reserve?.expenses).toEqual([])
+        const ordinary = assigned
+          ? current.categories.flatMap(({ items }) => items).find(({ id }) => id === bus)!
+          : current.unassignedExpenses
+        expect(ordinary).toMatchObject({ paid: 150, expenses: [{ id, amount: 150 }] })
+        expect((await deleteExpense(path, ordinary.expenses[0].version)).status).toBe(204)
+      },
+    )
+
+    it("deletes a draw and gives the reserve its amount back", async () => {
+      expect((await draw(4750, null)).status).toBe(201)
+      const { id, version } = await listedDraw()
+
+      expect((await deleteExpense(`${event()}/expenses/${id}`, version)).status).toBe(204)
       expect((await overview()).reserve).toMatchObject({ paid: 0, remaining: 20_000 })
     })
 

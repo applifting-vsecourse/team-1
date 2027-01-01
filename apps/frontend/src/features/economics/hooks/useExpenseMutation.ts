@@ -38,6 +38,7 @@ export function useExpenseMutation(
       if (expense) {
         await updateExpense(eventId, itemId, expense.id, {
           ...input,
+          originalVersion: expense.version,
           originalFromReserve:
             reserve || expense.fromReserve ? Boolean(expense.fromReserve) : undefined,
           originalReserveId,

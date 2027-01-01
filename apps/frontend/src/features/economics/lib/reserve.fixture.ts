@@ -7,6 +7,7 @@ export const draw = (
   costItemId: string | null,
 ) => ({
   id,
+  version: "v1",
   amount,
   date: "2026-11-25",
   description,

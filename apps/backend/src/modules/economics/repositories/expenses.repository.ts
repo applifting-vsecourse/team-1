@@ -2,13 +2,14 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { CostItem, ExpenseAmount, paidAmount } from "@/modules/economics/domain/cost-item"
-import { Expense, ExpenseInput } from "@/modules/economics/domain/expense"
+import { Expense, ExpenseInput, StoredExpense } from "@/modules/economics/domain/expense"
 import { ExpenseReceipt, ReceiptChanges } from "@/modules/economics/domain/expense-receipt"
 import { countParticipations } from "@/modules/economics/repositories/cost-items.repository"
 import { Injectable } from "@nestjs/common"
 
 const select = {
   id: true,
+  updatedAt: true,
   costItemId: true,
   amount: true,
   date: true,
@@ -144,10 +145,11 @@ export class ExpensesRepository {
   findForChange(
     tx: Transaction,
     key: ExpenseKey,
-  ): Promise<(ExpenseInput & { costItem: { closedAt: Date | null } | null }) | null> {
+  ): Promise<(StoredExpense & { costItem: { closedAt: Date | null } | null }) | null> {
     return prismaTransaction(tx).expense.findFirst({
       where: key,
       select: {
+        updatedAt: true,
         amount: true,
         fromReserve: true,
         date: true,
@@ -159,7 +161,7 @@ export class ExpensesRepository {
 
   async update(
     key: ExpenseKey,
-    expense: ExpenseInput,
+    expense: StoredExpense,
     receipts: ReceiptChanges,
     transaction: Transaction,
   ): Promise<void> {

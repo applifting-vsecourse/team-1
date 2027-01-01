@@ -7,8 +7,11 @@ import {
   drawPreviewError,
   expenseEditError,
   ExpenseInput,
+  expenseUpdate,
+  expenseVersionError,
   matchesDraft,
   OriginalExpense,
+  StoredExpense,
 } from "@/modules/economics/domain/expense"
 import {
   expenseDraftId,
@@ -27,6 +30,7 @@ import { ReserveRepository } from "@/modules/economics/repositories/reserve.repo
 import { CostTotalsService } from "@/modules/economics/services/cost-totals.service"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
+import { ErrorCode } from "@/shared/errors/error-code"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
@@ -131,7 +135,10 @@ export class ExpensesService {
     const receipts = identifyUploads(changes, input.receiptKeys, id)
     const expense = this.checked(input)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
-      await this.assertEditable(tx, key, { ...input, ...expense })
+      const { current, reserve } = await this.loadEditable(tx, key, expense.fromReserve)
+      this.assertCurrent(expenseEditError(current, { ...input, ...expense }, reserve?.id))
+      if (expense.fromReserve && reserve)
+        await this.verifyDraw(tx, eventId, organizationId, reserve, input, current)
       const pending =
         receipts.removeIds.length || input.receiptKeys?.length || input.removeReceiptKeys?.length
           ? pendingReceiptChanges(
@@ -141,10 +148,12 @@ export class ExpensesService {
             )
           : receipts
       if (!pending) throw this.forbidden()
+      const update = expenseUpdate(current, expense, pending, new Date())
+      if (!update) return
       await this.totals.assertExact(tx, eventId, organizationId, {
         expense: { ...expense, costItemId, id },
       })
-      await this.expenses.update(key, expense, pending, tx)
+      await this.expenses.update(key, update, pending, tx)
     })
     return { id }
   }
@@ -170,36 +179,38 @@ export class ExpensesService {
     eventId: string,
     costItemId: string | null,
     id: string,
+    version: string,
   ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const key = { id, costItemId, eventId, organizationId }
     await this.unitOfWork.forEvent(eventId, async (tx) => {
-      await this.assertEditable(tx, key)
+      const { current } = await this.loadEditable(tx, key, false)
+      this.assertCurrent(expenseVersionError(current, version))
       await this.expenses.delete(tx, key)
     })
   }
 
-  private async assertEditable(
+  private async loadEditable(
     tx: Transaction,
     key: ExpenseKey,
-    edit?: ExpenseInput & OriginalExpense & DrawPreview,
-  ): Promise<void> {
+    fromReserve: boolean,
+  ): Promise<{ current: StoredExpense; reserve: Reserve | null }> {
     const current = await this.expenses.findForChange(tx, key)
     if (!current) throw this.forbidden()
     if (current.costItem?.closedAt) throw this.closed()
     const reserve =
-      current.fromReserve || edit?.fromReserve
+      current.fromReserve || fromReserve
         ? await this.reserveForDraw(tx, key.eventId, key.organizationId)
         : null
-    if (!edit) return
-    const error = expenseEditError(current, edit, reserve?.id)
+    return { current, reserve }
+  }
+
+  private assertCurrent(error: ErrorCode | null): void {
     if (error)
       throw new AppException(
         error === "VALIDATION_FAILED" ? HttpStatus.BAD_REQUEST : HttpStatus.CONFLICT,
         error,
       )
-    if (edit.fromReserve && reserve)
-      await this.verifyDraw(tx, key.eventId, key.organizationId, reserve, edit, current)
   }
 
   private async verifyDraw(
@@ -211,12 +222,7 @@ export class ExpensesService {
     current?: Pick<ExpenseInput, "fromReserve" | "amount">,
   ): Promise<number> {
     const drawn = await this.reserves.drawn(tx, eventId, organizationId)
-    const error = drawPreviewError(preview, reserve, drawn, current)
-    if (error)
-      throw new AppException(
-        error === "VALIDATION_FAILED" ? HttpStatus.BAD_REQUEST : HttpStatus.CONFLICT,
-        error,
-      )
+    this.assertCurrent(drawPreviewError(preview, reserve, drawn, current))
     return drawn
   }
 

@@ -15,6 +15,7 @@ const receiptSchema = z.object({
 })
 const expenseSchema = z.object({
   id: z.string(),
+  version: z.string().min(1),
   amount: z.number().int(),
   /** `yyyy-MM-dd`. */
   date: z.string(),
@@ -178,10 +179,7 @@ export type Expense = z.infer<typeof expenseSchema>
 export type Reserve = z.infer<typeof reserveSchema>
 export type ReserveExpense = Reserve["expenses"][number]
 /** What the organizer enters, for a new expense and for a change of one. */
-export type ExpenseInput = Omit<Expense, "id" | "receipts"> & {
-  originalFromReserve?: boolean
-  originalReserveId?: string
-  originalAmount?: number
+export type ExpenseInput = Omit<Expense, "id" | "version" | "receipts"> & {
   reserveId?: string
   reserveBalance?: number
   receipts?: File[]
@@ -189,6 +187,12 @@ export type ExpenseInput = Omit<Expense, "id" | "receipts"> & {
   receiptKeys?: string[]
   removeReceiptKeys?: string[]
   removeReceiptIds?: string[]
+}
+type ExpenseUpdate = ExpenseInput & {
+  originalVersion: string
+  originalFromReserve?: boolean
+  originalReserveId?: string
+  originalAmount?: number
 }
 
 export type Income = z.infer<typeof incomeSchema>
@@ -351,9 +355,9 @@ export const updateExpense = async (
   eventId: string,
   itemId: string | null,
   expenseId: string,
-  expense: ExpenseInput,
+  expense: ExpenseUpdate,
 ) => {
-  const save = async (input: ExpenseInput) =>
+  const save = async (input: ExpenseUpdate) =>
     savedSchema.parse(
       await api.put(`${expensesPath(eventId, itemId)}/${expenseId}`, expenseRequest(input)).json(),
     )
@@ -383,8 +387,12 @@ export const updateExpense = async (
   }
 }
 
-export const deleteExpense = async (eventId: string, itemId: string | null, expenseId: string) => {
-  await api.delete(`${expensesPath(eventId, itemId)}/${expenseId}`)
+export const deleteExpense = async (
+  eventId: string,
+  itemId: string | null,
+  { id, version }: Pick<Expense, "id" | "version">,
+) => {
+  await api.delete(`${expensesPath(eventId, itemId)}/${id}`, { searchParams: { version } })
 }
 
 const incomesPath = (eventId: string) => `organizer/events/${eventId}/incomes`

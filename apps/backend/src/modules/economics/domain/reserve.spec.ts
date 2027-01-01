@@ -39,6 +39,7 @@ const expense = (
   fromReserve = false,
 ): Expense => ({
   id,
+  updatedAt: new Date("2026-11-20"),
   costItemId,
   amount,
   date: new Date("2026-11-20"),

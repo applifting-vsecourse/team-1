@@ -782,13 +782,104 @@ describe("CostsPage · expense from the reserve", () => {
 })
 
 describe("CostsPage · changing a draw", () => {
-  const expand = async (list: CostOverview, onWrite?: () => Response) => {
+  const expand = async (list: CostOverview, onWrite?: (request: Request) => Response) => {
     const user = userEvent.setup()
     const writes = renderPage(list, onWrite)
     const table = within(await screen.findByRole("table"))
     await user.click(table.getByRole("button", { name: "Show expenses: Budget reserve" }))
     return { user, writes, table }
   }
+
+  it.each(["Edit", "Delete"])(
+    "keeps the version seen when opening the %s expense dialog",
+    async (action) => {
+      const expense = draw("d1", 80, "Fuel", "bus")
+      const list = overview(reserveOf(100, [expense]))
+      const versions: (string | null)[] = []
+      const { user, writes, table } = await expand(list, (request) => {
+        const version = new URL(request.url).searchParams.get("version")
+        versions.push(version)
+        return version === "v2"
+          ? new Response(null, { status: 204 })
+          : json({ code: "COST_EXPENSE_CHANGED" }, 409)
+      })
+      await user.click(table.getByRole("button", { name: action + " expense: Fuel" }))
+      const dialog = within(await screen.findByRole("dialog"))
+      list.reserve = {
+        ...reserveOf(200, [{ ...expense, amount: 150, description: "Diesel", version: "v2" }]),
+        id: "replacement",
+      }
+      window.dispatchEvent(new Event("visibilitychange"))
+      await table.findByText("Diesel")
+
+      if (action === "Edit") {
+        await user.click(dialog.getByRole("button", { name: "Delete expense" }))
+      }
+      const confirm = within(await screen.findByRole("dialog", { name: "Delete expense?" }))
+      expect(confirm.getByText(/The expense Fuel \(CZK 80\)/)).toBeVisible()
+      await user.click(confirm.getByRole("button", { name: "Delete" }))
+      expect(await confirm.findByRole("alert")).toHaveTextContent(
+        "The expense has changed. Close the dialog and reopen the expense.",
+      )
+      expect(writes).toEqual([["DELETE", "cost-items/bus/expenses/d1", undefined]])
+      expect(versions).toEqual(["v1"])
+
+      await user.click(confirm.getByRole("button", { name: "Cancel" }))
+      await user.click(table.getByRole("button", { name: "Delete expense: Diesel" }))
+      await user.click(await screen.findByRole("button", { name: "Delete" }))
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+      expect(versions).toEqual(["v1", "v2"])
+    },
+  )
+
+  it("keeps the original version when switching source after a date and description change", async () => {
+    const expense = draw("d1", 80, "Fuel", null)
+    const list = overview(reserveOf(100, [expense]))
+    const { user, writes, table } = await expand(list, () =>
+      writes.length === 1 ? json({ code: "COST_EXPENSE_CHANGED" }, 409) : json({ id: "d1" }),
+    )
+    await user.click(table.getByRole("button", { name: "Edit expense: Fuel" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    const updated = { ...expense, date: "2026-11-26", description: "Diesel", version: "v2" }
+    list.reserve = reserveOf(100, [updated])
+    window.dispatchEvent(new Event("visibilitychange"))
+    await table.findByText("Diesel")
+    await user.click(dialog.getByRole("checkbox", { name: "Pay from the budget reserve" }))
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "The expense has changed. Close the dialog and reopen the expense.",
+    )
+    expect(writes).toEqual([
+      [
+        "PUT",
+        "expenses/d1",
+        expect.objectContaining({
+          originalVersion: expense.version,
+          date: expense.date,
+          description: expense.description,
+          fromReserve: false,
+          originalFromReserve: true,
+        }),
+      ],
+    ])
+
+    await user.click(dialog.getByRole("button", { name: "Cancel" }))
+    await user.click(table.getByRole("button", { name: "Edit expense: Diesel" }))
+    const reopened = within(await screen.findByRole("dialog"))
+    await user.click(reopened.getByRole("checkbox", { name: "Pay from the budget reserve" }))
+    await user.click(reopened.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(writes[1]).toEqual([
+      "PUT",
+      "expenses/d1",
+      expect.objectContaining({
+        originalVersion: updated.version,
+        date: updated.date,
+        description: updated.description,
+        fromReserve: false,
+      }),
+    ])
+  })
 
   it("keeps the original amount when a refresh changes the draw during a description edit", async () => {
     const list = overview(reserveOf(100, [draw("d1", 80, "Fuel", null)]))
@@ -855,6 +946,7 @@ describe("CostsPage · changing a draw", () => {
     await waitFor(() => expect(writes).toHaveLength(1))
     expect(writes[0]![2]).toMatchObject({
       originalAmount: 80,
+      originalVersion: "v1",
       amount: 90,
       originalFromReserve: false,
       fromReserve: true,

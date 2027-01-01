@@ -6,6 +6,11 @@ const select = { id: true, amount: true, closedAt: true } as const
 
 @Injectable()
 export class ReserveRepository {
+  async eventExists(tx: Transaction, eventId: string, organizationId: string): Promise<boolean> {
+    const where = { id: eventId, organizationId }
+    return (await prismaTransaction(tx).event.count({ where })) > 0
+  }
+
   findByEvent(eventId: string, organizationId: string, tx: Transaction): Promise<Reserve | null> {
     return prismaTransaction(tx).eventReserve.findFirst({
       where: { eventId, organizationId },

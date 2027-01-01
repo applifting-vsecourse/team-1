@@ -54,6 +54,15 @@ export class ExpenseRequestDto {
 
   @ApiProperty({
     required: false,
+    description: "Version at dialog open. Required for draws and changes of funding source.",
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  originalVersion?: string
+
+  @ApiProperty({
+    required: false,
     description: "Source when the edit dialog opened. Required to switch the funding source.",
   })
   @IsOptional()
@@ -160,6 +169,8 @@ class ReceiptMetadataDto implements ReceiptMetadata {
 
 export class ExpenseDto {
   @ApiProperty() id!: string
+  @ApiProperty({ description: "Version to send when editing or deleting this expense" })
+  version!: string
   @ApiProperty() amount!: number
   @ApiProperty({ format: "date" }) date!: string
   @ApiProperty({ nullable: true, type: String }) description!: string | null
@@ -171,6 +182,7 @@ export class ExpenseDto {
     const { id, amount, date, description, receipts, receiptFileName, receiptContentType } = expense
     return {
       id,
+      version: expense.updatedAt.toISOString(),
       amount,
       date: isoDate(date),
       description,

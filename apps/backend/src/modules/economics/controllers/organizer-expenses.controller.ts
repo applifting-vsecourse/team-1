@@ -22,6 +22,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   UploadedFiles,
   UseInterceptors,
   UsePipes,
@@ -42,7 +43,7 @@ const INVALID_EXPENSE =
 @ApiResponse({
   status: 409,
   description:
-    "COST_ITEM_CLOSED, COST_RESERVE_CLOSED, COST_RESERVE_CHANGED, COST_EXPENSE_SOURCE_CHANGED, COST_EXPENSE_AMOUNT_CHANGED or COST_EXPENSE_ALREADY_RECORDED",
+    "COST_ITEM_CLOSED, COST_RESERVE_CLOSED, COST_RESERVE_CHANGED, COST_EXPENSE_SOURCE_CHANGED, COST_EXPENSE_AMOUNT_CHANGED, COST_EXPENSE_CHANGED or COST_EXPENSE_ALREADY_RECORDED",
 })
 export class OrganizerExpensesController {
   constructor(private readonly expenses: ExpensesService) {}
@@ -94,13 +95,15 @@ export class OrganizerExpensesController {
   @HttpCode(204)
   @ApiOperation({ summary: "Delete a recorded expense for good (US-819)" })
   @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 400, description: "VALIDATION_FAILED" })
   delete(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("itemId") itemId: string,
     @Param("expenseId") expenseId: string,
+    @Query("version") version: string,
   ): Promise<void> {
-    return this.expenses.delete(user, eventId, itemId, expenseId)
+    return this.expenses.delete(user, eventId, itemId, expenseId, version)
   }
 
   @Post("expenses")
@@ -136,11 +139,13 @@ export class OrganizerExpensesController {
   @HttpCode(204)
   @ApiOperation({ summary: "Delete an expense without a cost item for good (US-820)" })
   @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 400, description: "VALIDATION_FAILED" })
   deleteUnassigned(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("expenseId") expenseId: string,
+    @Query("version") version: string,
   ): Promise<void> {
-    return this.expenses.delete(user, eventId, null, expenseId)
+    return this.expenses.delete(user, eventId, null, expenseId, version)
   }
 }

@@ -15,6 +15,7 @@ import { CostsPage } from "@/features/economics/components/CostsPage"
 
 const deposit = {
   id: "deposit",
+  version: "v1",
   amount: 90_000,
   date: "2026-11-20",
   description: "Deposit",
@@ -22,6 +23,7 @@ const deposit = {
 }
 const unnamed = {
   id: "unnamed",
+  version: "v1",
   amount: 6_000,
   date: "2026-11-28",
   description: null,
@@ -540,6 +542,7 @@ describe("CostsPage · expenses of an item", () => {
             amount: 90_000,
             date: "2026-11-20",
             description: "Deposit",
+            originalVersion: deposit.version,
             removeReceiptIds: ["r1"],
           },
         ],
@@ -579,6 +582,7 @@ describe("CostsPage · expenses of an item", () => {
     const [first, second] = writes.map((write) => (write as [string, string, string])[2])
     expect(first).toContain('"removeReceiptIds":["old","current"]')
     expect(second).toContain('"removeReceiptIds":["current"]')
+    expect(second).toContain('"originalVersion":"v1"')
     expect(second).toContain("Content-Type: image/png")
     expect(second).toContain('"description":"Deposit"')
     expect(second?.match(/"receiptKeys":\[[^\]]+\]/)?.[0]).toEqual(
@@ -837,7 +841,12 @@ describe("CostsPage · expenses of an item", () => {
       [
         "PUT",
         "cost-items/rent/expenses/deposit",
-        { amount: 186_000, date: "2026-11-20", description: "Rest" },
+        {
+          amount: 186_000,
+          date: "2026-11-20",
+          description: "Rest",
+          originalVersion: deposit.version,
+        },
       ],
     ])
     expect(success).toHaveBeenCalledWith("Expense saved")
@@ -863,7 +872,8 @@ describe("CostsPage · expenses of an item", () => {
 
   it("deletes from the edit dialog once confirmed; the item stays open", async () => {
     const success = vi.spyOn(notify, "success")
-    const writes = renderPage(overview(unnamed), (_, state) => {
+    const writes = renderPage(overview(unnamed), (request, state) => {
+      expect(new URL(request.url).searchParams.get("version")).toBe(unnamed.version)
       state.list = overview()
       return Promise.resolve(new Response(null, { status: 204 }))
     })
@@ -1061,6 +1071,7 @@ describe("CostsPage · closing an item (D-212)", () => {
   const closedList = (receiptFileName?: string) => {
     const list = overview({
       id: "print",
+      version: "v1",
       amount: 4_590,
       date: "2026-11-25",
       description: "Print",
@@ -1187,6 +1198,7 @@ describe("CostsPage · closing an item (D-212)", () => {
   it("reports the server change when another organizer moves an expense before closing", async () => {
     const list = overview({
       id: "print",
+      version: "v1",
       amount: 4_590,
       date: "2026-11-25",
       description: "Print",
@@ -1223,6 +1235,7 @@ describe("CostsPage · closing an item (D-212)", () => {
 describe("CostsPage · unassigned expenses", () => {
   const supplies = {
     id: "supplies",
+    version: "v1",
     receipts: [],
     amount: 1_250,
     date: "2026-11-22",
@@ -1439,9 +1452,10 @@ describe("CostsPage · unassigned expenses", () => {
   })
 
   it("edits and deletes an unassigned expense without offering a category", async () => {
-    const updated = { ...supplies, description: "Bandages" }
+    const updated = { ...supplies, description: "Bandages", version: "v2" }
     const writes = renderPage(unassignedOverview([supplies]), (request, state) => {
       if (request.method === "DELETE") {
+        expect(new URL(request.url).searchParams.get("version")).toBe(updated.version)
         state.list = unassignedOverview()
         return new Response(null, { status: 204 })
       }
@@ -1467,7 +1481,16 @@ describe("CostsPage · unassigned expenses", () => {
       expect(screen.queryByRole("table")).not.toBeInTheDocument()
     })
     expect(writes).toEqual([
-      ["PUT", "expenses/supplies", { amount: 1_250, date: supplies.date, description: "Bandages" }],
+      [
+        "PUT",
+        "expenses/supplies",
+        {
+          amount: 1_250,
+          date: supplies.date,
+          description: "Bandages",
+          originalVersion: supplies.version,
+        },
+      ],
       ["DELETE", "expenses/supplies", undefined],
     ])
   })

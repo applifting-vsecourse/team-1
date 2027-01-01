@@ -5,6 +5,7 @@ import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration
 
 type ListedExpense = {
   id: string
+  version: string
   amount: number
   date: string
   description: string | null
@@ -87,6 +88,19 @@ describe("expenses of cost items (integration)", () => {
   const listed = async (id = venue) =>
     (await overview()).categories.flatMap((group) => group.items).find((item) => item.id === id)!
 
+  const expenseVersion = async (id: string): Promise<string> => {
+    const { categories, reserve, unassignedExpenses } = await overview()
+    const all = [
+      ...categories.flatMap(({ items }) => items.flatMap((item) => item.expenses)),
+      ...unassignedExpenses.expenses,
+      ...(reserve?.expenses ?? []),
+    ]
+    return all.find((expense) => expense.id === id)!.version
+  }
+
+  const deleteExpense = (path: string, version: string): Promise<Response> =>
+    send("DELETE", `${path}?version=${encodeURIComponent(version)}`, olga)
+
   const code = async (response: Response) => ((await response.json()) as { code: string }).code
 
   beforeAll(async () => {
@@ -163,6 +177,7 @@ describe("expenses of cost items (integration)", () => {
     expect(await listedExpenses()).toEqual([
       {
         id,
+        version: expect.stringMatching(/\S/),
         amount: 120,
         date: "2026-11-20",
         description: null,
@@ -211,10 +226,15 @@ describe("expenses of cost items (integration)", () => {
       ).toBe(200)
     }
     expect((await send("GET", photo, olga)).status).toBe(404)
-    expect((await listedExpenses())[0]).not.toHaveProperty("receiptFileName")
+    const [withoutReceipt] = await listedExpenses()
+    expect(withoutReceipt).not.toHaveProperty("receiptFileName")
 
     expect((await attach("PUT", edit, Uint8Array.from(png), "again.png")).status).toBe(200)
-    expect((await send("DELETE", edit, olga)).status).toBe(204)
+    const stale = await deleteExpense(edit, withoutReceipt.version)
+    expect(stale.status).toBe(409)
+    expect(await code(stale)).toBe("COST_EXPENSE_CHANGED")
+    expect((await send("GET", photo, olga)).status).toBe(200)
+    expect((await deleteExpense(edit, await expenseVersion(id))).status).toBe(204)
     expect(await prisma.expenseReceipt.count({ where: { expenseId: id } })).toBe(0)
     expect((await send("GET", photo, olga)).status).toBe(403)
   })
@@ -393,7 +413,12 @@ describe("expenses of cost items (integration)", () => {
       const { id } = (await created.json()) as { id: string }
       const edit = (body: object) => send("PUT", `${path}/${id}`, olga, { ...input, ...body })
       const draw = { fromReserve: true, reserveId, reserveBalance: 100 }
-      const move = { ...draw, originalFromReserve: false, originalAmount: input.amount }
+      const move = {
+        ...draw,
+        originalFromReserve: false,
+        originalAmount: input.amount,
+        originalVersion: await expenseVersion(id),
+      }
       expect((await edit(move)).status).toBe(200)
       expect((await edit(move)).status).toBe(200)
       const before = await overview()
@@ -413,6 +438,7 @@ describe("expenses of cost items (integration)", () => {
         originalFromReserve: true,
         originalAmount: input.amount,
         originalReserveId: reserveId,
+        originalVersion: before.reserve!.expenses[0].version,
       }
       expect((await edit(undo)).status).toBe(200)
       expect((await edit(undo)).status).toBe(200)
@@ -420,6 +446,52 @@ describe("expenses of cost items (integration)", () => {
       expect(reverse.status).toBe(409)
       expect(await code(reverse)).toBe("COST_EXPENSE_SOURCE_CHANGED")
       expect((await overview()).reserve?.expenses).toEqual([])
+    },
+  )
+
+  it.each([
+    { assigned: true, fromReserve: true, correction: { description: "Diesel" } },
+    { assigned: false, fromReserve: false, correction: { date: "2026-11-21" } },
+  ])(
+    "keeps a concurrent $correction when switching funding source (item=$assigned)",
+    async ({ assigned, fromReserve, correction }) => {
+      const reserveId = await addReserve(100)
+      const path = assigned ? expenses(bus) : unassigned()
+      const input = { amount: 80, date: "2026-11-20", description: "Fuel" }
+      const draw = { fromReserve: true, reserveId, reserveBalance: 100 }
+      const source = fromReserve ? draw : { fromReserve: false }
+      const created = await send("POST", path, olga, { ...input, ...source })
+      expect(created.status).toBe(201)
+      const { id } = (await created.json()) as { id: string }
+      const edit = (body: object): Promise<Response> => send("PUT", `${path}/${id}`, olga, body)
+      const original = {
+        ...input,
+        originalAmount: input.amount,
+        originalFromReserve: fromReserve,
+        originalReserveId: fromReserve ? reserveId : undefined,
+        originalVersion: await expenseVersion(id),
+      }
+      const move = { ...original, ...(fromReserve ? { fromReserve: false } : draw) }
+      const missing = await edit({ ...move, originalVersion: undefined })
+      expect(missing.status).toBe(400)
+      expect(await code(missing)).toBe("VALIDATION_FAILED")
+
+      expect((await edit({ ...original, ...source, ...correction })).status).toBe(200)
+      const corrected = await overview()
+      for (const body of [move, { ...original, ...source }]) {
+        const stale = await edit(body)
+        expect(stale.status).toBe(409)
+        expect(await code(stale)).toBe("COST_EXPENSE_CHANGED")
+      }
+      expect(await overview()).toEqual(corrected)
+
+      const fresh = { ...move, ...correction, originalVersion: await expenseVersion(id) }
+      expect((await edit(fresh)).status).toBe(200)
+      expect((await edit(fresh)).status).toBe(200)
+      const moved = fromReserve
+        ? (await listed(bus)).expenses
+        : (await overview()).reserve?.expenses
+      expect(moved).toMatchObject([{ id, ...input, ...correction }])
     },
   )
 
@@ -443,6 +515,7 @@ describe("expenses of cost items (integration)", () => {
         originalFromReserve: true,
         originalReserveId: reserveId,
         originalAmount: 80,
+        originalVersion: await expenseVersion(id),
       }
       const save = (changes: object) => send("PUT", `${path}/${id}`, olga, { ...edit, ...changes })
       expect((await save({ amount: 150 })).status).toBe(200)
@@ -453,6 +526,9 @@ describe("expenses of cost items (integration)", () => {
       expect(stale.status).toBe(409)
       expect(await code(stale)).toBe("COST_EXPENSE_AMOUNT_CHANGED")
       expect((await save({ originalAmount: undefined })).status).toBe(400)
+      const missing = await save({ originalVersion: undefined })
+      expect(missing.status).toBe(400)
+      expect(await code(missing)).toBe("VALIDATION_FAILED")
       expect(await overview()).toEqual(before)
     },
   )
@@ -474,6 +550,7 @@ describe("expenses of cost items (integration)", () => {
       amount: 80,
       date: input.date,
       originalAmount: 80,
+      originalVersion: await expenseVersion(id),
       originalReserveId: first,
       originalFromReserve: true,
       fromReserve: false,
@@ -481,10 +558,19 @@ describe("expenses of cost items (integration)", () => {
     expect((await send("PUT", path, olga, undo)).status).toBe(200)
     expect((await send("DELETE", `${reservePath()}?reserveId=${first}`, olga)).status).toBe(204)
     const second = await addReserve(100)
-    const move = { ...input, reserveId: second, originalAmount: 80, originalFromReserve: false }
+    const move = {
+      ...input,
+      reserveId: second,
+      originalAmount: 80,
+      originalFromReserve: false,
+      originalVersion: await expenseVersion(id),
+    }
     expect((await send("PUT", path, olga, move)).status).toBe(200)
     const before = await overview()
     expect(before.reserve).toMatchObject({ id: second, paid: 80 })
+    const deletion = await deleteExpense(path, undo.originalVersion)
+    expect(deletion.status).toBe(409)
+    expect(await code(deletion)).toBe("COST_EXPENSE_CHANGED")
     const stale = await send("PUT", path, olga, undo)
     expect(stale.status).toBe(409)
     expect(await code(stale)).toBe("COST_EXPENSE_SOURCE_CHANGED")
@@ -492,7 +578,12 @@ describe("expenses of cost items (integration)", () => {
       400,
     )
     expect(await overview()).toEqual(before)
-    expect((await send("PUT", path, olga, { ...undo, originalReserveId: second })).status).toBe(200)
+    const fresh = {
+      ...undo,
+      originalReserveId: second,
+      originalVersion: before.reserve!.expenses[0].version,
+    }
+    expect((await send("PUT", path, olga, fresh)).status).toBe(200)
   })
 
   it("rejects draws with missing or stale previews and allows a confirmed overdraft", async () => {
@@ -528,6 +619,7 @@ describe("expenses of cost items (integration)", () => {
       originalFromReserve: true,
       originalAmount: 80,
       originalReserveId: reserveId,
+      originalVersion: await expenseVersion(first.id),
     }
     const outdated = await send("PUT", edit, olga, change)
     expect(outdated.status).toBe(409)
@@ -601,7 +693,7 @@ describe("expenses of cost items (integration)", () => {
     expect(await replay.json()).toEqual({ id: created.id, replayed: true, forecastChange: 0 })
     const draws = (await overview()).reserve!.expenses
     expect(draws).toHaveLength(1)
-    const [{ receipts }] = draws
+    const [{ receipts, version }] = draws
     expect(receipts.map(({ fileName }) => fileName)).toEqual(["one.png", "two.png"])
     const edit = `${expenses()}/${created.id}`
     const change = {
@@ -611,6 +703,7 @@ describe("expenses of cost items (integration)", () => {
       originalFromReserve: true,
       originalAmount: payload.amount,
       originalReserveId: reserveId,
+      originalVersion: version,
     }
     const blocked = await attachBatch("PUT", edit, [{ name: "third.png" }], {
       ...change,
@@ -622,8 +715,16 @@ describe("expenses of cost items (integration)", () => {
     expect(
       (await send("POST", `${reservePath()}/reopen?reserveId=${reserveId}`, olga)).status,
     ).toBe(200)
-    expect((await send("PUT", edit, olga, change)).status).toBe(200)
-    expect((await listed()).expenses).toMatchObject([{ id: created.id, receipts }])
+    const withReceipt = { ...change, receiptKeys: [crypto.randomUUID()] }
+    const save = (): Promise<Response> =>
+      attachBatch("PUT", edit, [{ name: "third.png" }], withReceipt)
+    expect((await save()).status).toBe(200)
+    const saved = await listed()
+    expect(saved.expenses).toMatchObject([
+      { id: created.id, receipts: [...receipts, { fileName: "third.png" }] },
+    ])
+    expect((await save()).status).toBe(200)
+    expect(await listed()).toEqual(saved)
     expect((await overview()).reserve?.expenses).toEqual([])
   })
 
@@ -788,9 +889,17 @@ describe("expenses of cost items (integration)", () => {
     expect(item).toMatchObject({ plan: 180_000, paid: 186_000, forecast: 186_000 })
     // Oldest day first; the one without a date got today's in Prague.
     expect(item.expenses).toEqual([
-      { id: second.id, amount: 90_000, date: "2026-11-20", description: "Záloha", receipts: [] },
+      {
+        id: second.id,
+        version: expect.stringMatching(/\S/),
+        amount: 90_000,
+        date: "2026-11-20",
+        description: "Záloha",
+        receipts: [],
+      },
       {
         id: first.id,
+        version: expect.stringMatching(/\S/),
         amount: 96_000,
         date: isoDate(todayInPrague(new Date())),
         description: null,
@@ -835,8 +944,11 @@ describe("expenses of cost items (integration)", () => {
 
     const path = `${unassigned()}/${id}`
     expect((await send("PUT", path, olga, { amount: 2_500, date })).status).toBe(200)
-    expect((await overview()).total).toEqual({ plan: 185_000, paid: 12_500, forecast: 187_500 })
-    expect((await send("DELETE", path, olga)).status).toBe(204)
+    const updated = await overview()
+    expect(updated.total).toEqual({ plan: 185_000, paid: 12_500, forecast: 187_500 })
+    expect((await deleteExpense(path, updated.unassignedExpenses.expenses[0].version)).status).toBe(
+      204,
+    )
     expect(await overview()).toMatchObject({
       categories: [{ forecast: 185_000 }],
       unassignedExpenses: { categoryId: otherCategoryId, paid: 0, expenses: [] },
@@ -945,18 +1057,29 @@ describe("expenses of cost items (integration)", () => {
     const item = await listed()
     expect(item).toMatchObject({ paid: 90_000, forecast: 180_000 })
     expect(item.expenses).toEqual([
-      { id, amount: 90_000, date: "2026-11-28", description: null, receipts: [] },
+      {
+        id,
+        version: expect.stringMatching(/\S/),
+        amount: 90_000,
+        date: "2026-11-28",
+        description: null,
+        receipts: [],
+      },
     ])
     expect((await overview()).total).toEqual({ plan: 185_000, paid: 90_000, forecast: 185_000 })
   })
 
   it("deletes an expense and recounts the totals", async () => {
     const { id } = await record({ amount: 186_000 })
-
-    expect((await send("DELETE", `${expenses()}/${id}`, olga)).status).toBe(204)
+    const path = `${expenses()}/${id}`
+    const version = await expenseVersion(id)
+    const missing = await send("DELETE", path, olga)
+    expect(missing.status).toBe(400)
+    expect(await code(missing)).toBe("VALIDATION_FAILED")
+    expect((await deleteExpense(path, version)).status).toBe(204)
 
     expect(await listed()).toMatchObject({ paid: 0, forecast: 180_000, expenses: [] })
-    expect((await send("DELETE", `${expenses()}/${id}`, olga)).status).toBe(403)
+    expect((await send("DELETE", path, olga)).status).toBe(403)
   })
 
   it("deletes an item together with its expenses and recounts the totals (D-285)", async () => {
@@ -1182,6 +1305,7 @@ describe("expenses of cost items (integration)", () => {
       expect((await listed()).expenses).toEqual([
         {
           id,
+          version: expect.stringMatching(/\S/),
           amount: 120,
           date: "2026-11-20",
           description: null,

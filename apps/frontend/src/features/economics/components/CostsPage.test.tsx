@@ -226,13 +226,27 @@ describe("CostsPage", () => {
       paid: 50_000,
       forecast: 50_000,
       expenses: [
-        { id: "rent-expense", amount: 50_000, date: "2026-11-20", description: "Rental bill" },
+        {
+          id: "rent-expense",
+          version: "v1",
+          amount: 50_000,
+          date: "2026-11-20",
+          description: "Rental bill",
+        },
       ],
     }
     const bus = {
       ...item("bus", "Bus", 12_000),
       paid: 6_000,
-      expenses: [{ id: "bus-expense", amount: 6_000, date: "2026-11-20", description: "Bus bill" }],
+      expenses: [
+        {
+          id: "bus-expense",
+          version: "v1",
+          amount: 6_000,
+          date: "2026-11-20",
+          description: "Bus bill",
+        },
+      ],
     }
     const overview = {
       ...filled,
@@ -313,6 +327,7 @@ describe("CostsPage", () => {
   it("filters expenses without a cost item under Other even when Other has no items", async () => {
     const expense = {
       id: "supplies",
+      version: "v1",
       amount: 1_250,
       date: "2026-11-20",
       description: "First aid kit",
