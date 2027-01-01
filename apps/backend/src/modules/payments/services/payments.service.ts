@@ -11,6 +11,7 @@ import {
 import { CancellationFeeService } from "@/modules/economics/services/cancellation-fee.service"
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { paymentSummary, PaymentSummary } from "@/modules/payments/domain/payment"
+import { matchesPaymentDueDates } from "@/modules/payments/domain/payment-due-dates"
 import {
   canReopenReconciliation,
   isManualReceiptId,
@@ -294,6 +295,7 @@ export class PaymentsService {
     requestId: string,
     amountCzk: number,
     termId?: string,
+    expectedDueDates?: { termId: string; dueAt: string }[],
   ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
     const application = await this.repository.find(applicationId, organizationId)
@@ -317,6 +319,12 @@ export class PaymentsService {
         isRefund: original.amountCzk < 0,
       })
       if (!result) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if (
+        expectedDueDates &&
+        !result.replayed &&
+        !matchesPaymentDueDates(expectedDueDates, result.debt?.terms ?? [])
+      )
+        throw new AppException(HttpStatus.CONFLICT, "PAYMENT_DUE_DATE_CHANGED")
       await this.cancellationFees.assertPaymentsCoverFees(tx, applicationId)
     })
     this.emailQueue.kick()

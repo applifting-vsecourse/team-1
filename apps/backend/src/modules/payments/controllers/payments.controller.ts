@@ -160,6 +160,14 @@ export class PaymentsController {
     @Param("receiptId") receiptId: string,
     @Body() body: CorrectPaymentRequestDto,
   ): Promise<void> {
-    await this.payments.correct(user, id, receiptId, body.requestId, body.amountCzk, body.termId)
+    await this.payments.correct(
+      user,
+      id,
+      receiptId,
+      body.requestId,
+      body.amountCzk,
+      body.termId,
+      body.expectedDueDates,
+    )
   }
 }

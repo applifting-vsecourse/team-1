@@ -481,13 +481,30 @@ describe("organizer payments (US-44)", () => {
           body: JSON.stringify({ paymentPeriodDays }),
         })
       ).status
+    const withPreview = (result: typeof preview) => ({
+      ...correction,
+      expectedDueDates: result.terms.flatMap(({ termId, newPaymentDueAt }) =>
+        newPaymentDueAt ? [{ termId, dueAt: newPaymentDueAt }] : [],
+      ),
+    })
     expect(await setPeriod(21)).toBe(200)
+    const stale = await request("PATCH", `/${original.id}`, withPreview(preview))
+    expect(stale.status).toBe(409)
+    expect(await stale.json()).toMatchObject({ code: "PAYMENT_DUE_DATE_CHANGED" })
+    expect(await summary()).toMatchObject({
+      amountPaidCzk: 6900,
+      payments: [{ id: original.id, cancelledAt: null }],
+    })
+    expect(
+      (await prisma.applicationTerm.findUniqueOrThrow({ where: { id: paidTerm.id } }))
+        .paymentPeriodStartedAt,
+    ).toBeNull()
     const updatedPreview = await request("POST", `/${original.id}/preview`, {
       amountCzk: 5000,
       termId: firstTermId(),
     })
     const updated = (await updatedPreview.json()) as typeof preview
-    expect((await request("PATCH", `/${original.id}`, correction)).status).toBe(204)
+    expect((await request("PATCH", `/${original.id}`, withPreview(updated))).status).toBe(204)
     expect(await setPeriod(5)).toBe(200)
     const after = await summary()
     await setPeriod(10)
@@ -530,7 +547,7 @@ describe("organizer payments (US-44)", () => {
       await new Promise((resolve) => setTimeout(resolve, 100))
     }
     expect(await subjectOfNextCorrection(applicantEmail)).toContain("Payment correction")
-    expect((await request("PATCH", `/${original.id}`, correction)).status).toBe(204)
+    expect((await request("PATCH", `/${original.id}`, withPreview(updated))).status).toBe(204)
     const stalePreview = await request("POST", `/${original.id}/preview`, {
       amountCzk: 5000,
       termId: firstTermId(),

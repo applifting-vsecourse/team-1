@@ -116,6 +116,7 @@
   "PAYMENT_DATES_REQUIRED": "Zadejte datum splatnosti u každého termínu.",
   "PAYMENT_DATE_AFTER_TERM_START": "Datum splatnosti musí být nejpozději {{latest}}, tedy den před začátkem termínu.",
   "PAYMENT_DATE_IN_PAST": "Datum nesmí být v minulosti.",
+  "PAYMENT_DUE_DATE_CHANGED": "Splatnost se od náhledu změnila. Obnovte historii a zkontrolujte nový náhled před uložením.",
   "PAYMENT_RECEIPT_ALREADY_CANCELLED": "Původní zápis již někdo opravil nebo zrušil. Obnovte historii.",
   "PAYMENT_REMINDER_NOT_ALLOWED": "Výzvu k zaplacení už nelze této přihlášce poslat: už odešla, je vypnutá, nebo není dluh po splatnosti.",
   "PAYMENT_TERM_NOT_IN_APPLICATION": "Vybraný termín k této přihlášce nepatří.",
