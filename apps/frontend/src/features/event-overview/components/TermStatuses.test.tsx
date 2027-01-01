@@ -9,6 +9,7 @@ import { applicationKeys, eventKeys } from "@/lib/queryKeys"
 import { footerButtonNames } from "@/test/dialog-footer"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
 import { TermStatuses } from "@/features/event-overview/components/TermStatuses"
 
@@ -537,17 +538,24 @@ describe("TermStatuses", () => {
   }
 
   /**
-   * `/terms` answers `after()` once `change()` ran; the options follow late, so the row is without a
-   * menu for a while.
+   * `/terms` answers `after` and the options `options(true)` once the returned function ran; one of
+   * the two reloads arrives late, by default the options, so the row is without a menu for a while.
    */
-  function reloading(before: object[], after: object[], options: (isAfter: boolean) => object[]) {
+  function reloading(
+    before: object[],
+    after: object[],
+    options: (isAfter: boolean) => object[],
+    late: "terms" | "change-options" = "change-options",
+  ) {
     let isAfter = false
     get.mockImplementation((path: string) => ({
       json: async () => {
-        if (path.endsWith("/terms")) return isAfter ? after : before
         if (path.endsWith("change-preview")) return preview
-        if (!path.endsWith("change-options")) return new Promise<never>(() => undefined)
-        if (isAfter) await new Promise((resolve) => setTimeout(resolve, 100))
+        if (!path.endsWith("/terms") && !path.endsWith("change-options")) {
+          return new Promise<never>(() => undefined)
+        }
+        if (isAfter && path.endsWith(late)) await new Promise((resolve) => setTimeout(resolve, 100))
+        if (path.endsWith("/terms")) return isAfter ? after : before
         return options(isAfter)
       },
     }))
@@ -574,6 +582,104 @@ describe("TermStatuses", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     await waitFor(() => expect(trigger()).toHaveFocus())
   })
+
+  async function openTermChange(user: ReturnType<typeof userEvent.setup>, name = "Change term") {
+    await openMenu(user)
+    await user.click(screen.getByRole("menuitem", { name }))
+    return screen.findByRole("dialog")
+  }
+  const card = () => screen.getByRole("list").parentElement
+  const confirmed = term({ status: "CONFIRMED", allowedStatuses: [] })
+
+  it("shows the reloaded dates of the term being swapped", async () => {
+    const move = reloading(
+      [confirmed],
+      [{ ...confirmed, name: "Moved", startsOn: "2027-07-14" }],
+      () => [option("t1", true), option("t2", false)],
+    )
+    const { client } = setup()
+    const dialog = await openTermChange(userEvent.setup())
+
+    move()
+    await client.invalidateQueries()
+
+    expect(await within(dialog).findByText(/^Moved/)).toHaveTextContent(/14/)
+  })
+
+  it.each([
+    ["Change term", "the swapped term is archived", confirmed, "ARCHIVED"],
+    ["Restore term", "the cancelled term is restored elsewhere", cancelled, "CONFIRMED"],
+  ])("ends „%s“ when %s", async (action, _, before, status) => {
+    // The options still offer the same: only `/terms` tells that the source is gone.
+    const move = reloading([before], [{ ...before, status }], () => [
+      option("t1", action === "Change term"),
+      option("t2", false),
+      ...(action === "Restore term" ? [] : [option("t3", false)]),
+    ])
+    const { client } = setup()
+    const user = userEvent.setup()
+    await openTermChange(user, action)
+
+    move()
+    await client.invalidateQueries()
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await waitFor(() => expect(status === "ARCHIVED" ? card() : trigger()).toHaveFocus())
+  })
+
+  it.each(["terms", "change-options"] as const)(
+    "moves the focus to the card when a lost term change leaves no menu, %s arriving late",
+    async (late) => {
+      // Cancelled by someone else and not offered for restoration: the row ends up without a menu.
+      const withdraw = reloading(
+        [confirmed],
+        [cancelled],
+        (isAfter) => [{ ...option("t1", !isAfter), canAdd: false }, option("t2", false)],
+        late,
+      )
+      const { client } = setup()
+      await openTermChange(userEvent.setup())
+
+      withdraw()
+      await client.invalidateQueries()
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+      await waitFor(() => expect(card()).toHaveFocus())
+      expect(screen.queryByRole("button", { name: "More actions: T1" })).not.toBeInTheDocument()
+    },
+  )
+
+  it.each(["Change term", "Change status", "Withdraw"])(
+    "keeps „%s“ closed after a failed reload and its retry",
+    async (action) => {
+      let isFailing = false
+      get.mockImplementation((path: string) => ({
+        json: () =>
+          path.endsWith("/terms")
+            ? isFailing
+              ? Promise.reject(new Error("offline"))
+              : Promise.resolve([term()])
+            : path.endsWith("change-options")
+              ? Promise.resolve([option("t1", true), option("t2", false)])
+              : new Promise<never>(() => undefined),
+      }))
+      const { client } = setup()
+      const user = userEvent.setup()
+      await openMenu(user)
+      await user.click(screen.getByRole("menuitem", { name: action }))
+      expect(await screen.findByRole("dialog")).toBeVisible()
+
+      isFailing = true
+      // Only `/terms`: the withdrawal preview above never answers.
+      await client.invalidateQueries({ queryKey: overviewKeys.termStatuses("a1") })
+      const retry = await screen.findByRole("button", { name: "Try again" })
+      isFailing = false
+      await user.click(retry)
+
+      expect(await screen.findByRole("button", { name: "More actions: T1" })).toBeVisible()
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    },
+  )
 
   it("returns the focus to the term's ⋯ once a term change is reloaded", async () => {
     const swap = reloading(

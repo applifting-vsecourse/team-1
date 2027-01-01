@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useIsFetching, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { apiErrorCode } from "@/lib/api-client"
@@ -20,18 +20,21 @@ export function useOrganizerTermChange({
   applicationId,
   term,
   existingTermIds,
+  isSourceGone = false,
   onClose,
   onSaved,
 }: {
   applicationId: string
   term: TermStatusDetail | null
   existingTermIds: string[]
+  isSourceGone?: boolean
   onClose?: () => void
   onSaved?: () => void
 }) {
   const { t } = useTranslation("eventOverview")
   const client = useQueryClient()
   const options = useQuery(termChangeOptionsQueryOptions(applicationId))
+  const fetchingTerms = useIsFetching({ queryKey: overviewKeys.termStatuses(applicationId) })
   const isRestore = term?.status === "CANCELLED"
   const isAddOnly = !term || isRestore
   const action: "restore" | "add" = isRestore ? "restore" : "add"
@@ -41,7 +44,7 @@ export function useOrganizerTermChange({
   const [shouldShowCapacityError, setShowCapacityError] = useState(false)
 
   const current = options.data?.filter((row) => row.selected) ?? []
-  const candidates = termChangeCandidates(options.data, term, existingTermIds)
+  const candidates = isSourceGone ? [] : termChangeCandidates(options.data, term, existingTermIds)
   const next = candidates.find((row) => row.id === (isRestore ? term.termId : nextId))
   const keptIds = isAddOnly
     ? []
@@ -109,10 +112,16 @@ export function useOrganizerTermChange({
     }
   }
 
-  // Another action took the last term on offer, or withdrew the term being swapped: end this one, or
-  // its dialog would offer a swap that cannot happen, or reopen on its own once a term is on offer.
+  // Another action took the last term on offer, or the term being swapped or restored: end this one,
+  // or its dialog would offer what cannot happen, or reopen on its own once a term is on offer.
+  // Only once both reloads are in: the focus has to land on what is left of the rows.
+  const isReloading = options.isFetching || fetchingTerms > 0
   const isOfferGone =
-    isOpen && options.data !== undefined && candidates.length === 0 && !mutation.isPending
+    isOpen &&
+    options.data !== undefined &&
+    candidates.length === 0 &&
+    !mutation.isPending &&
+    !isReloading
   const [hasLostOffer, setHasLostOffer] = useState(false)
   if (isOfferGone) {
     reset()

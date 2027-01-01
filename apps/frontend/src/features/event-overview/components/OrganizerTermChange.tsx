@@ -42,6 +42,7 @@ export function OrganizerTermChange({
   application,
   term,
   existingTermIds = [],
+  isSourceGone,
   triggerClassName,
   onClose,
   onSaved,
@@ -54,6 +55,8 @@ export function OrganizerTermChange({
    */
   term: TermStatusDetail | null
   existingTermIds?: string[]
+  /** The reloaded data no longer has `term` in the state the dialog was opened for. */
+  isSourceGone?: boolean
   triggerClassName?: string
   onClose?: () => void
   /** The data is reloaded after a change, or the offer behind the open dialog disappeared. */
@@ -78,7 +81,14 @@ export function OrganizerTermChange({
     selectTerm,
     confirmCapacity,
     submit,
-  } = useOrganizerTermChange({ applicationId, term, existingTermIds, onClose, onSaved })
+  } = useOrganizerTermChange({
+    applicationId,
+    term,
+    existingTermIds,
+    isSourceGone,
+    onClose,
+    onSaved,
+  })
   const actionLabel = t(isAddOnly ? `termChange.${action}.label` : "termChange.trigger")
   const original = isAddOnly ? null : term
   const selectId = useId()

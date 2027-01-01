@@ -22,6 +22,13 @@ export function useTermDialogs(cardRef: RefObject<HTMLDivElement | null>) {
     setWithdrawal,
     termChange,
     setTermChange,
+    isAnyOpen: Boolean(paymentTermId ?? change ?? withdrawal ?? termChange),
+    closeAll: () => {
+      setPaymentTermId(null)
+      setChange(null)
+      setWithdrawal(null)
+      setTermChange(null)
+    },
     openStatusChange: (term: TermStatusDetail, trigger: HTMLElement) => {
       focus.remember(trigger)
       setChange(term)

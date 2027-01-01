@@ -37,6 +37,8 @@ export function TermStatuses({
   const dialogs = useTermDialogs(cardRef)
   if (isPending) return <LoadingState />
   if (error) {
+    // The dialogs leave the page with the rows; kept open, they would come back after the retry.
+    if (dialogs.isAnyOpen) dialogs.closeAll()
     return (
       <ErrorState
         title={t("termStatus.errorTitle")}
@@ -108,6 +110,7 @@ export function TermStatuses({
         dialogs={dialogs}
         applicationId={applicationId}
         application={application}
+        terms={data}
         activeTerms={active}
         hasPayments={hasPayments}
       />

@@ -11,17 +11,26 @@ export function TermDialogs({
   dialogs,
   applicationId,
   application,
+  terms,
   activeTerms,
   hasPayments,
 }: {
   dialogs: ReturnType<typeof useTermDialogs>
   applicationId: string
   application: PaymentApplication | undefined
+  terms: TermStatusDetail[]
   activeTerms: TermStatusDetail[]
   hasPayments: boolean
 }) {
   const { focus, change, withdrawal, termChange } = dialogs
   const paymentTerm = application?.terms.find((term) => term.termId === dialogs.paymentTermId)
+  // A swap needs its term still active, a restoration still cancelled.
+  const source = terms.find(
+    (term) =>
+      term.termId === termChange?.termId &&
+      term.status !== "ARCHIVED" &&
+      (term.status === "CANCELLED") === (termChange.status === "CANCELLED"),
+  )
 
   return (
     <>
@@ -62,7 +71,8 @@ export function TermDialogs({
         <OrganizerTermChange
           applicationId={applicationId}
           application={application}
-          term={termChange}
+          term={source ?? termChange}
+          isSourceGone={!source}
           onSaved={() => dialogs.settleOnTerm(termChange.termId)}
           onClose={() => {
             dialogs.setTermChange(null)
