@@ -34,7 +34,7 @@ export function useReserveForm(
     defaultValues: { amount: reserve ? groupAmount(String(reserve.amount), language) : "" },
   })
   const mutation = useMutation({
-    mutationFn: (amount: number) => saveReserve(eventId, amount, reserve?.id),
+    mutationFn: (amount: number) => saveReserve(eventId, amount, reserve),
     // The dialog stays pending until the list is current, also after a refused change.
     onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })

@@ -53,33 +53,47 @@ export function expenseVersionError(
 /** A draw's preview excludes the edited expense, so it cannot detect a concurrent correction. */
 export function expenseEditError(
   current: StoredExpense,
-  edit: ExpenseInput & OriginalExpense,
+  edit: ExpenseInput & OriginalExpense & { removeReceiptIds?: string[] },
   currentReserveId?: string,
+  pending?: ReceiptChanges,
 ): ErrorCode | null {
-  if (!current.fromReserve && !edit.fromReserve && !edit.originalFromReserve) {
+  const involvesReserve = current.fromReserve || edit.fromReserve || edit.originalFromReserve
+  if (!involvesReserve) {
     // Older clients editing ordinary expenses predate the version field.
-    if (edit.originalVersion === undefined || sameExpense(current, edit)) return null
-    return expenseVersionError(current, edit.originalVersion)
+    if (edit.originalVersion === undefined) return null
+  } else {
+    if (
+      current.fromReserve !== edit.fromReserve &&
+      current.fromReserve !== edit.originalFromReserve
+    )
+      return "COST_EXPENSE_SOURCE_CHANGED"
+    if (
+      typeof edit.originalFromReserve !== "boolean" ||
+      !edit.originalVersion ||
+      !Number.isSafeInteger(edit.originalAmount) ||
+      (edit.originalFromReserve && !edit.originalReserveId)
+    )
+      return "VALIDATION_FAILED"
+    if (
+      current.fromReserve &&
+      edit.originalFromReserve &&
+      currentReserveId !== edit.originalReserveId
+    )
+      return "COST_EXPENSE_SOURCE_CHANGED"
   }
-  if (current.fromReserve !== edit.fromReserve && current.fromReserve !== edit.originalFromReserve)
-    return "COST_EXPENSE_SOURCE_CHANGED"
-  if (
-    typeof edit.originalFromReserve !== "boolean" ||
-    !edit.originalVersion ||
-    !Number.isSafeInteger(edit.originalAmount) ||
-    (edit.originalFromReserve && !edit.originalReserveId)
-  )
-    return "VALIDATION_FAILED"
-  if (
-    current.fromReserve &&
-    edit.originalFromReserve &&
-    currentReserveId !== edit.originalReserveId
-  )
-    return "COST_EXPENSE_SOURCE_CHANGED"
-  // The first attempt may already have saved the new source and amount before the response was lost.
-  if (sameExpense(current, edit)) return null
-  if (current.fromReserve !== edit.originalFromReserve) return "COST_EXPENSE_SOURCE_CHANGED"
-  if (current.amount !== edit.originalAmount) return "COST_EXPENSE_AMOUNT_CHANGED"
+  if (sameExpense(current, edit)) {
+    // A retry must not restore a deleted upload. Discarding an unconfirmed selection by
+    // key is still safe: it only undoes that selection from the previous attempt.
+    if (
+      !pending?.additions.length &&
+      pending?.legacy === undefined &&
+      !edit.removeReceiptIds?.length
+    )
+      return null
+  } else if (involvesReserve) {
+    if (current.fromReserve !== edit.originalFromReserve) return "COST_EXPENSE_SOURCE_CHANGED"
+    if (current.amount !== edit.originalAmount) return "COST_EXPENSE_AMOUNT_CHANGED"
+  }
   return expenseVersionError(current, edit.originalVersion)
 }
 

@@ -12,6 +12,7 @@ import { footerButtonNames } from "@/test/dialog-footer"
 
 import type { Expense } from "@/features/economics/api/costs"
 import { CostsPage } from "@/features/economics/components/CostsPage"
+import { draw, reserveOf } from "@/features/economics/lib/reserve.fixture"
 
 const deposit = {
   id: "deposit",
@@ -925,6 +926,52 @@ describe("CostsPage · expenses of an item", () => {
     expect(footerButtonNames()).toEqual(["Cancel", "Delete with expenses"])
     await user.click(dialog.getByRole("button", { name: "Cancel" }))
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(writes).toEqual([])
+  })
+
+  const openItemEdit = async () => {
+    const user = userEvent.setup()
+    const table = await findTable()
+    await user.click(table.getByRole("button", { name: "More actions: Venue rental" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }))
+    const edit = within(await screen.findByRole("dialog", { name: "Edit item" }))
+    return { user, table, edit }
+  }
+
+  it.each([true, false])(
+    "counts an expense once when its source changes during item editing (now from reserve: %s)",
+    async (isFromReserve) => {
+      const expense = draw("d1", 80, "Repair", "rent")
+      const ordinary = { ...overview({ ...expense, fromReserve: false }), reserve: reserveOf(100) }
+      const drawn = { ...overview(), reserve: reserveOf(100, [expense]) }
+      const list = isFromReserve ? ordinary : drawn
+      renderPage(list)
+      const { user, table, edit } = await openItemEdit()
+
+      Object.assign(list, isFromReserve ? drawn : ordinary)
+      window.dispatchEvent(new Event("visibilitychange"))
+      await table.findByText(isFromReserve ? "Left: CZK 20" : "Left: CZK 100")
+      await user.click(edit.getByRole("button", { name: "Delete item" }))
+
+      const dialog = await screen.findByRole("dialog", { name: "Delete item?" })
+      expect(dialog).toHaveAccessibleDescription(
+        /Its expenses will be deleted too: 1 \(total CZK\s80\)/,
+      )
+    },
+  )
+
+  it("does not offer to delete a replacement item with the same name", async () => {
+    const list = overview(deposit)
+    const writes = renderPage(list)
+    const { user, edit } = await openItemEdit()
+    list.categories[0]!.items[0]!.id = "replacement"
+    window.dispatchEvent(new Event("visibilitychange"))
+    await waitFor(() =>
+      expect(document.querySelector('[data-cost-item="replacement"]')).not.toBeNull(),
+    )
+    await user.click(edit.getByRole("button", { name: "Delete item" }))
+
+    expect(screen.queryByRole("dialog")).toBeNull()
     expect(writes).toEqual([])
   })
 

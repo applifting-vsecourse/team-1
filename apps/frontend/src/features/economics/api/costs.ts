@@ -260,8 +260,14 @@ export const setCostItemClosed = async (eventId: string, itemId: string, isClose
 
 const reservePath = (eventId: string) => `organizer/events/${eventId}/economics/reserve`
 
-export const saveReserve = async (eventId: string, amount: number, reserveId?: string) =>
-  savedSchema.parse(await api.put(reservePath(eventId), { json: { amount, reserveId } }).json())
+export const saveReserve = async (
+  eventId: string,
+  amount: number,
+  original?: Pick<Reserve, "id" | "amount">,
+) => {
+  const json = { amount, reserveId: original?.id, originalAmount: original?.amount }
+  return savedSchema.parse(await api.put(reservePath(eventId), { json }).json())
+}
 
 export const setReserveClosed = async (eventId: string, reserveId: string, isClosed: boolean) => {
   const path = `${reservePath(eventId)}/${isClosed ? "close" : "reopen"}`

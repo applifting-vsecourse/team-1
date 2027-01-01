@@ -137,6 +137,15 @@ export function CostsPage({
   const addReserve = () => {
     setDialog({ kind: "reserve" })
   }
+  const listedItems = () =>
+    overview?.categories.flatMap(({ id, name, items }) =>
+      items.map((item) => ({ ...item, categoryId: id, categoryName: name })),
+    ) ?? []
+  const openItemDeletion = (target: ListedCostItem) => {
+    // An expense may have moved between the item and the reserve while the edit form was open.
+    const item = listedItems().find(({ id }) => id === target.id)
+    setDialog(item ? { kind: "delete", item } : null)
+  }
   const setItemOpen = (itemId: string, isOpen: boolean) => {
     setOpenIds((ids) => {
       const next = new Set(ids)
@@ -352,9 +361,7 @@ export function CostsPage({
               reserve && !selectedCategory
                 ? {
                     reserve,
-                    items: overview.categories.flatMap(({ id, name, items }) =>
-                      items.map((item) => ({ ...item, categoryId: id, categoryName: name })),
-                    ),
+                    items: listedItems(),
                     isOpen: isReserveOpen,
                     onOpenChange: setIsReserveOpen,
                     actions: {
@@ -391,9 +398,7 @@ export function CostsPage({
               onEdit: (item) => {
                 setDialog({ kind: "edit", item })
               },
-              onDelete: (item) => {
-                setDialog({ kind: "delete", item })
-              },
+              onDelete: openItemDeletion,
               onSetClosed: (item, isClosed) => {
                 closing.mutate({ item, isClosed })
               },
@@ -475,13 +480,7 @@ export function CostsPage({
         <CostItemDialog
           eventId={eventId}
           item={dialog.kind === "edit" ? dialog.item : undefined}
-          onDelete={
-            dialog.kind === "edit"
-              ? () => {
-                  setDialog({ kind: "delete", item: dialog.item })
-                }
-              : undefined
-          }
+          onDelete={dialog.kind === "edit" ? () => openItemDeletion(dialog.item) : undefined}
           onClose={close}
           onCloseAutoFocus={focusBack}
         />

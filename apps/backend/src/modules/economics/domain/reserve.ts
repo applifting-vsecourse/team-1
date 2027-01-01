@@ -27,11 +27,23 @@ export const checkReserve = (input: {
 export const reserveDeletionError = (drawn: number): ErrorCode | null =>
   drawn > 0 ? "COST_RESERVE_HAS_EXPENSES" : null
 
-// An add dialog must not overwrite a concurrent creation, nor an edit recreate a deleted reserve.
-export function reserveSaveError(current: Reserve | null, reserveId?: string): ErrorCode | null {
-  if (reserveId === undefined) return current ? "COST_RESERVE_CHANGED" : null
+export type OriginalReserve = { reserveId?: string; originalAmount?: unknown }
+
+export function reserveSaveError(
+  current: Reserve | null,
+  { reserveId, originalAmount, amount }: OriginalReserve & { amount: number },
+): ErrorCode | null {
+  if (reserveId === undefined) {
+    if (originalAmount !== undefined) return "VALIDATION_FAILED"
+    return current ? "COST_RESERVE_CHANGED" : null
+  }
   if (!current || current.id !== reserveId) return "FORBIDDEN"
-  return isClosed(current) ? "COST_RESERVE_CLOSED" : null
+  if (isClosed(current)) return "COST_RESERVE_CLOSED"
+  if ("error" in checkReserve({ amount: originalAmount })) return "VALIDATION_FAILED"
+  // An identical retry after a lost response already has the desired amount.
+  return current.amount === originalAmount || current.amount === amount
+    ? null
+    : "COST_RESERVE_CHANGED"
 }
 
 /** Both assigning an expense to the reserve and taking one out change its draws (D-396). */

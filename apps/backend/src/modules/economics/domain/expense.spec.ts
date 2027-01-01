@@ -75,6 +75,35 @@ describe("expenseEditError", () => {
     expect(expenseEditError(draw, ordinary, "A")).toBe("COST_EXPENSE_SOURCE_CHANGED")
   })
 
+  it.each([false, true])(
+    "checks the version for pending receipt writes even with identical fields (draw=%s)",
+    (fromReserve) => {
+      const current = fromReserve ? draw : ordinary
+      const stale = {
+        ...current,
+        ...original,
+        originalFromReserve: fromReserve,
+        originalVersion: "old",
+      }
+      const file = { fileName: "fuel.png", contentType: "image/png", data: new Uint8Array() }
+      const pending = { additions: [], removeIds: [], legacy: undefined }
+      const addition = { ...pending, additions: [file] }
+      expect(expenseEditError(current, stale, "A", pending)).toBeNull()
+      expect(expenseEditError(current, stale, "A", addition)).toBe("COST_EXPENSE_CHANGED")
+      expect(expenseEditError(current, { ...stale, originalVersion }, "A", addition)).toBeNull()
+      expect(expenseEditError(current, stale, "A", { ...pending, legacy: file })).toBe(
+        "COST_EXPENSE_CHANGED",
+      )
+      const removeIds = ["old"]
+      expect(
+        expenseEditError(current, { ...stale, removeReceiptIds: removeIds }, "A", {
+          ...pending,
+          removeIds,
+        }),
+      ).toBe("COST_EXPENSE_CHANGED")
+    },
+  )
+
   it.each([true, false])(
     "preserves corrected details when switching the source (draw=%s)",
     (fromReserve) => {

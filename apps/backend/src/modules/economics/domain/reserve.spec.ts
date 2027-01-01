@@ -192,13 +192,31 @@ describe("the amount of the reserve", () => {
 describe("changing a reserve and its draws (D-396)", () => {
   it("only creates a missing reserve and edits the original open reserve", () => {
     const open = reserve(100)
-    expect(reserveSaveError(null)).toBeNull()
-    expect(reserveSaveError(open)).toBe("COST_RESERVE_CHANGED")
-    expect(reserveSaveError(open, open.id)).toBeNull()
-    expect(reserveSaveError(null, open.id)).toBe("FORBIDDEN")
-    expect(reserveSaveError(open, "removed")).toBe("FORBIDDEN")
-    expect(reserveSaveError(reserve(100, new Date()), open.id)).toBe("COST_RESERVE_CLOSED")
+    const edit = { reserveId: open.id, originalAmount: 100, amount: 200 }
+    expect(reserveSaveError(null, { amount: 100 })).toBeNull()
+    expect(reserveSaveError(open, { amount: 100 })).toBe("COST_RESERVE_CHANGED")
+    expect(reserveSaveError(null, { amount: 200, originalAmount: 100 })).toBe("VALIDATION_FAILED")
+    expect(reserveSaveError(open, edit)).toBeNull()
+    expect(reserveSaveError(null, edit)).toBe("FORBIDDEN")
+    expect(reserveSaveError(open, { ...edit, reserveId: "removed" })).toBe("FORBIDDEN")
+    expect(reserveSaveError(reserve(200, new Date()), edit)).toBe("COST_RESERVE_CLOSED")
   })
+
+  it("allows an identical retry but protects a later correction to the same reserve", () => {
+    const edit = { reserveId: "reserve", originalAmount: 0, amount: 100 }
+    expect(reserveSaveError(reserve(0), edit)).toBeNull()
+    expect(reserveSaveError(reserve(100), edit)).toBeNull()
+    expect(reserveSaveError(reserve(25_000), edit)).toBe("COST_RESERVE_CHANGED")
+  })
+
+  it.each([undefined, null, "100", 0.5, -1, MAX_RESERVE_AMOUNT_CZK + 1])(
+    "rejects an edit with original amount %p even if the requested amount matches",
+    (originalAmount) => {
+      expect(
+        reserveSaveError(reserve(100), { reserveId: "reserve", originalAmount, amount: 100 }),
+      ).toBe("VALIDATION_FAILED")
+    },
+  )
 
   it("allows deletion only before any draws or after all of them have been removed", () => {
     expect(reserveDeletionError(0)).toBeNull()

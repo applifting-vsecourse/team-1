@@ -46,8 +46,11 @@ describe("budget reserve (integration)", () => {
 
   const event = (id = eventId): string => `/organizer/events/${id}`
   const reservePath = (id = eventId): string => `${event(id)}/economics/reserve`
-  const putReserve = (amount: unknown, reserveId?: string): Promise<Response> =>
-    send("PUT", reservePath(), olga, { amount, reserveId })
+  const putReserve = (
+    amount: unknown,
+    reserveId?: string,
+    originalAmount?: unknown,
+  ): Promise<Response> => send("PUT", reservePath(), olga, { amount, reserveId, originalAmount })
   const changeState = (
     reserveId: string,
     action: "close" | "reopen",
@@ -141,7 +144,7 @@ describe("budget reserve (integration)", () => {
 
     it("changes the amount of the one reserve of the event", async () => {
       const id = await createReserve(20_000)
-      const response = await putReserve(25_000, id)
+      const response = await putReserve(25_000, id, 20_000)
       expect(response.status).toBe(200)
       expect(await response.json()).toEqual({ id })
 
@@ -173,12 +176,39 @@ describe("budget reserve (integration)", () => {
       expect(await code(response)).toBe("VALIDATION_FAILED")
     }
 
+    it("keeps a correction after a stale save and accepts its own retry without rewriting", async () => {
+      const id = await createReserve(100)
+      const correction = (): Promise<Response> => putReserve(25_000, id, 100)
+      expect((await correction()).status).toBe(200)
+      const corrected = await prisma.eventReserve.findUniqueOrThrow({ where: { id } })
+      expect(corrected.amount).toBe(25_000)
+
+      const stale = await putReserve(100, id, 100)
+      expect(stale.status).toBe(409)
+      expect(await code(stale)).toBe("COST_RESERVE_CHANGED")
+      await expectRejected(await putReserve(100, id))
+      await expectRejected(await putReserve(100, id, "25000"))
+      const retry = await correction()
+      expect(retry.status).toBe(200)
+      expect(await retry.json()).toEqual({ id })
+      expect(await prisma.eventReserve.findUniqueOrThrow({ where: { id } })).toEqual(corrected)
+    })
+
+    it("accepts only one of two concurrent changes based on the same amount", async () => {
+      const id = await createReserve(0)
+      const responses = await Promise.all([putReserve(100, id, 0), putReserve(250, id, 0)])
+      expect(responses.map(({ status }) => status).sort()).toEqual([200, 409])
+      const winner = responses[0].status === 200 ? 0 : 1
+      expect(await code(responses[1 - winner])).toBe("COST_RESERVE_CHANGED")
+      expect((await overview()).reserve?.amount).toBe(winner === 0 ? 100 : 250)
+    })
+
     it("keeps the plan exact when adding or editing either the reserve or an item", async () => {
       await seedNearLimit()
       await expectRejected(await putReserve(10_992))
       const id = await createReserve(10_990)
-      expect((await putReserve(10_991, id)).status).toBe(200)
-      await expectRejected(await putReserve(10_992, id))
+      expect((await putReserve(10_991, id, 10_990)).status).toBe(200)
+      await expectRejected(await putReserve(10_992, id, 10_991))
 
       const items = `${event()}/cost-items`
       const item = { name: "Autobus", categoryId: transport, calculation: "FIXED" }
@@ -217,7 +247,7 @@ describe("budget reserve (integration)", () => {
       expect((await draw(2, null, { fromReserve: false })).status).toBe(201)
       await expectRejected(await putReserve(10_991))
       const id = await createReserve(10_989)
-      await expectRejected(await putReserve(10_991, id))
+      await expectRejected(await putReserve(10_991, id, 10_989))
       const item = { name: "Autobus", categoryId: transport, calculation: "FIXED", amount: 30_002 }
       await expectRejected(await send("PUT", `${event()}/cost-items/${bus}`, olga, item))
       expect(await overview()).toMatchObject({

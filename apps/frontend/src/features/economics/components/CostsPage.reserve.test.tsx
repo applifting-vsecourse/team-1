@@ -221,7 +221,11 @@ describe("CostsPage · budget reserve", () => {
 
     await waitFor(() =>
       expect(writes).toEqual([
-        ["PUT", "economics/reserve", { amount: 25_000, reserveId: "reserve" }],
+        [
+          "PUT",
+          "economics/reserve",
+          { amount: 25_000, reserveId: "reserve", originalAmount: 20_000 },
+        ],
       ]),
     )
   })
@@ -243,8 +247,28 @@ describe("CostsPage · budget reserve", () => {
     await user.click(save)
     await waitFor(() => expect(writes).toHaveLength(2))
     expect(writes.map(([, , body]) => body)).toEqual([
-      { amount: 100, reserveId: "original" },
-      { amount: 100, reserveId: "original" },
+      { amount: 100, reserveId: "original", originalAmount: 100 },
+      { amount: 100, reserveId: "original", originalAmount: 100 },
+    ])
+  })
+
+  it("keeps the amount from opening the edit dialog after a correction in another tab", async () => {
+    const user = userEvent.setup()
+    const list = overview(reserveOf(100))
+    const writes = renderPage(list, () => json({ code: "COST_RESERVE_CHANGED" }, 409))
+    const table = within(await screen.findByRole("table"))
+    const row = table.getByRole("row", { name: /^Budget reserve/ })
+    await user.click(table.getByRole("button", { name: "More actions: Budget reserve" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Edit reserve" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit reserve" }))
+
+    Object.assign(list, overview(reserveOf(25_000)))
+    window.dispatchEvent(new Event("visibilitychange"))
+    await waitFor(() => expect(text(row)).toContain("CZK 25,000"))
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    expect(await dialog.findByRole("alert")).toHaveTextContent("The reserve has changed")
+    expect(writes).toEqual([
+      ["PUT", "economics/reserve", { amount: 100, reserveId: "reserve", originalAmount: 100 }],
     ])
   })
 

@@ -2,6 +2,7 @@ import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import { closingChange, isClosed } from "@/modules/economics/domain/cost-item"
 import {
   checkReserve,
+  OriginalReserve,
   reserveDeletionError,
   reserveSaveError,
 } from "@/modules/economics/domain/reserve"
@@ -24,16 +25,18 @@ export class ReserveService {
   async save(
     user: Identity,
     eventId: string,
-    input: { amount?: unknown; reserveId?: string },
+    input: OriginalReserve & { amount?: unknown },
   ): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const checked = checkReserve(input)
     if ("error" in checked) throw new AppException(HttpStatus.BAD_REQUEST, checked.error)
     return this.unitOfWork.forEvent(eventId, async (tx) => {
       const current = await this.reserves.findByEvent(eventId, organizationId, tx)
-      const error = reserveSaveError(current, input.reserveId)
+      const error = reserveSaveError(current, { ...input, ...checked })
       if (error === "FORBIDDEN") throw this.forbidden()
+      if (error === "VALIDATION_FAILED") throw new AppException(HttpStatus.BAD_REQUEST, error)
       if (error) throw new AppException(HttpStatus.CONFLICT, error)
+      if (current?.amount === checked.amount) return { id: current.id }
       // The event may have been deleted while creation waited for its lock.
       if (!current && !(await this.reserves.eventExists(tx, eventId, organizationId)))
         throw this.forbidden()

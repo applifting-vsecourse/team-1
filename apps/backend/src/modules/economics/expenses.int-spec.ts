@@ -728,6 +728,75 @@ describe("expenses of cost items (integration)", () => {
     expect((await overview()).reserve?.expenses).toEqual([])
   })
 
+  it.each([true, false])(
+    "does not restore a deleted receipt on a lost-response retry (unchecking reserve=%s)",
+    async (fromReserve) => {
+      const path = fromReserve ? expenses() : unassigned()
+      const fields = { amount: 80, date: "2026-11-20" }
+      const reserveId = fromReserve ? await addReserve(100) : undefined
+      const create = await send("POST", path, olga, {
+        ...fields,
+        fromReserve,
+        reserveId,
+        reserveBalance: fromReserve ? 100 : undefined,
+      })
+      expect(create.status).toBe(201)
+      const { id } = (await create.json()) as { id: string }
+      const edit = `${path}/${id}`
+      const upload = {
+        ...fields,
+        fromReserve: false,
+        originalFromReserve: fromReserve,
+        originalAmount: fields.amount,
+        originalReserveId: reserveId,
+        originalVersion: await expenseVersion(id),
+        receiptKeys: [crypto.randomUUID()],
+      }
+      const save = (): Promise<Response> => attachBatch("PUT", edit, [{ name: "fuel.png" }], upload)
+      const read = async (): Promise<ListedExpense> =>
+        (fromReserve
+          ? (await listed()).expenses
+          : (await overview()).unassignedExpenses.expenses)[0]
+      expect((await save()).status).toBe(200)
+      const saved = await read()
+      expect(saved.receipts).toHaveLength(1)
+      expect((await save()).status).toBe(200)
+      expect(await read()).toEqual(saved)
+
+      const remove = await send("PUT", edit, olga, {
+        ...fields,
+        originalVersion: saved.version,
+        removeReceiptIds: [saved.receipts[0].id],
+      })
+      expect(remove.status).toBe(200)
+      const corrected = await read()
+      expect(corrected.receipts).toEqual([])
+      const retry = await save()
+      expect(retry.status).toBe(409)
+      expect(await code(retry)).toBe("COST_EXPENSE_CHANGED")
+      expect(await read()).toEqual(corrected)
+    },
+  )
+
+  it("lets a dialog discard only its unconfirmed selection after a lost response", async () => {
+    const fields = { amount: 80, date: "2026-11-20" }
+    const { id } = await record(fields)
+    const edit = `${expenses()}/${id}`
+    const input = { ...fields, originalVersion: await expenseVersion(id) }
+    const key = crypto.randomUUID()
+    const upload = await attachBatch("PUT", edit, [{ name: "lost.png" }], {
+      ...input,
+      receiptKeys: [key],
+    })
+    expect(upload.status).toBe(200)
+    const discard = { ...input, removeReceiptKeys: [key] }
+    expect((await send("PUT", edit, olga, discard)).status).toBe(200)
+    const corrected = await listed()
+    expect(corrected.expenses[0].receipts).toEqual([])
+    expect((await send("PUT", edit, olga, discard)).status).toBe(200)
+    expect(await listed()).toEqual(corrected)
+  })
+
   it("rolls back edits that include an invalid upload or a receipt ID from another expense", async () => {
     const created = await attachBatch("POST", expenses(), [{ name: "original.png" }])
     expect(created.status).toBe(201)

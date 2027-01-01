@@ -136,9 +136,6 @@ export class ExpensesService {
     const expense = this.checked(input)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const { current, reserve } = await this.loadEditable(tx, key, expense.fromReserve)
-      this.assertCurrent(expenseEditError(current, { ...input, ...expense }, reserve?.id))
-      if (expense.fromReserve && reserve)
-        await this.verifyDraw(tx, eventId, organizationId, reserve, input, current)
       const pending =
         receipts.removeIds.length || input.receiptKeys?.length || input.removeReceiptKeys?.length
           ? pendingReceiptChanges(
@@ -148,6 +145,9 @@ export class ExpensesService {
             )
           : receipts
       if (!pending) throw this.forbidden()
+      this.assertCurrent(expenseEditError(current, { ...input, ...expense }, reserve?.id, pending))
+      if (expense.fromReserve && reserve)
+        await this.verifyDraw(tx, eventId, organizationId, reserve, input, current)
       const update = expenseUpdate(current, expense, pending, new Date())
       if (!update) return
       await this.totals.assertExact(tx, eventId, organizationId, {

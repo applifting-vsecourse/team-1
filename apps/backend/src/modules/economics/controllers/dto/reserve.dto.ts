@@ -12,6 +12,15 @@ export class ReserveRequestDto {
   reserveId?: string
 
   @ApiProperty({
+    required: false,
+    minimum: 0,
+    maximum: MAX_RESERVE_AMOUNT_CZK,
+    description: "Amount shown when the edit dialog opened. Required with reserveId.",
+  })
+  @Allow()
+  originalAmount?: number
+
+  @ApiProperty({
     example: 20000,
     minimum: 0,
     maximum: MAX_RESERVE_AMOUNT_CZK,
