@@ -225,6 +225,8 @@ model Organization {
   costCategories   CostCategory[]
   costItems        CostItem[]
   expenses         Expense[]
+  recordedExpenseDrafts RecordedExpenseDraft[]
+  eventReserves    EventReserve[]
   incomeItems     IncomeItem[]
   cancellationFeeEntries CancellationFeeEntry[]
 
@@ -306,6 +308,37 @@ model CostItem {
   @@map("cost_item")
 }
 
+/// The budget reserve of an event (D-388): one fixed amount outside the categories that expenses
+/// can be drawn from, with or without a cost item.
+model EventReserve {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  event          Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId        String       @unique
+  // Whole CZK, 0 to 100 000 000.
+  amount         Int
+  // Closed, it counts only what was drawn (D-212). Reopening sets it back to null.
+  closedAt       DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @default(now()) @updatedAt
+
+  @@map("event_reserve")
+}
+
+/// A lost response can be retried even after the expense and its receipts have been deleted.
+/// Only the event-scoped digest of the draft key needs to survive that deletion.
+model RecordedExpenseDraft {
+  id             String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  event          Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId        String
+
+  @@index([eventId])
+  @@map("recorded_expense_draft")
+}
+
 /// A real expense of an event, recorded by hand (US-818).
 model Expense {
   id             String       @id @default(cuid())
@@ -321,6 +354,8 @@ model Expense {
   amount         Int
   date           DateTime     @db.Date
   description    String?
+  // Paid from the budget reserve (D-388): counted only there, never in the item the expense is for.
+  fromReserve    Boolean      @default(false)
   receipts       ExpenseReceipt[]
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @default(now()) @updatedAt
@@ -528,6 +563,8 @@ model Event {
   costCategories CostCategory[]
   costItems    CostItem[]
   expenses     Expense[]
+  recordedExpenseDrafts RecordedExpenseDraft[]
+  reserve      EventReserve?
   incomeItems IncomeItem[]
 
   bankTransactions BankTransaction[]

@@ -1,19 +1,26 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
   checkCostItem,
+  closingChange,
   CostItemInput,
   CostOverview,
   costOverview,
   countsParticipation,
-  hasExactTotals,
+  isClosed,
+  paidAmount,
+  plannedAmount,
+  PlannedCost,
 } from "@/modules/economics/domain/cost-item"
 import { Estimate, estimate } from "@/modules/economics/domain/estimate"
 import { eventResult, EventResult } from "@/modules/economics/domain/event-result"
 import { IncomeItem } from "@/modules/economics/domain/income-item"
+import { checkDraw } from "@/modules/economics/domain/reserve"
 import { CostCategoriesRepository } from "@/modules/economics/repositories/cost-categories.repository"
 import { CostItemsRepository } from "@/modules/economics/repositories/cost-items.repository"
 import { ExpensesRepository } from "@/modules/economics/repositories/expenses.repository"
 import { IncomeItemsRepository } from "@/modules/economics/repositories/income-items.repository"
+import { ReserveRepository } from "@/modules/economics/repositories/reserve.repository"
+import { CostTotalsService } from "@/modules/economics/services/cost-totals.service"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
@@ -26,6 +33,8 @@ export class CostItemsService {
     private readonly categories: CostCategoriesRepository,
     private readonly expenses: ExpensesRepository,
     private readonly incomeItems: IncomeItemsRepository,
+    private readonly reserves: ReserveRepository,
+    private readonly totals: CostTotalsService,
     private readonly access: OrganizationAccessService,
     private readonly unitOfWork: UnitOfWork,
   ) {}
@@ -35,16 +44,20 @@ export class CostItemsService {
     eventId: string,
   ): Promise<CostOverview & { result: EventResult; estimate: Estimate; incomes: IncomeItem[] }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const [categories, items, terms, expenses, incomes, estimateTerms] = await Promise.all([
-      this.categories.findByEvent(eventId, organizationId),
-      this.items.findByEvent(eventId, organizationId),
-      this.items.findTermPayments(eventId, organizationId),
-      this.expenses.findByEvent(eventId, organizationId),
-      this.incomeItems.findByEvent(eventId, organizationId),
-      this.items.findEstimateTerms(eventId, organizationId),
-    ])
+    const [categories, items, terms, expenses, incomes, estimateTerms, reserve] =
+      await this.unitOfWork.readSnapshot((tx) =>
+        Promise.all([
+          this.categories.findByEvent(eventId, organizationId, tx),
+          this.items.findByEvent(eventId, organizationId, tx),
+          this.items.findTermPayments(eventId, organizationId, tx),
+          this.expenses.findByEvent(eventId, organizationId, tx),
+          this.incomeItems.findByEvent(eventId, organizationId, tx),
+          this.items.findEstimateTerms(eventId, organizationId, tx),
+          this.reserves.findByEvent(eventId, organizationId, tx),
+        ]),
+      )
     const participantCount = terms.filter(({ status }) => countsParticipation(status)).length
-    const overview = costOverview(categories, items, participantCount, expenses)
+    const overview = costOverview(categories, items, participantCount, expenses, reserve)
     return {
       ...overview,
       incomes,
@@ -81,29 +94,36 @@ export class CostItemsService {
       if (!current) throw this.forbidden()
       if (current.closedAt) throw this.closed()
       const others = items.filter((row) => row.id !== id)
-      await this.assertSavable(eventId, organizationId, item, others, tx)
+      await this.assertSavable(eventId, organizationId, { ...item, id }, others, tx)
       await this.items.update(id, eventId, organizationId, item, tx)
     })
     return { id }
   }
 
-  /** Closes the item: it counts only what was paid, until it is reopened (D-212). */
-  async close(user: Identity, eventId: string, id: string): Promise<void> {
-    await this.setClosed(user, eventId, id, true)
-  }
-
-  async reopen(user: Identity, eventId: string, id: string): Promise<void> {
-    await this.setClosed(user, eventId, id, false)
-  }
-
-  private async setClosed(
+  async setClosed(
     user: Identity,
     eventId: string,
     id: string,
     closed: boolean,
-  ): Promise<void> {
+  ): Promise<{ forecastChange: number }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    if (!(await this.items.setClosed(id, eventId, organizationId, closed))) throw this.forbidden()
+    return this.unitOfWork.forEvent(eventId, async (tx) => {
+      const current = await this.expenses.loadItem({ costItemId: id, eventId, organizationId }, tx)
+      if (!current) throw this.forbidden()
+      const { item, participantCount, paidBefore } = current
+      const wasClosed = isClosed(item)
+      if (wasClosed === closed) return { forecastChange: 0 }
+      if (!closed) {
+        const items = await this.items.findByEvent(eventId, organizationId, tx)
+        await this.totals.assertExact(tx, eventId, organizationId, {
+          items: items.map((row) => (row.id === id ? { ...row, closedAt: null } : row)),
+        })
+      }
+      const plan = plannedAmount(item, participantCount)
+      const forecastChange = closingChange(plan, paidBefore, wasClosed, closed)
+      await this.items.setClosed(tx, id, eventId, organizationId, closed ? new Date() : null)
+      return { forecastChange }
+    })
   }
 
   async delete(
@@ -113,17 +133,24 @@ export class CostItemsService {
     confirmed: { expenseCount: number; expenseTotal: number },
   ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const result = await this.items.delete(id, eventId, organizationId, {
-      count: confirmed.expenseCount,
-      total: confirmed.expenseTotal,
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const item = await this.items.findForDeletion(tx, id, eventId, organizationId)
+      if (!item) throw this.forbidden()
+      if (item.closedAt) throw this.closed()
+      // Deleting an item deletes all its expenses, including draws listed under the reserve.
+      if (item.expenses.some((expense) => expense.fromReserve)) {
+        const checked = checkDraw(await this.reserves.findByEvent(eventId, organizationId, tx))
+        if ("error" in checked) throw new AppException(HttpStatus.CONFLICT, checked.error)
+      }
+      const count = item.expenses.length
+      const total = paidAmount(item.expenses)
+      if (count !== confirmed.expenseCount || total !== confirmed.expenseTotal)
+        throw new AppException(HttpStatus.CONFLICT, "COST_ITEM_EXPENSES_CHANGED", undefined, {
+          count: String(count),
+          total: String(total),
+        })
+      await this.items.delete(tx, id, eventId, organizationId)
     })
-    if (result === "MISSING") throw this.forbidden()
-    if (result === "CLOSED") throw this.closed()
-    if (typeof result === "object")
-      throw new AppException(HttpStatus.CONFLICT, "COST_ITEM_EXPENSES_CHANGED", undefined, {
-        count: String(result.count),
-        total: String(result.total),
-      })
   }
 
   /** The rules a new and a changed item share. */
@@ -145,13 +172,11 @@ export class CostItemsService {
   private async assertSavable(
     eventId: string,
     organizationId: string,
-    item: CostItemInput,
-    others: CostItemInput[],
+    item: PlannedCost,
+    others: PlannedCost[],
     tx: Transaction,
   ): Promise<void> {
-    // Only reachable with dozens of items at their technical maximum, so no message of its own.
-    if (!hasExactTotals([...others, item]))
-      throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+    await this.totals.assertExact(tx, eventId, organizationId, { items: [...others, item] })
     if (!(await this.items.holdCategory(item.categoryId, eventId, organizationId, tx)))
       throw new AppException(HttpStatus.CONFLICT, "COST_CATEGORY_REMOVED")
   }

@@ -33,7 +33,7 @@ export function DeleteExpenseDialog({
   const { t } = useTranslation("economics")
   const client = useQueryClient()
   const mutation = useMutation({
-    mutationFn: () => deleteExpense(eventId, itemId, expense.id),
+    mutationFn: () => deleteExpense(eventId, itemId, expense),
     onSuccess: () => {
       notify.success(t("expense.deleted"))
     },

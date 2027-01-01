@@ -56,6 +56,7 @@ describe("organization isolation of organizer endpoints (integration)", () => {
         prisma.changeRequest.findMany({ where, orderBy: { id: "asc" } }),
         prisma.costItem.findMany({ where, orderBy: { id: "asc" } }),
         prisma.expense.findMany({ where, orderBy: { id: "asc" } }),
+        prisma.eventReserve.findMany({ where, orderBy: { id: "asc" } }),
       ]),
     )
   }
@@ -111,6 +112,16 @@ describe("organization isolation of organizer endpoints (integration)", () => {
         body: { amount: 1, date: "2026-11-20" },
       },
       { method: "DELETE", path: `${e}/cost-items/unknown/expenses/unknown` },
+      { method: "PUT", path: `${e}/economics/reserve`, body: { amount: 20_000 } },
+      { method: "DELETE", path: `${e}/economics/reserve?reserveId=unknown` },
+      { method: "POST", path: `${e}/economics/reserve/close?reserveId=unknown` },
+      { method: "POST", path: `${e}/economics/reserve/reopen?reserveId=unknown` },
+      {
+        method: "POST",
+        path: `${e}/expenses`,
+        body: { amount: 1, fromReserve: true, reserveId: "unknown", reserveBalance: 100 },
+      },
+      { method: "GET", path: `${e}/expense-drafts/${randomUUID()}` },
       // transport
       { method: "GET", path: `${e}/transport` },
       {
