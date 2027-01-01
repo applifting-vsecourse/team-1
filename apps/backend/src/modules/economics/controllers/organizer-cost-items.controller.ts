@@ -115,6 +115,7 @@ export class OrganizerCostItemsController {
 
   @Post(":itemId/reopen")
   @HttpCode(204)
+  @ApiResponse({ status: 400, description: "VALIDATION_FAILED" })
   @ApiOperation({
     summary: "Reopen a closed cost item; reopening an open one changes nothing (US-821)",
   })

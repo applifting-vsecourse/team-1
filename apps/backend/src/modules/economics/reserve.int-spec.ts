@@ -145,7 +145,7 @@ describe("budget reserve (integration)", () => {
       expect((await overview()).reserve?.amount).toBe(25_000)
     })
 
-    it("keeps the plan exact when adding or editing either the reserve or an item", async () => {
+    const seedNearLimit = async (): Promise<void> => {
       const { organizationId } = await prisma.costItem.findUniqueOrThrow({
         where: { id: bus },
         select: { organizationId: true },
@@ -162,10 +162,15 @@ describe("budget reserve (integration)", () => {
           quantity: 100_000,
         })),
       })
-      const expectRejected = async (response: Response): Promise<void> => {
-        expect(response.status).toBe(400)
-        expect(await code(response)).toBe("VALIDATION_FAILED")
-      }
+    }
+
+    const expectRejected = async (response: Response): Promise<void> => {
+      expect(response.status).toBe(400)
+      expect(await code(response)).toBe("VALIDATION_FAILED")
+    }
+
+    it("keeps the plan exact when adding or editing either the reserve or an item", async () => {
+      await seedNearLimit()
       await expectRejected(await putReserve(10_992))
       const id = await createReserve(10_990)
       expect((await putReserve(10_991, id)).status).toBe(200)
@@ -176,6 +181,83 @@ describe("budget reserve (integration)", () => {
       await expectRejected(await send("POST", items, olga, { ...item, amount: 1 }))
       await expectRejected(await send("PUT", `${items}/${bus}`, olga, { ...item, amount: 30_001 }))
       expect((await overview()).total.plan).toBe(Number.MAX_SAFE_INTEGER)
+    })
+
+    it("allows an exact overdraft but rolls back a larger draw or edit", async () => {
+      await seedNearLimit()
+      const reserveId = await createReserve(10_989)
+      await expectRejected(await draw(10_993, null))
+      const saved = await draw(10_991, null)
+      expect(saved.status).toBe(201)
+      const { id } = (await saved.json()) as { id: string }
+      const edit = await send("PUT", `${event()}/expenses/${id}`, olga, {
+        amount: 10_993,
+        date: "2026-11-25",
+        originalFromReserve: true,
+        fromReserve: true,
+        reserveId,
+        reserveBalance: 10_989,
+      })
+      await expectRejected(edit)
+      expect(await overview()).toMatchObject({
+        reserve: { paid: 10_991, overdrawn: 2, expenses: [{ id, amount: 10_991 }] },
+        total: { forecast: Number.MAX_SAFE_INTEGER },
+      })
+    })
+
+    it("includes existing unassigned costs when increasing the reserve or item plan", async () => {
+      await seedNearLimit()
+      expect((await draw(2, null, { fromReserve: false })).status).toBe(201)
+      await expectRejected(await putReserve(10_991))
+      const id = await createReserve(10_989)
+      await expectRejected(await putReserve(10_991, id))
+      const item = { name: "Autobus", categoryId: transport, calculation: "FIXED", amount: 30_002 }
+      await expectRejected(await send("PUT", `${event()}/cost-items/${bus}`, olga, item))
+      expect(await overview()).toMatchObject({
+        reserve: { id, amount: 10_989 },
+        unassignedExpenses: { paid: 2 },
+        total: { plan: Number.MAX_SAFE_INTEGER - 2, forecast: Number.MAX_SAFE_INTEGER },
+      })
+    })
+
+    it("replaces a draw on edit and checks the new funding source before saving", async () => {
+      await seedNearLimit()
+      const reserveId = await createReserve(10_991)
+      const { id } = (await (await draw(10_991, null)).json()) as { id: string }
+      const path = `${event()}/expenses/${id}`
+      const edit = { amount: 2, date: "2026-11-25", originalFromReserve: true }
+      const result = await send("PUT", path, olga, {
+        ...edit,
+        fromReserve: true,
+        reserveId,
+        reserveBalance: 10_991,
+      })
+      expect(result.status).toBe(200)
+      await expectRejected(await send("PUT", path, olga, { ...edit, fromReserve: false }))
+      expect(await overview()).toMatchObject({
+        reserve: { paid: 2, expenses: [{ id, amount: 2 }] },
+        unassignedExpenses: { paid: 0 },
+        total: { forecast: Number.MAX_SAFE_INTEGER },
+      })
+    })
+
+    it.each(["reserve", "item"])("checks the forecast before reopening a %s", async (source) => {
+      await seedNearLimit()
+      const reserveId = await createReserve(10_991)
+      const change = (action: "close" | "reopen"): Promise<Response> =>
+        source === "reserve"
+          ? changeState(reserveId, action)
+          : send("POST", `${event()}/cost-items/${bus}/${action}`, olga)
+      expect((await change("close")).ok).toBe(true)
+      const saved = await draw(2, null, { fromReserve: false })
+      expect(saved.status).toBe(201)
+      const { id } = (await saved.json()) as { id: string }
+      await expectRejected(await change("reopen"))
+      const savedAmount = source === "reserve" ? 10_991 : 30_000
+      expect((await overview()).total.forecast).toBe(Number.MAX_SAFE_INTEGER - savedAmount + 2)
+      expect((await send("DELETE", `${event()}/expenses/${id}`, olga)).status).toBe(204)
+      expect((await change("reopen")).ok).toBe(true)
+      expect((await overview()).total.forecast).toBe(Number.MAX_SAFE_INTEGER)
     })
 
     it("keeps the first successful creation when two add dialogs submit together", async () => {

@@ -225,20 +225,33 @@ const countReserve = (reserve: Reserve, draws: Expense[]): CountedReserve => {
   }
 }
 
-/**
- * The plan still includes closed items and the full reserve. It must stay exact even at
- * the technical maximum number of participations.
- */
-export const hasExactTotals = (
-  items: Pick<CostItem, "calculation" | "amount" | "quantity">[],
-  reserve: Pick<Reserve, "amount"> | null,
-): boolean =>
-  Number.isSafeInteger(
-    items.reduce(
-      (total, item) => total + plannedAmount(item, MAX_EXACT_PARTICIPATIONS),
-      reserve?.amount ?? 0,
-    ),
-  )
+export type ExpenseAmount = Pick<Expense, "costItemId" | "fromReserve" | "amount">
+export type PlannedCost = CostItemInput & Partial<Pick<CostItem, "id" | "closedAt">>
+export type PlannedReserve = Pick<Reserve, "amount"> & Partial<Pick<Reserve, "closedAt">>
+
+// The plan includes closed rows. The forecast can exceed it through overdrafts and
+// unassigned expenses. Both must stay exact even at the technical participation limit.
+export function hasExactTotals(
+  items: PlannedCost[],
+  reserve: PlannedReserve | null,
+  expenses: ExpenseAmount[],
+): boolean {
+  const paid = new Map<string | null, number>()
+  let drawn = 0
+  for (const { costItemId, fromReserve, amount } of expenses) {
+    if (fromReserve) drawn += amount
+    else paid.set(costItemId, (paid.get(costItemId) ?? 0) + amount)
+  }
+  let plan = reserve?.amount ?? 0
+  let forecast = forecastAmount(plan, drawn, Boolean(reserve?.closedAt)) + (paid.get(null) ?? 0)
+  for (const item of items) {
+    const amount = plannedAmount(item, MAX_EXACT_PARTICIPATIONS)
+    plan += amount
+    forecast += forecastAmount(amount, item.id ? paid.get(item.id) : 0, Boolean(item.closedAt))
+  }
+  // Every row's forecast covers its paid amount, and all amounts are non-negative.
+  return Number.isSafeInteger(plan) && Number.isSafeInteger(forecast)
+}
 
 const isWholeNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0

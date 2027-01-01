@@ -1,7 +1,7 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
-import { CostItem, paidAmount } from "@/modules/economics/domain/cost-item"
+import { CostItem, ExpenseAmount, paidAmount } from "@/modules/economics/domain/cost-item"
 import { Expense, ExpenseInput } from "@/modules/economics/domain/expense"
 import { ExpenseReceipt, ReceiptChanges } from "@/modules/economics/domain/expense-receipt"
 import { countParticipations } from "@/modules/economics/repositories/cost-items.repository"
@@ -33,6 +33,24 @@ type ExpenseKeyScope = Omit<ExpenseKey, "id">
 @Injectable()
 export class ExpensesRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  async totalsBySource(
+    tx: Transaction,
+    eventId: string,
+    organizationId: string,
+    excludeId?: string,
+  ): Promise<ExpenseAmount[]> {
+    const groups = await prismaTransaction(tx).expense.groupBy({
+      by: ["costItemId", "fromReserve"],
+      where: { eventId, organizationId, ...(excludeId && { id: { not: excludeId } }) },
+      _sum: { amount: true },
+    })
+    return groups.map(({ costItemId, fromReserve, _sum }) => ({
+      costItemId,
+      fromReserve,
+      amount: _sum.amount ?? 0,
+    }))
+  }
 
   /** Oldest day first; expenses of one day in the order they were recorded. */
   async findByEvent(eventId: string, organizationId: string): Promise<Expense[]> {

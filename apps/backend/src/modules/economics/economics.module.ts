@@ -20,6 +20,7 @@ import { ReserveRepository } from "./repositories/reserve.repository"
 import { CancellationFeeService } from "./services/cancellation-fee.service"
 import { CostCategoriesService } from "./services/cost-categories.service"
 import { CostItemsService } from "./services/cost-items.service"
+import { CostTotalsService } from "./services/cost-totals.service"
 import { ExpensesService } from "./services/expenses.service"
 import { IncomeItemsService } from "./services/income-items.service"
 import { ReserveService } from "./services/reserve.service"
@@ -43,6 +44,7 @@ import { ReserveService } from "./services/reserve.service"
     CostCategoriesService,
     CostItemsRepository,
     CostItemsService,
+    CostTotalsService,
     ExpensesRepository,
     ExpensesService,
     IncomeItemsRepository,

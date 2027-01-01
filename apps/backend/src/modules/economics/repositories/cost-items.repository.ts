@@ -18,17 +18,6 @@ const select = {
   closedAt: true,
 } satisfies Prisma.CostItemSelect
 
-/** One write at a time per event, so two of them cannot pass the same check. */
-export const lockedByEvent = <T>(
-  prisma: PrismaService,
-  eventId: string,
-  write: (tx: Prisma.TransactionClient) => Promise<T>,
-): Promise<T> =>
-  prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM event WHERE id = ${eventId} FOR UPDATE`
-    return write(tx)
-  })
-
 /** Applications in a term that count (D-215): one per term, over all terms of the event. */
 export const countParticipations = (
   client: Prisma.TransactionClient,
@@ -153,30 +142,16 @@ export class CostItemsRepository {
     await client.costItem.delete({ where: { id, eventId, organizationId } })
   }
 
-  /**
-   * Closes the item, or reopens it; doing it twice changes nothing. Takes the lock of the
-   * expenses, so none is recorded while the item is being closed.
-   *
-   * @returns false when the event has no such item.
-   */
-  setClosed(
+  async setClosed(
+    tx: Transaction,
     id: string,
     eventId: string,
     organizationId: string,
-    closed: boolean,
-  ): Promise<boolean> {
-    return lockedByEvent(this.prisma, eventId, async (tx) => {
-      const item = await tx.costItem.findFirst({
-        where: { id, eventId, organizationId },
-        select: { closedAt: true },
-      })
-      if (!item) return false
-      if (Boolean(item.closedAt) !== closed)
-        await tx.costItem.updateMany({
-          where: { id, eventId, organizationId },
-          data: { closedAt: closed ? new Date() : null },
-        })
-      return true
+    closedAt: Date | null,
+  ): Promise<void> {
+    await prismaTransaction(tx).costItem.update({
+      where: { id, eventId, organizationId },
+      data: { closedAt },
     })
   }
 }

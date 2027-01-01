@@ -1,13 +1,13 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
-import { hasExactTotals, isClosed } from "@/modules/economics/domain/cost-item"
+import { isClosed } from "@/modules/economics/domain/cost-item"
 import {
   checkReserve,
   reserveClosingChange,
   reserveDeletionError,
   reserveSaveError,
 } from "@/modules/economics/domain/reserve"
-import { CostItemsRepository } from "@/modules/economics/repositories/cost-items.repository"
 import { ReserveRepository } from "@/modules/economics/repositories/reserve.repository"
+import { CostTotalsService } from "@/modules/economics/services/cost-totals.service"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
@@ -17,7 +17,7 @@ import { HttpStatus, Injectable } from "@nestjs/common"
 export class ReserveService {
   constructor(
     private readonly reserves: ReserveRepository,
-    private readonly items: CostItemsRepository,
+    private readonly totals: CostTotalsService,
     private readonly access: OrganizationAccessService,
     private readonly unitOfWork: UnitOfWork,
   ) {}
@@ -35,9 +35,7 @@ export class ReserveService {
       const error = reserveSaveError(current, input.reserveId)
       if (error === "FORBIDDEN") throw this.forbidden()
       if (error) throw new AppException(HttpStatus.CONFLICT, error)
-      const items = await this.items.findByEvent(eventId, organizationId, tx)
-      if (!hasExactTotals(items, checked))
-        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+      await this.totals.assertExact(tx, eventId, organizationId, { reserve: checked })
       return current
         ? this.reserves.update(tx, eventId, organizationId, current.id, checked.amount)
         : this.reserves.create(tx, eventId, organizationId, checked.amount)
@@ -71,6 +69,11 @@ export class ReserveService {
       // Another draw may have changed the balance since the organizer loaded the list.
       const drawn = await this.reserves.drawn(tx, eventId, organizationId)
       const forecastChange = reserveClosingChange(current, drawn, closed)
+      if (forecastChange > 0) {
+        await this.totals.assertExact(tx, eventId, organizationId, {
+          reserve: { amount: current.amount },
+        })
+      }
       await this.reserves.setClosed(
         tx,
         eventId,

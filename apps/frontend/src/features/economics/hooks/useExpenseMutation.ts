@@ -21,7 +21,7 @@ export function useExpenseMutation(
   expenseId?: string,
 ) {
   const client = useQueryClient()
-  // Refocusing a tab can silently load a replacement while the dialog is still open.
+  // A refresh can replace the selected reserve with another showing exactly the same balance.
   const [reserveId, setReserveId] = useState(reserve?.id)
   const draftKey = useRef<string | undefined>(undefined)
   const [unconfirmedKey, setUnconfirmedKey] = useState<string | null>(null)
@@ -54,13 +54,15 @@ export function useExpenseMutation(
       await client.invalidateQueries({ queryKey: costKeys.items(eventId) })
       if (apiErrorCode(error) === "COST_RESERVE_CHANGED") {
         const { queryKey } = costOverviewQueryOptions(eventId, currentLanguage())
-        setReserveId(client.getQueryData(queryKey)?.reserve?.id)
+        const refreshed = client.getQueryData(queryKey)?.reserve
+        if (refreshed) setReserveId(refreshed.id)
       }
     },
   })
   return {
     mutation,
-    preview: { reserveId: reserveId ?? reserve?.id, reserveBalance },
+    preview: { reserveId, reserveBalance },
+    selectReserve: () => setReserveId(reserve?.id),
     isCheckingDraw: unconfirmedKey !== null && !draft.data?.id && draft.isFetching,
     isDrawUnknown: draft.isError && !draft.data?.id,
   }

@@ -380,19 +380,43 @@ describe("exact totals of an event", () => {
   ])("allows %i of the largest items and not one more", (count, largest) => {
     const items = Array.from({ length: count }, () => largest)
 
-    expect(hasExactTotals(items, null)).toBe(true)
-    expect(hasExactTotals([...items, largest], null)).toBe(false)
+    expect(hasExactTotals(items, null, [])).toBe(true)
+    expect(hasExactTotals([...items, largest], null, [])).toBe(false)
   })
 
-  it("counts the reserve up to the last safe crown of the plan", () => {
-    const largest = perCount("max", "people", MAX_COST_AMOUNT_CZK, 100_000)
-    const items = [
-      ...Array.from({ length: 900 }, () => largest),
-      perCount("last", "people", 71_992_547, 100_000),
-    ]
+  const nearLimit = [
+    ...Array.from({ length: 900 }, (_, i) =>
+      perCount(String(i), "people", MAX_COST_AMOUNT_CZK, 100_000),
+    ),
+    perCount("last", "people", 71_992_547, 100_000),
+  ]
 
-    expect(hasExactTotals(items, { amount: 40_991 })).toBe(true)
-    expect(hasExactTotals(items, { amount: 40_992 })).toBe(false)
+  it("counts the reserve up to the last safe crown of the plan, even when closed", () => {
+    expect(hasExactTotals(nearLimit, { amount: 40_991 }, [])).toBe(true)
+    expect(hasExactTotals(nearLimit, { amount: 40_992, closedAt: new Date() }, [])).toBe(false)
+  })
+
+  it("counts a linked draw only against the reserve and includes ordinary item overpayments", () => {
+    const items = [...nearLimit, item("bus", "transport", 30_000)]
+    const draw = { costItemId: "bus", fromReserve: true, amount: 10_991 }
+    const paid = { costItemId: "bus", fromReserve: false, amount: 30_000 }
+    const reserve = { amount: 10_989 }
+    expect(hasExactTotals(items, reserve, [draw, paid])).toBe(true)
+    expect(hasExactTotals(items, reserve, [draw, { ...paid, amount: 30_001 }])).toBe(false)
+    expect(hasExactTotals(items, reserve, [{ ...draw, amount: 10_992 }])).toBe(false)
+  })
+
+  it("counts only paid amounts of closed rows in the forecast", () => {
+    const closedAt = new Date()
+    const items = [...nearLimit, { ...item("bus", "transport", 30_000), closedAt }]
+    const reserve = { amount: 10_991, closedAt }
+    const paid = [
+      { costItemId: "bus", fromReserve: false, amount: 10_000 },
+      { costItemId: null, fromReserve: true, amount: 991 },
+      { costItemId: null, fromReserve: false, amount: 30_000 },
+    ]
+    expect(hasExactTotals(items, reserve, paid)).toBe(true)
+    expect(hasExactTotals(items, reserve, [...paid, { ...paid[0], amount: 1 }])).toBe(false)
   })
 })
 

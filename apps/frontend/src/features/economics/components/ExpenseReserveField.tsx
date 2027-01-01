@@ -13,11 +13,13 @@ import type { Reserve } from "@/features/economics/api/costs"
 // Figma (Design system v2): Zapsat výdaj · hradit z rezervy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-260046 (360 px: 28339-260218)
 export function ExpenseReserveField({
   reserve,
+  onSelectReserve,
   balance,
   isCheckingDraw,
   isDrawUnknown,
 }: {
   reserve?: Reserve | null
+  onSelectReserve: () => void
   balance: number
   isCheckingDraw: boolean
   isDrawUnknown: boolean
@@ -40,7 +42,10 @@ export function ExpenseReserveField({
             <FormControl>
               <Checkbox
                 checked={field.value}
-                onCheckedChange={(checked) => field.onChange(checked === true)}
+                onCheckedChange={(checked) => {
+                  if (checked === true) onSelectReserve()
+                  field.onChange(checked === true)
+                }}
               />
             </FormControl>
             <FormLabel className="text-base font-normal">{t("expense.fromReserve")}</FormLabel>

@@ -672,6 +672,59 @@ describe("CostsPage · expense from the reserve", () => {
     },
   )
 
+  it.each(["missing", "closed"])(
+    "keeps the reserve selected after opening the dialog with a %s reserve until a confirmed retry",
+    async (initial) => {
+      const user = userEvent.setup()
+      const list = overview(initial === "missing" ? null : reserveOf(100, [], true))
+      const writes = renderPage(list, () =>
+        writes.length === 1
+          ? json({ code: "COST_RESERVE_CHANGED" }, 409)
+          : json({ id: "saved", forecastChange: 0 }, 201),
+      )
+      const table = within(await screen.findByRole("table"))
+      await user.click(table.getByRole("button", { name: "Record expense: Bus" }))
+      const dialog = within(await screen.findByRole("dialog"))
+      const checkbox = { name: "Pay from the budget reserve" }
+      expect(dialog.queryByRole("checkbox", checkbox)).toBeNull()
+      await user.type(dialog.getByLabelText("Amount (CZK) *"), "80")
+
+      Object.assign(list, overview({ ...reserveOf(100), id: "selected" }))
+      window.dispatchEvent(new Event("visibilitychange"))
+      await user.click(await dialog.findByRole("checkbox", checkbox))
+      const selectedRow = table.getByText("Budget reserve")
+      Object.assign(list, overview({ ...reserveOf(100), id: "replacement" }))
+      window.dispatchEvent(new Event("visibilitychange"))
+      await waitFor(() => expect(selectedRow).not.toBeInTheDocument())
+      expect(dialog.getByRole("checkbox", checkbox)).toBeChecked()
+      expect(dialog.getByText(/Left in the reserve: CZK 100/)).toBeVisible()
+
+      const submit = dialog.getByRole("button", { name: "Record expense" })
+      await user.click(submit)
+      expect(await dialog.findByRole("alert")).toHaveTextContent("The reserve has changed")
+      expect(writes).toHaveLength(1)
+      expect(writes[0]![2]).toMatchObject({ reserveId: "selected", reserveBalance: 100 })
+      await user.click(submit)
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+      expect(writes[1]![2]).toMatchObject({ reserveId: "replacement", reserveBalance: 100 })
+    },
+  )
+
+  it("uses the current reserve when explicitly unticked and ticked again", async () => {
+    const list = overview(reserveOf(100))
+    const { user, writes, dialog } = await open(list, "Record expense: Budget reserve")
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "80")
+    const box = dialog.getByRole("checkbox", { name: "Pay from the budget reserve" })
+    await user.click(box)
+    Object.assign(list, overview({ ...reserveOf(200), id: "replacement" }))
+    window.dispatchEvent(new Event("visibilitychange"))
+    await dialog.findByText(/Left in the reserve: CZK 200/)
+    await user.click(box)
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(writes[0]![2]).toMatchObject({ reserveId: "replacement", reserveBalance: 200 })
+  })
+
   it("does not turn a rejected draw into an ordinary expense on retry", async () => {
     const user = userEvent.setup()
     const list = overview(reserveOf(20_000))

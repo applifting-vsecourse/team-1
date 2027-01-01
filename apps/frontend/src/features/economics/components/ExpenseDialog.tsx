@@ -113,7 +113,7 @@ export function ExpenseDialog({
       fromReserve: expense ? Boolean(expense.fromReserve) : isFromReserve,
     },
   })
-  const { mutation, preview, isCheckingDraw, isDrawUnknown } = useExpenseMutation(
+  const { mutation, preview, selectReserve, isCheckingDraw, isDrawUnknown } = useExpenseMutation(
     eventId,
     selectedItemId,
     reserve,
@@ -299,6 +299,7 @@ export function ExpenseDialog({
               />
               <ExpenseReserveField
                 reserve={reserve}
+                onSelectReserve={selectReserve}
                 balance={preview.reserveBalance}
                 isCheckingDraw={isCheckingDraw || isPending}
                 isDrawUnknown={isDrawUnknown}

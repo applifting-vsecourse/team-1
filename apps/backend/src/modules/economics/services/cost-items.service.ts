@@ -5,8 +5,9 @@ import {
   CostOverview,
   costOverview,
   countsParticipation,
-  hasExactTotals,
+  isClosed,
   paidAmount,
+  PlannedCost,
 } from "@/modules/economics/domain/cost-item"
 import { Estimate, estimate } from "@/modules/economics/domain/estimate"
 import { eventResult, EventResult } from "@/modules/economics/domain/event-result"
@@ -17,6 +18,7 @@ import { CostItemsRepository } from "@/modules/economics/repositories/cost-items
 import { ExpensesRepository } from "@/modules/economics/repositories/expenses.repository"
 import { IncomeItemsRepository } from "@/modules/economics/repositories/income-items.repository"
 import { ReserveRepository } from "@/modules/economics/repositories/reserve.repository"
+import { CostTotalsService } from "@/modules/economics/services/cost-totals.service"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
@@ -30,6 +32,7 @@ export class CostItemsService {
     private readonly expenses: ExpensesRepository,
     private readonly incomeItems: IncomeItemsRepository,
     private readonly reserves: ReserveRepository,
+    private readonly totals: CostTotalsService,
     private readonly access: OrganizationAccessService,
     private readonly unitOfWork: UnitOfWork,
   ) {}
@@ -88,7 +91,7 @@ export class CostItemsService {
       if (!current) throw this.forbidden()
       if (current.closedAt) throw this.closed()
       const others = items.filter((row) => row.id !== id)
-      await this.assertSavable(eventId, organizationId, item, others, tx)
+      await this.assertSavable(eventId, organizationId, { ...item, id }, others, tx)
       await this.items.update(id, eventId, organizationId, item, tx)
     })
     return { id }
@@ -110,7 +113,18 @@ export class CostItemsService {
     closed: boolean,
   ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    if (!(await this.items.setClosed(id, eventId, organizationId, closed))) throw this.forbidden()
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const items = await this.items.findByEvent(eventId, organizationId, tx)
+      const current = items.find((item) => item.id === id)
+      if (!current) throw this.forbidden()
+      if (isClosed(current) === closed) return
+      if (!closed) {
+        await this.totals.assertExact(tx, eventId, organizationId, {
+          items: items.map((item) => (item.id === id ? { ...item, closedAt: null } : item)),
+        })
+      }
+      await this.items.setClosed(tx, id, eventId, organizationId, closed ? new Date() : null)
+    })
   }
 
   async delete(
@@ -159,13 +173,11 @@ export class CostItemsService {
   private async assertSavable(
     eventId: string,
     organizationId: string,
-    item: CostItemInput,
-    others: CostItemInput[],
+    item: PlannedCost,
+    others: PlannedCost[],
     tx: Transaction,
   ): Promise<void> {
-    const reserve = await this.reserves.findByEvent(eventId, organizationId, tx)
-    if (!hasExactTotals([...others, item], reserve))
-      throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+    await this.totals.assertExact(tx, eventId, organizationId, { items: [...others, item] })
     if (!(await this.items.holdCategory(item.categoryId, eventId, organizationId, tx)))
       throw new AppException(HttpStatus.CONFLICT, "COST_CATEGORY_REMOVED")
   }

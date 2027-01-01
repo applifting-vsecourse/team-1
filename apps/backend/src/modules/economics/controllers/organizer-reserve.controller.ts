@@ -78,6 +78,7 @@ export class OrganizerReserveController {
 
   @Post("reopen")
   @HttpCode(200)
+  @ApiResponse({ status: 400, description: "VALIDATION_FAILED" })
   @ApiOperation({ summary: "Reopen a closed reserve" })
   @ApiResponse({ status: 200, type: ReserveClosingResponseDto })
   reopen(

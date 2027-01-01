@@ -23,6 +23,7 @@ import {
   ExpensesRepository,
 } from "@/modules/economics/repositories/expenses.repository"
 import { ReserveRepository } from "@/modules/economics/repositories/reserve.repository"
+import { CostTotalsService } from "@/modules/economics/services/cost-totals.service"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
@@ -43,6 +44,7 @@ export class ExpensesService {
   constructor(
     private readonly expenses: ExpensesRepository,
     private readonly reserves: ReserveRepository,
+    private readonly totals: CostTotalsService,
     private readonly unitOfWork: UnitOfWork,
     private readonly access: OrganizationAccessService,
   ) {}
@@ -105,6 +107,9 @@ export class ExpensesService {
         const { amount, drawn } = await this.verifyDraw(tx, eventId, organizationId, input)
         forecast = forecastChange(amount, drawn, expense.amount)
       }
+      await this.totals.assertExact(tx, eventId, organizationId, {
+        expense: { ...expense, costItemId: itemId },
+      })
       const { id } = await this.expenses.insert(scope, expense, receipts, tx)
       return { id, forecastChange: forecast }
     })
@@ -134,6 +139,9 @@ export class ExpensesService {
             )
           : receipts
       if (!pending) throw this.forbidden()
+      await this.totals.assertExact(tx, eventId, organizationId, {
+        expense: { ...expense, costItemId, id },
+      })
       await this.expenses.update(key, expense, pending, tx)
     })
     return { id }
