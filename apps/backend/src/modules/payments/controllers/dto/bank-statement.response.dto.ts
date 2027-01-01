@@ -15,6 +15,15 @@ export class StatementImportResponseDto {
   source?: StatementImportResult["source"]
   @ApiProperty() matchedCount!: number
   @ApiProperty() matchedCzk!: number
+  @ApiProperty({
+    type: "array",
+    items: {
+      type: "object",
+      required: ["id", "amountCents"],
+      properties: { id: { type: "string" }, amountCents: { type: "integer" } },
+    },
+  })
+  unmatchedTransactions!: { id: string; amountCents: number }[]
   @ApiProperty() unmatchedCount!: number
   @ApiProperty() unmatchedCzk!: number
   @ApiProperty({ description: "Matched payments above what the application owed" })
