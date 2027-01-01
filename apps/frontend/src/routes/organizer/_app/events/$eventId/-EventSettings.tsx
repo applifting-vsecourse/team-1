@@ -20,7 +20,6 @@ import { PaymentPeriodForm } from "@/features/events/components/PaymentPeriodFor
 import { PaymentReminderForm } from "@/features/events/components/PaymentReminderForm/PaymentReminderForm"
 import { PublicPageForm } from "@/features/events/components/PublicPageForm/PublicPageForm"
 import { RegistrationSettings } from "@/features/events/components/RegistrationSettings"
-import { useDropDeniedData } from "@/features/events/hooks/useDropDeniedData"
 
 /**
  * Settings of an event under the event header: the evaluation mode,
@@ -42,7 +41,6 @@ export function EventSettings({
 }) {
   const { t } = useTranslation("events")
   const { data: event, isPending, error, refetch } = useQuery(eventQueryOptions(eventId))
-  useDropDeniedData(eventQueryOptions(eventId).queryKey, error)
 
   const [section, setSection] = useState(
     shouldOpenRegistrationEditor || shouldShowApplications ? "applications" : "general",

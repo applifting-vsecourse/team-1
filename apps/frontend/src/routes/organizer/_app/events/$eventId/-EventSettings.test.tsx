@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { notify } from "@/lib/notify"
 import { eventKeys } from "@/lib/queryKeys"
 
+import { eventQueryOptions } from "@/features/events/api/events"
 import type { RegistrationPauseAction } from "@/features/events/api/registration-pause"
 import { EventSetup } from "@/features/events/components/EventSetup"
 
@@ -358,6 +359,29 @@ describe("EventSettings", () => {
     isDown = false
     await user.click(retry)
     await waitFor(() => expect(date).toHaveAttribute("aria-invalid", "false"))
+  })
+
+  it("keeps settings hidden when access was denied in another event section before an outage", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const detail = eventQueryOptions("e1")
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ ...event, missing: [] }))
+      .mockResolvedValueOnce(Response.json({ code: "FORBIDDEN" }, { status: 403 }))
+      .mockImplementation(() => Promise.resolve(new Response("{}", { status: 503 })))
+
+    await client.fetchQuery(detail)
+    await expect(client.fetchQuery(detail)).rejects.toMatchObject({ response: { status: 403 } })
+    await expect(client.fetchQuery(detail)).rejects.toMatchObject({ response: { status: 503 } })
+
+    render(
+      <QueryClientProvider client={client}>
+        <RouterContextProvider router={router}>
+          <EventSettings eventId="e1" />
+        </RouterContextProvider>
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible()
+    expect(screen.queryByRole("tab", { name: "Payments" })).not.toBeInTheDocument()
   })
 
   it("shows only the denied access after it is taken away", async () => {

@@ -20,7 +20,6 @@ import { MobileTermList } from "@/features/events/components/MobileTermList"
 import { MobileTermSelection } from "@/features/events/components/MobileTermSelection"
 import { TermListActions } from "@/features/events/components/TermListActions"
 import { TermTable } from "@/features/events/components/TermTable/TermTable"
-import { useDropDeniedData } from "@/features/events/hooks/useDropDeniedData"
 import { useIsMobileTermList } from "@/features/events/hooks/useIsMobileTermList"
 import { useTermActionResults } from "@/features/events/hooks/useTermActionResults"
 import { useTermSelection } from "@/features/events/hooks/useTermSelection"
@@ -46,8 +45,6 @@ export function EventTerms({ eventId }: { eventId: string }) {
     recordCancellation,
   } = useTermActionResults()
 
-  useDropDeniedData(eventQueryOptions(eventId).queryKey, event.error)
-  useDropDeniedData(termsQueryOptions(eventId).queryKey, terms.error)
   const denied = [event.error, terms.error].find(isForbidden)
   // Nor does the dialog open again by itself once the access is back.
   if (denied && dialog) setDialog(null)

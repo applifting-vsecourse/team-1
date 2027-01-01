@@ -4,6 +4,7 @@ import { z } from "zod"
 import { api } from "@/lib/api-client"
 
 import { organizerEventKeys } from "@/features/events/api/queryKeys"
+import { readEventData } from "@/features/events/api/read-event-data"
 
 export const termSchema = z.object({
   id: z.string(),
@@ -60,7 +61,7 @@ async function fetchTerms(eventId: string, signal: AbortSignal): Promise<EventTe
 export const termsQueryOptions = (eventId: string) =>
   queryOptions({
     queryKey: organizerEventKeys.terms(eventId),
-    queryFn: ({ signal }) => fetchTerms(eventId, signal),
+    queryFn: (context) => readEventData(context, fetchTerms(eventId, context.signal)),
   })
 
 // Keep failed dialog requests from replacing the terms page with its list error state.

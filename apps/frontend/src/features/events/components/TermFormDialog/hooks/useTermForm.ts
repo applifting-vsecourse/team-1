@@ -173,7 +173,8 @@ export function useTermForm({
   }
 
   function goBack() {
-    if (step === "launch") launch.reset()
+    // A reload can insert the due step after the organizer has already chosen a launch day.
+    launch.reset()
     setStepIndex(index - 1)
     mutation.reset()
   }

@@ -521,20 +521,23 @@ describe("new launch time step", () => {
       endsOn: "2027-07-18",
       paymentDueOn: "2027-07-11",
     }
-    let isChanged = false
+    const bodies: unknown[] = []
     const { user } = renderLaunchDialog({
       edited: { ...fixedTerm, paymentDueOn: "2027-07-08" },
       scheduled: scheduledBeforeIt,
       isPaymentDateFixed: true,
-      respond: (request) => {
+      respond: async (request) => {
         if (request.method === "PATCH") {
-          isChanged = true
-          return rejection("PAYMENT_DATES_REQUIRED")
+          bodies.push(await request.json())
+          return bodies.length === 1
+            ? rejection("PAYMENT_DATES_REQUIRED")
+            : Response.json(fixedTerm)
         }
         return Response.json({
           ...eventDetail,
+          isPaymentDateFixed: true,
           scheduledRegistrationAt: scheduledBeforeIt,
-          terms: [isChanged ? current : { ...current, paymentDueOn: "2027-07-08" }],
+          terms: [bodies.length ? current : { ...current, paymentDueOn: "2027-07-08" }],
         })
       },
     })
@@ -543,6 +546,14 @@ describe("new launch time step", () => {
     await user.click(screen.getByText("9"))
     await user.click(screen.getByRole("button", { name: "Save changes" }))
     expect(await screen.findByText("Choose a new payment due date")).toBeVisible()
+
+    await user.click(screen.getByRole("button", { name: "Back" }))
+    await pickPeriod(user, "13", "16")
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+    await waitFor(() => expect(bodies).toHaveLength(2))
+    expect(bodies[1]).toMatchObject({ startsOn: "2027-07-13", endsOn: "2027-07-16" })
+    expect(bodies[1]).not.toHaveProperty("registrationAt")
+    expect(bodies[1]).not.toHaveProperty("previousRegistrationAt")
   })
 
   it("drops a picked due date that the next period no longer allows", async () => {

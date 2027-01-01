@@ -145,7 +145,9 @@ test.describe("Event setup", () => {
     await launchForm.getByLabel("Launch date").fill(`01/06/${TERM_YEAR}`)
     await launchForm.getByLabel("Launch time").fill("09:00")
     await launchForm.getByRole("button", { name: "Schedule launch" }).click()
-    await expect(page.getByText(`1 Jun ${TERM_YEAR} at 09:00 (Prague)`, { exact: true })).toBeVisible()
+    await expect(
+      page.getByText(`1 Jun ${TERM_YEAR} at 09:00 (Prague)`, { exact: true }),
+    ).toBeVisible()
 
     await overview.click()
     await expect(page.getByRole("link", { name: "Set capacity" })).toBeVisible()
@@ -165,17 +167,23 @@ test.describe("Event setup", () => {
       const firstName = visitor.getByLabel("First name")
       await visitor.goto(link)
       await expect(
-        visitor.getByRole("heading", { name: new RegExp(`Registration opens on 1 Jun ${TERM_YEAR} at 09:00`) }),
+        visitor.getByRole("heading", {
+          name: new RegExp(`Registration opens on 1 Jun ${TERM_YEAR} at 09:00`),
+        }),
       ).toBeVisible()
       await expect(firstName).toHaveCount(0)
 
       await page.getByRole("link", { name: "Change time" }).click()
       await launchForm.getByLabel("Launch time").fill("10:30")
       await launchForm.getByRole("button", { name: "Save changes" }).click()
-      await expect(page.getByText(`1 Jun ${TERM_YEAR} at 10:30 (Prague)`, { exact: true })).toBeVisible()
+      await expect(
+        page.getByText(`1 Jun ${TERM_YEAR} at 10:30 (Prague)`, { exact: true }),
+      ).toBeVisible()
       await visitor.reload()
       await expect(
-        visitor.getByRole("heading", { name: new RegExp(`Registration has moved to 1 Jun ${TERM_YEAR} at 10:30`) }),
+        visitor.getByRole("heading", {
+          name: new RegExp(`Registration has moved to 1 Jun ${TERM_YEAR} at 10:30`),
+        }),
       ).toBeVisible()
       await expect(firstName).toHaveCount(0)
 
