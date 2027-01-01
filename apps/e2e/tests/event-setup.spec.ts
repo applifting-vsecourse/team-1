@@ -1,5 +1,6 @@
 import { devices, expect, test } from "@playwright/test"
 import {
+  addRoom,
   chooseEvaluationMode,
   createEventWithTerm,
   launchRegistration,
@@ -18,7 +19,7 @@ import {
   unassignedDragHandle,
 } from "./support/room-assignment"
 
-// A working application link requires complete setup and an explicit launch.
+// A complete setup allows sharing a scheduled link before submissions open.
 test.describe("Event setup", () => {
   test("organizer creates an event, adds a term with a price and sees that a room is missing", async ({
     page,
@@ -123,26 +124,74 @@ test.describe("Event setup", () => {
     await expect(page).toHaveURL(/\/applications$/)
   })
 
-  test("organizer schedules, changes and cancels registration before the event is ready", async ({
+  test("the scheduled link survives a time change, cancellation and launch", async ({
     page,
+    context,
+    browser,
   }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"])
     await createEventWithTerm(page, `E2E plán ${Date.now()}`)
-    await page
+    const overview = page
       .getByRole("navigation", { name: "Event sections" })
       .getByRole("link", { name: "Overview" })
-      .click()
+    await overview.click()
     await page.getByRole("link", { name: "Schedule", exact: true }).click()
     const launchForm = page.locator("form").filter({ has: page.getByLabel("Launch time") })
     await launchForm.getByLabel("Launch date").fill("01/06/2099")
     await launchForm.getByLabel("Launch time").fill("09:00")
     await launchForm.getByRole("button", { name: "Schedule launch" }).click()
     await expect(page.getByText("1 Jun 2099 at 09:00 (Prague)", { exact: true })).toBeVisible()
-    await page.getByRole("button", { name: "Change time" }).click()
-    await launchForm.getByLabel("Launch time").fill("10:30")
-    await launchForm.getByRole("button", { name: "Save changes" }).click()
-    await expect(page.getByText("1 Jun 2099 at 10:30 (Prague)", { exact: true })).toBeVisible()
-    await page.getByRole("button", { name: "Cancel schedule" }).click()
-    await expect(page.getByRole("button", { name: "Schedule launch" })).toBeVisible()
+
+    await overview.click()
+    await expect(page.getByRole("link", { name: "Set capacity" })).toBeVisible()
+    const openPage = page.getByRole("link", { name: "Open page" })
+    await expect(openPage).toHaveCount(0)
+    await addRoom(page)
+    await chooseEvaluationMode(page, "Automatic")
+    await overview.click()
+    await page.getByRole("button", { name: "Copy link", exact: true }).click()
+    await expect(page.getByText("Link copied to the clipboard")).toBeVisible()
+    const link = await page.evaluate(() => navigator.clipboard.readText())
+    await expect(openPage).toHaveAttribute("href", link)
+
+    const guest = await browser.newContext({ locale: "en-GB" })
+    try {
+      const visitor = await guest.newPage()
+      const firstName = visitor.getByLabel("First name")
+      await visitor.goto(link)
+      await expect(
+        visitor.getByRole("heading", { name: /Registration opens on 1 Jun 2099 at 09:00/ }),
+      ).toBeVisible()
+      await expect(firstName).toHaveCount(0)
+
+      await page.getByRole("link", { name: "Change time" }).click()
+      await launchForm.getByLabel("Launch time").fill("10:30")
+      await launchForm.getByRole("button", { name: "Save changes" }).click()
+      await expect(page.getByText("1 Jun 2099 at 10:30 (Prague)", { exact: true })).toBeVisible()
+      await visitor.reload()
+      await expect(
+        visitor.getByRole("heading", { name: /Registration has moved to 1 Jun 2099 at 10:30/ }),
+      ).toBeVisible()
+      await expect(firstName).toHaveCount(0)
+
+      await page.getByRole("button", { name: "Cancel schedule" }).click()
+      await expect(page.getByRole("button", { name: "Schedule launch" })).toBeVisible()
+      await visitor.reload()
+      await expect(
+        visitor.getByRole("heading", { name: "The registration schedule has changed" }),
+      ).toBeVisible()
+      await expect(firstName).toHaveCount(0)
+
+      await overview.click()
+      await expect(openPage).toHaveAttribute("href", link)
+      await launchRegistration(page)
+      await expect(page.getByRole("dialog")).toHaveCount(0)
+      await expect(openPage).toHaveAttribute("href", link)
+      await visitor.reload()
+      await expect(firstName).toBeVisible()
+    } finally {
+      await guest.close()
+    }
   })
 })
 
