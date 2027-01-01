@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { cn } from "@/lib/utils"
 
 import { AssignmentDialogFooter } from "@/features/events/components/AssignmentDialogFooter"
-import { termLine } from "@/features/events/components/room-assignment-terms"
+import { termLine } from "@/features/events/lib/room-assignment-terms"
 
 import { AssignmentStepContent } from "./AssignmentStepContent"
 import { useAssignRoomSteps, type AssignRoomDialogProps } from "./hooks/useAssignRoomSteps"
