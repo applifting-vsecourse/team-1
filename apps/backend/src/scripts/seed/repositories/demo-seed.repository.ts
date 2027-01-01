@@ -31,8 +31,30 @@ export class DemoSeedRepository {
     })
   }
 
-  async deleteEvents(tx: Transaction, publicTokens: string[]): Promise<void> {
-    await prismaTransaction(tx).event.deleteMany({ where: { publicToken: { in: publicTokens } } })
+  async findOrganizationIds(
+    tx: Transaction,
+    name: string,
+    organizerEmail: string,
+  ): Promise<string[]> {
+    const organizations = await prismaTransaction(tx).organization.findMany({
+      where: {
+        name,
+        members: { some: { user: { email: organizerEmail, accountType: "ORGANIZER" } } },
+      },
+      select: { id: true },
+      take: 2,
+    })
+    return organizations.map(({ id }) => id)
+  }
+
+  async deleteEvents(
+    tx: Transaction,
+    organizationId: string,
+    publicTokens: string[],
+  ): Promise<void> {
+    await prismaTransaction(tx).event.deleteMany({
+      where: { organizationId, publicToken: { in: publicTokens } },
+    })
   }
 
   async createOrganization(tx: Transaction, organization: DemoOrganization): Promise<void> {

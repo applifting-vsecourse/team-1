@@ -1,9 +1,10 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { Transaction } from "@/core/prisma/unit-of-work"
 import { OrganizersRepository } from "@/modules/organizers/repositories/organizers.repository"
+import { DemoSeedRepository } from "@/scripts/seed/repositories/demo-seed.repository"
 import { BetterAuth } from "@/shared/auth/providers/better-auth.provider"
 import { mock, mockDeep } from "jest-mock-extended"
-import { seedDemoInvitation, seedDemoVideoData } from "./demo-video-data"
+import { removePreviousDemo, seedDemoInvitation, seedDemoVideoData } from "./demo-video-data"
 
 // Jest cannot load the ES module pdfkit depends on, and no PDF is made here.
 jest.mock("pdfkit", () => jest.fn())
@@ -54,6 +55,48 @@ describe("seedDemoVideoData", () => {
     ).rejects.toThrow("Seed data not created")
 
     expect(prisma.$transaction).not.toHaveBeenCalled()
+  })
+})
+
+describe("removePreviousDemo", () => {
+  const prisma = mockDeep<PrismaService>()
+  const demo = new DemoSeedRepository(prisma)
+
+  it("deletes only the two demo events of the organization with the original organizer", async () => {
+    const tx = mockDeep<PrismaService>()
+    tx.organization.findMany.mockResolvedValue([{ id: "original" }] as never)
+
+    await removePreviousDemo(demo, tx as unknown as Transaction)
+
+    expect(tx.organization.findMany).toHaveBeenCalledWith({
+      where: {
+        name: "Spolek Sluníčko",
+        members: { some: { user: { email: "demo@example.com", accountType: "ORGANIZER" } } },
+      },
+      select: { id: true },
+      take: 2,
+    })
+    expect(tx.event.deleteMany).toHaveBeenCalledTimes(1)
+    expect(tx.event.deleteMany).toHaveBeenCalledWith({
+      where: {
+        organizationId: "original",
+        publicToken: { in: ["demo-video-zdarma", "demo-video-tabor"] },
+      },
+    })
+    expect(prisma.event.deleteMany).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["no organization matches", []],
+    ["the match is ambiguous", [{ id: "one" }, { id: "two" }]],
+  ])("deletes nothing when %s", async (_case, organizations) => {
+    const tx = mockDeep<PrismaService>()
+    tx.organization.findMany.mockResolvedValue(organizations as never)
+
+    await removePreviousDemo(demo, tx as unknown as Transaction)
+
+    expect(tx.event.deleteMany).not.toHaveBeenCalled()
+    expect(prisma.event.deleteMany).not.toHaveBeenCalled()
   })
 })
 

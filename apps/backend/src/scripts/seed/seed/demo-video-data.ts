@@ -129,11 +129,17 @@ export async function seedDemoVideoData(
   }
   // All or nothing: the old data goes only together with the new data arriving.
   await demo.run(async (tx) => {
-    await demo.deleteEvents(tx, REPLACED_EVENT_TOKENS)
+    await removePreviousDemo(demo, tx)
     await createDemo(tx, repositories, users, documents)
     await seedDemoInvitation(new OrganizersRepository(prisma), tx, users.jana.id)
   })
   console.log("Demo data created (accounts in CONTRIBUTING.md).")
+}
+
+export async function removePreviousDemo(demo: DemoSeedRepository, tx: Transaction): Promise<void> {
+  // The earlier seed generated the organization ID. Its name alone can match unrelated data.
+  const ids = await demo.findOrganizationIds(tx, "Spolek Sluníčko", "demo@example.com")
+  if (ids.length === 1) await demo.deleteEvents(tx, ids[0]!, REPLACED_EVENT_TOKENS)
 }
 
 export async function seedDemoInvitation(
