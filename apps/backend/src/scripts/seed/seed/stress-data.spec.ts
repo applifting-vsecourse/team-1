@@ -14,8 +14,9 @@ describe("ensureUser", () => {
     accountType: "ORGANIZER",
     password: "test-password",
   } as const
+  const user = { id: "organizer", name: params.name, email: params.email }
   const existing = {
-    id: "organizer",
+    ...user,
     accountType: params.accountType,
     emailVerified: true,
     accounts: [{ password: "hash" }],
@@ -26,7 +27,7 @@ describe("ensureUser", () => {
   betterAuth.$context = Promise.resolve(context)
 
   beforeEach(() => {
-    prisma.user.findUnique.mockResolvedValue(existing as never)
+    prisma.user.findUnique.mockReset().mockResolvedValue(existing as never)
     context.password.verify.mockReset().mockResolvedValue(true)
   })
 
@@ -48,7 +49,13 @@ describe("ensureUser", () => {
   })
 
   it("reuses a verified organizer with the expected password", async () => {
-    await expect(ensureUser(prisma, betterAuth, params)).resolves.toBe(existing)
+    await expect(ensureUser(prisma, betterAuth, params)).resolves.toEqual(user)
+    expect(prisma.user.findUnique).toHaveBeenCalledWith({
+      where: { email: params.email },
+      select: expect.objectContaining({
+        accounts: expect.objectContaining({ where: { providerId: "credential" } }),
+      }),
+    })
     expect(context.password.verify).toHaveBeenCalledWith({
       hash: "hash",
       password: params.password,

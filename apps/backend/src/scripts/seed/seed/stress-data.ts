@@ -1,5 +1,8 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { User } from "@/generated/prisma/client"
+import {
+  SeedAccountRepository,
+  SeedUser,
+} from "@/scripts/seed/repositories/seed-account.repository"
 import { AccountType } from "@/shared/auth/domain/identity"
 import { BetterAuth } from "@/shared/auth/providers/better-auth.provider"
 import { Config } from "@/shared/config/config.service"
@@ -101,19 +104,16 @@ export async function ensureUser(
   prisma: PrismaService,
   betterAuth: BetterAuth,
   params: { email: string; name: string; accountType: AccountType; password: string },
-): Promise<User> {
-  const existing = await prisma.user.findUnique({
-    where: { email: params.email },
-    include: { accounts: { where: { providerId: "credential" } } },
-  })
+): Promise<SeedUser> {
+  const existing = await new SeedAccountRepository(prisma).findByEmail(params.email)
   if (!existing) return createUser(betterAuth, params)
-  const hash = existing.accounts[0]?.password
+  const hash = existing.passwordHash
   const canSignIn =
     existing.accountType === params.accountType &&
     existing.emailVerified &&
     !!hash &&
     (await (await betterAuth.$context).password.verify({ hash, password: params.password }))
-  if (canSignIn) return existing
+  if (canSignIn) return existing.user
   throw new Error(
     `Seed data not created: account ${params.email} exists and cannot sign in as the seeded one (type, verified e-mail or password).`,
   )
