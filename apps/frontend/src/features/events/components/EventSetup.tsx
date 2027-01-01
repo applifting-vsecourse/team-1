@@ -6,10 +6,10 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { cn } from "@/lib/utils"
 
 import { eventQueryOptions } from "@/features/events/api/events"
+import { EventSetupSteps } from "@/features/events/components/EventSetupSteps/EventSetupSteps"
 import { applicationLink } from "@/features/events/lib/application-link"
 import { canLaunchNow } from "@/features/events/lib/registration-launch"
 
-import { EventSetupSteps } from "./EventSetupSteps"
 import { RegistrationOverviewStatus } from "./RegistrationOverviewStatus"
 import { RegistrationShareLink } from "./RegistrationShareLink"
 

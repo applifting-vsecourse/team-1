@@ -5,29 +5,15 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { DialogClose } from "@/components/ui/dialog"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
+import { Form } from "@/components/ui/form"
 
 import type { OrganizerEvent } from "@/features/events/api/events"
 import type { OrganizationSummary } from "@/features/events/api/organizations"
 import { useNewEventForm } from "@/features/events/components/NewEventForm/hooks/useNewEventForm"
-import { type useCreateEvent } from "@/features/events/hooks/useCreateEvent"
+import type { useCreateEvent } from "@/features/events/hooks/useCreateEvent"
 
+import { NewEventBasics } from "./NewEventBasics"
+import { NewEventDetails } from "./NewEventDetails"
 import { NewEventModules } from "./NewEventModules"
 
 export function NewEventForm({
@@ -53,83 +39,8 @@ export function NewEventForm({
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex flex-col gap-4"
       >
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="data-[error=true]:text-foreground">
-                {t("new.form.name")}
-              </FormLabel>
-              <FormControl>
-                <Input
-                  autoComplete="off"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="organizationId"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("new.form.organization")}</FormLabel>
-              <Select
-                value={field.value}
-                onValueChange={field.onChange}
-              >
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {organizations.map((organization) => (
-                    <SelectItem
-                      key={organization.id}
-                      value={organization.id}
-                    >
-                      {organization.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="location"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("new.form.location")}</FormLabel>
-              <FormControl>
-                <Input
-                  autoComplete="off"
-                  {...field}
-                />
-              </FormControl>
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="description"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("new.form.description")}</FormLabel>
-              <FormControl>
-                <Textarea
-                  className="min-h-32"
-                  {...field}
-                />
-              </FormControl>
-            </FormItem>
-          )}
-        />
+        <NewEventBasics organizations={organizations} />
+        <NewEventDetails />
         <NewEventModules
           isFree={isFree}
           modules={modules}
