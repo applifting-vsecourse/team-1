@@ -172,7 +172,9 @@ export class OrganizerEventResponseDto {
   })
   hasApplications!: boolean
 
-  @ApiProperty({ description: "The application link works; otherwise the public page is a 404." })
+  @ApiProperty({
+    description: "Registration has launched and the event meets the form requirements.",
+  })
   applicationsOpen!: boolean
 
   @ApiProperty()
@@ -192,6 +194,9 @@ export class OrganizerEventResponseDto {
 
   @ApiProperty({ type: String, nullable: true, description: "Actual launch instant, in UTC." })
   registrationLaunchedAt!: string | null
+
+  @ApiProperty()
+  registrationScheduleChanged!: boolean
 
   @ApiProperty({ description: "Whether the launch instant was recorded by the data migration." })
   registrationLaunchBackfilled!: boolean
@@ -250,6 +255,7 @@ export class OrganizerEventResponseDto {
       registrationLaunchedAt: event.registrationLaunchedAt?.toISOString() ?? null,
       registrationLaunchBackfilled: event.registrationLaunchBackfilled ?? false,
       registrationPaused: event.registrationPaused,
+      registrationScheduleChanged: event.registrationScheduleChanged,
       registrationPausedAt: event.registrationPausedAt?.toISOString() ?? null,
       registrationPausedByName: event.registrationPausedByName,
       registrationPauseNote: event.registrationPauseNote,

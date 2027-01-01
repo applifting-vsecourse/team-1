@@ -10,7 +10,6 @@ export class PublicEventsRepository {
 
   async findByPublicToken(publicToken: string): Promise<{
     event: PublicEvent
-    registrationLaunchedAt: Date | null
     termsWithoutRooms: number
     evaluationModePending: boolean
   } | null> {
@@ -27,10 +26,12 @@ export class PublicEventsRepository {
     if (!event) return null
 
     return {
-      registrationLaunchedAt: event.registrationLaunchedAt,
       termsWithoutRooms: event.terms.filter((term) => term._count.rooms === 0).length,
       evaluationModePending: event.evaluationModePending,
       event: {
+        registrationLaunchedAt: event.registrationLaunchedAt,
+        scheduledRegistrationAt: event.scheduledRegistrationAt,
+        registrationScheduleChanged: event.registrationScheduleChanged,
         registrationPaused: event.registrationPausedAt !== null,
         name: event.name,
         description: event.description,

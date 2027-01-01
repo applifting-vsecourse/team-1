@@ -2,6 +2,7 @@ import {
   decideRegistrationLaunch,
   parsePragueLaunchTime,
   RegistrationLaunchState,
+  scheduleChanged,
 } from "./registration-launch"
 
 describe("parsePragueLaunchTime", () => {
@@ -34,11 +35,22 @@ describe("decideRegistrationLaunch", () => {
     roomCount: 1,
   }
   const ready: RegistrationLaunchState = {
+    registrationScheduleChanged: false,
     scheduledRegistrationAt: null,
     registrationLaunchedAt: null,
     evaluationModePending: false,
     terms: [term],
   }
+
+  it("only flags real changes and remembers a cancellation when scheduling again", () => {
+    const scheduled = { ...ready, scheduledRegistrationAt: due }
+    expect(scheduleChanged(ready, null)).toBe(false)
+    expect(scheduleChanged(ready, due)).toBe(false)
+    expect(scheduleChanged(scheduled, new Date(due))).toBe(false)
+    expect(scheduleChanged(scheduled, now)).toBe(true)
+    expect(scheduleChanged(scheduled, null)).toBe(true)
+    expect(scheduleChanged({ ...ready, registrationScheduleChanged: true }, now)).toBe(true)
+  })
 
   it("keeps a missed schedule editable until an upcoming term is available", () => {
     const state = {

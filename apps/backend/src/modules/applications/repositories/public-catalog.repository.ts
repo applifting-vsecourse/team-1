@@ -6,6 +6,7 @@ import {
   summarizeTerms,
 } from "@/modules/applications/domain/public-catalog"
 import { isOpenForTerms } from "@/modules/applications/domain/public-event"
+import { hasPublicRegistrationLink } from "@/modules/applications/domain/registration-launch"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { isoDate } from "@/shared/utils/iso-date"
 import { Injectable } from "@nestjs/common"
@@ -13,6 +14,12 @@ import { Injectable } from "@nestjs/common"
 /** Catalog entries must be published by the organizer (US-122). */
 const launched = { registrationLaunchedAt: { not: null } }
 const published = { publishedInCatalog: true, ...launched }
+
+const registrationSelect = {
+  registrationLaunchedAt: true,
+  scheduledRegistrationAt: true,
+  registrationScheduleChanged: true,
+}
 
 const termsInclude = {
   where: { cancelledAt: null },
@@ -96,8 +103,9 @@ export class PublicCatalogRepository {
    */
   async findAccessible(publicToken: string): Promise<CatalogEventDetail | null> {
     const event = await this.prisma.event.findUnique({
-      where: { publicToken, ...launched },
+      where: { publicToken },
       select: {
+        ...registrationSelect,
         publicToken: true,
         evaluationModePending: true,
         name: true,
@@ -111,12 +119,15 @@ export class PublicCatalogRepository {
         terms: termsInclude,
       },
     })
-    if (!event) return null
+    if (!event || !hasPublicRegistrationLink(event)) return null
     const today = todayInPrague(new Date())
     if (!hasWorkingApplicationForm(event, today)) return null
 
     return {
       publicToken: event.publicToken,
+      registrationLaunchedAt: event.registrationLaunchedAt,
+      scheduledRegistrationAt: event.scheduledRegistrationAt,
+      registrationScheduleChanged: event.registrationScheduleChanged,
       name: event.name,
       organizationName: event.organization.name,
       description: event.description,
@@ -140,14 +151,15 @@ export class PublicCatalogRepository {
     publicToken: string,
   ): Promise<{ contentType: string; data: Uint8Array; updatedAt: Date } | null> {
     const event = await this.prisma.event.findUnique({
-      where: { publicToken, ...launched },
+      where: { publicToken },
       select: {
+        ...registrationSelect,
         evaluationModePending: true,
         photo: { select: { contentType: true, data: true, updatedAt: true } },
         terms: termsInclude,
       },
     })
-    if (!event?.photo) return null
+    if (!event?.photo || !hasPublicRegistrationLink(event)) return null
     if (!hasWorkingApplicationForm(event, todayInPrague(new Date()))) return null
     return event.photo
   }
