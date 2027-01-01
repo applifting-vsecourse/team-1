@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
@@ -41,6 +42,7 @@ export function ChangeRequestReviewDialog({
 }) {
   const { t } = useTranslation("eventOverview")
   const detailLink = useApplicationListLink(eventId, "requests")
+  const titleRef = useRef<HTMLHeadingElement>(null)
   const { request, healthDetail, isStale, hasCapacityChanged, isHealthUnread, isPending } = review
   return (
     <Dialog
@@ -55,9 +57,20 @@ export function ChangeRequestReviewDialog({
             "max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto p-6 text-sm sm:max-w-160",
             request.kind === "HEALTH" && "print:hidden",
           )}
+          onOpenAutoFocus={(event) => {
+            if (request.kind === "HEALTH") return
+            // The over-capacity triangle stands first and focusing it would open its tooltip. The
+            // title is in sight however long the request is; the link at the end may not be.
+            event.preventDefault()
+            titleRef.current?.focus()
+          }}
         >
           <DialogHeader className="text-left">
-            <DialogTitle className="text-2xl">
+            <DialogTitle
+              ref={titleRef}
+              tabIndex={-1}
+              className="text-2xl"
+            >
               {t("changeRequests.reviewTitle", { name: request.participantName })}
             </DialogTitle>
             <DialogDescription>{requestCaption(request, t)}</DialogDescription>

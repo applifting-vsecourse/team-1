@@ -15,7 +15,8 @@ export function FilledBeds({
   team?: number
 }) {
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-2">
+    // Stacked rows keep their 44 px tooltip targets apart.
+    <span className="flex min-w-0 flex-1 items-center gap-2 max-lg:min-h-control">
       <CapacityProgress
         confirmed={confirmed}
         team={team}

@@ -57,7 +57,8 @@ export function CostCard({
             className="absolute inset-0 w-full outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
           />
           <div className="pointer-events-none relative flex flex-col gap-2 px-4 py-3">
-            <span className="flex w-full items-center gap-1">
+            {/* The margin starts the 44 px target of the over-plan triangle under the menu's. */}
+            <span className="mb-3.5 flex w-full items-center gap-1">
               <span
                 id={`${id}-name`}
                 className="min-w-0 flex-1 text-base font-semibold wrap-anywhere"
