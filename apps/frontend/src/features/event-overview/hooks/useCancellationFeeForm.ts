@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation } from "@tanstack/react-query"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
@@ -77,6 +77,10 @@ export function useCancellationFeeForm({
     apiErrorCode(mutation.error) === "CANCELLATION_FEE_EXCEEDS_OVERPAYMENT"
       ? apiErrorParams(mutation.error)?.maximum
       : undefined
+  const amount = useWatch({ control: form.control, name: "amount" })
+  const isStaleLimitError =
+    rejectedMaximum !== undefined &&
+    (Number(rejectedMaximum) !== maximum || amount !== mutation.variables?.amount)
   const submit = form.handleSubmit(async (values) => {
     try {
       await mutation.mutateAsync(values)
@@ -91,8 +95,7 @@ export function useCancellationFeeForm({
     submit,
     isEdit: mutation.isPending ? (mutation.context?.isEdit ?? isEdit) : isEdit,
     maximum,
-    error:
-      rejectedMaximum !== undefined && Number(rejectedMaximum) !== maximum ? null : mutation.error,
+    error: isStaleLimitError ? null : mutation.error,
     isPending: mutation.isPending || form.formState.isSubmitting,
   }
 }

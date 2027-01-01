@@ -137,7 +137,8 @@ describe("CancellationFeeDialog", () => {
     return (limit: number) => rerender(dialog(limit))
   }
 
-  it("clears the server's limit error when a later payment raises the limit", async () => {
+  it("drops the old server error when the limit changes and the amount is corrected", async () => {
+    const user = userEvent.setup()
     const refresh = await submitRejected(
       Response.json(
         {
@@ -153,7 +154,14 @@ describe("CancellationFeeDialog", () => {
     refresh(3000)
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument())
     expect(screen.getByRole("dialog")).toHaveTextContent(`Overpayment: ${formatCzk(3000)}`)
-    expect(screen.getByLabelText("Kept amount *")).toHaveValue("2,000")
+    const amount = screen.getByLabelText("Kept amount *")
+    expect(amount).toHaveValue("2,000")
+
+    await user.clear(amount)
+    await user.type(amount, "1000")
+    refresh(1500)
+    expect(screen.getByRole("dialog")).toHaveTextContent(`Overpayment: ${formatCzk(1500)}`)
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
   it("keeps an unrelated server error when the limit changes", async () => {
