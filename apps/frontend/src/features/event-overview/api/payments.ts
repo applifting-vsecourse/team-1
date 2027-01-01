@@ -1,7 +1,7 @@
-import { keepPreviousData, queryOptions } from "@tanstack/react-query"
+import { keepPreviousData, queryOptions, type QueryFunctionContext } from "@tanstack/react-query"
 import { z } from "zod"
 
-import { api } from "@/lib/api-client"
+import { api, apiErrorCode } from "@/lib/api-client"
 
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
@@ -124,10 +124,37 @@ export const correctionPreviewQueryOptions = (
       ),
   })
 
+async function readApplication({ client, queryKey }: QueryFunctionContext, id: string) {
+  try {
+    return paymentApplicationSchema.parse(await api.get(path(id)).json())
+  } catch (error) {
+    // A refused read takes the cached application with it: a later failure must not show it.
+    // Removing the query here would make its screen ask again at once.
+    if (apiErrorCode(error) === "FORBIDDEN") {
+      client
+        .getQueryCache()
+        .find({ queryKey, exact: true })
+        ?.setState({ data: undefined, status: "pending" })
+    }
+    throw error
+  }
+}
+
 export const paymentQueryOptions = (id: string) =>
   queryOptions({
     queryKey: overviewKeys.paymentsOf(id),
-    queryFn: async () => paymentApplicationSchema.parse(await api.get(path(id)).json()),
+    queryFn: (context) => readApplication(context, id),
+  })
+
+/**
+ * The same read for a page that only needs to know whose application it is. Cached apart from the
+ * detail's copy, which a refusal there can then remove while this one is on screen.
+ */
+export const applicationOwnerQueryOptions = (id: string) =>
+  queryOptions({
+    queryKey: overviewKeys.applicationOwner(id),
+    queryFn: (context) => readApplication(context, id),
+    gcTime: 0,
   })
 
 const paymentPreviewSchema = z.object({

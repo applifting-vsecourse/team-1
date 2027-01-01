@@ -3,7 +3,7 @@ import * as Dnd from "@dnd-kit/core"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, createEvent, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import { eventKeys } from "@/lib/queryKeys"
 import { renderTestRoute } from "@/test/render-test-route"
@@ -403,6 +403,15 @@ describe("room assignment", () => {
         name: /same room in the term .*Room C/,
       })
       expect(checkbox).toBeChecked()
+      // The block stays outside the scrolling room list, so scrolling cannot hide it.
+      const roomList = within(dialog).getByRole("radiogroup").parentElement
+      expect(roomList).toHaveClass("overflow-y-auto")
+      expect(roomList).not.toContainElement(checkbox)
+      // In a low window the content above the footer scrolls, the buttons stay outside of it.
+      const content = roomList!.parentElement
+      expect(content).toHaveClass("overflow-y-auto", "min-h-0", "flex-1")
+      expect(content).toContainElement(checkbox)
+      expect(content).not.toContainElement(within(dialog).getByRole("button", { name: "Assign" }))
       expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
       // Without a sentence the mobile box is empty, so it must not show.
       expect(within(dialog).getByText("Room C · 3 free beds").parentElement).toHaveClass(
@@ -413,6 +422,80 @@ describe("room assignment", () => {
       expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p3", {
         json: { roomId: "r3", alsoTermIds: ["t2"] },
       })
+    })
+
+    const watchResizes = () => {
+      const callbacks = new Set<(entries: never[]) => void>()
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(private callback: (entries: never[]) => void) {
+            callbacks.add(callback)
+          }
+          observe = vi.fn()
+          unobserve = vi.fn()
+          disconnect = () => callbacks.delete(this.callback)
+        },
+      )
+      const scroll = vi.spyOn(Element.prototype, "scrollIntoView")
+      onTestFinished(() => {
+        scroll.mockRestore()
+        vi.unstubAllGlobals()
+      })
+      return () => {
+        scroll.mockClear()
+        callbacks.forEach((notify) => notify([]))
+        return scroll.mock.contexts
+      }
+    }
+
+    it("scrolls the picked room only inside its list so the other term stays visible", async () => {
+      const resize = watchResizes()
+      const { dialog } = await openBarbora(/Room C/)
+      const list = within(dialog).getByRole("radiogroup").parentElement!
+      const picked = within(dialog)
+        .getByRole("radio", { name: /Room C/ })
+        .closest("label")!
+      const terms = within(dialog).getByRole("checkbox").closest("fieldset")!.parentElement!
+      Object.defineProperty(list, "clientHeight", { value: 64, configurable: true })
+      Object.defineProperties(picked, { offsetTop: { value: 120 }, offsetHeight: { value: 52 } })
+
+      const scrolled = resize()
+      expect(list.scrollTop).toBe(108)
+      expect(scrolled).not.toContain(picked)
+      expect(scrolled).toContain(terms)
+      list.scrollTop = 150
+      resize()
+      expect(list.scrollTop).toBe(120)
+      Object.defineProperty(list, "clientHeight", { value: 40 })
+      resize()
+      expect(list.scrollTop).toBe(126)
+    })
+
+    it("reveals the first checked term and its label again after a room change", async () => {
+      const resize = watchResizes()
+      data.unassigned[0]!.alsoInTerms = [
+        { ...otherTerm, termId: "missing", rooms: [] },
+        { ...otherTerm, termId: "full", rooms: [{ ...otherTerm.rooms[0]!, freeBeds: 0 }] },
+        otherTerm,
+        { ...otherTerm, termId: "later", rooms: [{ ...otherTerm.rooms[0]!, freeBeds: 0 }] },
+        { ...otherTerm, termId: "other", rooms: [{ ...otherTerm.rooms[0]!, name: "Room A" }] },
+      ]
+      const { user, dialog } = await openBarbora(/Room C/)
+      const [, free, later] = within(dialog).getAllByRole("checkbox")
+      const terms = free!.closest("fieldset")!.parentElement!
+      expect(resize().at(-1)).toBe(free!.parentElement)
+
+      // Checking the full room expands the footer. The user must not jump to a different offer.
+      terms.scrollTop = 75
+      await user.click(later!)
+      expect(resize().at(-1)).toBe(later!.parentElement)
+      expect(terms.scrollTop).toBe(75)
+
+      await user.click(within(dialog).getByRole("radio", { name: /Room A/ }))
+      expect(terms.scrollTop).toBe(0)
+      const next = within(dialog).getByRole("checkbox", { name: /Room A/ })
+      expect(resize().at(-1)).toBe(next.parentElement)
     })
 
     it("assigns only this term after the tick is removed", async () => {
@@ -768,6 +851,8 @@ describe("room assignment", () => {
     )
     await user.click(dialog.getByRole("radio", { name: /Room C/ }))
     expect(dialog.queryByRole("checkbox")).toBeNull()
+    // No minimum height for a move: its second step has a tall footer and "Back" must stay inside.
+    expect(dialog.getByRole("radiogroup").parentElement).toHaveClass("min-h-0", "flex-1")
     await user.click(await dialog.findByRole("button", { name: "Continue" }))
     expect(dialog.queryByRole("radio")).toBeNull()
     await user.click(dialog.getByRole("button", { name: "Back" }))

@@ -1,17 +1,15 @@
-import { Settings2 } from "lucide-react"
+import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { SectionActions } from "@/components/molecules/SectionActions"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { Button } from "@/components/ui/button"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 
-import { AddReserveMenu } from "@/features/economics/components/AddReserveMenu"
-import { CostsMenu } from "@/features/economics/components/CostsMenu"
-
+// Figma: Náklady · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-103536 (360 px: 28384-103634)
 export function CostsActions({
   hasOverview,
   hasReserve,
   hasAdd,
-  isDesktop,
   onAdd,
   onRecordExpense,
   onManageCategories,
@@ -22,7 +20,6 @@ export function CostsActions({
   hasReserve: boolean
   /** The empty state on a desktop has its own add button. */
   hasAdd: boolean
-  isDesktop: boolean
   onAdd: () => void
   onRecordExpense: () => void
   onManageCategories: () => void
@@ -31,6 +28,7 @@ export function CostsActions({
   const { t } = useTranslation("economics")
   return (
     <SectionActions
+      shouldStackOnMobile
       hasDesktopMenu={!hasReserve}
       secondary={
         hasOverview ? (
@@ -49,7 +47,6 @@ export function CostsActions({
               size="lg"
               onClick={onManageCategories}
             >
-              <Settings2 aria-hidden />
               {t("categories.manage")}
             </Button>
           </>
@@ -62,21 +59,19 @@ export function CostsActions({
             size="lg"
             onClick={onAdd}
           >
+            <Plus aria-hidden />
             {t("add")}
           </Button>
-        ) : (
-          <AddReserveMenu onAdd={onAddReserve} />
-        )
+        ) : null
       }
       menu={
-        hasOverview && hasAdd && (!isDesktop || !hasReserve) ? (
-          <CostsMenu
-            isDesktop={isDesktop}
-            hasReserve={hasReserve}
-            onRecordExpense={onRecordExpense}
-            onManageCategories={onManageCategories}
-            onAddReserve={onAddReserve}
-          />
+        hasOverview && !hasReserve ? (
+          <DropdownMenuItem
+            className={sectionMenuItemClassName}
+            onSelect={onAddReserve}
+          >
+            {t("reserve.add")}
+          </DropdownMenuItem>
         ) : null
       }
     />

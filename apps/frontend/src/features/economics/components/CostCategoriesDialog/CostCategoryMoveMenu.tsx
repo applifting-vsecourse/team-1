@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEventHandler } from "react"
-import { ArrowDown, ArrowUp, GripVertical } from "lucide-react"
+import { GripVertical } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -40,9 +40,8 @@ export function CostCategoryMoveMenu({
           ref={trigger}
           variant="ghost"
           size="icon"
-          className="size-9 shrink-0 cursor-grab touch-none text-muted-foreground active:cursor-grabbing data-[state=open]:bg-secondary"
+          className="size-9 shrink-0 cursor-grab touch-none text-muted-foreground active:cursor-grabbing data-[state=open]:bg-secondary max-md:size-control"
           aria-label={label}
-          title={label}
           aria-disabled={isBlocked}
           onPointerDown={(event) => {
             if (!isBlocked) onPointerDown?.(event)
@@ -72,10 +71,6 @@ export function CostCategoryMoveMenu({
           disabled={!moveUp || isBlocked}
           onSelect={moveUp}
         >
-          <ArrowUp
-            className="size-5"
-            aria-hidden
-          />
           {t("categories.moveUp")}
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -83,10 +78,6 @@ export function CostCategoryMoveMenu({
           disabled={!moveDown || isBlocked}
           onSelect={moveDown}
         >
-          <ArrowDown
-            className="size-5"
-            aria-hidden
-          />
           {t("categories.moveDown")}
         </DropdownMenuItem>
       </DropdownMenuContent>

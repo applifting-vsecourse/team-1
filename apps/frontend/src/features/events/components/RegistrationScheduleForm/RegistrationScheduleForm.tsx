@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 
 import type { OrganizerEvent } from "@/features/events/api/events"
+import { LaunchCalendarNote } from "@/features/events/components/LaunchCalendarNote"
 import { RegistrationLaunchDialog } from "@/features/events/components/RegistrationLaunchDialog"
 import { useRegistrationScheduleForm } from "@/features/events/components/RegistrationScheduleForm/hooks/useRegistrationScheduleForm"
 import { canLaunchNow } from "@/features/events/lib/registration-launch"
@@ -22,10 +23,8 @@ export function RegistrationScheduleForm({
   const { t } = useTranslation("events")
   const id = useId()
   const scheduled = event.scheduledRegistrationAt
-  const { date, time, message, isPending, change, submit } = useRegistrationScheduleForm(
-    event,
-    finishEditing,
-  )
+  const { date, time, message, isTimeInvalid, today, upcoming, latest, isPending, change, submit } =
+    useRegistrationScheduleForm(event, finishEditing)
   const description = message ? `${id}-error ${id}-zone` : `${id}-zone`
 
   return (
@@ -44,6 +43,16 @@ export function RegistrationScheduleForm({
             aria-invalid={Boolean(message)}
             aria-describedby={description}
             value={date}
+            min={today}
+            today={today}
+            // Without a term the field's default span of years would cap the picker.
+            max={latest ?? "9999-12-31"}
+            unavailablePeriod={upcoming}
+            footer={
+              upcoming || event.terms.length === 0 ? (
+                <LaunchCalendarNote term={upcoming} />
+              ) : undefined
+            }
             onChange={(value) => change("date", value)}
           />
         </div>
@@ -57,7 +66,7 @@ export function RegistrationScheduleForm({
             autoComplete="off"
             placeholder={t("registration.timePlaceholder")}
             disabled={isPending}
-            aria-invalid={Boolean(message)}
+            aria-invalid={isTimeInvalid}
             aria-describedby={description}
             value={time}
             onChange={(value) => change("time", value)}
