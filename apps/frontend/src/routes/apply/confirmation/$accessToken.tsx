@@ -7,9 +7,10 @@ import { PublicLayout } from "@/components/templates/PublicLayout"
 import { HTTPError } from "@/lib/api-client"
 
 import { submissionStatusQueryOptions } from "@/features/application-form/api/submissionStatus"
-import { SubmissionStatus } from "@/features/application-form/components/SubmissionStatus"
 import { usePublicHeader } from "@/features/auth/hooks/usePublicHeader"
 import { useSession } from "@/features/auth/hooks/useSession"
+
+import { SubmissionStatusPage } from "./-SubmissionStatusPage"
 
 export const Route = createFileRoute("/apply/confirmation/$accessToken")({
   // Secret URL, so it survives a reload and can go in the e-mail. An unknown token is a 404.
@@ -38,7 +39,7 @@ function ApplicationConfirmationPage() {
         isFullWidth
         {...publicHeader}
       >
-        <SubmissionStatus
+        <SubmissionStatusPage
           accessToken={accessToken}
           signedInParticipant={
             isPending

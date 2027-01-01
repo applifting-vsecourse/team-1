@@ -9,7 +9,7 @@ vi.mock("@/features/auth/api/authSessionQueryOptions", async (importOriginal) =>
   ...(await importOriginal<object>()),
   authSessionQueryOptions: () => ({ queryKey: ["session"], queryFn: () => Promise.resolve(null) }),
 }))
-vi.mock("@/features/auth/components/SignInWithRedirect", () => ({
+vi.mock("@/features/auth/components/SignInWithRedirect/SignInWithRedirect", () => ({
   SignInWithRedirect: () => <button type="button">Sign in</button>,
 }))
 vi.mock("@/components/organisms/Header", () => ({ Header: () => <header /> }))

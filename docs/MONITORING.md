@@ -35,6 +35,7 @@ Bezplatný plán: 10 monitorů, heartbeaty, 1 veřejná stavová stránka, kontr
 | Backend a databáze | Klíčové slovo v odpovědi   | `https://team-1.vsepractical.applifting.dev/api/health/ready`, klíčové slovo `"database":"up"` |
 | SSL certifikát     | volba u monitoru frontendu | upozornit 14 dní před vypršením                                                                |
 | Rušení náhradníků  | Heartbeat                  | perioda 1 h, tolerance 15 min (viz níže)                                                       |
+| Zálohy databáze    | Heartbeat                  | perioda 30 min, tolerance 15 min                                                               |
 
 U každého monitoru: kontrola po 3 minutách, ověření z víc regionů, incident až po potvrzení z druhého regionu (méně planých poplachů).
 
@@ -47,6 +48,8 @@ Backend jednou za hodinu ruší náhradníky v termínech, které už začaly (`
 - žádný ping déle než perioda + tolerance → incident
 
 Bez proměnné (lokálně, v testech) se nic neposílá; nedostupný Better Stack běh úlohy neshodí.
+
+Stejně hlásí každý běh i zálohování databáze (`DatabaseBackupScheduler`, `BACKUP_HEARTBEAT_URL`, viz [`ZALOHY.md`](ZALOHY.md)).
 
 ### Stavová stránka
 

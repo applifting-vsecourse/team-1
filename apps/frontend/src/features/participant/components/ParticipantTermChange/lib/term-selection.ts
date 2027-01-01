@@ -1,0 +1,71 @@
+import type {
+  MyApplication,
+  ParticipantChangeOptions,
+} from "@/features/participant/api/applications"
+import type { ChangeMode } from "@/features/participant/components/ParticipantTermChange/lib/change-impact"
+
+type Choice = {
+  mode: ChangeMode
+  application: MyApplication
+  options: ParticipantChangeOptions | undefined
+  /** What the applicant picked; the first possible term stands in until then. */
+  sourceId: string | undefined
+  targetId: string | undefined
+  /** A term id, or `all`. */
+  cancelId: string
+}
+
+/** Which terms leave and join the application with the current choice in the dialog. */
+export function termSelection({
+  mode,
+  application,
+  options,
+  sourceId,
+  targetId,
+  cancelId,
+}: Choice) {
+  const archivedIds = application.terms
+    .filter((term) => term.status === "ARCHIVED")
+    .map((term) => term.termId)
+  const active =
+    options?.terms.filter((term) => term.selected && !archivedIds.includes(term.id)) ?? []
+  const available = options?.terms.filter((term) => !term.selected) ?? []
+  const replaceable = active.filter((term) => term.canReplace)
+  const source = replaceable.find((term) => term.id === sourceId) ?? replaceable[0]
+  const target = available.find((term) => term.id === targetId) ?? available[0]
+  const removed =
+    mode === "cancel"
+      ? cancelId === "all"
+        ? active
+        : active.filter((term) => term.id === cancelId)
+      : source
+        ? [source]
+        : []
+  const hasRemovedBed = removed.some((term) =>
+    application.terms.some((item) => item.termId === term.id && item.status === "CONFIRMED"),
+  )
+  const kept = active.filter((term) => !removed.includes(term))
+  const selectedIds = [
+    ...archivedIds,
+    ...(mode === "cancel"
+      ? kept.map((term) => term.id)
+      : [
+          ...active.filter((term) => term.id !== source?.id).map((term) => term.id),
+          ...(target ? [target.id] : []),
+        ]),
+  ]
+  const canSubmit = removed.length > 0 && (mode === "cancel" || Boolean(target))
+  const hasPaid = removed.some((term) => term.paidCzk > 0)
+  return {
+    active,
+    available,
+    replaceable,
+    source,
+    target,
+    removed,
+    hasRemovedBed,
+    hasPaid,
+    selectedIds,
+    canSubmit,
+  }
+}

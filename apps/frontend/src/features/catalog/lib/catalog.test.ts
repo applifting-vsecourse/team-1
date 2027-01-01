@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest"
 
 import type { Catalog, CatalogEvent } from "@/features/catalog/api/catalog"
-import { eventsOf, knownOrganizationId } from "@/features/catalog/lib/catalog"
+import {
+  eventCountsByOrganization,
+  eventsOf,
+  groupByOrganization,
+  knownOrganizationId,
+} from "@/features/catalog/lib/catalog"
 
 const event = (publicToken: string, organizationId: string): CatalogEvent => ({
   publicToken,
@@ -39,5 +44,21 @@ describe("knownOrganizationId", () => {
     expect(knownOrganizationId(catalog, "b")).toBe("b")
     expect(knownOrganizationId(catalog, "zzz")).toBeUndefined()
     expect(knownOrganizationId(catalog, undefined)).toBeUndefined()
+  })
+})
+
+describe("groupByOrganization", () => {
+  const organizations = [
+    { id: "a", name: "Alfa" },
+    { id: "b", name: "Beta" },
+  ]
+  const events = [{ organizationId: "b" }, { organizationId: "b" }] as CatalogEvent[]
+
+  it("leaves out an organization without events", () => {
+    expect(groupByOrganization(organizations, events)).toEqual([{ id: "b", name: "Beta", events }])
+  })
+
+  it("counts the events of each organization", () => {
+    expect(eventCountsByOrganization(events)).toEqual(new Map([["b", 2]]))
   })
 })
