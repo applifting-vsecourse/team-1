@@ -58,23 +58,29 @@ export function PaymentAmountFields({
           onValueChange={onModeChange}
         >
           {remaining > 0 ? (
-            <Label className={optionClass} htmlFor="payment-remaining">
-<RadioGroupItem
+            <Label
+              className={optionClass}
+              htmlFor="payment-remaining"
+            >
+              <RadioGroupItem
                 value="remaining"
                 id="payment-remaining"
                 className={radioClass}
               />
-              
-                {t("payment.payRemaining", { amount: formatCzk(remaining) })}
-              </Label>
+              {t("payment.payRemaining", { amount: formatCzk(remaining) })}
+            </Label>
           ) : null}
-          <Label className={optionClass} htmlFor="payment-custom">
-<RadioGroupItem
+          <Label
+            className={optionClass}
+            htmlFor="payment-custom"
+          >
+            <RadioGroupItem
               value="custom"
               id="payment-custom"
               className={radioClass}
             />
-            {t("payment.customAmount")}</Label>
+            {t("payment.customAmount")}
+          </Label>
         </RadioGroup>
       ) : null}
       {isCustomAmount && !isRefundUnavailable ? (

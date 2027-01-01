@@ -346,7 +346,9 @@ describe("OverpaymentsPage", () => {
         await screen.findByRole("heading", { name: "No outstanding overpayments", hidden: true })
         expect(await within(dialog).findByText(/you can refund at most CZK 0/)).toBeInTheDocument()
         expect(within(dialog).queryByText(/No refund to record/)).not.toBeInTheDocument()
-        expect(within(dialog).getByRole("alert")).toHaveTextContent("whether the payment was recorded")
+        expect(within(dialog).getByRole("alert")).toHaveTextContent(
+          "whether the payment was recorded",
+        )
         await userEvent.click(within(dialog).getByRole("button", { name: "Refresh overview" }))
         expect(success).not.toHaveBeenCalled()
       } else {
