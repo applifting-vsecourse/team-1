@@ -756,6 +756,7 @@ rozhodnuti:
     url: https://github.com/applifting-vsecourse/team-1/issues/153
   stav: platne
   zmeneno_v:
+  - D-403
   - D-318
   - D-154
   z_otazek: []
@@ -3308,6 +3309,8 @@ rozhodnuti:
   stav: platne
   meni:
   - D-044
+  zmeneno_v:
+  - D-403
   z_otazek: []
   dokumentace: []
   poznamka: 'Doporučení: schválit; Figma se opraví podle kódu.'
@@ -6369,6 +6372,8 @@ rozhodnuti:
   stav: platne
   meni:
   - D-044
+  zmeneno_v:
+  - D-403
   z_otazek: []
   dokumentace: []
 - id: D-319
@@ -8182,5 +8187,27 @@ rozhodnuti:
   stav: platne
   meni:
   - D-343
+  z_otazek: []
+  dokumentace: []
+
+- id: D-403
+  nazev: 'Dluh v seznamu přihlášek a součet po odeslání za více účastníků se neukazují'
+  text: 'Seznam přihlášek neukazuje výši dluhu, ani ve sloupci na desktopu, ani na kartě na 360 px; ukazuje jen stav úhrady a výše dluhu je v Platbách. Stránka po odeslání přihlášky za více účastníků neukazuje součet k úhradě ani počet plateb; částku a vlastní variabilní symbol má každý účastník zvlášť. Ostatní části D-044, D-154 a D-318 platí dál.'
+  typ: produkt
+  oblast: přehledy
+  datum: '2027-01-01'
+  zdroj:
+  - popis: 'UX pilot, nálezy N04 a N08, rozhodnutí PM 1. 1. 2027, #1543'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1543
+  us:
+  - label: '#1543'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1543
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-044
+  - D-154
+  - D-318
   z_otazek: []
   dokumentace: []
