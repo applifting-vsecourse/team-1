@@ -1,4 +1,4 @@
-import { Ellipsis, Plus } from "lucide-react"
+import { Ellipsis } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { sectionMenuItemClassName } from "@/components/molecules/SectionActions"
@@ -34,7 +34,6 @@ export function AddReserveMenu({ onAdd }: { onAdd: () => void }) {
           className={sectionMenuItemClassName}
           onSelect={onAdd}
         >
-          <Plus aria-hidden />
           {t("reserve.add")}
         </DropdownMenuItem>
       </DropdownMenuContent>

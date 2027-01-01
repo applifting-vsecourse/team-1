@@ -1,4 +1,4 @@
-import { Ellipsis, Lock, Pencil, Plus, Trash2, Undo2 } from "lucide-react"
+import { Ellipsis } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import {
@@ -57,7 +57,6 @@ export function ReserveMenu({
               actions.onSetClosed(false)
             }}
           >
-            <Undo2 aria-hidden />
             {t("reserve.reopen")}
           </DropdownMenuItem>
         ) : (
@@ -68,7 +67,6 @@ export function ReserveMenu({
                 className={rowMenuItemClassName}
                 onSelect={actions.onDraw}
               >
-                <Plus aria-hidden />
                 {t("expense.record")}
               </DropdownMenuItem>
             ) : null}
@@ -76,27 +74,24 @@ export function ReserveMenu({
               className={rowMenuItemClassName}
               onSelect={actions.onEdit}
             >
-              <Pencil aria-hidden />
               {t("reserve.edit")}
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
             <DropdownMenuItem
               className={rowMenuItemClassName}
               onSelect={() => {
                 actions.onSetClosed(true)
               }}
             >
-              <Lock aria-hidden />
               {t("reserve.close")}
             </DropdownMenuItem>
           </>
         )}
+        <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"
           className={rowMenuDeleteClassName}
           onSelect={actions.onDelete}
         >
-          <Trash2 aria-hidden />
           {t("reserve.delete")}
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -8,15 +8,19 @@ import { currentLanguage } from "@/i18n"
 import { parseAmount } from "@/lib/amount"
 import { formatCzk } from "@/lib/money"
 
-import type { Expense, Reserve } from "@/features/economics/api/costs"
+import type { Reserve } from "@/features/economics/api/costs"
 
 // Figma (Design system v2): Zapsat výdaj · hradit z rezervy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-260046 (360 px: 28339-260218)
 export function ExpenseReserveField({
   reserve,
-  expense,
+  drawId,
+  isCheckingDraw,
+  isDrawUnknown,
 }: {
   reserve?: Reserve | null
-  expense?: Expense
+  drawId?: string
+  isCheckingDraw: boolean
+  isDrawUnknown: boolean
 }) {
   const { t } = useTranslation(["economics", "errors"])
   const { control } = useFormContext<{ amount: string; fromReserve: boolean }>()
@@ -24,8 +28,8 @@ export function ExpenseReserveField({
   const isAvailable = reserve && !reserve.closed
   if (!isAvailable && !isDrawn) return null
 
-  // The list can refresh while editing, so use the draw included in the current paid total.
-  const draw = expense && reserve?.expenses.find(({ id }) => id === expense.id)
+  // A refresh after a lost response may already include this draft in the paid total.
+  const draw = reserve?.expenses.find(({ id }) => id === drawId)
   const balance = reserve ? reserve.amount - reserve.paid + (draw?.amount ?? 0) : 0
   const overdraw = (parseAmount(amount, currentLanguage()) ?? 0) - balance
 
@@ -52,7 +56,7 @@ export function ExpenseReserveField({
                   <br />
                   {t("expense.reserveLeft", { amount: formatCzk(Math.max(0, balance)) })}
                 </span>
-                {isDrawn && overdraw > 0 ? (
+                {isDrawn && !isCheckingDraw && overdraw > 0 ? (
                   <span
                     role="status"
                     className="flex items-center gap-1 font-medium text-field-error"
@@ -61,7 +65,9 @@ export function ExpenseReserveField({
                       aria-hidden
                       className="size-4 shrink-0"
                     />
-                    {t("expense.reserveOverdraw", { amount: formatCzk(overdraw) })}
+                    {t(isDrawUnknown ? "expense.possibleOverdraw" : "expense.reserveOverdraw", {
+                      amount: formatCzk(overdraw),
+                    })}
                   </span>
                 ) : null}
               </>

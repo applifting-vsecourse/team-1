@@ -15,6 +15,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   UsePipes,
   ValidationPipe,
 } from "@nestjs/common"
@@ -28,7 +29,7 @@ import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 @ApiResponse({ status: 401, description: "Not signed in." })
 @ApiResponse({
   status: 403,
-  description: "Unknown or foreign event, or an event without a reserve.",
+  description: "Unknown or foreign event or reserve.",
 })
 export class OrganizerReserveController {
   constructor(private readonly reserve: ReserveService) {}
@@ -54,8 +55,12 @@ export class OrganizerReserveController {
   @ApiOperation({ summary: "Delete the budget reserve when nothing has been drawn (D-396)" })
   @ApiResponse({ status: 204 })
   @ApiResponse({ status: 409, description: "COST_RESERVE_HAS_EXPENSES" })
-  delete(@User() user: Identity, @Param("eventId") eventId: string): Promise<void> {
-    return this.reserve.delete(user, eventId)
+  delete(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Query("reserveId") reserveId: string,
+  ): Promise<void> {
+    return this.reserve.delete(user, eventId, reserveId)
   }
 
   @Post("close")

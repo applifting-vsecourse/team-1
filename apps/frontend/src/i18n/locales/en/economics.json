@@ -183,6 +183,7 @@
     "none": "No expenses",
     "noneYet": "No expenses yet",
     "paid": "Paid: {{amount}}",
+    "possibleOverdraw": "Possible reserve overdraft: {{amount}}",
     "record": "Record expense",
     "recorded": "Expense recorded · Event costs unchanged",
     "recordedChanged": "Expense recorded · Event costs {{change}}",

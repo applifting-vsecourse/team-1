@@ -1,5 +1,6 @@
 import {
   CreatedExpenseResponseDto,
+  ExpenseDraftResponseDto,
   ExpenseIdResponseDto,
   ExpenseRequestDto,
 } from "@/modules/economics/controllers/dto/expense.dto"
@@ -14,8 +15,11 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
+  Header,
   HttpCode,
   Param,
+  ParseUUIDPipe,
   Post,
   Put,
   UploadedFiles,
@@ -41,6 +45,18 @@ const INVALID_EXPENSE =
 })
 export class OrganizerExpensesController {
   constructor(private readonly expenses: ExpensesService) {}
+
+  @Get("expense-drafts/:draftKey")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ summary: "Find the expense saved by a draft after a lost response" })
+  @ApiResponse({ status: 200, type: ExpenseDraftResponseDto })
+  findDraft(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("draftKey", new ParseUUIDPipe({ version: "4" })) draftKey: string,
+  ): Promise<ExpenseDraftResponseDto> {
+    return this.expenses.findDraft(user, eventId, draftKey)
+  }
 
   @Post("cost-items/:itemId/expenses")
   @UseInterceptors(ExpenseUploadInterceptor)

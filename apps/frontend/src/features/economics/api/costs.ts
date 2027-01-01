@@ -149,9 +149,11 @@ const categoriesSchema = z.array(
   }),
 )
 const savedSchema = z.object({ id: z.string() })
+const draftSchema = z.object({ id: z.string().nullable() })
 const recordedSchema = savedSchema.extend({
   /** How much the new expense added to the costs of the event (D-211). */
   forecastChange: z.number().int(),
+  replayed: z.boolean().optional(),
 })
 
 export type CostOverview = z.infer<typeof overviewSchema>
@@ -188,12 +190,22 @@ export type IncomeInput = Pick<Income, "name" | "amount" | "date">
 
 export const costKeys = {
   items: (eventId: string) => [...eventKeys.detail(eventId), "cost-items"] as const,
+  draft: (eventId: string, key: string | null) =>
+    [...costKeys.items(eventId), "expense-draft", key] as const,
   overview: (eventId: string, language: Language) =>
     [...costKeys.items(eventId), language] as const,
   categories: (eventId: string) => [...eventKeys.detail(eventId), "cost-categories"] as const,
   categoryList: (eventId: string, language: Language) =>
     [...costKeys.categories(eventId), language] as const,
 }
+
+export const expenseDraftQueryOptions = (eventId: string, key: string | null) =>
+  queryOptions({
+    queryKey: costKeys.draft(eventId, key),
+    enabled: key !== null,
+    queryFn: async () =>
+      draftSchema.parse(await api.get(`organizer/events/${eventId}/expense-drafts/${key}`).json()),
+  })
 
 const loadOverview = async (eventId: string) =>
   overviewSchema.parse(await api.get(`organizer/events/${eventId}/cost-items`).json())
@@ -246,8 +258,8 @@ export const setReserveClosed = async (eventId: string, isClosed: boolean) => {
   await api.post(`${reservePath(eventId)}/${isClosed ? "close" : "reopen"}`)
 }
 
-export const deleteReserve = async (eventId: string) => {
-  await api.delete(reservePath(eventId))
+export const deleteReserve = async (eventId: string, reserveId: string) => {
+  await api.delete(reservePath(eventId), { searchParams: { reserveId } })
 }
 
 const expensesPath = (eventId: string, itemId: string | null) => {

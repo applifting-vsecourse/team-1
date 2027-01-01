@@ -38,6 +38,17 @@ export class ExpensesService {
     private readonly access: OrganizationAccessService,
   ) {}
 
+  async findDraft(
+    user: Identity,
+    eventId: string,
+    draftKey: string,
+  ): Promise<{ id: string | null }> {
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    const id = expenseDraftId(organizationId, eventId, draftKey)
+    const saved = await this.expenses.findDraft(organizationId, eventId, id)
+    return { id: saved?.id ?? null }
+  }
+
   /** Records an expense; without a date it is today's in Prague. */
   async create(
     user: Identity,
@@ -45,7 +56,7 @@ export class ExpensesService {
     itemId: string | null,
     input: Input,
     files?: ReceiptUploads,
-  ): Promise<{ id: string; forecastChange: number }> {
+  ): Promise<{ id: string; forecastChange: number; replayed?: boolean }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const expense = this.checked(input, todayInPrague(new Date()))
     const changes = receiptChanges(files, input.removeReceiptIds, input.removeReceipt)
@@ -66,6 +77,9 @@ export class ExpensesService {
         ? await this.expenses.findDraft(organizationId, eventId, draftId, tx)
         : null
       if (existing && !matchesDraft(existing, itemId, expense, receipts)) throw this.changed()
+      // Later draws can change the overdraft, so today's balance cannot tell us the original delta.
+      if (existing && expense.fromReserve)
+        return { id: existing.id, replayed: true, forecastChange: 0 }
       const scope = { eventId, organizationId, costItemId: itemId }
       let forecast = expense.amount
       if (itemId !== null) {
@@ -80,9 +94,9 @@ export class ExpensesService {
           )
       }
       if (expense.fromReserve) {
-        const reserve = await this.reserveForDraw(tx, eventId, organizationId, Boolean(existing))
+        const reserve = await this.reserveForDraw(tx, eventId, organizationId)
         const drawn = await this.reserves.drawn(tx, eventId, organizationId)
-        forecast = forecastChange(reserve.amount, drawn - (existing?.amount ?? 0), expense.amount)
+        forecast = forecastChange(reserve.amount, drawn, expense.amount)
       }
       const { id } = existing ?? (await this.expenses.insert(scope, expense, receipts, tx))
       return { id, forecastChange: forecast }
@@ -164,9 +178,8 @@ export class ExpensesService {
     tx: Transaction,
     eventId: string,
     organizationId: string,
-    replay = false,
   ): Promise<Reserve> {
-    const checked = checkDraw(await this.reserves.findByEvent(eventId, organizationId, tx), replay)
+    const checked = checkDraw(await this.reserves.findByEvent(eventId, organizationId, tx))
     if ("error" in checked) {
       const status =
         checked.error === "COST_RESERVE_CLOSED" ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST

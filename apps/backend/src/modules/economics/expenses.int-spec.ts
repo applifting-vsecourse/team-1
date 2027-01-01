@@ -343,6 +343,34 @@ describe("expenses of cost items (integration)", () => {
     expect((await list())[0].receipts).toEqual([receipts[1], updated.receipts[2]])
   })
 
+  it.each([true, false])(
+    "does not attribute a later overdraft to a retried draw without receipts (item=%s)",
+    async (assigned) => {
+      const reserve = `/organizer/events/${eventId}/economics/reserve`
+      expect((await send("PUT", reserve, olga, { amount: 20_000 })).status).toBe(200)
+      const path = assigned ? expenses() : unassigned()
+      const draw = {
+        amount: 15_000,
+        date: "2026-11-20",
+        fromReserve: true,
+        draftKey: crypto.randomUUID(),
+      }
+      const first = await send("POST", path, olga, draw)
+      expect(first.status).toBe(201)
+      const created = (await first.json()) as { id: string; forecastChange: number }
+      expect(created).toEqual({ id: expect.any(String), forecastChange: 0 })
+      const later = await record({ amount: 10_000, fromReserve: true }, bus)
+      expect(later.forecastChange).toBe(5000)
+
+      const retry = await send("POST", path, olga, draw)
+      expect(retry.status).toBe(201)
+      expect(await retry.json()).toEqual({ id: created.id, replayed: true, forecastChange: 0 })
+      const current = (await overview()).reserve
+      expect(current).toMatchObject({ paid: 25_000, overdrawn: 5000 })
+      expect(current?.expenses).toHaveLength(2)
+    },
+  )
+
   it("keeps a reserve draw and its receipts intact across retries, closing and unchecking", async () => {
     const reserve = `/organizer/events/${eventId}/economics/reserve`
     await send("PUT", reserve, olga, { amount: 100 })
@@ -355,13 +383,20 @@ describe("expenses of cost items (integration)", () => {
       receiptKeys: [crypto.randomUUID(), crypto.randomUUID()],
     }
     const create = (): Promise<Response> => attachBatch("POST", expenses(), files, payload)
+    const lookup = (key = payload.draftKey) =>
+      send("GET", `/organizer/events/${eventId}/expense-drafts/${key}`, olga)
+    expect(await (await lookup()).json()).toEqual({ id: null })
     const created = (await (await create()).json()) as { id: string; forecastChange: number }
     expect(created.forecastChange).toBe(20)
+    expect(await (await lookup()).json()).toEqual({ id: created.id })
+    expect(await (await lookup(crypto.randomUUID())).json()).toEqual({ id: null })
     const changed = await attachBatch("POST", expenses(), files, { ...payload, fromReserve: false })
     expect(changed.status).toBe(409)
     expect(await code(changed)).toBe("COST_EXPENSE_ALREADY_RECORDED")
-    await send("POST", `${reserve}/close`, olga)
-    expect(await (await create()).json()).toEqual(created)
+    expect((await send("POST", `${reserve}/close`, olga)).status).toBe(204)
+    const replay = await create()
+    expect(replay.status).toBe(201)
+    expect(await replay.json()).toEqual({ id: created.id, replayed: true, forecastChange: 0 })
     const draws = (await overview()).reserve!.expenses
     expect(draws).toHaveLength(1)
     const [{ receipts }] = draws

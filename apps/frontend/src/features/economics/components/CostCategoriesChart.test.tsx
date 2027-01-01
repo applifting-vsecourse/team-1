@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import { CostCategoriesChart } from "@/features/economics/components/CostCategoriesChart"
@@ -17,14 +17,17 @@ describe("CostCategoriesChart", () => {
       />,
     )
 
-    const rows = screen
-      .getAllByRole("listitem")
-      .map((row) => row.textContent.replaceAll("\u00a0", " "))
+    const rows = screen.getAllByRole("listitem")
     expect(rows).toHaveLength(3)
-    expect(rows[2]).toContain("Budget reserve")
-    expect(rows[2]).toContain("CZK 15,250")
-    // Nothing is counted twice: the rows add up to the costs of the event.
-    expect(34_750 + 10_000 + 15_250).toBe(60_000)
+    const expected = [
+      ["Transport", "CZK 34,750", "Paid: CZK 4,750 · Plan: CZK 30,000"],
+      ["Food", "CZK 10,000", "Paid: CZK 0 · Plan: CZK 10,000"],
+      ["Budget reserve", "CZK 15,250", "Paid: CZK 0 · Plan: CZK 15,250"],
+    ]
+    for (const [index, values] of expected.entries()) {
+      const row = within(rows[index]!)
+      for (const value of values) expect(row.getByText(value)).toBeVisible()
+    }
   })
 
   it("shows the reserve alone when no category has costs", () => {

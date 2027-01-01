@@ -96,9 +96,20 @@ export class ExpenseIdResponseDto {
   id!: string
 }
 
+export class ExpenseDraftResponseDto {
+  @ApiProperty({ type: String, nullable: true, description: "Null until the draft is saved." })
+  id!: string | null
+}
+
 export class CreatedExpenseResponseDto extends ExpenseIdResponseDto {
   @ApiProperty({ description: "How much the expense added to the costs of the event (D-211)" })
   forecastChange!: number
+
+  @ApiProperty({
+    required: false,
+    description: "The reserve draw was already recorded. This request added no costs.",
+  })
+  replayed?: boolean
 }
 
 class ReceiptMetadataDto implements ReceiptMetadata {

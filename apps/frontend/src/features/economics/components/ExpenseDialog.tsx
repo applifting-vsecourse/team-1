@@ -1,6 +1,5 @@
-import { useId, useRef, useState } from "react"
+import { useId, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
@@ -41,16 +40,9 @@ import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
-import {
-  costKeys,
-  createExpense,
-  updateExpense,
-  type Expense,
-  type ExpenseInput,
-  type ListedCostItem,
-  type Reserve,
-} from "@/features/economics/api/costs"
+import type { Expense, ListedCostItem, Reserve } from "@/features/economics/api/costs"
 import { AmountInput } from "@/features/economics/components/AmountInput"
+import { useExpenseMutation } from "@/features/economics/hooks/useExpenseMutation"
 import {
   receiptErrorFromApi,
   useExpenseReceiptDraft,
@@ -95,8 +87,6 @@ export function ExpenseDialog({
   const { t } = useTranslation("economics")
   useBlockStrayFileDrop()
   const language = currentLanguage()
-  const client = useQueryClient()
-  const draftKey = useRef<string | undefined>(undefined)
   const receiptDraft = useExpenseReceiptDraft(expense?.receipts)
   const itemFieldId = useId()
   const [itemId, setItemId] = useState(item?.id ?? NO_ITEM)
@@ -123,23 +113,11 @@ export function ExpenseDialog({
       fromReserve: expense ? Boolean(expense.fromReserve) : isFromReserve,
     },
   })
-  const mutation = useMutation({
-    mutationFn: async (input: ExpenseInput) => {
-      if (!expense) {
-        // Keep the key if the user removes all files after a lost response.
-        if (input.receipts?.length) draftKey.current ??= crypto.randomUUID()
-        return createExpense(eventId, selectedItemId, {
-          ...input,
-          removeReceiptKeys: undefined,
-          draftKey: draftKey.current,
-        })
-      }
-      await updateExpense(eventId, selectedItemId, expense.id, input)
-      return null
-    },
-    // The dialog stays pending until the list is current, also after a refused change.
-    onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
-  })
+  const { mutation, drawId, isCheckingDraw, isDrawUnknown } = useExpenseMutation(
+    eventId,
+    selectedItemId,
+    expense?.id,
+  )
   const receiptError = receiptErrorFromApi(mutation.error)
   const submit = form.handleSubmit(async (values) => {
     receiptDraft.clearFeedback()
@@ -157,7 +135,7 @@ export function ExpenseDialog({
     } catch {
       return
     }
-    if (!recorded) {
+    if (!recorded || recorded.replayed) {
       notify.success(t("expense.saved"))
     } else {
       const { forecastChange } = recorded
@@ -315,7 +293,9 @@ export function ExpenseDialog({
               />
               <ExpenseReserveField
                 reserve={reserve}
-                expense={expense}
+                drawId={drawId}
+                isCheckingDraw={isCheckingDraw || isPending}
+                isDrawUnknown={isDrawUnknown}
               />
               <ExpenseReceiptField
                 draft={receiptDraft}
@@ -364,7 +344,7 @@ export function ExpenseDialog({
                 type="submit"
                 size="xl"
                 className="px-5"
-                isPending={isPending}
+                isPending={isPending || isCheckingDraw}
               >
                 {t(expense ? "edit.submit" : "expense.record")}
               </PendingButton>

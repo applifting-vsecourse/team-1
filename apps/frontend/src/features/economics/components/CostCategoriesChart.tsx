@@ -19,7 +19,6 @@ export function CostCategoriesChart({
 }) {
   const { t } = useTranslation("economics")
   if (categories.length === 0 && !reserve) return null
-  // The reserve is the last row, outside the categories.
   const rows = [
     ...categories,
     ...(reserve ? [{ id: "reserve", name: t("reserve.title"), ...reserve }] : []),

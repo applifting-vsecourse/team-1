@@ -183,6 +183,7 @@
     "none": "Bez výdajů",
     "noneYet": "Zatím bez výdajů",
     "paid": "Zaplaceno: {{amount}}",
+    "possibleOverdraw": "Možné přečerpání rezervy: {{amount}}",
     "record": "Zapsat výdaj",
     "recorded": "Výdaj zapsán · Náklady akce beze změny",
     "recordedChanged": "Výdaj zapsán · Náklady akce {{change}}",

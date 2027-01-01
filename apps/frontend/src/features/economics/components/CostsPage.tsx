@@ -50,7 +50,7 @@ type OpenDialog =
       isFromReserve?: boolean
     }
   | { kind: "reserve" }
-  | { kind: "deleteReserve" }
+  | { kind: "deleteReserve"; reserveId: string }
   | { kind: "editExpense" | "deleteExpense"; item: ListedCostItem | null; expense: Expense }
 
 /** The controls the focus goes back to after a dialog, the first one that is still there. */
@@ -341,7 +341,7 @@ export function CostsPage({
                         setDialog({ kind: "reserve" })
                       },
                       onDelete: () => {
-                        setDialog({ kind: "deleteReserve" })
+                        setDialog({ kind: "deleteReserve", reserveId: reserve.id })
                       },
                       onSetClosed: (isClosed) => {
                         closing.mutate({ reserve, isClosed })
@@ -431,7 +431,8 @@ export function CostsPage({
       ) : dialog?.kind === "deleteReserve" ? (
         <DeleteReserveDialog
           eventId={eventId}
-          hasDraws={Boolean(reserve?.expenses.length)}
+          reserveId={dialog.reserveId}
+          hasDraws={reserve?.id === dialog.reserveId && reserve.expenses.length > 0}
           onClose={close}
           onCloseAutoFocus={focusBack}
         />

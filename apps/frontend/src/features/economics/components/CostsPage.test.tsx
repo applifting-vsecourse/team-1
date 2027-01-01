@@ -8,6 +8,7 @@ import { notify } from "@/lib/notify"
 import { footerButtonNames } from "@/test/dialog-footer"
 
 import { CostsPage } from "@/features/economics/components/CostsPage"
+import { reserveOf } from "@/features/economics/lib/reserve.fixture"
 
 const item = (id: string, name: string, amount: number) => ({
   id,
@@ -153,6 +154,30 @@ afterEach(async () => {
 })
 
 describe("CostsPage", () => {
+  it("offers a text-only add action in the reserve menu", async () => {
+    const user = userEvent.setup()
+    renderPage({ overview: answering(empty) })
+    await user.click(await screen.findByRole("button", { name: "More actions" }))
+    const add = await screen.findByRole("menuitem", { name: "Add reserve" })
+    expect(add.querySelector("svg")).toBeNull()
+  })
+
+  it.each([false, true])(
+    "separates Delete from the text-only reserve actions (closed: %s)",
+    async (isClosed) => {
+      const user = userEvent.setup()
+      renderPage({ overview: answering({ ...empty, reserve: reserveOf(0, [], isClosed) }) })
+      const table = within(await screen.findByRole("table"))
+      await user.click(table.getByRole("button", { name: "More actions: Budget reserve" }))
+      const menu = within(await screen.findByRole("menu"))
+      const items = menu.getAllByRole("menuitem")
+      for (const action of items) expect(action.querySelector("svg")).toBeNull()
+      const remove = menu.getByRole("menuitem", { name: "Delete reserve" })
+      expect(items.at(-1)).toBe(remove)
+      expect(remove.previousElementSibling).toBe(menu.getByRole("separator"))
+    },
+  )
+
   it("opens the overpayments explanation by touch from the collected metric", async () => {
     const user = userEvent.setup()
     renderPage({

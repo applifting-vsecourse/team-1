@@ -12,11 +12,13 @@ import { CostDeletionDialog } from "./CostDeletionDialog"
 // Figma (Design system v2): #815 Dialog · Smazat položku? · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-49148 (360 px: node-id=27774-49238)
 export function DeleteReserveDialog({
   eventId,
+  reserveId,
   hasDraws,
   onClose,
   onCloseAutoFocus,
 }: {
   eventId: string
+  reserveId: string
   hasDraws: boolean
   onClose: () => void
   onCloseAutoFocus: (event: Event) => void
@@ -24,7 +26,7 @@ export function DeleteReserveDialog({
   const { t } = useTranslation(["economics", "errors"])
   const client = useQueryClient()
   const mutation = useMutation({
-    mutationFn: () => deleteReserve(eventId),
+    mutationFn: () => deleteReserve(eventId, reserveId),
     onSuccess: () => {
       notify.success(t("reserve.deleted"))
     },

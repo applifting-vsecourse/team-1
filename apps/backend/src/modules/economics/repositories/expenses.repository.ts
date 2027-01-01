@@ -80,9 +80,10 @@ export class ExpensesRepository {
     organizationId: string,
     eventId: string,
     id: string,
-    transaction: Transaction,
+    transaction?: Transaction,
   ): Promise<Expense | null> {
-    return prismaTransaction(transaction).expense.findFirst({
+    const client = transaction ? prismaTransaction(transaction) : this.prisma
+    return client.expense.findFirst({
       where: { organizationId, eventId, id },
       select,
     })

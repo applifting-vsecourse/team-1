@@ -48,7 +48,12 @@ export class ReserveRepository {
     })
   }
 
-  async delete(tx: Transaction, eventId: string, organizationId: string): Promise<void> {
-    await prismaTransaction(tx).eventReserve.delete({ where: { eventId, organizationId } })
+  async delete(
+    tx: Transaction,
+    eventId: string,
+    organizationId: string,
+    id: string,
+  ): Promise<void> {
+    await prismaTransaction(tx).eventReserve.delete({ where: { id, eventId, organizationId } })
   }
 }

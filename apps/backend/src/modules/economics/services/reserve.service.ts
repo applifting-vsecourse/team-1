@@ -31,15 +31,17 @@ export class ReserveService {
     })
   }
 
-  async delete(user: Identity, eventId: string): Promise<void> {
+  async delete(user: Identity, eventId: string, reserveId: string): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     // A draw takes the same lock, so it cannot appear between the check and deletion.
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const current = await this.reserves.findByEvent(eventId, organizationId, tx)
-      if (!current) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Forbidden")
+      // Another organizer may have replaced the reserve since the confirmation opened.
+      if (!current || current.id !== reserveId)
+        throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Forbidden")
       const error = reserveDeletionError(await this.reserves.drawn(tx, eventId, organizationId))
       if (error) throw new AppException(HttpStatus.CONFLICT, error)
-      await this.reserves.delete(tx, eventId, organizationId)
+      await this.reserves.delete(tx, eventId, organizationId, reserveId)
     })
   }
 

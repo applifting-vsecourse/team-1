@@ -10,6 +10,7 @@ type Overview = {
   reserveSummary: { forecast: number; paid: number } | null
   reserve:
     | (Amounts & {
+        id: string
         amount: number
         remaining: number
         overdrawn: number
@@ -46,6 +47,12 @@ describe("budget reserve (integration)", () => {
   const reservePath = (id = eventId): string => `${event(id)}/economics/reserve`
   const putReserve = (amount: unknown, cookie = olga): Promise<Response> =>
     send("PUT", reservePath(), cookie, { amount })
+  const createReserve = async (amount: number): Promise<string> => {
+    const response = await putReserve(amount)
+    expect(response.status).toBe(200)
+    return ((await response.json()) as { id: string }).id
+  }
+  const deletionPath = (reserveId: string): string => `${reservePath()}?reserveId=${reserveId}`
   const overview = async (): Promise<Overview> =>
     (await (await send("GET", `${event()}/cost-items`, olga)).json()) as Overview
   const code = async (response: Response): Promise<string> =>
@@ -140,33 +147,42 @@ describe("budget reserve (integration)", () => {
     })
 
     it("deletes an unused reserve even when closed and leaves ordinary expenses alone", async () => {
-      await putReserve(20_000)
+      const path = deletionPath(await createReserve(20_000))
       await draw(300, bus, { fromReserve: false })
       expect((await send("POST", `${reservePath()}/close`, olga)).status).toBe(204)
-      expect((await send("DELETE", reservePath(), olga)).status).toBe(204)
+      expect((await send("DELETE", path, olga)).status).toBe(204)
       expect(await overview()).toMatchObject({
         reserve: null,
         reserveSummary: null,
         total: { plan: 30_000, paid: 300, forecast: 30_000 },
       })
-      expect((await send("DELETE", reservePath(), olga)).status).toBe(403)
+      expect((await send("DELETE", path, olga)).status).toBe(403)
+    })
+
+    it("keeps a replacement reserve when the confirmed ID is stale or missing", async () => {
+      const path = deletionPath(await createReserve(20_000))
+      expect((await send("DELETE", path, olga)).status).toBe(204)
+      const replacement = await createReserve(25_000)
+      for (const target of [path, reservePath()]) {
+        const response = await send("DELETE", target, olga)
+        expect(response.status).toBe(403)
+        expect(await code(response)).toBe("FORBIDDEN")
+      }
+      expect((await overview()).reserve).toMatchObject({ id: replacement, amount: 25_000 })
     })
 
     it.each([true, false])("refuses deletion with a draw, assigned=%s", async (assigned) => {
-      await putReserve(0)
+      const path = deletionPath(await createReserve(0))
       await draw(100, assigned ? bus : null)
-      const response = await send("DELETE", reservePath(), olga)
+      const response = await send("DELETE", path, olga)
       expect(response.status).toBe(409)
       expect(await code(response)).toBe("COST_RESERVE_HAS_EXPENSES")
       expect((await overview()).reserve).toMatchObject({ amount: 0, paid: 100 })
     })
 
     it("serializes deletion with a concurrent first draw", async () => {
-      await putReserve(20_000)
-      const [remove, record] = await Promise.all([
-        send("DELETE", reservePath(), olga),
-        draw(100, null),
-      ])
+      const path = deletionPath(await createReserve(20_000))
+      const [remove, record] = await Promise.all([send("DELETE", path, olga), draw(100, null)])
       expect([
         [204, 400],
         [409, 201],
@@ -181,7 +197,7 @@ describe("budget reserve (integration)", () => {
     })
 
     it("answers 401 without signing in", async () => {
-      expect((await send("DELETE", reservePath())).status).toBe(401)
+      expect((await send("DELETE", deletionPath("unknown"))).status).toBe(401)
       expect((await send("PUT", reservePath(), undefined, { amount: 1 })).status).toBe(401)
     })
   })
@@ -286,11 +302,12 @@ describe("budget reserve (integration)", () => {
         fromReserve: false,
       })
       expect(result.status).toBe(200)
-      expect(await overview()).toMatchObject({
+      const current = await overview()
+      expect(current).toMatchObject({
         reserve: { paid: 0, expenses: [] },
         unassignedExpenses: { paid: 4750, expenses: [{ id }] },
       })
-      expect((await send("DELETE", reservePath(), olga)).status).toBe(204)
+      expect((await send("DELETE", deletionPath(current.reserve!.id), olga)).status).toBe(204)
     })
 
     it("protects draws linked to a closed item until the item reopens", async () => {
@@ -417,11 +434,11 @@ describe("budget reserve (integration)", () => {
 
   describe("of another organization", () => {
     it("answers 403 and changes nothing", async () => {
-      await putReserve(20_000)
+      const reserveId = await createReserve(20_000)
 
       const attempts = [
         await send("PUT", reservePath(), ondrej, { amount: 1 }),
-        await send("DELETE", reservePath(), ondrej),
+        await send("DELETE", deletionPath(reserveId), ondrej),
         await send("POST", `${reservePath()}/close`, ondrej),
         await send("POST", `${reservePath()}/reopen`, ondrej),
         await send("PUT", reservePath(foreignEventId), olga, { amount: 1 }),

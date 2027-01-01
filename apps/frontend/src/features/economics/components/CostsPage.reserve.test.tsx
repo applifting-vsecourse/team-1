@@ -65,12 +65,25 @@ const overview = (reserve: Reserve | null): CostOverview => {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
 
-function renderPage(list: CostOverview, onWrite?: (request: Request) => Response) {
+function renderPage(
+  list: CostOverview,
+  onWrite?: (request: Request) => Response,
+  findDraft?: (key: string) => string | null | Promise<string | null>,
+) {
   const writes: [string, string, unknown][] = []
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
+    const key = request.url.split("/expense-drafts/")[1]
+    if (key) return json({ id: (await findDraft?.(key)) ?? null })
     if (request.method === "GET") return json(request.url.endsWith("/cost-categories") ? [] : list)
-    const body: unknown = request.body === null ? undefined : await request.clone().json()
+    const body: unknown =
+      request.body === null
+        ? undefined
+        : request.headers.get("Content-Type")?.startsWith("multipart/form-data")
+          ? JSON.parse(
+              /name="payload"\s+(\{[^\r\n]+\})/.exec(await request.clone().text())?.[1] ?? "null",
+            )
+          : await request.clone().json()
     writes.push([
       request.method,
       new URL(request.url).pathname.replace(/^.*\/events\/e1\//, ""),
@@ -236,6 +249,22 @@ describe("CostsPage · budget reserve", () => {
       expect(screen.getByRole("button", { name: "More actions" })).toHaveFocus()
     },
   )
+
+  it("keeps the confirmed reserve ID when a failed deletion refreshes the list", async () => {
+    const user = userEvent.setup()
+    const list = overview({ ...reserveOf(20_000), id: "original" })
+    const targets: (string | null)[] = []
+    renderPage(list, (request) => {
+      targets.push(new URL(request.url).searchParams.get("reserveId"))
+      Object.assign(list, overview({ ...reserveOf(25_000), id: "replacement" }))
+      return json({ code: "FORBIDDEN" }, 403)
+    })
+    const dialog = await openDelete(user)
+    await user.click(dialog.getByRole("button", { name: "Delete" }))
+    expect(await dialog.findByRole("alert")).toBeVisible()
+    await user.click(dialog.getByRole("button", { name: "Delete" }))
+    await waitFor(() => expect(targets).toEqual(["original", "original"]))
+  })
 
   it("explains why a phone user cannot delete a reserve with draws", async () => {
     window.innerWidth = 360
@@ -414,6 +443,113 @@ describe("CostsPage · expense from the reserve", () => {
 
     await waitFor(() => expect(writes).toHaveLength(1))
     expect(writes[0]![2]).not.toHaveProperty("fromReserve")
+  })
+
+  it.each([false, true])(
+    "recognizes a saved draw after a lost response and retries with the same key (receipt=%s)",
+    async (hasReceipt) => {
+      const user = userEvent.setup()
+      const success = vi.spyOn(notify, "success")
+      const list = overview(reserveOf(100))
+      const lookup = Promise.withResolvers<string | null>()
+      const findDraft = vi.fn(() => lookup.promise)
+      const writes = renderPage(
+        list,
+        () => {
+          Object.assign(list, overview(reserveOf(100, [draw("saved", 80, "Fuel", null)])))
+          return writes.length === 1
+            ? json({}, 502)
+            : json({ id: "saved", replayed: true, forecastChange: 0 }, 201)
+        },
+        findDraft,
+      )
+      const table = within(await screen.findByRole("table"))
+      await user.click(table.getByRole("button", { name: "Record expense: Budget reserve" }))
+      const dialog = within(await screen.findByRole("dialog"))
+      await user.type(dialog.getByLabelText("Amount (CZK) *"), "80")
+      await user.type(dialog.getByLabelText("Description"), "Fuel")
+      if (hasReceipt) {
+        await user.upload(
+          dialog.getByLabelText("Receipts", { selector: "input" }),
+          new File(["photo"], "fuel.png", { type: "image/png" }),
+        )
+      }
+      const submit = dialog.getByRole("button", { name: "Record expense" })
+      await user.click(submit)
+      await dialog.findByRole("alert")
+      const first = writes[0]![2] as { draftKey: string }
+      expect(first.draftKey).toEqual(expect.any(String))
+      expect(findDraft).toHaveBeenCalledWith(first.draftKey)
+      expect(await table.findByText("Left: CZK 20")).toBeInTheDocument()
+      expect(dialog.queryByText(/Reserve overdraft:/)).toBeNull()
+      expect(submit).toBeDisabled()
+      lookup.resolve("saved")
+      expect(await dialog.findByText(/Left in the reserve: CZK 100/)).toBeVisible()
+      expect(submit).toBeEnabled()
+      expect(dialog.queryByText(/Reserve overdraft:/)).toBeNull()
+      await user.click(submit)
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+      expect(writes).toEqual([writes[0], writes[0]])
+      expect(success).toHaveBeenCalledWith("Expense saved")
+    },
+  )
+
+  it("keeps the same draft when the user switches to the reserve after a lost response", async () => {
+    const user = userEvent.setup()
+    const writes = renderPage(overview(reserveOf(100)), () => json({}, 502))
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "Record expense: Bus" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "80")
+    const submit = dialog.getByRole("button", { name: "Record expense" })
+    await user.click(submit)
+    await dialog.findByRole("alert")
+    const first = writes[0]![2] as { draftKey: string }
+    expect(first.draftKey).toEqual(expect.any(String))
+    await user.click(dialog.getByRole("checkbox", { name: "Pay from the budget reserve" }))
+    await user.click(submit)
+    await waitFor(() => expect(writes).toHaveLength(2))
+    expect(writes[1]![2]).toMatchObject({ draftKey: first.draftKey, fromReserve: true })
+  })
+
+  it("warns about a possible overdraft if the draft lookup also fails", async () => {
+    const user = userEvent.setup()
+    renderPage(
+      overview(reserveOf(100)),
+      () => json({}, 502),
+      () => {
+        throw new TypeError("Network unavailable")
+      },
+    )
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "Record expense: Budget reserve" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    const amount = dialog.getByLabelText("Amount (CZK) *")
+    await user.type(amount, "80")
+    const submit = dialog.getByRole("button", { name: "Record expense" })
+    await user.click(submit)
+    await dialog.findByRole("alert")
+    await user.clear(amount)
+    await user.type(amount, "120")
+    expect(await dialog.findByText("Possible reserve overdraft: CZK 20")).toBeVisible()
+    expect(submit).toBeEnabled()
+  })
+
+  it("still counts an identical draw from another draft after an unsuccessful write", async () => {
+    const user = userEvent.setup()
+    const list = overview(reserveOf(100))
+    renderPage(list, () => {
+      Object.assign(list, overview(reserveOf(100, [draw("other", 80, "Fuel", null)])))
+      return json({}, 502)
+    })
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "Record expense: Budget reserve" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "80")
+    await user.type(dialog.getByLabelText("Description"), "Fuel")
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+    await dialog.findByRole("alert")
+    expect(await dialog.findByText("Reserve overdraft: CZK 60")).toBeVisible()
   })
 
   it("does not turn a rejected draw into an ordinary expense on retry", async () => {
