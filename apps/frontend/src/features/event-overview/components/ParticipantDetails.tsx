@@ -1,9 +1,11 @@
 import { useState } from "react"
+import { Pencil } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { RowText } from "@/components/molecules/RowText"
 import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/date"
+import { cn } from "@/lib/utils"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import { ParticipantEditDialog } from "@/features/event-overview/components/ParticipantEditDialog/ParticipantEditDialog"
@@ -23,6 +25,8 @@ type ParticipantDetailsProps = {
     | "individualAccommodation"
     | "accommodationRequest"
   >
+  /** The pencil in the row, used by the application detail only; elsewhere the full button. */
+  hasIconEdit?: boolean
 }
 
 /**
@@ -30,10 +34,11 @@ type ParticipantDetailsProps = {
  * that opens the edit dialog while the application can still be edited, the applicant's e-mail
  * and phone, and who asked to settle the accommodation individually. The caller puts them in a list.
  */
+// Figma (Design system v2): #1207 Detail přihlášky · tužka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-89464 (360 px: node-id=28384-89759)
 // Figma (Design system v2): Detail přihlášky · Údaje účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-13715 (360 px: node-id=28045-14278)
 // Figma v2: US-53 Detail účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22475-86190 (mobile 22475-86352)
 // Figma (Design system v2): #516 Zájmena v údajích účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-154886 (360 px: node-id=27282-155010)
-export function ParticipantDetails({ application }: ParticipantDetailsProps) {
+export function ParticipantDetails({ application, hasIconEdit }: ParticipantDetailsProps) {
   const { t } = useTranslation("eventOverview")
   const [isEditing, setIsEditing] = useState(false)
   const person = [
@@ -44,14 +49,32 @@ export function ParticipantDetails({ application }: ParticipantDetailsProps) {
 
   return (
     <>
-      <div className="flex min-h-14 flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
+      <div
+        className={cn(
+          "flex min-h-14 gap-4 px-4 py-3",
+          hasIconEdit ? "items-center" : "flex-col gap-2 sm:flex-row sm:items-center sm:gap-4",
+        )}
+      >
         <div className="min-w-0 flex-1">
           <RowText
             title={`${application.firstName} ${application.lastName}`}
             description={person}
           />
         </div>
-        {application.isEditable ? (
+        {!application.isEditable ? null : hasIconEdit ? (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            // A long name would run the tooltip off a phone screen.
+            tooltipClassName="max-w-[calc(100vw-2rem)] wrap-anywhere"
+            aria-label={t("detail.participant.editNamed", {
+              name: `${application.firstName} ${application.lastName}`,
+            })}
+            onClick={() => setIsEditing(true)}
+          >
+            <Pencil aria-hidden />
+          </Button>
+        ) : (
           <Button
             variant="outline"
             size="lg"
@@ -60,7 +83,7 @@ export function ParticipantDetails({ application }: ParticipantDetailsProps) {
           >
             {t("detail.participant.edit")}
           </Button>
-        ) : null}
+        )}
       </div>
       <div className="flex min-h-14 flex-col gap-0.5 px-4 py-3 text-sm">
         <span className="font-semibold">{t("payment.applicant")}</span>

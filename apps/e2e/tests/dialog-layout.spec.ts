@@ -551,17 +551,18 @@ for (const [index, width] of [360, 1280].entries()) {
     await expect(page.getByRole("heading", { name: "1 application", exact: true })).toBeVisible()
     // The phone card has no payment action: its arrow opens the detail, where the payment is recorded.
     await page.getByRole("link", { name: /^Application detail · / }).click()
-    const cancelRecord = page
+    const lineMenu = page
       .getByRole("list", { name: "Payment history" })
-      .getByRole("button", { name: "Cancel record", exact: true })
-    await cancelRecord.click()
+      .getByRole("button", { name: /^More actions: / })
+    await lineMenu.click()
+    await page.getByRole("menuitem", { name: "Cancel record", exact: true }).click()
     const payment = page.getByRole("dialog", { name: "Cancel this payment record?" })
     const back = payment.getByRole("button", { name: "Back", exact: true })
     await expect(back).toBeFocused()
     await expectActionOrder(back, payment.getByRole("button", { name: "Cancel record" }), direction)
     await back.click()
     await expect(payment).toBeHidden()
-    await expect(cancelRecord).toBeEnabled()
+    await expect(lineMenu).toBeFocused()
 
     const logistics = page.getByRole("region", { name: "Logistics" })
     await logistics.getByRole("button", { name: "Edit meals for Tomáš Dvořák" }).click()
@@ -625,7 +626,7 @@ test("participant details stay reachable when the mobile visual viewport pans", 
     .getByRole("link", { name: /^Application detail/ })
     .first()
     .click()
-  await page.getByRole("button", { name: "Edit details", exact: true }).click()
+  await page.getByRole("button", { name: /^Edit details: / }).click()
   const dialog = page.getByRole("dialog", { name: "Edit participant details" })
   await dialog.getByLabel("First name").fill("")
   await simulateVisualViewport(page, 360, 80)

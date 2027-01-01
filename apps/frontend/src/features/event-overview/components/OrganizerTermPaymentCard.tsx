@@ -130,7 +130,10 @@ export function OrganizerTermPaymentCard({
               variant="outline"
               size="lg"
               className="h-auto min-h-control w-full flex-1 whitespace-normal"
-              onClick={() => (canRefund ? onRecord("refund") : onCancellationFee("refund"))}
+              onClick={() =>
+                // With a kept amount one refund covers both, so it has its own dialog (D-392).
+                term.retainedCzk > 0 ? onCancellationFee("refund") : onRecord("refund")
+              }
             >
               {t("payment.returnOverpayment")}
             </Button>

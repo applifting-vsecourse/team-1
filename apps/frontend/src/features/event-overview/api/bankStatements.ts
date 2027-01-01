@@ -9,6 +9,7 @@ const importResultSchema = z.object({
   source: z.enum(["fio", "saved", "mapped"]).optional(),
   matchedCount: z.number().int(),
   matchedCzk: z.number().int(),
+  unmatchedTransactions: z.array(z.object({ id: z.string(), amountCents: z.number().int() })),
   unmatchedCount: z.number().int(),
   unmatchedCzk: z.number(),
   overpaidCount: z.number().int(),
@@ -61,6 +62,7 @@ const unmatchedSchema = z.object({
     }),
   ),
 })
+export type OnAssigned = (transaction: UnmatchedTransaction, overpaidCzk: number) => void
 export type UnmatchedTransaction = z.infer<typeof unmatchedSchema>["transactions"][number]
 
 const path = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}`
@@ -155,13 +157,17 @@ export async function matchTransaction(
   { id, amountCents, previousReceiptId }: UnmatchedTransaction,
   applicationId: string,
   termId: string,
-): Promise<void> {
-  await api.post(`${path(eventId)}/bank-transactions/${encodeURIComponent(id)}/match`, {
-    json: {
-      applicationId,
-      termId,
-      amountCents,
-      ...(previousReceiptId ? { previousReceiptId } : {}),
+): Promise<{ overpaidCzk: number }> {
+  const response = await api.post(
+    `${path(eventId)}/bank-transactions/${encodeURIComponent(id)}/match`,
+    {
+      json: {
+        applicationId,
+        termId,
+        amountCents,
+        ...(previousReceiptId ? { previousReceiptId } : {}),
+      },
     },
-  })
+  )
+  return z.object({ overpaidCzk: z.number().int().nonnegative() }).parse(await response.json())
 }

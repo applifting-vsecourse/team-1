@@ -10,6 +10,7 @@ import {
   readStatement,
   StatementColumns,
   StatementRow,
+  termOverpaymentCzk,
   validateColumns,
 } from "./bank-statement"
 
@@ -516,5 +517,15 @@ describe("mapped statements", () => {
     expect(eur.currency).toBe("EUR")
     expect(eur.externalId).not.toBe(czk.externalId)
     expect(() => parse(["2026-03-20;32"])).toThrow(InvalidStatementError)
+  })
+})
+
+describe("termOverpaymentCzk", () => {
+  it.each([
+    [500, 700, 0],
+    [500, 300, 200],
+    [500, -100, 500],
+  ])("counts only the new excess for %i CZK against %i CZK owed", (amount, owed, excess) => {
+    expect(termOverpaymentCzk(amount, owed)).toBe(excess)
   })
 })

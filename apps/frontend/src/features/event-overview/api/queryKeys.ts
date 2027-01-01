@@ -28,6 +28,7 @@ export const overviewKeys = {
   /** The payments of an event (`paymentOverview`) or of one application (`payments`). */
   payments: () => [...all(), "payments"] as const,
   paymentsOf: (id: string) => [...overviewKeys.payments(), id] as const,
+  applicationOwner: (id: string) => [...overviewKeys.paymentsOf(id), "owner"] as const,
   overpayments: (eventId: string) => [...overviewKeys.paymentsOf(eventId), "overpayments"] as const,
   /** Position 1 of the key; the refresh after a write skips it (`RefreshAfterWrite`). */
   correctionPreviewSegment: "correctionPreview",
@@ -39,6 +40,10 @@ export const overviewKeys = {
   ) => [...all(), "correctionPreview", applicationId, receiptId, amountCzk, termId] as const,
   paymentPreview: (applicationId: string, amountCzk?: number, termId?: string) =>
     [...overviewKeys.paymentsOf(applicationId), "preview", amountCzk, termId] as const,
+  /** Position 1 of the key; the refresh after a refund skips it, or it would preview it again. */
+  refundPreviewSegment: "refundPreview",
+  refundPreview: (applicationId: string, amountCzk: number, termId: string) =>
+    [...all(), "refundPreview", applicationId, amountCzk, termId] as const,
   paymentBankCandidates: (applicationId: string, amountCzk?: number, termId?: string) =>
     [...overviewKeys.paymentsOf(applicationId), "bankCandidates", amountCzk, termId] as const,
   unmatchedTransactions: (eventId: string) => [...all(), "unmatchedTransactions", eventId] as const,
