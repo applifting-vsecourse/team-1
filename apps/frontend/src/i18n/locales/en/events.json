@@ -192,6 +192,7 @@
     },
     "billedNote": "Modules cannot be changed after billing.",
     "confirm": {
+      "canDisable": "You can still switch modules off.",
       "cancel": "Cancel",
       "enableMultiple": "Enable modules",
       "enableSingle": "Enable module",
@@ -199,6 +200,7 @@
       "feeCalculation_many": "{{count}} participants × {{price}} · excl. VAT",
       "feeCalculation_one": "{{count}} participant × {{price}} · excl. VAT",
       "feeCalculation_other": "{{count}} participants × {{price}} · excl. VAT",
+      "lockAfterApplication": "Once the event receives its first application, enabled modules stay on.",
       "perParticipant": "per participant",
       "reason": "The event already has an application.",
       "titleMultiple_few": "Enable {{count}} modules?",
@@ -293,6 +295,7 @@
     "openPage": "Open page",
     "ready": {
       "pausedTitle": "Application link",
+      "scheduledHint": "You can share the link now. Until registration opens, it shows the date and time. People can’t apply yet.",
       "title": "The application is available"
     },
     "setup": {
@@ -435,7 +438,6 @@
     "launchNow": "Launch now",
     "launched": "Registration launched",
     "launchedOn": "Launched {{date}}",
-    "linkAtLaunch": "The public link will become available at launch.",
     "linkUnavailable": "The application link is unavailable.",
     "linkWillRecover": "The link will work again once the requirement is met.",
     "overviewScheduled": "Registration will launch on {{dateTime}} (Prague).",
@@ -452,6 +454,7 @@
     "scheduleShort": "Schedule",
     "scheduled": "Scheduled",
     "setupHint": "Launch registration now or set a date.",
+    "shareBeforeLaunch": "You can find the public link in Overview and share it now. Until registration opens, it shows the opening date and time.",
     "termMissingRoom": "{{term}} has no rooms.",
     "timeLabel": "Launch time *",
     "timePassed": "The scheduled time of {{dateTime}} has passed.",

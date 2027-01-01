@@ -169,6 +169,8 @@ model User {
   lastOpenedEvent  LastOpenedEvent?
   eventPosts       EventPost[]
   eventPostReads   EventPostRead[]
+  paperSubmittedDocuments ApplicationDocument[] @relation("DocumentPaperSubmittedBy")
+  decidedDocuments ApplicationDocument[] @relation("DocumentDecidedBy")
 
   bankTransactions BankTransaction[]
   @@unique([email])
@@ -223,6 +225,8 @@ model Organization {
   costCategories   CostCategory[]
   costItems        CostItem[]
   expenses         Expense[]
+  recordedExpenseDrafts RecordedExpenseDraft[]
+  eventReserves    EventReserve[]
   incomeItems     IncomeItem[]
   cancellationFeeEntries CancellationFeeEntry[]
 
@@ -304,6 +308,37 @@ model CostItem {
   @@map("cost_item")
 }
 
+/// The budget reserve of an event (D-388): one fixed amount outside the categories that expenses
+/// can be drawn from, with or without a cost item.
+model EventReserve {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  event          Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId        String       @unique
+  // Whole CZK, 0 to 100 000 000.
+  amount         Int
+  // Closed, it counts only what was drawn (D-212). Reopening sets it back to null.
+  closedAt       DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @default(now()) @updatedAt
+
+  @@map("event_reserve")
+}
+
+/// A lost response can be retried even after the expense and its receipts have been deleted.
+/// Only the event-scoped digest of the draft key needs to survive that deletion.
+model RecordedExpenseDraft {
+  id             String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  event          Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId        String
+
+  @@index([eventId])
+  @@map("recorded_expense_draft")
+}
+
 /// A real expense of an event, recorded by hand (US-818).
 model Expense {
   id             String       @id @default(cuid())
@@ -319,6 +354,8 @@ model Expense {
   amount         Int
   date           DateTime     @db.Date
   description    String?
+  // Paid from the budget reserve (D-388): counted only there, never in the item the expense is for.
+  fromReserve    Boolean      @default(false)
   receipts       ExpenseReceipt[]
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @default(now()) @updatedAt
@@ -463,6 +500,7 @@ model Event {
   // Keeps organizer sections open if setup requirements are later missing again (D-331).
   setupCompleted         Boolean @default(false)
   scheduledRegistrationAt DateTime? @db.Timestamptz(3)
+  registrationScheduleChanged Boolean @default(false)
   registrationLaunchedAt   DateTime? @db.Timestamptz(3)
   registrationPausedAt     DateTime? @db.Timestamptz(3)
   registrationPausedByName String?
@@ -479,6 +517,7 @@ model Event {
   // keep everything after the migration; the API creates a new event with all three off.
   paymentsEnabled           Boolean   @default(true)
   documentsLogisticsEnabled Boolean   @default(true)
+  documents EventDocument[]
   economicsEnabled          Boolean   @default(true)
   // First calendar day when participant changes require organizer approval (US-113/114).
   // Null leaves changes immediate.
@@ -525,6 +564,8 @@ model Event {
   costCategories CostCategory[]
   costItems    CostItem[]
   expenses     Expense[]
+  recordedExpenseDrafts RecordedExpenseDraft[]
+  reserve      EventReserve?
   incomeItems IncomeItem[]
 
   bankTransactions BankTransaction[]
@@ -872,6 +913,7 @@ model Application {
   edits ApplicationEdit[]
   healthAccessLogs HealthAccessLog[]
   health        ApplicationHealth?
+  documents     ApplicationDocument[]
 
   bankTransactions BankTransaction[]
   emailJobs EmailJob[]
@@ -898,6 +940,8 @@ enum HealthAccessSubject {
   HEALTH
   MEALS
   KITCHEN_SUMMARY
+  /// A document the participant uploaded for the event (D-394); it may hold health data from a doctor.
+  DOCUMENT
 }
 
 model HealthAccessLog {
@@ -1282,6 +1326,7 @@ enum EmailJobTemplate {
   CHANGE_REQUEST_STATUS
   PAYMENT_CORRECTION
   PAYMENT_OVERDUE
+  DOCUMENT_RETURNED
 
   @@map("email_job_template")
 }
@@ -1345,4 +1390,65 @@ model EventPaymentPeriodChange {
 
   @@index([eventId])
   @@map("event_payment_period_change")
+}
+
+/// A document the event asks participants for (D-394): an optional form to print, an optional online upload.
+model EventDocument {
+  id            String   @id @default(cuid())
+  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId       String
+  name          String
+  /// Informational only: nothing is blocked after it, a missing document is then "po termínu".
+  dueDate       DateTime? @db.Date
+  formFileName  String?
+  formContentType String?
+  formData      Bytes?
+  /// "Nahrává se online": participants upload the document on their application page.
+  acceptsUpload Boolean  @default(false)
+  position      Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  applicationDocuments ApplicationDocument[]
+
+  @@index([eventId, position])
+  @@map("event_document")
+}
+
+enum DocumentUploadStatus {
+  PENDING_REVIEW
+  RETURNED
+  ACCEPTED
+
+  @@map("document_upload_status")
+}
+
+/// What one application has handed in for a document of its event: paper, an uploaded file, or both.
+model ApplicationDocument {
+  id              String        @id @default(cuid())
+  application     Application   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  applicationId   String
+  eventDocument   EventDocument @relation(fields: [eventDocumentId], references: [id], onDelete: Cascade)
+  eventDocumentId String
+
+  /// The organizer recorded the paper original as handed in; the mark can be cancelled.
+  paperSubmittedAt   DateTime?
+  paperSubmittedBy   User?     @relation("DocumentPaperSubmittedBy", fields: [paperSubmittedById], references: [id], onDelete: SetNull)
+  paperSubmittedById String?
+
+  /// The uploaded file; all four are set together or none is.
+  fileName    String?
+  contentType String?
+  data        Bytes?
+  uploadedAt  DateTime?
+  status      DocumentUploadStatus?
+  /// Why the organizer returned the file; shown in the application only, never in an e-mail.
+  returnReason String?  @db.Text
+  decidedAt    DateTime?
+  decidedBy    User?    @relation("DocumentDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedById  String?
+
+  @@unique([applicationId, eventDocumentId])
+  @@index([eventDocumentId])
+  @@map("application_document")
 }

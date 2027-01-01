@@ -111,6 +111,20 @@
     "terms": "Choose at least one term *",
     "title": "Application"
   },
+  "launch": {
+    "cancelled": {
+      "description": "The organizer hasn’t set a new opening time yet. Wait for their instructions or open this link again later.",
+      "title": "The registration schedule has changed"
+    },
+    "moved": {
+      "description": "The organizer changed the schedule. You’ll be able to apply on this page using the same link. All times are in Prague time.",
+      "title": "Registration has moved to {{dateTime}}"
+    },
+    "scheduled": {
+      "description": "You’ll be able to apply on this page using the same link. All times are in Prague time.",
+      "title": "Registration opens on {{dateTime}}"
+    }
+  },
   "price": {
     "heading": "Price of selected terms",
     "noTerms": "No term",

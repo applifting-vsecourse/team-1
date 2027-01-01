@@ -1,6 +1,6 @@
 import { useRef } from "react"
 
-import { LogoSymbol } from "@/components/atoms/Logo"
+import { LogoSymbol } from "@/components/atoms/LogoSymbol"
 import { Button } from "@/components/ui/button"
 import { useBlockStrayFileDrop } from "@/hooks/useBlockStrayFileDrop"
 

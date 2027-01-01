@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
 import { OverpaymentTooltip } from "@/features/event-overview/components/OverpaymentTooltip"
-import type { RecordType } from "@/features/event-overview/components/PaymentEditor"
+import type { RecordType } from "@/features/event-overview/components/PaymentEditor/PaymentEditor"
 import { PaymentReminderRow } from "@/features/event-overview/components/PaymentReminderRow"
 import { SummaryItem } from "@/features/event-overview/components/PaymentSummaryItem"
 import { settledPaymentStatus } from "@/features/event-overview/lib/settled-payment-status"
@@ -58,7 +58,10 @@ export function OrganizerTermPaymentCard({
           <Badge variant={paymentStatusBadge[status]}>
             {t(`common:termPayment.status.${status}`)}
           </Badge>
-          <OverpaymentTooltip amountCzk={term.refundableCzk} />
+          {/* Held also without an overpayment, so the header wraps the same in both states. */}
+          <span className="flex w-8 shrink-0">
+            <OverpaymentTooltip amountCzk={term.refundableCzk} />
+          </span>
         </span>
       </div>
       <dl

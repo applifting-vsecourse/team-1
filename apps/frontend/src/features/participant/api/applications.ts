@@ -179,6 +179,8 @@ const changeOptionsSchema = z.object({
   ),
 })
 
+export type ParticipantChangeOptions = z.infer<typeof changeOptionsSchema>
+
 export const participantChangeOptionsQueryOptions = (id: string) =>
   queryOptions({
     queryKey: participantApplicationKeys.changeOptions(id),

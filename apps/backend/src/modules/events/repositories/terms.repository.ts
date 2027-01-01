@@ -1,7 +1,7 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
-import { computeTotalBeds } from "@/modules/applications/domain/capacity"
+import { computeTeamOccupancy, computeTotalBeds } from "@/modules/applications/domain/capacity"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
 import { EventTerm, TermInput } from "@/modules/events/domain/event-term"
 import {
@@ -33,6 +33,7 @@ function toTerm(row: TermRow): EventTerm {
     roomCount: row.rooms.length,
     capacity: computeTotalBeds(row.rooms),
     confirmedCount: row.applicationTerms.filter(({ status }) => status === "CONFIRMED").length,
+    teamCount: computeTeamOccupancy(row.rooms).total,
     waitlistedCount: row.applicationTerms.filter(({ status }) => status === "WAITLISTED").length,
     toEvaluateCount: row.applicationTerms.filter(({ status }) => status === "TO_EVALUATE").length,
     cancelledAt: row.cancelledAt,

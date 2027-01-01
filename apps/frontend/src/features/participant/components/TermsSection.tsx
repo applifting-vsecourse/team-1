@@ -7,14 +7,12 @@ import { RowList } from "@/components/molecules/RowList"
 import { termDates, termName, termTitle } from "@/lib/term-label"
 
 import type { MyApplication } from "@/features/participant/api/applications"
-import { ChangeRequestNotice } from "@/features/participant/components/ChangeRequestNotice"
-import {
-  ParticipantTermActions,
-  ParticipantTermChange,
-  type ChangeMode,
-} from "@/features/participant/components/ParticipantTermChange"
+import { ChangeRequestNotice } from "@/features/participant/components/ChangeRequestNotice/ChangeRequestNotice"
+import { ParticipantTermActions } from "@/features/participant/components/ParticipantTermActions"
+import type { ChangeMode } from "@/features/participant/components/ParticipantTermChange/lib/change-impact"
+import { ParticipantTermChange } from "@/features/participant/components/ParticipantTermChange/ParticipantTermChange"
 import { TermDetails } from "@/features/participant/components/TermDetails"
-import { TermStatusBadge } from "@/features/participant/components/TermSummary"
+import { TermStatusBadge } from "@/features/participant/components/TermStatusBadge"
 
 /**
  * „Termíny“: one row per term whatever their number — name and dates, the status and a chevron

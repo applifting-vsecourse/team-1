@@ -10,16 +10,20 @@ import { OrganizerCostItemsController } from "./controllers/organizer-cost-items
 import { OrganizerExpenseReceiptsController } from "./controllers/organizer-expense-receipts.controller"
 import { OrganizerExpensesController } from "./controllers/organizer-expenses.controller"
 import { OrganizerIncomesController } from "./controllers/organizer-incomes.controller"
+import { OrganizerReserveController } from "./controllers/organizer-reserve.controller"
 import { CancellationFeesRepository } from "./repositories/cancellation-fees.repository"
 import { CostCategoriesRepository } from "./repositories/cost-categories.repository"
 import { CostItemsRepository } from "./repositories/cost-items.repository"
 import { ExpensesRepository } from "./repositories/expenses.repository"
 import { IncomeItemsRepository } from "./repositories/income-items.repository"
+import { ReserveRepository } from "./repositories/reserve.repository"
 import { CancellationFeeService } from "./services/cancellation-fee.service"
 import { CostCategoriesService } from "./services/cost-categories.service"
 import { CostItemsService } from "./services/cost-items.service"
+import { CostTotalsService } from "./services/cost-totals.service"
 import { ExpensesService } from "./services/expenses.service"
 import { IncomeItemsService } from "./services/income-items.service"
+import { ReserveService } from "./services/reserve.service"
 
 @Module({
   imports: [EventModulesModule, PrismaModule, AuthModule, OrganizationAccessModule],
@@ -30,6 +34,7 @@ import { IncomeItemsService } from "./services/income-items.service"
     OrganizerExpenseReceiptsController,
     OrganizerIncomesController,
     OrganizerCancellationFeeController,
+    OrganizerReserveController,
   ],
   providers: [
     IncomeAccessGuard,
@@ -39,10 +44,13 @@ import { IncomeItemsService } from "./services/income-items.service"
     CostCategoriesService,
     CostItemsRepository,
     CostItemsService,
+    CostTotalsService,
     ExpensesRepository,
     ExpensesService,
     IncomeItemsRepository,
     IncomeItemsService,
+    ReserveRepository,
+    ReserveService,
   ],
   exports: [CancellationFeeService],
 })

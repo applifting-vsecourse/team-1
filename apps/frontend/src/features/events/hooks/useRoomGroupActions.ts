@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
 import type { Room } from "@/features/events/api/rooms"
-import { useAssignmentLabels } from "@/features/events/components/room-assignment-labels"
+
+import { useAssignmentLabels } from "./useAssignmentLabels"
 
 export function useRoomGroupActions({
   termId,

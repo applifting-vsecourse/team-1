@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 
-import { EmailDeliveryIssuesPage } from "@/features/event-overview/components/EmailDeliveryIssuesPage"
+import { EmailDeliveryIssuesPage } from "@/routes/organizer/_app/events/$eventId/-EmailDeliveryIssuesPage"
 
 export const Route = createFileRoute("/organizer/_app/events/$eventId/email-delivery-issues")({
   component: EventEmailDeliveryIssuesRoute,

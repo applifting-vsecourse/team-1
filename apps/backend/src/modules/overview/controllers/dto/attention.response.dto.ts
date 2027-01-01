@@ -20,6 +20,13 @@ class TransportOverCapacityDto {
 export class AttentionResponseDto {
   @ApiProperty() toEvaluateCount!: number
   @ApiProperty() substituteCount!: number
+  @ApiProperty() missingDocumentCount!: number
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: "Earliest upcoming deadline of a required document",
+  })
+  nearestDocumentDue!: string | null
   @ApiProperty({ type: AttentionDebtDto }) debt!: AttentionDebtDto
   @ApiProperty() changeRequestCount!: number
 
@@ -31,6 +38,7 @@ export class AttentionResponseDto {
 
   static fromDomain(
     data: Attention & {
+      nearestDocumentDue: string | null
       emailDeliveryIssues: EmailDeliveryIssueCountsDto
       transportOverCapacity: TransportOverCapacityDto
     },

@@ -23,6 +23,7 @@ const term = (overrides: Partial<EventTerm>): EventTerm => ({
   roomCount: 0,
   capacity: 0,
   confirmedCount: 0,
+  teamCount: 0,
   waitlistedCount: 0,
   toEvaluateCount: 0,
   cancelledAt: null,

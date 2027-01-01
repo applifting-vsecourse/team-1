@@ -58,7 +58,8 @@ export const organizerEventSchema = z.object({
   /** ISO dates of the first term start and the last term end; `null` without terms. */
   startsOn: z.string().nullable(),
   endsOn: z.string().nullable(),
-  /** The application link works; otherwise the public page is a 404. */
+  registrationScheduleChanged: z.boolean().optional(),
+  /** Registration has launched and the link meets the requirements. */
   applicationsOpen: z.boolean(),
   scheduledRegistrationAt: z.string().nullable().default(null),
   registrationLaunchedAt: z.string().nullable().default(null),

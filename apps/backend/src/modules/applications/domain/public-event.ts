@@ -1,3 +1,4 @@
+import type { RegistrationLaunch } from "./registration-launch"
 import { termAcceptsSelection } from "./term-selection-window"
 
 export type PublicTerm = {
@@ -10,7 +11,7 @@ export type PublicTerm = {
 }
 
 /** What an applicant sees on the public form — nothing about the organization's internals. */
-export type PublicEvent = {
+export type PublicEvent = RegistrationLaunch & {
   registrationPaused: boolean
   name: string
   description: string | null

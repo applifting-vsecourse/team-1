@@ -1,6 +1,7 @@
 import { CostCategory } from "./cost-category"
 import {
   checkCostItem,
+  closingChange,
   CostItem,
   costOverview,
   forecastAmount,
@@ -79,7 +80,9 @@ describe("a closed item (D-212)", () => {
         costItemId: "x",
         amount,
         date: closedAt,
+        updatedAt: closedAt,
         receipts: [],
+        fromReserve: false,
         description: null,
       })),
     )
@@ -108,7 +111,16 @@ describe("a closed item (D-212)", () => {
 
   it("an open item keeps the higher of the plan and the payments and saves nothing", () => {
     const [counted] = costOverview([category("a", 0)], [item("x", "a", 5000)], 0, [
-      { id: "e", costItemId: "x", amount: 4590, date: closedAt, receipts: [], description: null },
+      {
+        id: "e",
+        costItemId: "x",
+        amount: 4590,
+        date: closedAt,
+        updatedAt: closedAt,
+        receipts: [],
+        fromReserve: false,
+        description: null,
+      },
     ]).categories[0].items
     expect(counted).toMatchObject({ forecast: 5000, saved: 0 })
   })
@@ -118,13 +130,33 @@ describe("a closed item (D-212)", () => {
       [category("a", 0)],
       [{ ...item("x", "a", 5000), closedAt }, item("y", "a", 1000)],
       0,
-      [{ id: "e", costItemId: "x", amount: 4590, date: closedAt, receipts: [], description: null }],
+      [
+        {
+          id: "e",
+          costItemId: "x",
+          amount: 4590,
+          date: closedAt,
+          updatedAt: closedAt,
+          receipts: [],
+          fromReserve: false,
+          description: null,
+        },
+      ],
     )
     expect(total).toEqual({ plan: 6000, paid: 4590, forecast: 5590 })
   })
 
   it("a new expense of a closed item changes the costs by its whole amount", () => {
     expect(forecastChange(5000, 4590, 100, true)).toBe(100)
+  })
+
+  it("changes the forecast of an item or reserve only by the unused amount on a transition", () => {
+    expect(closingChange(100, 80, false, true)).toBe(-20)
+    expect(closingChange(100, 80, true, false)).toBe(20)
+    expect(closingChange(100, 80, false, false)).toBe(0)
+    expect(closingChange(100, 80, true, true)).toBe(0)
+    expect(closingChange(100, 120, false, true)).toBe(0)
+    expect(closingChange(100, 120, true, false)).toBe(0)
   })
 })
 
@@ -190,7 +222,9 @@ describe("cost overview", () => {
       const expense = {
         amount: 1250,
         date: new Date("2026-11-22"),
+        updatedAt: new Date("2026-11-22"),
         receipts: [],
+        fromReserve: false,
         description: null,
       }
       const unassigned = { ...expense, id: "supplies", costItemId: null }
@@ -224,7 +258,13 @@ describe("cost overview", () => {
 
   it("sums up categories with costs, unassigned expenses in Other (D-229)", () => {
     const other = { ...category("other", 3), defaultKey: "OTHER" } as const
-    const expense = { date: new Date("2026-11-22"), receipts: [], description: null }
+    const expense = {
+      date: new Date("2026-11-22"),
+      updatedAt: new Date("2026-11-22"),
+      receipts: [],
+      fromReserve: false,
+      description: null,
+    }
     const overview = costOverview(
       [...categories, other],
       [
@@ -262,7 +302,9 @@ describe("cost overview", () => {
           costItemId: null,
           amount: 1250,
           date: new Date("2026-11-22"),
+          updatedAt: new Date("2026-11-22"),
           receipts: [],
+          fromReserve: false,
           description: null,
         },
       ])
@@ -278,6 +320,8 @@ describe("cost overview", () => {
       participantCount: 0,
       itemCount: 0,
       hasUnassignedExpenses: false,
+      reserve: null,
+      reserveSummary: null,
       categories: [],
       categorySummaries: [],
       unassignedExpenses: { categoryId: null, paid: 0, expenses: [] },
@@ -352,8 +396,43 @@ describe("exact totals of an event", () => {
   ])("allows %i of the largest items and not one more", (count, largest) => {
     const items = Array.from({ length: count }, () => largest)
 
-    expect(hasExactTotals(items)).toBe(true)
-    expect(hasExactTotals([...items, largest])).toBe(false)
+    expect(hasExactTotals(items, null, [])).toBe(true)
+    expect(hasExactTotals([...items, largest], null, [])).toBe(false)
+  })
+
+  const nearLimit = [
+    ...Array.from({ length: 900 }, (_, i) =>
+      perCount(String(i), "people", MAX_COST_AMOUNT_CZK, 100_000),
+    ),
+    perCount("last", "people", 71_992_547, 100_000),
+  ]
+
+  it("counts the reserve up to the last safe crown of the plan, even when closed", () => {
+    expect(hasExactTotals(nearLimit, { amount: 40_991 }, [])).toBe(true)
+    expect(hasExactTotals(nearLimit, { amount: 40_992, closedAt: new Date() }, [])).toBe(false)
+  })
+
+  it("counts a linked draw only against the reserve and includes ordinary item overpayments", () => {
+    const items = [...nearLimit, item("bus", "transport", 30_000)]
+    const draw = { costItemId: "bus", fromReserve: true, amount: 10_991 }
+    const paid = { costItemId: "bus", fromReserve: false, amount: 30_000 }
+    const reserve = { amount: 10_989 }
+    expect(hasExactTotals(items, reserve, [draw, paid])).toBe(true)
+    expect(hasExactTotals(items, reserve, [draw, { ...paid, amount: 30_001 }])).toBe(false)
+    expect(hasExactTotals(items, reserve, [{ ...draw, amount: 10_992 }])).toBe(false)
+  })
+
+  it("counts only paid amounts of closed rows in the forecast", () => {
+    const closedAt = new Date()
+    const items = [...nearLimit, { ...item("bus", "transport", 30_000), closedAt }]
+    const reserve = { amount: 10_991, closedAt }
+    const paid = [
+      { costItemId: "bus", fromReserve: false, amount: 10_000 },
+      { costItemId: null, fromReserve: true, amount: 991 },
+      { costItemId: null, fromReserve: false, amount: 30_000 },
+    ]
+    expect(hasExactTotals(items, reserve, paid)).toBe(true)
+    expect(hasExactTotals(items, reserve, [...paid, { ...paid[0], amount: 1 }])).toBe(false)
   })
 })
 
@@ -373,7 +452,9 @@ describe("costs at another count of participants", () => {
     costItemId,
     amount,
     date: new Date("2027-01-01"),
+    updatedAt: new Date("2027-01-01"),
     receipts: [],
+    fromReserve: false,
     description: null,
   }))
 

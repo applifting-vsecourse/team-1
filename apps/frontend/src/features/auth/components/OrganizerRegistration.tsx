@@ -14,8 +14,11 @@ import { currentLanguage } from "@/i18n"
 
 import { bypassTokenOf } from "@/features/auth/api/emailVerificationBypass"
 import { CardFooterLinks } from "@/features/auth/components/CardFooterLinks"
-import { MIN_PASSWORD_LENGTH, PasswordRule } from "@/features/auth/components/PasswordRule"
-import { RegistrationLayout } from "@/features/auth/components/RegistrationLayout"
+import {
+  MIN_PASSWORD_LENGTH,
+  PasswordRule,
+} from "@/features/auth/components/PasswordRule/PasswordRule"
+import { RegistrationLayout } from "@/features/auth/components/RegistrationLayout/RegistrationLayout"
 import { authClient } from "@/features/auth/lib/auth-client"
 
 // Figma (Design system v2): Registrace organizátora / Účet · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27462-8762 (mobile 27462-8840)

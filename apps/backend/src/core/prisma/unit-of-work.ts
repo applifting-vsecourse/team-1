@@ -45,6 +45,13 @@ export class UnitOfWork {
     return this.prisma.$transaction((tx) => work(tx as unknown as Transaction))
   }
 
+  /** Related reads must agree even if a writer commits between them. */
+  readSnapshot<T>(read: (tx: Transaction) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction((tx) => read(tx as unknown as Transaction), {
+      isolationLevel: "RepeatableRead",
+    })
+  }
+
   /**
    * Runs `work` in one transaction that first takes the event lock — the same
    * `SELECT … FOR UPDATE` on the event row as the submission and every capacity change
