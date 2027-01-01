@@ -42,7 +42,7 @@ export function ApplicationsList({
 }) {
   const { t } = useTranslation("eventOverview")
   const searchInput = useRef<HTMLInputElement>(null)
-  const { query, terms, view, hasPayments, paging } = data
+  const { query, terms, view, hasPayments, hasDocuments, paging } = data
   const { isWaitlist, substituteTerm } = view
   const clearFilters = () => {
     if (filters.term) selection.clear()
@@ -58,6 +58,7 @@ export function ApplicationsList({
         />
         <ApplicationFilters
           hasPayments={hasPayments}
+          hasDocuments={hasDocuments}
           onClear={clearFilters}
           filters={filters}
           terms={terms.map((term) => ({

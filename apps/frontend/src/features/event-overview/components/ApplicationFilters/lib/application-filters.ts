@@ -2,7 +2,7 @@ import type { TFunction } from "i18next"
 
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
-type FilterKey = "status" | "waitlist" | "payment" | "term" | "accommodation"
+type FilterKey = "status" | "waitlist" | "payment" | "term" | "accommodation" | "document"
 export type FilterOption = {
   key: FilterKey
   label: string
@@ -18,11 +18,13 @@ export function applicationFilterOptions({
   filters,
   terms,
   hasPayments,
+  hasDocuments,
 }: {
   t: TFunction<"eventOverview">
   filters: ApplicationsSearch
   terms: { id: string; name: string }[]
   hasPayments: boolean
+  hasDocuments: boolean
 }): FilterOption[] {
   const isStatusLocked = filters.status === "TO_EVALUATE" || filters.status === "WAITLISTED"
   return [
@@ -74,6 +76,17 @@ export function applicationFilterOptions({
       all: t("applications.allAccommodation"),
       values: [{ id: "INDIVIDUAL", name: t("applications.accommodationIndividual") }],
     },
+    // Who still owes a required document (D-394).
+    ...(hasDocuments
+      ? [
+          {
+            key: "document" as const,
+            label: t("applications.documents"),
+            all: t("applications.allDocuments"),
+            values: [{ id: "MISSING", name: t("applications.documentMissing") }],
+          },
+        ]
+      : []),
   ]
 }
 

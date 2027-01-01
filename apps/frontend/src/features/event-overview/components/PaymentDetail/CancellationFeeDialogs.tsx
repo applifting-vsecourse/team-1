@@ -16,7 +16,8 @@ export function CancellationFeeDialogs({
   application: PaymentApplication
   term: PaymentTerm
   action: CancellationFeeAction
-  onDelete: () => void
+  /** Deleting starts from the term as it is now, not as it was when the edit opened. */
+  onDelete: (term: PaymentTerm) => void
   onClose: () => void
 }) {
   if (action === "delete") {
@@ -37,11 +38,15 @@ export function CancellationFeeDialogs({
       />
     )
   }
+  // Refunds and deletions keep their starting balance while their own writes refresh the page;
+  // writing and editing always check the current one.
+  const currentTerm = application.terms.find(({ termId }) => termId === term.termId)
+  if (!currentTerm) return null
   return (
     <CancellationFeeDialog
       application={application}
-      term={term}
-      onDelete={action === "edit" ? onDelete : undefined}
+      term={currentTerm}
+      onDelete={() => onDelete(currentTerm)}
       onClose={onClose}
     />
   )

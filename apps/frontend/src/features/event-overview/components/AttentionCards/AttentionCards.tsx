@@ -34,7 +34,9 @@ export function AttentionCards({
     )
   }
   if (!data) return null
-  const cards = attentionCards(data, t).filter((card) => card.key !== "debt" || hasPayments)
+  const cards = attentionCards(data, t).filter(
+    (card) => (card.key !== "debt" || hasPayments) && (card.key !== "documents" || hasTransport),
+  )
   const { failed, uncertain } = data.emailDeliveryIssues
   const issueCount = failed + uncertain
   const overCapacity = hasTransport ? data.transportOverCapacity.count : 0

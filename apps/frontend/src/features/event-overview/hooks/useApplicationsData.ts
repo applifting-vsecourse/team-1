@@ -25,7 +25,7 @@ export function useApplicationsData({
   onFiltersChange: (filters: ApplicationsSearch, options: { isPush: boolean }) => void
 }) {
   const query = useQuery(applicationsQueryOptions(eventId, filters))
-  const { payments: hasPayments } = useEventModules(eventId)
+  const { payments: hasPayments, documentsLogistics: hasDocuments } = useEventModules(eventId)
   const occupancy = useQuery(occupancyQueryOptions(eventId))
   const terms = occupancy.data?.terms ?? []
   const view = applicationsView(filters, terms, isAutomatic)
@@ -41,5 +41,5 @@ export function useApplicationsData({
     query.isPlaceholderData || query.isError,
     hasPayments,
   )
-  return { query, occupancy, terms, view, hasPayments, paging, spreadsheet }
+  return { query, occupancy, terms, view, hasPayments, hasDocuments, paging, spreadsheet }
 }

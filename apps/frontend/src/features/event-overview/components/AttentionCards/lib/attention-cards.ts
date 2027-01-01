@@ -1,11 +1,21 @@
 import type { TFunction } from "i18next"
-import { ClipboardList, Clock, CreditCard, RefreshCw, type LucideIcon } from "lucide-react"
+import {
+  ClipboardList,
+  Clock,
+  CreditCard,
+  FileText,
+  RefreshCw,
+  type LucideIcon,
+} from "lucide-react"
 
+import { formatDate } from "@/lib/date"
+import { todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
 
 import type { Attention } from "@/features/event-overview/api/attention"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
+// Figma (Design system v2): #62 Přehled akce · Chybějící dokumenty · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28437-187480 (360 px: 28437-188980)
 /** A card per kind of work, with the filters its count was made with. */
 export function attentionCards(data: Attention, t: TFunction<"eventOverview">) {
   return [
@@ -42,6 +52,21 @@ export function attentionCards(data: Attention, t: TFunction<"eventOverview">) {
       count: data.changeRequestCount,
       title: t("attention.requests.title", { count: data.changeRequestCount }),
       search: { view: "CHANGE_REQUESTS" },
+    },
+    {
+      key: "documents",
+      icon: FileText,
+      count: data.missingDocumentCount,
+      title: t("attention.documents.title", { count: data.missingDocumentCount }),
+      body: data.nearestDocumentDue
+        ? t(
+            data.nearestDocumentDue < todayIsoInAppZone()
+              ? "attention.documents.bodyPassed"
+              : "attention.documents.body",
+            { date: formatDate(data.nearestDocumentDue) },
+          )
+        : t("attention.documents.bodyNoDue"),
+      search: { document: "MISSING" },
     },
   ] satisfies {
     icon: LucideIcon

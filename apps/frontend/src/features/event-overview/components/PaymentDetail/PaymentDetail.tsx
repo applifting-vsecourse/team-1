@@ -129,7 +129,7 @@ export function PaymentDetail({
           application={data}
           term={fee.term}
           action={fee.action}
-          onDelete={() => setFee({ term: fee.term, action: "delete" })}
+          onDelete={(term) => setFee({ term, action: "delete" })}
           onClose={() => setFee(null)}
         />
       ) : null}

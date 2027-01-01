@@ -1,59 +1,73 @@
 import { useRef, useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { CircleX, Settings2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ListSkeleton } from "@/components/molecules/ListSkeleton"
-import { SectionActions } from "@/components/molecules/SectionActions"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { currentLanguage } from "@/i18n"
-import { notify } from "@/lib/notify"
 
 import {
-  costKeys,
   costOverviewQueryOptions,
-  setCostItemClosed,
   type Expense,
   type ListedCostItem,
+  type OriginalReserve,
 } from "@/features/economics/api/costs"
+import { AddReserveMenu } from "@/features/economics/components/AddReserveMenu"
 import { CostCategoriesDialog } from "@/features/economics/components/CostCategoriesDialog/CostCategoriesDialog"
 import { CostItemDialog } from "@/features/economics/components/CostItemDialog"
 import { CostList } from "@/features/economics/components/CostList"
 import { DeleteCostItemDialog } from "@/features/economics/components/DeleteCostItemDialog"
 import { DeleteExpenseDialog } from "@/features/economics/components/DeleteExpenseDialog"
+import { DeleteReserveDialog } from "@/features/economics/components/DeleteReserveDialog"
 import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
 import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
 import { ExpenseDialog } from "@/features/economics/components/ExpenseDialog"
+import { ReserveDialog } from "@/features/economics/components/ReserveDialog"
+import { useCostClosing } from "@/features/economics/hooks/useCostClosing"
 import { useIsDesktop } from "@/features/economics/hooks/useIsDesktop"
-import { closingChange, signedCzk } from "@/features/economics/lib/closing"
 import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 import { returnFocus } from "@/features/economics/lib/focus"
 
 const ALL_CATEGORIES = "all"
-// On a phone all three actions stay in sight, one under another and a size lower; the shared row
-// would keep the secondary ones in „⋯“.
-// The shared row grows its children; in a column that would squash them, hence the `flex-none`.
-const stackedActions =
-  "max-lg:flex-col max-lg:items-stretch max-lg:*:flex-none! max-lg:*:flex-col max-lg:*:items-stretch max-lg:*:*:flex-none!"
-const toolbarAction = "max-lg:h-10"
+const toolbarMenu = '[data-cost-toolbar] button[aria-haspopup="menu"]'
 
 type OpenDialog =
   | { kind: "add" }
   | { kind: "edit" | "delete"; item: ListedCostItem }
-  | { kind: "record"; item: ListedCostItem | null; isFromToolbar?: boolean }
+  | {
+      kind: "record"
+      item: ListedCostItem | null
+      isFromToolbar?: boolean
+      isFromReserve?: boolean
+    }
+  | { kind: "reserve"; reserve?: OriginalReserve }
+  | { kind: "deleteReserve"; reserve: OriginalReserve }
   | { kind: "editExpense" | "deleteExpense"; item: ListedCostItem | null; expense: Expense }
 
 /** The controls the focus goes back to after a dialog, the first one that is still there. */
-const openers = (dialog: OpenDialog): string[] => {
+const openers = (dialog: OpenDialog, isDesktop: boolean): string[] => {
   if (dialog.kind === "add") return []
+  if (dialog.kind === "reserve" || dialog.kind === "deleteReserve") {
+    return ["[data-reserve-menu]", toolbarMenu]
+  }
+  if (dialog.kind === "record" && dialog.isFromReserve) {
+    return ["[data-reserve-record]", "[data-reserve-menu]"]
+  }
+  if ("expense" in dialog && dialog.expense.fromReserve) {
+    const action = dialog.kind === "editExpense" ? "data-cost-expense" : "data-cost-expense-delete"
+    return [`[${action}="${dialog.expense.id}"]`, "[data-reserve-menu]"]
+  }
   if (!dialog.item) {
-    const toolbar = "[data-expense-toolbar]"
+    const toolbar = isDesktop ? "[data-expense-toolbar]" : toolbarMenu
     if (!("expense" in dialog)) {
       return dialog.kind === "record" && dialog.isFromToolbar
         ? [toolbar]
@@ -91,28 +105,13 @@ export function CostsPage({
   const manageCategories = () => {
     setIsManagingCategories(true)
   }
+  const [isReserveOpen, setIsReserveOpen] = useState(false)
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
   const [categoryId, setCategoryId] = useState(ALL_CATEGORIES)
   const filterTrigger = useRef<HTMLButtonElement>(null)
-  const client = useQueryClient()
-  const closing = useMutation({
-    mutationFn: ({ item, isClosed }: { item: ListedCostItem; isClosed: boolean }) =>
-      setCostItemClosed(eventId, item.id, isClosed),
-    onSuccess: (_, { item, isClosed }) => {
-      // Closing leaves only what was paid in the result, reopening gives the plan back (D-212).
-      const change = isClosed ? closingChange(item) : -closingChange(item)
-      const key = isClosed ? "closed" : "reopened"
-      notify.success(
-        change ? t(`closed.${key}`, { change: signedCzk(change) }) : t(`closed.${key}Same`),
-      )
-    },
-    onError: (error) => {
-      notify.error(error.message)
-    },
-    // Also after a failure: the item may have been closed or changed elsewhere since the list loaded.
-    onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
-  })
+  const closing = useCostClosing(eventId)
   const overview = query.data
+  const reserve = overview?.reserve ?? null
   const selectedCategory = overview?.categories.find((category) => category.id === categoryId)
   // Reset when the selected category no longer has items or expenses.
   if (overview && categoryId !== ALL_CATEGORIES && !selectedCategory) {
@@ -125,15 +124,27 @@ export function CostsPage({
         forecast: selectedCategory.forecast,
       }
     : undefined
-  const isEmpty = overview?.itemCount === 0 && overview.unassignedExpenses.expenses.length === 0
+  const isEmpty =
+    overview?.itemCount === 0 && overview.unassignedExpenses.expenses.length === 0 && !reserve
   const hasFailed = !overview && query.isError
-  // The empty state has its own add button on a desktop; on a phone all three actions stay together in the header.
   const isAddInEmptyState = isEmpty && isDesktop
   const open = () => {
     setDialog({ kind: "add" })
   }
   const openExpense = () => {
     setDialog({ kind: "record", item: null, isFromToolbar: true })
+  }
+  const addReserve = () => {
+    setDialog({ kind: "reserve" })
+  }
+  const listedItems = () =>
+    overview?.categories.flatMap(({ id, name, items }) =>
+      items.map((item) => ({ ...item, categoryId: id, categoryName: name })),
+    ) ?? []
+  const openItemDeletion = (target: ListedCostItem) => {
+    // An expense may have moved between the item and the reserve while the edit form was open.
+    const item = listedItems().find(({ id }) => id === target.id)
+    setDialog(item ? { kind: "delete", item } : null)
   }
   const setItemOpen = (itemId: string, isOpen: boolean) => {
     setOpenIds((ids) => {
@@ -149,12 +160,12 @@ export function CostsPage({
   // The dialogs have no trigger of their own, so the page says where the focus goes back to.
   const focusBack = (event: Event) => {
     event.preventDefault()
-    returnFocus(dialog ? openers(dialog) : [])
+    returnFocus(dialog ? openers(dialog, isDesktop) : [])
   }
 
   const focusCategoriesOpener = (event: Event) => {
     event.preventDefault()
-    returnFocus(["[data-cost-categories]"])
+    returnFocus([isDesktop ? "[data-cost-categories]" : toolbarMenu])
   }
 
   return (
@@ -164,7 +175,10 @@ export function CostsPage({
         isTitleHidden
         title={t("title")}
       />
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+      <div
+        data-cost-toolbar
+        className="flex flex-col gap-6 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between"
+      >
         <EconomicsViews
           view="costs"
           onChange={(view) => {
@@ -175,7 +189,7 @@ export function CostsPage({
         />
         {hasFailed ? null : (
           <SectionActions
-            className={stackedActions}
+            hasDesktopMenu={!reserve}
             secondary={
               overview ? (
                 <>
@@ -183,7 +197,6 @@ export function CostsPage({
                     data-expense-toolbar
                     variant="outline"
                     size="lg"
-                    className={toolbarAction}
                     onClick={openExpense}
                   >
                     {t("expense.record")}
@@ -192,7 +205,6 @@ export function CostsPage({
                     data-cost-categories
                     variant="outline"
                     size="lg"
-                    className={toolbarAction}
                     onClick={manageCategories}
                   >
                     <Settings2 aria-hidden />
@@ -202,16 +214,47 @@ export function CostsPage({
               ) : null
             }
             primary={
-              isAddInEmptyState ? null : (
+              isAddInEmptyState ? (
+                <AddReserveMenu onAdd={addReserve} />
+              ) : (
                 <Button
                   data-cost-add
                   size="lg"
-                  className={toolbarAction}
                   onClick={open}
                 >
                   {t("add")}
                 </Button>
               )
+            }
+            menu={
+              overview && !isAddInEmptyState && (!isDesktop || !reserve) ? (
+                <>
+                  {!isDesktop ? (
+                    <>
+                      <DropdownMenuItem
+                        className={sectionMenuItemClassName}
+                        onSelect={openExpense}
+                      >
+                        {t("expense.record")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className={sectionMenuItemClassName}
+                        onSelect={manageCategories}
+                      >
+                        {t("categories.manage")}
+                      </DropdownMenuItem>
+                    </>
+                  ) : null}
+                  {!reserve ? (
+                    <DropdownMenuItem
+                      className={sectionMenuItemClassName}
+                      onSelect={addReserve}
+                    >
+                      {t("reserve.add")}
+                    </DropdownMenuItem>
+                  ) : null}
+                </>
+              ) : null
             }
           />
         )}
@@ -314,6 +357,40 @@ export function CostsPage({
             }
             total={selectedTotal ?? overview.total}
             isFiltered={Boolean(selectedCategory)}
+            reserve={
+              reserve && !selectedCategory
+                ? {
+                    reserve,
+                    items: listedItems(),
+                    isOpen: isReserveOpen,
+                    onOpenChange: setIsReserveOpen,
+                    actions: {
+                      eventId,
+                      onDraw: () => {
+                        setDialog({ kind: "record", item: null, isFromReserve: true })
+                      },
+                      onEdit: () => {
+                        setDialog({ kind: "reserve", reserve })
+                      },
+                      onDelete: () => {
+                        setDialog({
+                          kind: "deleteReserve",
+                          reserve: { id: reserve.id, amount: reserve.amount },
+                        })
+                      },
+                      onSetClosed: (isClosed) => {
+                        closing.mutate({ reserve, isClosed })
+                      },
+                      onEditExpense: (item, expense) => {
+                        setDialog({ kind: "editExpense", item, expense })
+                      },
+                      onDeleteExpense: (item, expense) => {
+                        setDialog({ kind: "deleteExpense", item, expense })
+                      },
+                    },
+                  }
+                : undefined
+            }
             openIds={openIds}
             onOpenChange={setItemOpen}
             actions={{
@@ -324,9 +401,7 @@ export function CostsPage({
               onEdit: (item) => {
                 setDialog({ kind: "edit", item })
               },
-              onDelete: (item) => {
-                setDialog({ kind: "delete", item })
-              },
+              onDelete: openItemDeletion,
               onSetClosed: (item, isClosed) => {
                 closing.mutate({ item, isClosed })
               },
@@ -344,6 +419,7 @@ export function CostsPage({
         <DeleteCostItemDialog
           eventId={eventId}
           item={dialog.item}
+          reserve={reserve}
           onClose={close}
           onCloseAutoFocus={focusBack}
         />
@@ -358,8 +434,14 @@ export function CostsPage({
                 overview?.categories.flatMap(({ items }) => items.filter((item) => !item.closed))
               : undefined
           }
-          onRecorded={(itemId) => {
-            setItemOpen(itemId ?? UNASSIGNED_EXPENSES, true)
+          reserve={reserve}
+          isFromReserve={dialog.kind === "record" && dialog.isFromReserve}
+          onRecorded={(itemId, isFromReserve) => {
+            if (isFromReserve) {
+              // No category filter includes the reserve.
+              setCategoryId(ALL_CATEGORIES)
+              setIsReserveOpen(true)
+            } else setItemOpen(itemId ?? UNASSIGNED_EXPENSES, true)
           }}
           onDelete={
             dialog.kind === "editExpense"
@@ -379,17 +461,30 @@ export function CostsPage({
           onClose={close}
           onCloseAutoFocus={focusBack}
         />
+      ) : dialog?.kind === "deleteReserve" ? (
+        <DeleteReserveDialog
+          eventId={eventId}
+          reserve={dialog.reserve}
+          hasDraws={reserve?.id === dialog.reserve.id && reserve.expenses.length > 0}
+          onClose={close}
+          onCloseAutoFocus={focusBack}
+        />
+      ) : dialog?.kind === "reserve" ? (
+        <ReserveDialog
+          eventId={eventId}
+          original={dialog.reserve}
+          hasReserve={Boolean(reserve)}
+          onSaved={() => {
+            setCategoryId(ALL_CATEGORIES)
+          }}
+          onClose={close}
+          onCloseAutoFocus={focusBack}
+        />
       ) : dialog ? (
         <CostItemDialog
           eventId={eventId}
           item={dialog.kind === "edit" ? dialog.item : undefined}
-          onDelete={
-            dialog.kind === "edit"
-              ? () => {
-                  setDialog({ kind: "delete", item: dialog.item })
-                }
-              : undefined
-          }
+          onDelete={dialog.kind === "edit" ? () => openItemDeletion(dialog.item) : undefined}
           onClose={close}
           onCloseAutoFocus={focusBack}
         />

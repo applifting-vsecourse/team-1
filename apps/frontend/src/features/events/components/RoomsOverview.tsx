@@ -34,6 +34,7 @@ import {
 import type { TermRooms } from "@/features/events/api/rooms"
 import type { DragData } from "@/features/events/components/AssignmentParts"
 import { BulkRoomDeleteDialog } from "@/features/events/components/BulkRoomDeleteDialog"
+import { NightlyRoomIcon } from "@/features/events/components/NightlyRoomIcon"
 import {
   focusHighlightedParticipant,
   participantHighlightClass,
@@ -477,7 +478,7 @@ function RoomOverviewCard({
   isCompact?: boolean
 }) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel, freeBedsLabel, roomCapacityLabel } = useAssignmentLabels()
+  const { freeBedsLabel, roomCapacityLabel } = useAssignmentLabels()
   const count = occupiedBeds(room)
   const isFull = count >= room.beds
   const isOvercrowded =
@@ -538,16 +539,16 @@ function RoomOverviewCard({
                 ) : null}
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                   <h3 className="font-semibold wrap-anywhere">{room.name}</h3>
-                  <Badge
-                    variant="secondary"
-                    className="print:border-0 print:bg-transparent print:p-0 print:font-normal print:text-black/70 print:lowercase"
-                  >
-                    {room.individual
-                      ? t("rooms.individual")
-                      : room.gender
-                        ? roomGenderLabel(room.gender)
-                        : t("roomOverview.mixed")}
-                  </Badge>
+                  {room.gender && !room.individual ? (
+                    <NightlyRoomIcon gender={room.gender} />
+                  ) : (
+                    <Badge
+                      variant="secondary"
+                      className="print:border-0 print:bg-transparent print:p-0 print:font-normal print:text-black/70 print:lowercase"
+                    >
+                      {room.individual ? t("rooms.individual") : t("roomOverview.mixed")}
+                    </Badge>
+                  )}
                   {/* Figma: Pokoje · zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-26190 (mobile 28222-26313) */}
                   {room.isLocked && controls ? (
                     <RoomStatusIcon
@@ -644,7 +645,7 @@ function RoomOverviewCard({
                 {room.name} · {t("roomOverview.continued")}
               </h3>
               <span className="text-black/70 lowercase">
-                {room.gender ? roomGenderLabel(room.gender) : t("roomOverview.mixed")}
+                {room.gender ? <NightlyRoomIcon gender={room.gender} /> : t("roomOverview.mixed")}
               </span>
               <span className="ml-auto text-sm font-semibold whitespace-nowrap">
                 {count} / {room.beds}

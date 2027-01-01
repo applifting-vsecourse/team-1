@@ -23,15 +23,16 @@ import { ApplicationHeader } from "@/features/event-overview/components/Applicat
 import { ParticipantDetails } from "@/features/event-overview/components/ParticipantDetails"
 import { PaymentDetail } from "@/features/event-overview/components/PaymentDetail/PaymentDetail"
 
-const { get, remove, post, patch } = vi.hoisted(() => ({
+const { get, remove, post, patch, put } = vi.hoisted(() => ({
   get: vi.fn(),
   remove: vi.fn(),
   post: vi.fn(),
   patch: vi.fn(),
+  put: vi.fn(),
 }))
 vi.mock("@/lib/api-client", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  api: { get, delete: remove, post, patch },
+  api: { get, delete: remove, post, patch, put },
 }))
 
 type TermInput = {
@@ -145,6 +146,27 @@ const application = (
   }
 }
 
+const cancelledPayment = (paidCzk: number, retainedCzk: number): PaymentApplication => {
+  const base = application([{ ...first, status: "CANCELLED", paidCzk }])
+  const refundableCzk = paidCzk - retainedCzk
+  const cancelled = base.terms[0]!
+  return {
+    ...base,
+    amountOwedCzk: -refundableCzk,
+    refundableTermId: refundableCzk ? cancelled.termId : null,
+    terms: [
+      {
+        ...cancelled,
+        retainedCzk,
+        retainedOn: retainedCzk ? "2026-03-05" : null,
+        refundableCzk,
+        owedCzk: -refundableCzk,
+        paymentStatus: refundableCzk ? "OVERPAID" : "NOTHING_DUE",
+      },
+    ],
+  }
+}
+
 const historyItems = () =>
   within(screen.getByRole("list", { name: "Payment history" })).getAllByRole("listitem")
 const historyItem = (text: RegExp) => historyItems().find((item) => text.test(item.textContent))!
@@ -171,13 +193,13 @@ function setup() {
     routeTree: root.addChildren([route]),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+  return client
 }
 const respondWith = (data: () => PaymentApplication) =>
   get.mockReturnValue({ json: () => Promise.resolve(data()) })
@@ -785,6 +807,88 @@ describe("PaymentDetail", () => {
     )
   })
 
+  it.each(["Record", "Edit"])(
+    "refreshes the limit without replacing the %s draft",
+    async (action) => {
+      const user = userEvent.setup()
+      const retainedCzk = action === "Edit" ? 500 : 0
+      const payment = (paidCzk: number) => cancelledPayment(paidCzk, retainedCzk)
+      respondWith(() => payment(2000))
+      const client = setup()
+      await user.click(await screen.findByRole("button", { name: action + " kept amount" }))
+      const field = screen.getByLabelText("Kept amount *")
+      await user.clear(field)
+      await user.type(field, "2500")
+      const dialog = within(screen.getByRole("dialog"))
+      const date = dialog.getByLabelText("Date *")
+      await user.clear(date)
+      await user.type(date, "12/04/2026")
+      await user.tab()
+      await user.click(
+        dialog.getByRole("button", { name: action === "Edit" ? "Save" : "Record amount" }),
+      )
+      const oldError = /cannot be higher than the overpayment of CZK 2,000/
+      expect(await dialog.findByText(oldError)).toBeVisible()
+      client.setQueryData(paymentQueryOptions("a1").queryKey, payment(3000))
+      expect(await screen.findByText(/(At most|Overpayment): CZK 3,000/)).toBeVisible()
+      await waitFor(() => expect(dialog.queryByText(oldError)).not.toBeInTheDocument())
+      expect(dialog.getByLabelText("Kept amount *")).toHaveValue("2,500")
+      expect(date).toHaveValue("12/04/2026")
+      client.setQueryData(paymentQueryOptions("a1").queryKey, payment(2200))
+      expect(
+        await dialog.findByText(/cannot be higher than the overpayment of CZK 2,200/),
+      ).toBeVisible()
+    },
+  )
+
+  it("updates the edit and delete actions together when the kept amount changes elsewhere", async () => {
+    const user = userEvent.setup()
+    respondWith(() => cancelledPayment(2000, 500))
+    const client = setup()
+    await user.click(await screen.findByRole("button", { name: "Edit kept amount" }))
+    const dialog = within(screen.getByRole("dialog"))
+    const key = paymentQueryOptions("a1").queryKey
+    client.setQueryData(key, cancelledPayment(2000, 0))
+    expect(await dialog.findByRole("heading", { name: "Record kept amount" })).toBeVisible()
+    expect(dialog.queryByRole("button", { name: "Delete kept amount" })).not.toBeInTheDocument()
+    expect(dialog.getByLabelText("Kept amount *")).toHaveValue("500")
+
+    client.setQueryData(key, cancelledPayment(2000, 800))
+    expect(await dialog.findByRole("heading", { name: "Edit kept amount" })).toBeVisible()
+    await user.click(dialog.getByRole("button", { name: "Delete kept amount" }))
+    expect(screen.getByRole("dialog")).toHaveTextContent("Overpayment: CZK 1,200 → CZK 2,000")
+  })
+
+  it("keeps the write action and full limit when the balance refreshes during a save", async () => {
+    const user = userEvent.setup()
+    const saving = Promise.withResolvers<void>()
+    put.mockReturnValueOnce(saving.promise)
+    respondWith(() => cancelledPayment(2000, 0))
+    const client = setup()
+    await user.click(await screen.findByRole("button", { name: "Record kept amount" }))
+    const dialog = within(screen.getByRole("dialog"))
+    await user.click(dialog.getByRole("button", { name: "Record amount" }))
+    await waitFor(() => expect(put).toHaveBeenCalledOnce())
+    client.setQueryData(paymentQueryOptions("a1").queryKey, cancelledPayment(2000, 2000))
+    await screen.findByText("Edit kept amount")
+    expect(dialog.getByRole("heading", { name: "Record kept amount" })).toBeVisible()
+    expect(dialog.getByText(/Overpayment: CZK 2,000/)).toBeVisible()
+    expect(dialog.queryByRole("button", { name: "Delete kept amount" })).not.toBeInTheDocument()
+    saving.resolve()
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+  })
+
+  it("keeps the original overpayment in the delete confirmation across a refresh", async () => {
+    const user = userEvent.setup()
+    respondWith(() => cancelledPayment(2000, 500))
+    const client = setup()
+    await user.click(await screen.findByRole("button", { name: "Edit kept amount" }))
+    await user.click(screen.getByRole("button", { name: "Delete kept amount" }))
+    client.setQueryData(paymentQueryOptions("a1").queryKey, cancelledPayment(2000, 0))
+    await screen.findByText("Record kept amount")
+    expect(screen.getByRole("dialog")).toHaveTextContent("Overpayment: CZK 1,500 → CZK 2,000")
+  })
+
   it("offers to keep part of a cancelled term's overpayment and to refund it", async () => {
     const cancelled: TermInput = { ...first, status: "CANCELLED", paidCzk: 2000 }
     respondWith(() => application([cancelled]))
@@ -798,21 +902,9 @@ describe("PaymentDetail", () => {
     expect(await screen.findByRole("heading", { name: "Record kept amount" })).toBeVisible()
   })
 
-  it("shows the kept amount of a cancelled term and edits it instead of recording a new one", async () => {
-    const cancelled: TermInput = { ...first, status: "CANCELLED", paidCzk: 2000 }
-    respondWith(() => {
-      const base = application([cancelled])
-      const kept = {
-        ...base.terms[0]!,
-        retainedCzk: 2000,
-        retainedOn: "2027-03-05",
-        refundableCzk: 0,
-        owedCzk: 0,
-        paymentStatus: "NOTHING_DUE" as const,
-      }
-      return { ...base, terms: [kept], refundableTermId: null }
-    })
-    setup()
+  it("offers to edit the kept amount and keeps the refund's starting balance across a refresh", async () => {
+    respondWith(() => cancelledPayment(1000, 1000))
+    const client = setup()
 
     await screen.findByRole("heading", { name: /12–18 Jul 2027/ })
     const view = within(card("12–18 Jul 2027"))
@@ -821,6 +913,10 @@ describe("PaymentDetail", () => {
     // The overpayment is used up, so the refund comes from the kept amount.
     await userEvent.setup().click(view.getByRole("button", { name: "Record refund" }))
     expect(await screen.findByLabelText("Refund *")).toBeVisible()
+
+    client.setQueryData(paymentQueryOptions("a1").queryKey, cancelledPayment(300, 300))
+    await waitFor(() => expect(view.getByText("Kept").nextSibling).toHaveTextContent("CZK 300"))
+    expect(screen.getByRole("dialog")).toHaveTextContent("Kept: CZK 1,000")
   })
 
   it("shows the overpayment and the variable symbol for an overpaid term", async () => {

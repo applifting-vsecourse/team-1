@@ -14,19 +14,25 @@ export function SubstitutesEmpty({ term, list }: { term: TermOccupancy; list: Su
         {t(hasFreeBeds ? "substitutes.emptyTitle" : "substitutes.fullTitle")}
       </h2>
       {list.roomMode === "SHARED" ? (
-        <p>{t("substitutes.occupied", { confirmed: term.confirmed, capacity: term.capacity })}</p>
+        <p>
+          {t("substitutes.occupied", {
+            confirmed: term.confirmed + (term.team ?? 0),
+            capacity: term.capacity,
+          })}
+        </p>
       ) : term.byGender ? (
         <div className="text-sm">
           {(["MALE", "FEMALE"] as const).map((gender) => {
             const group = term.byGender![gender]
-            if (hasFreeBeds ? free[gender] <= 0 : group.capacity === 0 && group.confirmed === 0) {
+            const occupied = group.confirmed + (group.team ?? 0)
+            if (hasFreeBeds ? free[gender] <= 0 : group.capacity === 0 && occupied === 0) {
               return null
             }
             return (
               <p key={gender}>
                 {t(gender === "MALE" ? "substitutes.groupMale" : "substitutes.groupFemale")} ·{" "}
                 {t("substitutes.occupied", {
-                  confirmed: group.confirmed,
+                  confirmed: occupied,
                   capacity: group.capacity,
                 })}
               </p>

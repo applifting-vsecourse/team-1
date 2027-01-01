@@ -20,15 +20,17 @@ export function ApplicationFilters({
   onChange,
   onClear,
   hasPayments,
+  hasDocuments,
 }: {
   hasPayments: boolean
+  hasDocuments: boolean
   filters: ApplicationsSearch
   terms: { id: string; name: string }[]
   onChange: (filters: ApplicationsSearch) => void
   onClear: () => void
 }) {
   const { t } = useTranslation("eventOverview")
-  const options = applicationFilterOptions({ t, filters, terms, hasPayments })
+  const options = applicationFilterOptions({ t, filters, terms, hasPayments, hasDocuments })
   const active = activeApplicationFilters(options, filters)
   const gender = filters.gender
     ? t(filters.gender === "FEMALE" ? "applications.female" : "applications.male")

@@ -1,4 +1,4 @@
-import { Fragment, useId, type MouseEvent } from "react"
+import { Fragment, useId } from "react"
 import { ChevronDown, Ellipsis, Lock, Pencil, Plus, Trash2, Undo2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -7,7 +7,6 @@ import {
   rowMenuItemClassName,
   rowMenuLabelClassName,
 } from "@/components/molecules/rowMenuClassNames"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
@@ -18,7 +17,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Progress } from "@/components/ui/progress"
 import {
   Table,
   TableBody,
@@ -33,24 +31,28 @@ import { formatCzk } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
 import type { CostOverview, ListedCostItem } from "@/features/economics/api/costs"
+import { ClosedBadge } from "@/features/economics/components/CostRowParts/ClosedBadge"
+import { CostConsumption } from "@/features/economics/components/CostRowParts/CostConsumption"
+import {
+  amountCell,
+  onRowClick,
+  openingRow,
+  rowButton,
+} from "@/features/economics/components/CostRowParts/costRow"
+import { Saved } from "@/features/economics/components/CostRowParts/Saved"
 import {
   ExpenseCardRows,
   ExpenseTableRows,
   type ExpenseActions,
 } from "@/features/economics/components/ExpenseRows"
 import { OverPlanTooltip } from "@/features/economics/components/OverPlanTooltip"
+import { ReserveCard } from "@/features/economics/components/ReserveRows/ReserveCard"
+import type { ReserveRowsProps } from "@/features/economics/components/ReserveRows/reserveRows"
+import { ReserveTableBody } from "@/features/economics/components/ReserveRows/ReserveTableBody"
 import { calculationText } from "@/features/economics/lib/calculation"
 import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 
 const box = "overflow-hidden rounded-lg border border-border-strong bg-card"
-// Mint while pointed at or while its menu is open, not just for being opened.
-const openingRow =
-  "cursor-pointer hover:bg-accent has-aria-expanded:bg-card has-aria-expanded:hover:bg-accent has-[[aria-haspopup=menu][aria-expanded=true]]:bg-accent"
-const amountCell = "px-2 text-right tabular-nums"
-// The wash stays while the menu is open.
-const rowButton =
-  "size-9 text-muted-foreground hover:bg-wash active:bg-wash data-[state=open]:bg-wash"
-
 type Actions = ExpenseActions & {
   onRecord: (item: ListedCostItem | null) => void
   onEdit: (item: ListedCostItem) => void
@@ -64,26 +66,6 @@ type ListProps = {
   openIds: ReadonlySet<string>
   onOpenChange: (itemId: string, isOpen: boolean) => void
   actions: Actions
-}
-
-/** A click anywhere on the row outside its buttons opens or closes it. */
-const onRowClick = (toggle: () => void) => (event: MouseEvent<HTMLTableRowElement>) => {
-  // Portaled menu events bubble through React even though they are outside the row.
-  if (
-    event.target instanceof Element &&
-    event.currentTarget.contains(event.target) &&
-    !event.target.closest("button")
-  ) {
-    const selection = event.currentTarget.ownerDocument.getSelection()
-    if (
-      selection &&
-      !selection.isCollapsed &&
-      selection.getRangeAt(0).intersectsNode(event.currentTarget)
-    ) {
-      return
-    }
-    toggle()
-  }
 }
 
 /**
@@ -101,11 +83,14 @@ export function CostList({
   unassignedExpenses,
   total,
   isFiltered,
+  reserve,
   ...props
 }: ListProps &
   Pick<CostOverview, "categories" | "total"> & {
     isFiltered: boolean
     unassignedExpenses?: CostOverview["unassignedExpenses"]
+    /** The budget reserve below the categories; not with a category filter (D-388). */
+    reserve?: ReserveRowsProps
   }) {
   const { t } = useTranslation("economics")
   const { openIds, onOpenChange, actions } = props
@@ -145,7 +130,7 @@ export function CostList({
               key={category.id}
               // The last row of the table leaves the line to the ink one above the total.
               className={cn(
-                (hasUnassignedExpenses || index < categories.length - 1) &&
+                (hasUnassignedExpenses || Boolean(reserve) || index < categories.length - 1) &&
                   "[&_tr:last-child]:border-b",
               )}
             >
@@ -321,6 +306,12 @@ export function CostList({
               ) : null}
             </TableBody>
           ) : null}
+          {reserve ? (
+            <ReserveTableBody
+              key={reserve.reserve.id}
+              {...reserve}
+            />
+          ) : null}
           <TableFooter className="border-border-strong bg-wash">
             <TableRow className="h-13 hover:bg-wash">
               <TableCell
@@ -395,6 +386,12 @@ export function CostList({
             </CollapsibleContent>
           </Collapsible>
         ) : null}
+        {reserve ? (
+          <ReserveCard
+            key={reserve.reserve.id}
+            {...reserve}
+          />
+        ) : null}
         <div className="flex flex-col gap-1 border-t border-border-strong bg-wash px-4 py-3">
           <div className="flex items-center gap-2">
             <span className="flex-1 text-base font-semibold">{totalLabel}</span>
@@ -406,36 +403,6 @@ export function CostList({
         </div>
       </div>
     </div>
-  )
-}
-
-// Figma (Design system v2): #822 Náklady · překročení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-41048 (mobil: node-id=27774-41666)
-function CostConsumption({
-  item: { plan, paid },
-  isDecorative = false,
-}: {
-  item: Pick<ListedCostItem, "plan" | "paid">
-  /** The phone reads the amounts as the description of its toggle. */
-  isDecorative?: boolean
-}) {
-  const { t } = useTranslation("economics")
-  const isOverPlan = paid > plan
-  const fill = isOverPlan ? 100 : plan > 0 ? (paid / plan) * 100 : 0
-
-  return (
-    <Progress
-      value={fill}
-      role="meter"
-      aria-hidden={isDecorative || undefined}
-      aria-label={t("consumption.label")}
-      aria-valuetext={t("consumption.value", { paid: formatCzk(paid), plan: formatCzk(plan) })}
-      className={cn(
-        "h-1 rounded-sm bg-accent! group-hover:bg-wash!",
-        isOverPlan
-          ? "[&_[data-slot=progress-indicator]]:bg-field-error"
-          : "dark:[&_[data-slot=progress-indicator]]:bg-link",
-      )}
-    />
   )
 }
 
@@ -638,32 +605,5 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
         </CollapsibleContent>
       </Collapsible>
     </li>
-  )
-}
-
-/** The pill next to the name of a closed item. */
-function ClosedBadge({ id }: { id?: string }) {
-  const { t } = useTranslation("economics")
-  return (
-    <Badge
-      id={id}
-      className="bg-wash"
-    >
-      {t("closed.badge")}
-    </Badge>
-  )
-}
-
-/** „Ušetřeno: X“ under the amount that counts into the result, when a closed item came under its plan. */
-function Saved({ item, id }: { item: ListedCostItem; id?: string }) {
-  const { t } = useTranslation("economics")
-  if (!item.closed || item.saved <= 0) return null
-  return (
-    <span
-      id={id}
-      className="block text-xs/4.5 font-medium text-muted-foreground"
-    >
-      {t("closed.saved", { amount: formatCzk(item.saved) })}
-    </span>
   )
 }

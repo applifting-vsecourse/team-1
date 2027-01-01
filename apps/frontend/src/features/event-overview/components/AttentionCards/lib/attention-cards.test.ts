@@ -11,6 +11,8 @@ describe("attentionCards", () => {
         substituteCount: 2,
         debt: { debtorCount: 3, overdueCount: 1, totalDebtCzk: 500 },
         changeRequestCount: 4,
+        missingDocumentCount: 5,
+        nearestDocumentDue: null,
         emailDeliveryIssues: { failed: 0, uncertain: 0 },
         transportOverCapacity: { count: 0, termId: null },
       },
@@ -21,6 +23,7 @@ describe("attentionCards", () => {
       { key: "substitutes", count: 2, search: { status: "WAITLISTED", waitlist: "FREE_BED" } },
       { key: "debt", count: 3, search: { payment: "DEBT" } },
       { key: "requests", count: 4, search: { view: "CHANGE_REQUESTS" } },
+      { key: "documents", count: 5, search: { document: "MISSING" } },
     ])
   })
 })

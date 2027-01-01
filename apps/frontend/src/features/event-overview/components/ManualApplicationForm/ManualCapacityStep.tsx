@@ -40,6 +40,7 @@ export function ManualCapacityStep({
       <h2 className="text-2xl font-bold tracking-tight">{t("manual.overCapacity")}</h2>
       {terms.map((term) => {
         const figures = figuresOf(term.id)
+        const occupied = figures ? figures.confirmed + (figures.team ?? 0) : 0
         return (
           <Alert
             key={term.id}
@@ -51,9 +52,9 @@ export function ManualCapacityStep({
             {figures ? (
               <AlertDescription>
                 {t("manual.overCapacityDescription", {
-                  before: figures.confirmed,
+                  before: occupied,
                   capacity: figures.capacity,
-                  after: figures.confirmed + 1,
+                  after: occupied + 1,
                 })}
               </AlertDescription>
             ) : null}

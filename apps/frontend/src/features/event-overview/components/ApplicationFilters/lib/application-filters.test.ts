@@ -9,15 +9,16 @@ import {
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 const terms = [{ id: "t1", name: "1. – 7. 7. 2027" }]
-const optionsOf = (filters: ApplicationsSearch, hasPayments = true) =>
+const optionsOf = (filters: ApplicationsSearch, hasPayments = true, hasDocuments = false) =>
   applicationFilterOptions({
     t: i18n.getFixedT("en", "eventOverview"),
     filters,
     terms,
     hasPayments,
+    hasDocuments,
   })
-const keysOf = (filters: ApplicationsSearch, hasPayments?: boolean) =>
-  optionsOf(filters, hasPayments).map(({ key }) => key)
+const keysOf = (filters: ApplicationsSearch, hasPayments?: boolean, hasDocuments?: boolean) =>
+  optionsOf(filters, hasPayments, hasDocuments).map(({ key }) => key)
 
 describe("applicationFilterOptions", () => {
   it("offers the free-bed filter only in the waitlist and payments only with the module", () => {
@@ -27,6 +28,16 @@ describe("applicationFilterOptions", () => {
       "status",
       "waitlist",
       "accommodation",
+    ])
+  })
+
+  it("offers the missing documents only with the module", () => {
+    expect(keysOf({}, true, true)).toEqual([
+      "term",
+      "status",
+      "payment",
+      "accommodation",
+      "document",
     ])
   })
 })
