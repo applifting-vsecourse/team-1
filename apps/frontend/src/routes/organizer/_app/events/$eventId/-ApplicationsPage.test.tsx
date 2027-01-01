@@ -1051,7 +1051,7 @@ describe("ApplicationsPage", () => {
     const change = setup([application], false, undefined, null, {})
     const user = userEvent.setup()
     await screen.findByRole("link", { name: "Jana Test" })
-    await user.click(screen.getAllByRole("combobox", { name: "Payment" })[0]!)
+    await user.click(screen.getAllByRole("combobox", { name: "Payment status" })[0]!)
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
       "All payments",
       "With a debt",

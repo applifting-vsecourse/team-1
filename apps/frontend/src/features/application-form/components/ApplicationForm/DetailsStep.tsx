@@ -45,7 +45,7 @@ export function DetailsStep({
           <AlertTitle>{t("errors:REGISTRATION_PAUSED")}</AlertTitle>
         </Alert>
       ) : null}
-      <EventSummary event={event} />
+      <div className="hidden md:contents"><EventSummary event={event} /></div>
       {errorCount > 0 ? (
         <ErrorSummary
           count={errorCount}

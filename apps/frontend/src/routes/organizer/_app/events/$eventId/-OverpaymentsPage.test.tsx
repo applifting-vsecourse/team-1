@@ -337,7 +337,7 @@ describe("OverpaymentsPage", () => {
 
       if (status === 500) {
         expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-          "The result of this entry could not be verified.",
+          "We don’t know whether the payment was recorded. Refresh the overview and check the payment.",
         )
         act(() => {
           focusManager.setFocused(false)
@@ -346,7 +346,7 @@ describe("OverpaymentsPage", () => {
         await screen.findByRole("heading", { name: "No outstanding overpayments", hidden: true })
         expect(await within(dialog).findByText(/you can refund at most CZK 0/)).toBeInTheDocument()
         expect(within(dialog).queryByText(/No refund to record/)).not.toBeInTheDocument()
-        expect(within(dialog).getByRole("alert")).toHaveTextContent("could not be verified")
+        expect(within(dialog).getByRole("alert")).toHaveTextContent("whether the payment was recorded")
         await userEvent.click(within(dialog).getByRole("button", { name: "Refresh overview" }))
         expect(success).not.toHaveBeenCalled()
       } else {
