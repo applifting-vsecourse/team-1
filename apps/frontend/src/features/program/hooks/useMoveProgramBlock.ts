@@ -92,7 +92,6 @@ export function useMoveProgramBlock({
 
   return {
     move,
-    isSaving: mutation.isPending,
     movingBlock: mutation.isPending ? mutation.variables : undefined,
   }
 }

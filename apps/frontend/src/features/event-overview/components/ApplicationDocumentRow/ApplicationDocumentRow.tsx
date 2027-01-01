@@ -2,9 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
-import { RowText } from "@/components/molecules/RowText"
 import { Badge } from "@/components/ui/badge"
-import { formatDate, formatDateTime } from "@/lib/date"
 import type { DocumentState } from "@/lib/documents"
 
 import { DeleteDocumentFileDialog } from "@/features/event-overview/components/DeleteDocumentFileDialog"
@@ -12,6 +10,7 @@ import { ReturnDocumentDialog } from "@/features/event-overview/components/Retur
 
 import { DocumentMenu } from "./DocumentMenu"
 import { DocumentProgressBadge } from "./DocumentProgressBadge"
+import { DocumentRowText } from "./DocumentRowText"
 import { useDocumentActions } from "./hooks/useDocumentActions"
 
 /**
@@ -37,30 +36,10 @@ export function ApplicationDocumentRow({
   const canRecordPaper = upload?.status !== "PENDING_REVIEW" && upload?.status !== "ACCEPTED"
   const canCancelPaper = canRecordPaper && document.paperSubmittedAt !== null
 
-  const due = document.dueDate
-    ? t(document.hasForm ? "organizer.dueLineForm" : "organizer.dueLine", {
-        date: formatDate(document.dueDate),
-      })
-    : t(document.hasForm ? "organizer.noDueLineForm" : "organizer.noDueLine")
-  const handed = document.paperSubmittedAt
-    ? t(document.paperSubmittedBy ? "organizer.paper" : "organizer.paperNoName", {
-        date: formatDate(document.paperSubmittedAt),
-        who: document.paperSubmittedBy,
-      })
-    : upload
-      ? t("organizer.uploaded", {
-          fileName: upload.fileName,
-          date: formatDateTime(upload.uploadedAt),
-        })
-      : null
-
   return (
     <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
       <span className="min-w-0 flex-1 basis-56">
-        <RowText
-          title={document.name}
-          description={handed ?? due}
-        />
+        <DocumentRowText document={document} />
         {actions.error ? (
           <span
             role="alert"

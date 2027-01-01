@@ -38,7 +38,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   const { copyHighlight, setCopyHighlight, copied, dismissCopied, recordCopy } =
     useProgramCopyResult(eventId)
   const termSelector = useRef<HTMLButtonElement>(null)
-  const { move, isSaving, movingBlock } = useMoveProgramBlock({
+  const { move, movingBlock } = useMoveProgramBlock({
     eventId,
     terms: query.data?.terms,
     copyHighlight,
@@ -65,7 +65,9 @@ export function ProgramPage({ eventId }: { eventId: string }) {
       <LoadingState />
     )
   }
-  const { terms } = query.data
+  const terms = movingBlock
+    ? query.data.terms.map((item) => withMovedBlock(item, movingBlock))
+    : query.data.terms
   const term = terms.find((item) => item.termId === termId) ?? terms[0]
   if (!term) {
     return (
@@ -96,6 +98,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
         terms={terms}
         termId={term.termId}
         selectorRef={termSelector}
+        isMovePending={Boolean(movingBlock)}
         onTermChange={(value) => {
           dismissCopied()
           setTermId(value)
@@ -147,8 +150,8 @@ export function ProgramPage({ eventId }: { eventId: string }) {
           if (action === "delete") blockDialogs.setDeleting({ block, trigger })
         }}
         onMove={move}
-        isSaving={isSaving}
-        term={withMovedBlock(term, movingBlock)}
+        movingBlockId={movingBlock?.id}
+        term={term}
         onSelect={(block, trigger) => {
           dismissCopied()
           blockDialogs.setViewing({ block, trigger })
