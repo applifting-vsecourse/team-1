@@ -4,6 +4,7 @@ import { z } from "zod"
 import { api } from "@/lib/api-client"
 
 import { organizerEventKeys } from "@/features/events/api/queryKeys"
+import { readEventData } from "@/features/events/api/read-event-data"
 
 export const termSchema = z.object({
   id: z.string(),
@@ -42,6 +43,12 @@ export type TermInput = {
   endsOn: string
   priceCzk: number
   paymentDueOn?: string
+} & Partial<LaunchChoice>
+
+/** A new launch time, when terms overtake the scheduled one, and the schedule it replaces. */
+export type LaunchChoice = {
+  registrationAt: string
+  previousRegistrationAt: string
 }
 
 const termsPath = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}/terms`
@@ -54,7 +61,7 @@ async function fetchTerms(eventId: string, signal: AbortSignal): Promise<EventTe
 export const termsQueryOptions = (eventId: string) =>
   queryOptions({
     queryKey: organizerEventKeys.terms(eventId),
-    queryFn: ({ signal }) => fetchTerms(eventId, signal),
+    queryFn: (context) => readEventData(context, fetchTerms(eventId, context.signal)),
   })
 
 // Keep failed dialog requests from replacing the terms page with its list error state.
@@ -79,8 +86,12 @@ export async function createTerm(eventId: string, input: TermInput): Promise<Eve
   return termSchema.parse(await api.post(termsPath(eventId), { json: input }).json())
 }
 
-export async function createTermSeries(eventId: string, terms: TermInput[]): Promise<void> {
-  await api.post(`${termsPath(eventId)}/series`, { json: { terms } })
+export async function createTermSeries(
+  eventId: string,
+  terms: TermInput[],
+  launch?: Partial<LaunchChoice>,
+): Promise<void> {
+  await api.post(`${termsPath(eventId)}/series`, { json: { terms, ...launch } })
 }
 
 export async function duplicateTerm(

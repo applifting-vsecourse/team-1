@@ -11,8 +11,9 @@ import { formatCzk } from "@/lib/money"
 import type { EventTerm } from "@/features/events/api/terms"
 import {
   haveDatesChanged,
-  termStep,
+  termSteps,
 } from "@/features/events/components/TermFormDialog/lib/term-step"
+import { launchTimeError, useLaunchReschedule } from "@/features/events/hooks/useLaunchReschedule"
 import { useCreateTerm, useUpdateTerm } from "@/features/events/hooks/useTermMutations"
 import {
   hasTermBegun,
@@ -93,7 +94,7 @@ export function useTermForm({
 }) {
   const { t } = useTranslation("events")
   const isPaymentDateRequired = isPaymentDateFixed && !term
-  const [isChoosingDue, setIsChoosingDue] = useState(false)
+  const [stepIndex, setStepIndex] = useState(0)
   const schema = useMemo(() => createSchema(t, isPaymentDateRequired), [t, isPaymentDateRequired])
   const form = useForm<TermFormValues>({
     resolver: zodResolver(schema),
@@ -106,37 +107,80 @@ export function useTermForm({
     },
   })
   const [startsOn, endsOn] = useWatch({ control: form.control, name: ["startsOn", "endsOn"] })
-  const step = termStep(isPaymentDateFixed, term, startsOn, isChoosingDue)
-  const shouldWarnAboutStays = step !== "due" && haveDatesChanged(term, startsOn, endsOn)
+  const launch = useLaunchReschedule({
+    eventId,
+    newTerms: [{ startsOn, endsOn }],
+    movedTerm: term ?? undefined,
+    isEnabled:
+      !term ||
+      (isIsoDate(startsOn) &&
+        (startsOn < term.startsOn ||
+          hasTermBegun(term.startsOn) ||
+          (isPaymentDateFixed && startsOn !== term.startsOn))),
+  })
+  // The dialog holds the term as it was opened; somebody else may have changed it since.
+  const current = launch.currentTerm ?? term
+  const steps = termSteps(isPaymentDateFixed, current, startsOn, launch.isNeeded, launch.today)
+  const index = Math.min(stepIndex, steps.length - 1)
+  const step = steps[index]!
+  // A reload can take a step away; when it comes back, the organizer has to walk to it again.
+  if (index !== stepIndex) setStepIndex(index)
+  const shouldWarnAboutStays =
+    step !== "due" && step !== "launch" && haveDatesChanged(current, startsOn, endsOn)
   const due = useWatch({ control: form.control, name: "paymentDueOn" })
   const create = useCreateTerm(eventId)
   const update = useUpdateTerm(eventId, term?.id ?? "")
   const mutation = term ? update : create
+  const [isSentFromLaunch, setSentFromLaunch] = useState(false)
 
   const onSubmit = (values: TermFormValues) => {
-    if (step === "period") {
-      form.setValue("paymentDueOn", "")
-      setIsChoosingDue(true)
+    // A new period asks for the due date anew, so no earlier choice stays picked.
+    const isLeavingPeriod = step === "period" && Boolean(term)
+    if (isLeavingPeriod) form.setValue("paymentDueOn", "")
+    if (
+      !isLeavingPeriod &&
+      steps.includes("due") &&
+      paymentDateError(values.paymentDueOn, values.startsOn)
+    ) {
+      // The day can pass over midnight while a later step is open.
+      if (step === "launch") launch.reset()
+      setStepIndex(steps.indexOf("due"))
       return
     }
-    if (step === "due" && paymentDateError(values.paymentDueOn, values.startsOn)) return
+    if (index < steps.length - 1) {
+      if (steps[index + 1] === "launch") launch.reset()
+      setStepIndex(index + 1)
+      return
+    }
+    const newLaunch = step === "launch" ? launch.check() : launch.chosen
+    if (newLaunch === null) return
+    setSentFromLaunch(step === "launch")
     mutation.mutate(
       {
         name: values.name,
         startsOn: values.startsOn,
         endsOn: values.endsOn,
         priceCzk: Number(values.priceCzk),
-        ...((isPaymentDateRequired || step === "due") &&
+        ...((isPaymentDateRequired || steps.includes("due")) &&
           !hasTermBegun(values.startsOn) && { paymentDueOn: values.paymentDueOn }),
+        ...newLaunch,
       },
-      { onSuccess: (saved) => onSaved(term ? "edited" : "added", saved) },
+      {
+        onSuccess: (saved) => onSaved(term ? "edited" : "added", saved),
+        onError: (failure) => launch.reload(failure),
+      },
     )
   }
 
-  function backToPeriod() {
-    setIsChoosingDue(false)
+  function goBack() {
+    // A reload can insert the due step after the organizer has already chosen a launch day.
+    launch.reset()
+    setStepIndex(index - 1)
     mutation.reset()
   }
+
+  // A time rejected on the launch step belongs to its field, also once the step is gone.
+  const timeError = isSentFromLaunch ? launchTimeError(mutation.error) : null
 
   return {
     form,
@@ -144,11 +188,29 @@ export function useTermForm({
     startsOn,
     endsOn,
     due,
+    previousDue: current?.paymentDueOn,
+    stepNumber: index + 1,
+    stepTotal: steps.length,
+    launch: {
+      ...launch,
+      error: launch.error ?? timeError,
+      change: (field: "date" | "time", value: string) => {
+        launch.change(field, value)
+        mutation.reset()
+      },
+    },
     shouldWarnAboutStays,
-    backToPeriod,
+    goBack,
     isPending: mutation.isPending,
-    error: mutation.error,
-    isSaveDisabled: step === "due" && Boolean(paymentDateError(due, startsOn)),
-    submit: form.handleSubmit(onSubmit),
+    error: timeError ? null : mutation.error,
+    isSaveDisabled:
+      (step === "due" && Boolean(paymentDateError(due, startsOn))) ||
+      (step === "launch" && !launch.date),
+    // The payment date is checked again on later steps, where it has no field to say why.
+    submit: form.handleSubmit(onSubmit, () => {
+      if (step === "launch") launch.reset()
+      setStepIndex(0)
+      mutation.reset()
+    }),
   }
 }

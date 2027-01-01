@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { isForbidden } from "@/lib/api-client"
 
 import { eventQueryOptions } from "@/features/events/api/events"
 import { CancellationStartForm } from "@/features/events/components/CancellationStartForm"
@@ -45,15 +46,15 @@ export function EventSettings({
     shouldOpenRegistrationEditor || shouldShowApplications ? "applications" : "general",
   )
   if (isPending) return <LoadingState />
-  if (error) {
-    return (
-      <ErrorState
-        title={t("overview.errorTitle")}
-        error={error}
-        onRetry={() => void refetch()}
-      />
-    )
-  }
+  const errorState = error && (
+    <ErrorState
+      title={t("overview.errorTitle")}
+      error={error}
+      onRetry={() => void refetch()}
+    />
+  )
+  // A failed reload keeps the forms mounted, so what was typed into them is not lost.
+  if (!event || isForbidden(error)) return errorState
 
   const active = section === "payments" && !event.modules.payments ? "general" : section
   return (
@@ -62,6 +63,7 @@ export function EventSettings({
         isTitleHidden
         title={t("settings.title")}
       />
+      {errorState}
       <Tabs
         value={active}
         onValueChange={setSection}

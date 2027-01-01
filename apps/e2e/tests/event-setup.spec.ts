@@ -3,6 +3,7 @@ import {
   addRoom,
   chooseEvaluationMode,
   createEventWithTerm,
+  TERM_YEAR,
   launchRegistration,
 } from "./support/event-setup"
 import {
@@ -20,6 +21,9 @@ import {
 } from "./support/room-assignment"
 
 // A complete setup allows sharing a scheduled link before submissions open.
+// May of this year has six weeks in the grid, which the double-click check below needs.
+const SIX_ROW_YEAR = 2032
+
 test.describe("Event setup", () => {
   test("organizer creates an event, adds a term with a price and sees that a room is missing", async ({
     page,
@@ -102,18 +106,19 @@ test.describe("Event setup", () => {
 
     await sections.getByRole("link", { name: "Terms" }).click()
     await page.setViewportSize({ width: 1280, height: 900 })
-    await page.clock.setFixedTime(new Date("2027-05-01T10:00:00Z"))
+    await page.clock.setFixedTime(new Date(`${SIX_ROW_YEAR}-05-01T10:00:00Z`))
     await page.getByRole("button", { name: "Add term" }).first().click()
     const term = page.getByRole("dialog", { name: "Add term" })
     await term.getByLabel("Term name").fill("Druhý termín E2E")
     // In a six-row month, a new hint below the grid would move next week under the pointer.
+    await expect(term.getByRole("grid").locator("tbody tr")).toHaveCount(6)
     const day = term.getByRole("grid").getByText("10", { exact: true })
     await day.click({ position: { x: 24, y: 25 } })
     await expect(term.getByText("10 May · now select the end.")).toBeVisible()
     await page.mouse.down()
     await page.mouse.up()
-    await expect(term.getByLabel("Start date")).toHaveValue("10/05/2027")
-    await expect(term.getByLabel("End date")).toHaveValue("10/05/2027")
+    await expect(term.getByLabel("Start date")).toHaveValue(`10/05/${SIX_ROW_YEAR}`)
+    await expect(term.getByLabel("End date")).toHaveValue(`10/05/${SIX_ROW_YEAR}`)
     await term.getByLabel("Term price").fill("4500")
     await term.getByRole("button", { name: "Add term" }).click()
     await expect(page.getByText("The term Druhý termín E2E was added.")).toBeVisible()
@@ -137,10 +142,12 @@ test.describe("Event setup", () => {
     await overview.click()
     await page.getByRole("link", { name: "Schedule", exact: true }).click()
     const launchForm = page.locator("form").filter({ has: page.getByLabel("Launch time") })
-    await launchForm.getByLabel("Launch date").fill("01/06/2099")
+    await launchForm.getByLabel("Launch date").fill(`01/06/${TERM_YEAR}`)
     await launchForm.getByLabel("Launch time").fill("09:00")
     await launchForm.getByRole("button", { name: "Schedule launch" }).click()
-    await expect(page.getByText("1 Jun 2099 at 09:00 (Prague)", { exact: true })).toBeVisible()
+    await expect(
+      page.getByText(`1 Jun ${TERM_YEAR} at 09:00 (Prague)`, { exact: true }),
+    ).toBeVisible()
 
     await overview.click()
     await expect(page.getByRole("link", { name: "Set capacity" })).toBeVisible()
@@ -160,17 +167,23 @@ test.describe("Event setup", () => {
       const firstName = visitor.getByLabel("First name")
       await visitor.goto(link)
       await expect(
-        visitor.getByRole("heading", { name: /Registration opens on 1 Jun 2099 at 09:00/ }),
+        visitor.getByRole("heading", {
+          name: new RegExp(`Registration opens on 1 Jun ${TERM_YEAR} at 09:00`),
+        }),
       ).toBeVisible()
       await expect(firstName).toHaveCount(0)
 
       await page.getByRole("link", { name: "Change time" }).click()
       await launchForm.getByLabel("Launch time").fill("10:30")
       await launchForm.getByRole("button", { name: "Save changes" }).click()
-      await expect(page.getByText("1 Jun 2099 at 10:30 (Prague)", { exact: true })).toBeVisible()
+      await expect(
+        page.getByText(`1 Jun ${TERM_YEAR} at 10:30 (Prague)`, { exact: true }),
+      ).toBeVisible()
       await visitor.reload()
       await expect(
-        visitor.getByRole("heading", { name: /Registration has moved to 1 Jun 2099 at 10:30/ }),
+        visitor.getByRole("heading", {
+          name: new RegExp(`Registration has moved to 1 Jun ${TERM_YEAR} at 10:30`),
+        }),
       ).toBeVisible()
       await expect(firstName).toHaveCount(0)
 

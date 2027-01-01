@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { notify } from "@/lib/notify"
 import { eventKeys } from "@/lib/queryKeys"
 
+import { eventQueryOptions } from "@/features/events/api/events"
 import type { RegistrationPauseAction } from "@/features/events/api/registration-pause"
 import { EventSetup } from "@/features/events/components/EventSetup"
 
@@ -179,6 +180,290 @@ describe("EventSettings", () => {
     expect(
       vi.mocked(fetch).mock.calls.every(([input]) => (input as Request).method === "GET"),
     ).toBe(true)
+  })
+
+  it("limits the launch date to the days before the nearest upcoming term", async () => {
+    const summary = {
+      id: "t1",
+      name: null,
+      paymentDueOn: null,
+      roomMode: "SHARED",
+      roomCount: 1,
+      capacity: 4,
+      confirmedCount: 0,
+    }
+    renderSettings({
+      ...event,
+      terms: [
+        { ...summary, startsOn: "2027-06-01", endsOn: "2027-06-05" },
+        { ...summary, id: "t2", startsOn: "2027-06-19", endsOn: "2027-06-25" },
+      ],
+    })
+    const user = userEvent.setup()
+    const date = await screen.findByLabelText(/Launch date/)
+    const time = screen.getByLabelText(/Launch time/)
+    await user.type(date, "19/06/2027")
+    await user.type(time, "09:00")
+    await user.click(screen.getByRole("button", { name: "Schedule launch" }))
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Choose a day from 1 Jun to 18 Jun 2027. The nearest term starts on 19 Jun 2027.",
+    )
+    expect(date).toHaveAttribute("aria-invalid", "true")
+    expect(time).toHaveAttribute("aria-invalid", "false")
+
+    await user.click(
+      within(date.closest("form")!).getByRole("button", { name: /date in the calendar/ }),
+    )
+    expect(screen.getByText("Nearest term 19–25 Jun 2027")).toBeVisible()
+    expect(screen.getByText("18")).toBeEnabled()
+    expect(screen.getByText("19")).toBeDisabled()
+    expect(screen.getByText("26")).toBeDisabled()
+  })
+
+  it("has no upper bound for the launch date of an event without a term", async () => {
+    renderSettings(event)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: /date in the calendar/ }))
+    expect(
+      screen.getByText("The event has no term yet, so you can choose any day from today."),
+    ).toBeVisible()
+    expect(screen.getByText("30")).toBeEnabled()
+
+    await user.click(screen.getByRole("button", { name: /^(May|June) \d{4}/ }))
+    await user.click(screen.getByRole("button", { name: /^2027/ }))
+    for (let block = 0; block < 3; block += 1) {
+      await user.click(screen.getByRole("button", { name: "Next 12 years" }))
+    }
+    expect(screen.getByRole("button", { name: "2060" })).toBeEnabled()
+  })
+
+  it("moves the allowed days of an open calendar on at midnight", async () => {
+    vi.setSystemTime(new Date("2027-06-01T21:59:00Z"))
+    renderSettings(event)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: /date in the calendar/ }))
+    const day = () => within(screen.getByRole("grid")).getByText("1")
+    expect(day()).toBeEnabled()
+    vi.setSystemTime(new Date("2027-06-01T22:01:00Z"))
+    await waitFor(() => expect(day()).toBeDisabled(), { timeout: 2000 })
+  })
+
+  it("drops the range error once midnight makes the typed day allowed", async () => {
+    vi.setSystemTime(new Date("2027-06-01T21:59:00Z"))
+    const summary = {
+      name: null,
+      paymentDueOn: null,
+      roomMode: "SHARED",
+      roomCount: 1,
+      capacity: 4,
+      confirmedCount: 0,
+    }
+    renderSettings({
+      ...event,
+      terms: [
+        { ...summary, id: "t1", startsOn: "2027-06-02", endsOn: "2027-06-05" },
+        { ...summary, id: "t2", startsOn: "2027-06-19", endsOn: "2027-06-25" },
+      ],
+    })
+    const user = userEvent.setup()
+    const date = await screen.findByLabelText(/Launch date/)
+    await user.type(date, "03/06/2027")
+    await user.type(screen.getByLabelText(/Launch time/), "09:00")
+    await user.click(screen.getByRole("button", { name: "Schedule launch" }))
+    expect(date).toHaveAttribute("aria-invalid", "true")
+
+    vi.setSystemTime(new Date("2027-06-01T22:01:00Z"))
+    await waitFor(() => expect(date).toHaveAttribute("aria-invalid", "false"), { timeout: 2000 })
+    expect(screen.queryByText(/Choose a day from/)).not.toBeInTheDocument()
+  })
+
+  it("drops the server's range error once midnight makes the day allowed", async () => {
+    vi.setSystemTime(new Date("2027-06-01T21:59:00Z"))
+    let isAdded = false
+    const term = {
+      id: "t1",
+      name: null,
+      paymentDueOn: null,
+      roomMode: "SHARED",
+      roomCount: 1,
+      capacity: 4,
+      confirmedCount: 0,
+      startsOn: "2027-06-02",
+      endsOn: "2027-06-05",
+    }
+    renderSettings(event)
+    const read = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const request = input as Request
+      if (request.method === "PUT") {
+        isAdded = true
+        return Response.json(
+          { statusCode: 400, code: "REGISTRATION_AFTER_TERM_START", message: "late" },
+          { status: 400 },
+        )
+      }
+      return isAdded && request.url.endsWith("/events/e1")
+        ? Response.json({ ...event, terms: [term] })
+        : read(input, init)
+    })
+    const user = userEvent.setup()
+    const date = await screen.findByLabelText(/Launch date/)
+    await user.type(date, "03/06/2027")
+    await user.type(screen.getByLabelText(/Launch time/), "09:00")
+    await user.click(screen.getByRole("button", { name: "Schedule launch" }))
+    expect(await screen.findByText(/Choose a day from/)).toBeVisible()
+
+    vi.setSystemTime(new Date("2027-06-01T22:01:00Z"))
+    await waitFor(() => expect(date).toHaveAttribute("aria-invalid", "false"), { timeout: 2000 })
+  })
+
+  it("drops the server's range error when the terms first reload after midnight", async () => {
+    vi.setSystemTime(new Date("2027-06-01T21:59:00Z"))
+    let isAdded = false
+    let isDown = false
+    const term = {
+      id: "t1",
+      name: null,
+      paymentDueOn: null,
+      roomMode: "SHARED",
+      roomCount: 1,
+      capacity: 4,
+      confirmedCount: 0,
+      startsOn: "2027-06-02",
+      endsOn: "2027-06-05",
+    }
+    renderSettings(event)
+    const read = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const request = input as Request
+      if (request.method === "PUT") {
+        isAdded = isDown = true
+        return Response.json(
+          { statusCode: 400, code: "REGISTRATION_AFTER_TERM_START", message: "late" },
+          { status: 400 },
+        )
+      }
+      if (!request.url.endsWith("/events/e1")) return read(input, init)
+      if (isDown) return new Response("{}", { status: 503 })
+      return isAdded ? Response.json({ ...event, terms: [term] }) : read(input, init)
+    })
+    const user = userEvent.setup()
+    const date = await screen.findByLabelText(/Launch date/)
+    await user.type(date, "03/06/2027")
+    await user.type(screen.getByLabelText(/Launch time/), "09:00")
+    await user.click(screen.getByRole("button", { name: "Schedule launch" }))
+    const retry = await screen.findByRole("button", { name: "Try again" })
+    expect(date).toHaveAttribute("aria-invalid", "true")
+
+    vi.setSystemTime(new Date("2027-06-01T22:01:00Z"))
+    isDown = false
+    await user.click(retry)
+    await waitFor(() => expect(date).toHaveAttribute("aria-invalid", "false"))
+  })
+
+  it("keeps settings hidden when access was denied in another event section before an outage", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const detail = eventQueryOptions("e1")
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ ...event, missing: [] }))
+      .mockResolvedValueOnce(Response.json({ code: "FORBIDDEN" }, { status: 403 }))
+      .mockImplementation(() => Promise.resolve(new Response("{}", { status: 503 })))
+
+    await client.fetchQuery(detail)
+    await expect(client.fetchQuery(detail)).rejects.toMatchObject({ response: { status: 403 } })
+    await expect(client.fetchQuery(detail)).rejects.toMatchObject({ response: { status: 503 } })
+
+    render(
+      <QueryClientProvider client={client}>
+        <RouterContextProvider router={router}>
+          <EventSettings eventId="e1" />
+        </RouterContextProvider>
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible()
+    expect(screen.queryByRole("tab", { name: "Payments" })).not.toBeInTheDocument()
+  })
+
+  it("shows only the denied access after it is taken away", async () => {
+    let isDenied = false
+    let isDown = false
+    renderSettings(event)
+    const read = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if ((input as Request).method === "PUT") {
+        isDenied = true
+        return Response.json(
+          { statusCode: 400, code: "REGISTRATION_AFTER_TERM_START", message: "late" },
+          { status: 400 },
+        )
+      }
+      if (isDown) return new Response("{}", { status: 503 })
+      return isDenied
+        ? Response.json({ statusCode: 403, code: "FORBIDDEN", message: "no" }, { status: 403 })
+        : read(input, init)
+    })
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText(/Launch date/), "19/06/2099")
+    await user.type(screen.getByLabelText(/Launch time/), "09:00")
+    await user.click(screen.getByRole("button", { name: "Schedule launch" }))
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible()
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Launch date/)).not.toBeInTheDocument()
+
+    // An outage after the refusal brings nothing back.
+    isDown = true
+    await user.click(screen.getByRole("button", { name: "Try again" }))
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible()
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument()
+    isDown = isDenied = false
+    await user.click(screen.getByRole("button", { name: "Try again" }))
+    expect(await screen.findByRole("tab", { name: "General" })).toBeVisible()
+  })
+
+  it("loads the terms again when the server says the launch is too late", async () => {
+    let reads = 0
+    renderSettings(event)
+    const read = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const request = input as Request
+      if (request.method === "PUT") {
+        return Response.json(
+          { statusCode: 400, code: "REGISTRATION_AFTER_TERM_START", message: "late" },
+          { status: 400 },
+        )
+      }
+      if (request.url.endsWith("/events/e1")) reads += 1
+      return read(input, init)
+    })
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText(/Launch date/), "19/06/2099")
+    await user.type(screen.getByLabelText(/Launch time/), "09:00")
+    const before = reads
+    await user.click(screen.getByRole("button", { name: "Schedule launch" }))
+    await waitFor(() => expect(reads).toBeGreaterThan(before))
+    expect(screen.getByLabelText(/Launch time/)).toHaveAttribute("aria-invalid", "false")
+  })
+
+  it("keeps what was typed when the reload after a rejection fails", async () => {
+    let isDown = false
+    renderSettings(event)
+    const read = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if ((input as Request).method === "PUT") {
+        isDown = true
+        return Response.json(
+          { statusCode: 400, code: "REGISTRATION_AFTER_TERM_START", message: "late" },
+          { status: 400 },
+        )
+      }
+      return isDown ? new Response("{}", { status: 503 }) : read(input, init)
+    })
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText(/Launch date/), "19/06/2099")
+    await user.type(screen.getByLabelText(/Launch time/), "09:00")
+    await user.click(screen.getByRole("button", { name: "Schedule launch" }))
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible()
+    expect(screen.getByLabelText(/Launch date/)).toHaveValue("19/06/2099")
   })
 
   it("takes the launch time from the menu or as typed, and nothing but a time", async () => {

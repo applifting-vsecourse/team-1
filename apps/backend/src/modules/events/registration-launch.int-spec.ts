@@ -4,6 +4,8 @@ import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration
 
 const FUTURE_WALL_TIME = "2099-06-01T09:00"
 const ADJUSTED_WALL_TIME = "2099-06-01T10:30"
+/** `FUTURE_WALL_TIME` as the API returns it: what a dialog opened on that schedule sends back. */
+const FUTURE_INSTANT = "2099-06-01T07:00:00.000Z"
 
 describe("registration launch (integration)", () => {
   let prisma: PrismaService
@@ -293,6 +295,164 @@ describe("registration launch (integration)", () => {
     })
     expect(await publicStatuses(publicToken)).toEqual([404, 404, 404])
   })
+
+  it("lets a term before the scheduled launch in only together with a new launch time", async () => {
+    const { id } = await fixture({ hasRoom: false })
+    expect((await schedule(id, FUTURE_WALL_TIME)).status).toBe(200)
+    const late = await schedule(id, "2099-07-01T00:00")
+    expect(await late.json()).toMatchObject({ code: "REGISTRATION_AFTER_TERM_START" })
+
+    const term = { startsOn: "2099-05-10", endsOn: "2099-05-17", priceCzk: 1000 }
+    const add = (registrationAt?: string) =>
+      request(id, "/terms", "POST", {
+        ...term,
+        registrationAt,
+        previousRegistrationAt: FUTURE_INSTANT,
+      })
+    const rejected = await add()
+    expect(rejected.status).toBe(400)
+    expect(await rejected.json()).toMatchObject({ code: "REGISTRATION_AFTER_TERM_START" })
+    expect((await add("2099-05-10T09:00")).status).toBe(400)
+    expect(await prisma.term.count({ where: { eventId: id } })).toBe(1)
+
+    expect((await add("2099-05-09T09:00")).status).toBe(201)
+    // The public link was already out with the old time, so it says that the time moved.
+    expect(await detail(id)).toMatchObject({
+      scheduledRegistrationAt: "2099-05-09T07:00:00.000Z",
+      registrationScheduleChanged: true,
+    })
+  })
+
+  it("forces the new launch time on a series, a duplicate and a move to an earlier day", async () => {
+    const { id, termId } = await fixture({ hasRoom: false })
+    expect((await schedule(id, FUTURE_WALL_TIME)).status).toBe(200)
+    const term = (startsOn: string) => ({ startsOn, endsOn: startsOn, priceCzk: 1000 })
+    const paths = [
+      {
+        path: "/terms/series",
+        method: "POST",
+        body: { terms: [term("2099-05-20"), term("2099-05-10")] },
+        nearest: "2099-05-10",
+      },
+      {
+        path: `/terms/${termId}/duplicate`,
+        method: "POST",
+        body: term("2099-05-05"),
+        nearest: "2099-05-05",
+      },
+      {
+        path: `/terms/${termId}`,
+        method: "PATCH",
+        body: term("2099-05-02"),
+        nearest: "2099-05-02",
+      },
+    ]
+
+    for (const { path, method, body, nearest } of paths) {
+      const previousRegistrationAt: unknown = (await detail(id)).scheduledRegistrationAt
+      const send = (registrationAt?: string) =>
+        request(id, path, method, { ...body, registrationAt, previousRegistrationAt })
+      const count = await prisma.term.count({ where: { eventId: id } })
+      for (const registrationAt of [undefined, `${nearest}T09:00`]) {
+        const rejected = await send(registrationAt)
+        expect(await rejected.json()).toMatchObject({ code: "REGISTRATION_AFTER_TERM_START" })
+      }
+      expect(await prisma.term.count({ where: { eventId: id } })).toBe(count)
+
+      const dayBefore = new Date(Date.parse(nearest) - 86_400_000).toISOString().slice(0, 10)
+      expect((await send(`${dayBefore}T09:00`)).ok).toBe(true)
+      expect((await detail(id)).scheduledRegistrationAt).toBe(`${dayBefore}T07:00:00.000Z`)
+    }
+  })
+
+  it("forces the new launch time when a term that had begun moves back to the future", async () => {
+    const { id, termId } = await fixture({ hasRoom: false, started: true })
+    expect((await schedule(id, FUTURE_WALL_TIME)).status).toBe(200)
+    const move = (registrationAt?: string) =>
+      request(id, `/terms/${termId}`, "PATCH", {
+        startsOn: "2099-05-10",
+        endsOn: "2099-05-17",
+        priceCzk: 1000,
+        registrationAt,
+        previousRegistrationAt: FUTURE_INSTANT,
+      })
+    const rejected = await move()
+    expect(await rejected.json()).toMatchObject({ code: "REGISTRATION_AFTER_TERM_START" })
+
+    expect((await move("2099-05-09T09:00")).status).toBe(200)
+    expect(await detail(id)).toMatchObject({ scheduledRegistrationAt: "2099-05-09T07:00:00.000Z" })
+  })
+
+  it("refuses the whole term when the schedule was cancelled meanwhile", async () => {
+    const { id } = await fixture({ hasRoom: false })
+    expect((await schedule(id, FUTURE_WALL_TIME)).status).toBe(200)
+    const add = () =>
+      request(id, "/terms", "POST", {
+        startsOn: "2099-05-10",
+        endsOn: "2099-05-17",
+        priceCzk: 1000,
+        registrationAt: "2099-05-09T09:00",
+        previousRegistrationAt: FUTURE_INSTANT,
+      })
+    // The organizer's step two races a colleague cancelling the schedule; the lock orders them.
+    const [added, cancelled] = await Promise.all([add(), schedule(id, null)])
+    expect(cancelled.status).toBe(200)
+    if (added.status !== 201) {
+      expect(await added.json()).toMatchObject({ code: "REGISTRATION_SCHEDULE_CHANGED" })
+    }
+    expect(await prisma.term.count({ where: { eventId: id } })).toBe(added.status === 201 ? 2 : 1)
+
+    const late = await add()
+    expect(late.status).toBe(409)
+    expect(await late.json()).toMatchObject({ code: "REGISTRATION_SCHEDULE_CHANGED" })
+  })
+
+  it.each(["add", "series", "duplicate", "move"])(
+    "never overwrites a schedule somebody else changed while a term was being written: %s",
+    async (way) => {
+      const { id, termId } = await fixture({ hasRoom: false })
+      const term = { startsOn: "2099-05-10", endsOn: "2099-05-17", priceCzk: 1000 }
+      const chosen = {
+        registrationAt: "2099-05-09T09:00",
+        previousRegistrationAt: FUTURE_INSTANT,
+      }
+      const write = (launchFields: object) => {
+        if (way === "series") {
+          return request(id, "/terms/series", "POST", { terms: [term], ...launchFields })
+        }
+        const path = { add: "/terms", duplicate: `/terms/${termId}/duplicate` }[way]
+        return request(id, path ?? `/terms/${termId}`, path ? "POST" : "PATCH", {
+          ...term,
+          ...launchFields,
+        })
+      }
+      const state = () =>
+        Promise.all([
+          prisma.term.findMany({ where: { eventId: id }, orderBy: { number: "asc" } }),
+          prisma.event.findUniqueOrThrow({
+            where: { id },
+            select: { scheduledRegistrationAt: true, registrationLaunchedAt: true },
+          }),
+        ])
+      const expectRejected = async (code: string) => {
+        const before = await state()
+        const response = await write(chosen)
+        expect(response.status).toBe(409)
+        expect(await response.json()).toMatchObject({ code })
+        expect(await state()).toEqual(before)
+      }
+
+      expect((await schedule(id, FUTURE_WALL_TIME)).status).toBe(200)
+      expect((await write({ registrationAt: chosen.registrationAt })).status).toBe(400)
+      // Moved, and still after the new start, so the term would ask for a new time either way.
+      expect((await schedule(id, "2099-05-20T14:30")).status).toBe(200)
+      await expectRejected("REGISTRATION_SCHEDULE_CHANGED")
+      expect((await schedule(id, null)).status).toBe(200)
+      await expectRejected("REGISTRATION_SCHEDULE_CHANGED")
+      await prisma.event.update({ where: { id }, data: { registrationLaunchedAt: new Date() } })
+      await expectRejected("REGISTRATION_ALREADY_LAUNCHED")
+    },
+  )
 
   it("keeps the same ready link readable through schedule changes but accepts submissions only after launch", async () => {
     const { id, publicToken, termId } = await fixture()

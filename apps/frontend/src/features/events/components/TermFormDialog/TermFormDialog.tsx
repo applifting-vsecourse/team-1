@@ -13,8 +13,10 @@ import { FixedDateTermFields } from "@/features/events/components/FixedDateTermF
 import { TermDateAndPriceFields } from "@/features/events/components/TermDateAndPriceFields"
 
 import { useTermForm } from "./hooks/useTermForm"
+import { LaunchDayPassedAlert } from "./LaunchDayPassedAlert"
 import { TermDueStep } from "./TermDueStep"
 import { TermFormFooter } from "./TermFormFooter"
+import { TermLaunchStep } from "./TermLaunchStep"
 
 type TermFormDialogProps = {
   eventId: string
@@ -46,6 +48,13 @@ export function TermFormDialog({
   const { form, step, startsOn, endsOn, due, shouldWarnAboutStays, isPending, error, submit } =
     state
   const fields = { form, startsOn, endsOn, isPending }
+  const isNarrow = isPaymentDateFixed || step === "launch"
+  const stepTitle =
+    step === "due"
+      ? t("terms.form.dueStep")
+      : step === "launch"
+        ? t("terms.form.launchStep")
+        : t("terms.form.periodStep")
   return (
     <Dialog
       open
@@ -54,10 +63,7 @@ export function TermFormDialog({
       }}
     >
       <DialogContent
-        className={cn(
-          "gap-4 p-4 sm:p-6",
-          isPaymentDateFixed ? "sm:max-w-lg" : "max-sm:px-3 sm:max-w-200",
-        )}
+        className={cn("gap-4 p-4 sm:p-6", isNarrow ? "sm:max-w-lg" : "max-sm:px-3 sm:max-w-200")}
         aria-describedby={undefined}
         closeButtonDisabled={isPending}
         onInteractOutside={(event) => event.preventDefault()}
@@ -78,17 +84,23 @@ export function TermFormDialog({
           >
             {step !== "single" ? (
               <DialogStep
-                step={step === "due" ? 2 : 1}
-                total={2}
-                title={t(step === "due" ? "terms.form.dueStep" : "terms.form.periodStep")}
+                step={state.stepNumber}
+                total={state.stepTotal}
+                title={stepTitle}
               />
             ) : null}
-            {step === "due" && term ? (
+            {step === "launch" ? (
+              <TermLaunchStep
+                key={startsOn}
+                launch={state.launch}
+                isPending={isPending}
+              />
+            ) : step === "due" && term ? (
               <TermDueStep
                 key={startsOn}
                 startsOn={startsOn}
                 endsOn={endsOn}
-                previous={term.paymentDueOn}
+                previous={state.previousDue}
                 selected={due}
                 onChange={(date) => form.setValue("paymentDueOn", date)}
                 isPending={isPending}
@@ -107,6 +119,9 @@ export function TermFormDialog({
                 <AlertDescription>{t("terms.form.clearStayWarning")}</AlertDescription>
               </Alert>
             ) : null}
+            {step !== "launch" && state.launch.hasDayPassed && !state.launch.isNeeded ? (
+              <LaunchDayPassedAlert />
+            ) : null}
             {error ? (
               <Alert variant="destructive">
                 <CircleAlert />
@@ -121,7 +136,9 @@ export function TermFormDialog({
               step={step}
               onCancelTerm={onCancelTerm}
               onClose={onClose}
-              backToPeriod={state.backToPeriod}
+              stepNumber={state.stepNumber}
+              stepTotal={state.stepTotal}
+              goBack={state.goBack}
               isPending={isPending}
               isSaveDisabled={state.isSaveDisabled}
             />

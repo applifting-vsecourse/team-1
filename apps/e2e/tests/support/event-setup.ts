@@ -3,6 +3,9 @@ import { ORGANIZER } from "./accounts"
 import { openEventList, signIn } from "./auth"
 
 /** Signs in as the organizer and creates an event named `name` with one term priced 4 500 CZK. */
+// Next year, so the term and the launch scheduled before it never fall into the past.
+export const TERM_YEAR = new Date().getFullYear() + 1
+
 export async function createEventWithTerm(page: Page, name: string) {
   await signIn(page, "organizer", ORGANIZER)
   // Leaving before the sign-in answers would abort it and keep the session out.
@@ -20,8 +23,8 @@ export async function createEventWithTerm(page: Page, name: string) {
 
   const dialog = page.getByRole("dialog", { name: "Add term" })
   await dialog.getByLabel("Term name").fill("1. týden")
-  await dialog.getByLabel("Start date").fill("04/07/2027")
-  await dialog.getByLabel("End date").fill("10/07/2027")
+  await dialog.getByLabel("Start date").fill(`04/07/${TERM_YEAR}`)
+  await dialog.getByLabel("End date").fill(`10/07/${TERM_YEAR}`)
   await dialog.getByLabel("Term price").fill("4500")
   await dialog.getByRole("button", { name: "Add term" }).click()
   await expect(page.getByText("The term 1. týden was added.")).toBeVisible()
