@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { renderTestRoute } from "@/test/render-test-route"
 
+import type { TermOccupancy } from "@/features/event-overview/api/occupancy"
 import {
   SubstitutesPanel,
   type SubstituteTaken,
@@ -61,7 +62,13 @@ const list = (overrides = {}) => ({
 
 const onConfirmed = vi.fn()
 
-function Harness({ hasWaitlistedParticipants = false }: { hasWaitlistedParticipants?: boolean }) {
+function Harness({
+  hasWaitlistedParticipants = false,
+  occupancy = term,
+}: {
+  hasWaitlistedParticipants?: boolean
+  occupancy?: TermOccupancy
+}) {
   const [taken, setTaken] = useState<SubstituteTaken | null>(null)
   return taken ? (
     <SubstituteTakenScreen
@@ -82,7 +89,7 @@ function Harness({ hasWaitlistedParticipants = false }: { hasWaitlistedParticipa
                 MALE: { ...term.byGender.MALE, confirmed: 50, free: 0 },
               },
             }
-          : term
+          : occupancy
       }
       onConfirmed={onConfirmed}
       hasWaitlistedParticipants={hasWaitlistedParticipants}
@@ -90,13 +97,20 @@ function Harness({ hasWaitlistedParticipants = false }: { hasWaitlistedParticipa
     />
   )
 }
-function setup(data: unknown = list(), hasWaitlistedParticipants = false) {
+function setup(
+  data: unknown = list(),
+  hasWaitlistedParticipants = false,
+  occupancy: TermOccupancy = term,
+) {
   get.mockReturnValue({ json: () => Promise.resolve(data) })
   renderTestRoute(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <Harness hasWaitlistedParticipants={hasWaitlistedParticipants} />
+      <Harness
+        occupancy={occupancy}
+        hasWaitlistedParticipants={hasWaitlistedParticipants}
+      />
     </QueryClientProvider>,
   )
 }
@@ -233,6 +247,24 @@ describe("suitable substitutes (US-104)", () => {
       "#term-waitlist",
     )
     expect(screen.queryByRole("button", { name: /Confirm/ })).toBeNull()
+  })
+
+  it.each(["SHARED", "GENDERED"] as const)("counts team beds in %s occupancy", async (roomMode) => {
+    setup(list({ roomMode, items: [] }), false, {
+      ...term,
+      roomMode,
+      confirmed: 50,
+      team: 2,
+      byGender:
+        roomMode === "SHARED"
+          ? null
+          : { ...term.byGender, MALE: { ...term.byGender.MALE, confirmed: 47, team: 2 } },
+    })
+    expect(
+      await screen.findByText(
+        roomMode === "SHARED" ? "Occupied: 52 / 53" : "Men · Occupied: 49 / 50",
+      ),
+    ).toBeVisible()
   })
 
   it("shows that capacity is full while applicants remain on the manual waitlist", async () => {

@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Clock,
   CreditCard,
+  FileText,
   RefreshCw,
   type LucideIcon,
 } from "lucide-react"
@@ -23,6 +24,8 @@ import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { useOnPragueDayChange } from "@/hooks/useOnPragueDayChange"
+import { formatDate } from "@/lib/date"
+import { todayIsoInAppZone } from "@/lib/date-input"
 import { useEventModules } from "@/lib/event-modules"
 import { formatCzk } from "@/lib/money"
 import { termLine } from "@/lib/term-label"
@@ -105,7 +108,9 @@ function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryRe
     )
   }
   if (!data) return null
-  const cards = attentionCards(data, t).filter((card) => card.key !== "debt" || hasPayments)
+  const cards = attentionCards(data, t).filter(
+    (card) => (card.key !== "debt" || hasPayments) && (card.key !== "documents" || hasTransport),
+  )
   const { failed, uncertain } = data.emailDeliveryIssues
   const issueCount = failed + uncertain
   const overCapacity = hasTransport ? data.transportOverCapacity.count : 0
@@ -158,6 +163,7 @@ function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryRe
   )
 }
 
+// Figma (Design system v2): #62 Přehled akce · Chybějící dokumenty · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28437-187480 (360 px: 28437-188980)
 function attentionCards(data: Attention, t: Translate) {
   return [
     {
@@ -193,6 +199,21 @@ function attentionCards(data: Attention, t: Translate) {
       count: data.changeRequestCount,
       title: t("attention.requests.title", { count: data.changeRequestCount }),
       search: { view: "CHANGE_REQUESTS" },
+    },
+    {
+      key: "documents",
+      icon: FileText,
+      count: data.missingDocumentCount,
+      title: t("attention.documents.title", { count: data.missingDocumentCount }),
+      body: data.nearestDocumentDue
+        ? t(
+            data.nearestDocumentDue < todayIsoInAppZone()
+              ? "attention.documents.bodyPassed"
+              : "attention.documents.body",
+            { date: formatDate(data.nearestDocumentDue) },
+          )
+        : t("attention.documents.bodyNoDue"),
+      search: { document: "MISSING" },
     },
   ] satisfies {
     icon: LucideIcon
@@ -230,7 +251,7 @@ function AttentionCard({
       search={search}
       className="group block lift rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
     >
-      <Card className="gap-2 rounded-lg p-3 md:p-4">
+      <Card className="h-full gap-2 rounded-lg p-3 md:p-4">
         <div className="flex items-center gap-2">
           {Icon && (
             <Icon
