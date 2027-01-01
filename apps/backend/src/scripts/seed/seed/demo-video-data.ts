@@ -1,45 +1,90 @@
+import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
 import { PrismaService } from "@/core/prisma/prisma.service"
-import type { Gender } from "@/generated/prisma/client"
+import { Transaction } from "@/core/prisma/unit-of-work"
+import type { Gender, Prisma, User } from "@/generated/prisma/client"
+import { pricePerParticipantCzk } from "@/modules/applications/domain/event-fee"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
+import { toInvoiceCustomer } from "@/modules/events/domain/billing-details"
+import { invoiceAmounts, invoiceDueOn, invoiceNumber } from "@/modules/events/domain/event-billing"
+import { EventBillingRepository } from "@/modules/events/repositories/event-billing.repository"
+import { fontPath } from "@/modules/events/services/invoice-pdf.service"
+import { AccountType } from "@/shared/auth/domain/identity"
 import { BetterAuth } from "@/shared/auth/providers/better-auth.provider"
 import { Config } from "@/shared/config/config.service"
+import PDFDocument from "pdfkit"
 import { createUser } from "./create-user"
-import { createEvent, date, type SeedApplicant } from "./seed-database"
+import {
+  createEvent,
+  date,
+  type CreateEventParams,
+  type SeedApplicant,
+  type SeedRoom,
+} from "./seed-database"
 
-// Minimal data for the status demo video: one empty event (modules, the free event) and one
-// running event (fee, reminders, economics). A step of its own like the stress data, because
-// `seedDatabase` skips a database that already has an organization, which staging does. Only
-// where `STRESS_DATA_ENABLED` is on (staging, `pnpm seed:stress`), never under `NODE_ENV=test`.
-// Sends no e-mails. Safe to repeat: it only adds, and skips once its organization exists.
-const ORGANIZATION_NAME = "Spolek Sluníčko"
+// Data for the product owner's own walk through the sprint: platform fee and its settlement,
+// locked modules, several organizers, the organizing team and documents from participants. A step
+// of its own like the stress data, because `seedDatabase` skips a database that already has an
+// organization, which staging does. Only where `STRESS_DATA_ENABLED` is on (staging,
+// `pnpm seed:stress`), never under `NODE_ENV=test`. Sends no e-mails.
+const ORGANIZATION_NAME = "Tábory Modřín"
+const PASSWORD = "heslo-demo-1"
+const INVITATION_TOKEN = "demo-pozvanka-lucie"
+const DAY_MS = 86_400_000
 
-type Person = Omit<SeedApplicant, "termIndexes" | "email" | "phone">
-const F: Gender = "FEMALE"
-const M: Gender = "MALE"
-const raw: Person[] = [
-  { firstName: "Anna", lastName: "Veselá", gender: F, birthDate: "2009-03-14" },
-  { firstName: "Tomáš", lastName: "Král", gender: M, birthDate: "2008-11-02" },
-  { firstName: "Eliška", lastName: "Procházková", gender: F, birthDate: "2010-06-21" },
-  { firstName: "Matěj", lastName: "Černý", gender: M, birthDate: "2009-01-30" },
-  { firstName: "Klára", lastName: "Dvořáková", gender: F, birthDate: "2008-09-09" },
-  { firstName: "Jakub", lastName: "Horák", gender: M, birthDate: "2010-04-17" },
-  { firstName: "Barbora", lastName: "Němcová", gender: F, birthDate: "2009-12-05" },
-  { firstName: "Ondřej", lastName: "Marek", gender: M, birthDate: "2008-07-23" },
-  { firstName: "Tereza", lastName: "Sedláčková", gender: F, birthDate: "2010-02-11" },
-  { firstName: "Filip", lastName: "Urban", gender: M, birthDate: "2009-08-29" },
-  { firstName: "Natálie", lastName: "Benešová", gender: F, birthDate: "2008-05-06" },
-  { firstName: "David", lastName: "Kolář", gender: M, birthDate: "2010-10-19" },
-  { firstName: "Lucie", lastName: "Pospíšilová", gender: F, birthDate: "2009-07-01" },
-  { firstName: "Vojtěch", lastName: "Fiala", gender: M, birthDate: "2008-12-24" },
+/**
+ * The earlier seed data of staging, replaced by this one. By id, so no other database and no
+ * organization of the same name can ever be hit.
+ */
+const REPLACED_ORGANIZATION_IDS = [
+  "cmxdb3srz00002xnvahjsoxhh", // Letní kemp z. s.
+  "cmxdb3ssc00072xnvu9qmnx5m", // Horský spolek Sněžka
+  "cmxos7via00002ynzdkt13iov", // Spolek Sluníčko
 ]
-const people: SeedApplicant[] = raw.map((person, i) => ({
-  ...person,
-  email: `prihlasovatel${i + 1}@example.com`,
-  phone: `+420 777 100 ${String(100 + i)}`,
-  termIndexes: [],
-}))
+const REPLACED_ACCOUNTS = [
+  "organizator@example.com",
+  "organizator2@example.com",
+  "organizator3@example.com",
+  "demo@example.com",
+]
 
-// First 8 apply to both terms (counted once in the fee), then 4 to the first and 2 to the second.
-const termsOf = (i: number): number[] => (i < 8 ? [0, 1] : i < 12 ? [0] : [1])
+const WOMEN = ["Adéla", "Barbora", "Dominika", "Ema", "Gabriela", "Hana", "Ivana", "Julie"]
+const MEN = ["Adam", "Daniel", "Filip", "Jakub", "Lukáš", "Marek", "Ondřej", "Vojtěch"]
+const SURNAMES: [man: string, woman: string][] = [
+  ["Novák", "Nováková"],
+  ["Svoboda", "Svobodová"],
+  ["Procházka", "Procházková"],
+  ["Kučera", "Kučerová"],
+  ["Veselý", "Veselá"],
+  ["Horák", "Horáková"],
+  ["Němec", "Němcová"],
+]
+
+/** Women and men in turn; 8 names and 7 surnames give 56 different people per gender. */
+const people = (count: number): SeedApplicant[] =>
+  Array.from({ length: count }, (_, i) => {
+    const isWoman = i % 2 === 0
+    const order = i >> 1
+    const surname = SURNAMES[order % SURNAMES.length]!
+    return {
+      firstName: (isWoman ? WOMEN : MEN)[order % 8]!,
+      lastName: surname[isWoman ? 1 : 0],
+      gender: isWoman ? "FEMALE" : "MALE",
+      birthDate: `${2009 + (i % 6)}-0${1 + (i % 9)}-1${i % 9}`,
+      email: `prihlasovatel${i + 1}@example.com`,
+      phone: `+420 777 100 ${100 + i}`,
+      termIndexes: [0],
+    }
+  })
+
+const cabins = (perGender: number): SeedRoom[] =>
+  (["FEMALE", "MALE"] as const).flatMap((gender, g) =>
+    Array.from({ length: perGender }, (_, i) => ({
+      name: `Chatka ${g * perGender + i + 1}`,
+      capacity: 4,
+      gender,
+    })),
+  )
 
 export async function seedDemoVideoData(
   prisma: PrismaService,
@@ -48,165 +93,448 @@ export async function seedDemoVideoData(
 ): Promise<void> {
   if (config.nodeEnv === "test" || !config.stressDataEnabled) return
   if (await prisma.organization.findFirst({ where: { name: ORGANIZATION_NAME } })) {
-    console.log("Demo video data already present — skipping.")
+    console.log("Demo data already present — skipping.")
     return
   }
 
-  console.log("Creating demo video data")
-  // Staging has no superadmin; like the other demo accounts, this one has a fixed password
-  // (logging a generated one is flagged as clear-text logging of a secret).
-  const adminEmail = config.superadminEmail ?? "demo-admin@example.com"
-  if (!(await prisma.user.findUnique({ where: { email: adminEmail } }))) {
-    const password = config.superadminPassword ?? "password-demo-admin"
-    await createUser(betterAuth, {
-      email: adminEmail,
-      password,
-      name: "Správce platformy",
-      accountType: "ADMIN",
-    })
-    console.log(`Demo admin created: ${adminEmail}`)
+  console.log("Creating demo data")
+  // An account left by an unfinished run is reused.
+  const account = async (
+    email: string,
+    name: string,
+    accountType: AccountType,
+    password = PASSWORD,
+  ): Promise<User> =>
+    (await prisma.user.findUnique({ where: { email } })) ??
+    createUser(betterAuth, { email, password, name, accountType })
+
+  // Staging has no superadmin; the fee is settled by a platform admin.
+  await account(
+    config.superadminEmail ?? "demo-admin@example.com",
+    "Správce platformy",
+    "ADMIN",
+    config.superadminPassword ?? "password-demo-admin",
+  )
+  const users = {
+    jana: await account("jana.horakova@example.com", "Jana Horáková", "ORGANIZER"),
+    tomas: await account("tomas.ruzicka@example.com", "Tomáš Růžička", "ORGANIZER"),
+    petra: await account("petra.dvorakova@example.com", "Petra Dvořáková", "PARTICIPANT"),
   }
-  const organizer = await createUser(betterAuth, {
-    email: "demo@example.com",
-    password: "password-demo",
-    name: "Olga Demová",
-    accountType: "ORGANIZER",
-  })
-  const organization = await prisma.organization.create({
-    data: { name: ORGANIZATION_NAME, bankAccount: "2900123456/2010" },
-  })
-  await prisma.organizationMember.create({
-    data: { organizationId: organization.id, userId: organizer.id },
-  })
-  const common = { organizationId: organization.id, recordedById: organizer.id }
+  const documents = {
+    form: await pdf("Potvrzení o bezinfekčnosti", FORM_LINES),
+    consent: await pdf("Souhlas zákonného zástupce", FORM_LINES),
+    filled: await pdf("Potvrzení o bezinfekčnosti", [
+      "Dítě nejeví známky infekčního onemocnění a nebylo v kontaktu s nakaženou osobou.",
+      "V Sázavě",
+      "Petra Dvořáková, zákonný zástupce",
+    ]),
+  }
 
-  // The older event: free (the first of the organization), no application yet, so the organizer
-  // can switch a module off on it.
-  await createEvent(prisma, {
-    ...common,
-    name: "Podzimní soustředění 2027",
-    description: "Víkend pro oddíl, přihlášky se teprve otevřou.",
-    location: "Chata Pod Lesem, Sázava",
-    publicToken: "demo-video-zdarma",
-    contact: { email: "slunicko@example.com", phone: "+420 777 000 301" },
-    terms: [{ name: "Víkend", startsOn: "2027-10-08", endsOn: "2027-10-10", priceCzk: 1800 }],
-    rooms: [
-      { name: "D1", capacity: 4, gender: "FEMALE" },
-      { name: "H1", capacity: 4, gender: "MALE" },
-    ],
-    applicants: [],
-    payments: {},
-  })
-
-  // The paid event. Applications arrived a month ago, so the 10-day payment period is over:
-  // everyone with a debt is overdue and waits for a reminder. Debt 37 200 CZK of 103 000 CZK.
-  await createEvent(prisma, {
-    ...common,
-    name: "Letní tábor 2027",
-    description: "Dva týdenní turnusy plné her, výletů a táboráků.",
-    location: "Tábořiště U Rybníka, Sázava",
-    publicToken: "demo-video-tabor",
-    contact: { email: "slunicko@example.com", phone: "+420 777 000 302" },
-    terms: [
-      { name: "1. týden", startsOn: "2027-07-04", endsOn: "2027-07-10", priceCzk: 4500 },
-      { name: "2. týden", startsOn: "2027-07-11", endsOn: "2027-07-17", priceCzk: 4900 },
-    ],
-    rooms: [
-      ...["D1", "D2", "D3"].map((name) => ({ name, capacity: 4, gender: "FEMALE" as const })),
-      ...["H1", "H2", "H3"].map((name) => ({ name, capacity: 4, gender: "MALE" as const })),
-    ],
-    applicants: people.map((person, i) => ({ ...person, termIndexes: termsOf(i) })),
-    // Full: 0–4, 10, 12. Half: 5, 6. Nothing: 7, 8, 9, 11, 13.
-    payments: {
-      0: "full",
-      1: "full",
-      2: "full",
-      3: "full",
-      4: "full",
-      5: "half",
-      6: "half",
-      10: "full",
-      12: "full",
-    },
-    arrival: { first: new Date(Date.now() - 30 * 86_400_000), intervalMs: 3_600_000 },
-  })
-
-  const camp = await prisma.event.findUniqueOrThrow({ where: { publicToken: "demo-video-tabor" } })
-  const categories = await prisma.costCategory.findMany({ where: { eventId: camp.id } })
-  const category = (key: string): string => categories.find((c) => c.defaultKey === key)!.id
-
-  const costs = [
-    {
-      key: "VENUE",
-      name: "Pronájem tábořiště",
-      amount: 55_000,
-      expenses: [[30_000, "2026-11-20", "Záloha na tábořiště"]],
-    },
-    {
-      key: "TRANSPORT",
-      name: "Autobus tam a zpět",
-      amount: 10_000,
-      expenses: [[5_000, "2026-12-01", "Záloha na autobus"]],
-    },
-    {
-      key: "FOOD",
-      name: "Strava a pitný režim",
-      amount: 750,
-      calculation: "PER_PARTICIPANT" as const,
-    },
-    { key: "STAFF", name: "Vedoucí a zdravotník", amount: 16_000 },
-    {
-      key: "MATERIALS_AND_PROGRAMME",
-      name: "Materiál na dílny a hry",
-      amount: 150,
-      calculation: "PER_COUNT" as const,
-      quantity: 40,
-    },
-    { key: "OTHER", name: "Pojištění akce", amount: 3_000 },
-  ]
-  for (const cost of costs) {
-    const item = await prisma.costItem.create({
-      data: {
-        organizationId: organization.id,
-        eventId: camp.id,
-        categoryId: category(cost.key),
-        name: cost.name,
-        amount: cost.amount,
-        calculation: cost.calculation,
-        quantity: cost.quantity,
-      },
-    })
-    for (const [amount, day, description] of cost.expenses ?? []) {
-      await prisma.expense.create({
-        data: {
-          organizationId: organization.id,
-          eventId: camp.id,
-          costItemId: item.id,
-          amount: amount as number,
-          date: date(day as string),
-          description: description as string,
-        },
+  // All or nothing: the old data goes only together with the new data arriving.
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.organization.deleteMany({ where: { id: { in: REPLACED_ORGANIZATION_IDS } } })
+      await tx.user.deleteMany({
+        where: { email: { in: REPLACED_ACCOUNTS }, memberships: { none: {} } },
       })
-    }
+      await createDemo(tx, new EventBillingRepository(prisma), users, documents)
+    },
+    { timeout: 2 * 60_000, maxWait: 30_000 },
+  )
+  console.log("Demo data created (accounts in CONTRIBUTING.md).")
+}
+
+type Users = { jana: User; tomas: User; petra: User }
+type Documents = { form: Bytes; consent: Bytes; filled: Bytes }
+type Bytes = Uint8Array<ArrayBuffer>
+
+async function createDemo(
+  tx: Prisma.TransactionClient,
+  billing: EventBillingRepository,
+  { jana, tomas, petra }: Users,
+  documents: Documents,
+): Promise<void> {
+  const details = {
+    name: "Tábory Modřín z. s.",
+    ico: "12345679",
+    dic: null,
+    street: "Lesní 12",
+    postalCode: "285 06",
+    city: "Sázava",
+  }
+  const { id: organizationId } = await tx.organization.create({
+    data: {
+      name: ORGANIZATION_NAME,
+      bankAccount: "2900123456/2010",
+      contactEmail: "info@taborymodrin.example.com",
+      billingName: details.name,
+      billingIco: details.ico,
+      billingStreet: details.street,
+      billingPostalCode: details.postalCode,
+      billingCity: details.city,
+      members: { create: [{ userId: jana.id }, { userId: tomas.id }] },
+      invitations: {
+        create: {
+          email: "lucie.mala@example.com",
+          tokenHash: createHash("sha256").update(INVITATION_TOKEN).digest("hex"),
+          invitedById: jana.id,
+        },
+      },
+    },
+  })
+
+  const event = async (
+    params: Pick<
+      CreateEventParams,
+      "name" | "location" | "publicToken" | "rooms" | "applicants"
+    > & {
+      term: CreateEventParams["terms"][number]
+      /** The first so many applicants have paid everything. */
+      paidCount: number
+      firstArrival: Date
+    },
+  ): Promise<string> => {
+    await createEvent(tx, {
+      ...params,
+      organizationId,
+      recordedById: jana.id,
+      description: "Program v přírodě, hry a výlety s prověřenými vedoucími.",
+      contact: { email: "info@taborymodrin.example.com", phone: "+420 777 000 301" },
+      terms: [params.term],
+      payments: Object.fromEntries(
+        Array.from({ length: params.paidCount }, (_, i) => [i, "full" as const]),
+      ),
+      arrival: { first: params.firstArrival, intervalMs: 3_600_000 },
+    })
+    const { id } = await tx.event.update({
+      where: { publicToken: params.publicToken },
+      data: { setupCompleted: true },
+    })
+    return id
+  }
+  const pastEvent = (
+    name: string,
+    publicToken: string,
+    startsOn: string,
+    endsOn: string,
+    count: number,
+  ): Promise<string> =>
+    event({
+      name,
+      publicToken,
+      location: "Chata Pod Lesem, Sázava",
+      term: { name: "Pobyt", startsOn, endsOn, priceCzk: 2400 },
+      rooms: cabins(4),
+      applicants: people(count),
+      paidCount: count,
+      firstArrival: new Date(date(startsOn).getTime() - 40 * DAY_MS),
+    })
+
+  // The oldest event of the organization is the free one, so the order matters.
+  await pastEvent("Podzimní víkend 2026", "demo-podzimni-vikend", "2026-11-13", "2026-11-15", 12)
+  const billedId = await pastEvent(
+    "Mikulášský víkend 2026",
+    "demo-mikulassky-vikend",
+    "2026-12-04",
+    "2026-12-06",
+    18,
+  )
+  await pastEvent("Zimní tábor 2026", "demo-zimni-tabor", "2026-12-26", "2026-12-30", 24)
+  await bill(tx, billing, billedId, 18, toInvoiceCustomer(details))
+
+  const springId = await event({
+    name: "Jarní prázdniny 2027",
+    publicToken: "demo-jarni-prazdniny",
+    location: "Penzion U Potoka, Jizerské hory",
+    term: { name: "Jarní týden", startsOn: "2027-03-06", endsOn: "2027-03-12", priceCzk: 3900 },
+    rooms: cabins(3),
+    applicants: people(20),
+    paidCount: 15,
+    firstArrival: new Date(Date.now() - 5 * DAY_MS),
+  })
+  await tx.event.update({
+    where: { id: springId },
+    data: { documentsLogisticsEnabled: false, economicsEnabled: false },
+  })
+
+  const child = (firstName: string, lastName: string, gender: Gender): SeedApplicant => ({
+    firstName,
+    lastName,
+    gender,
+    birthDate: "2014-05-18",
+    email: petra.email,
+    phone: "+420 777 100 300",
+    termIndexes: [0],
+    userId: petra.id,
+  })
+  const crowd = people(22)
+  crowd[0]!.individualAccommodation = { note: "Potřebuje klidný pokoj, v noci užívá léky." }
+  const summerId = await event({
+    name: "Letní tábor 2027",
+    publicToken: "demo-letni-tabor",
+    location: "Tábořiště U Rybníka, Sázava",
+    term: { name: "1. týden", startsOn: "2027-07-04", endsOn: "2027-07-10", priceCzk: 4500 },
+    rooms: [
+      ...cabins(4),
+      { name: "Srub ženy", capacity: 3, gender: "FEMALE" },
+      { name: "Srub muži", capacity: 3, gender: "MALE" },
+    ],
+    applicants: [
+      ...crowd,
+      child("Anežka", "Dvořáková", "FEMALE"),
+      { ...child("Matyáš", "Dvořák", "MALE"), groupWithPrevious: true },
+      { ...child("Eliška", "Dvořáková", "FEMALE"), groupWithPrevious: true },
+    ],
+    paidCount: 16,
+    firstArrival: new Date(Date.now() - 5 * DAY_MS),
+  })
+  await fillSummerCamp(tx, { organizationId, eventId: summerId, jana, tomas, documents })
+}
+
+/** The invoice of an ended event, as `EventBillingService.markBilled` writes it. */
+async function bill(
+  tx: Prisma.TransactionClient,
+  billing: EventBillingRepository,
+  eventId: string,
+  participants: number,
+  customer: ReturnType<typeof toInvoiceCustomer>,
+): Promise<void> {
+  const handle = tx as unknown as Transaction
+  const now = new Date()
+  const today = todayInPrague(now)
+  const year = today.getUTCFullYear()
+  const price = pricePerParticipantCzk({
+    payments: true,
+    documentsLogistics: true,
+    economics: true,
+  })
+  await billing.markBilled(handle, eventId, {
+    billedAt: now,
+    dueOn: invoiceDueOn(today),
+    invoiceNumber: invoiceNumber(year, await billing.nextInvoiceSequence(handle, year)),
+    participants,
+    pricePerParticipantCzk: price,
+    amounts: invoiceAmounts(participants * price),
+    customer,
+  })
+}
+
+/** Rooms, meals, the organizing team and the documents of the summer camp. */
+async function fillSummerCamp(
+  tx: Prisma.TransactionClient,
+  params: {
+    organizationId: string
+    eventId: string
+    jana: User
+    tomas: User
+    documents: Documents
+  },
+): Promise<void> {
+  const { organizationId, eventId, jana, tomas, documents } = params
+  const term = await tx.term.findFirstOrThrow({ where: { eventId }, include: { rooms: true } })
+  const roomId = (name: string): string => term.rooms.find((room) => room.name === name)!.id
+  // In the order they applied: the crowd first, then Petra's three children.
+  const applications = await tx.application.findMany({
+    where: { eventId },
+    orderBy: { number: "asc" },
+    include: { terms: true },
+  })
+  const crowd = applications.slice(0, 22)
+  const [anezka, , eliska] = applications.slice(22)
+
+  const placed = crowd.slice(2, 18)
+  await tx.roomAssignment.createMany({
+    data: placed.map((application, i) => ({
+      organizationId,
+      applicationTermId: application.terms[0]!.id,
+      roomId: roomId(
+        `Chatka ${(application.gender === "FEMALE" ? 1 : 5) + Math.floor((i >> 1) / 4)}`,
+      ),
+      isLocked: i < 3,
+    })),
+  })
+  await tx.room.update({ where: { id: roomId("Chatka 5") }, data: { isLocked: true } })
+
+  // A colleague's change, visible with his name in the history of the application.
+  const cancelled = crowd[21]!.terms[0]!
+  await tx.applicationTerm.update({ where: { id: cancelled.id }, data: { status: "CANCELLED" } })
+  await tx.applicationTermStatusChange.create({
+    data: {
+      organizationId,
+      applicationTermId: cancelled.id,
+      fromStatus: "CONFIRMED",
+      toStatus: "CANCELLED",
+      changedById: tomas.id,
+    },
+  })
+
+  const options: string[] = []
+  for (const [position, name] of ["Vegetariánská", "Bez lepku", "Bez laktózy"].entries()) {
+    options.push(
+      (await tx.mealOption.create({ data: { organizationId, eventId, name, position } })).id,
+    )
+  }
+  const diets: [applicant: number, option: number, allergies?: string][] = [
+    [2, 0],
+    [3, 1, "Ořechy"],
+    [6, 0],
+    [9, 2],
+    [12, 1],
+  ]
+  for (const [applicant, option, allergies] of diets) {
+    await tx.application.update({
+      where: { id: crowd[applicant]!.id },
+      data: { allergies, mealOptions: { connect: { id: options[option]! } } },
+    })
+    await tx.healthAccessLog.create({
+      data: {
+        organizationId,
+        applicationId: crowd[applicant]!.id,
+        actorId: jana.id,
+        actorName: jana.name,
+        kind: "ENTERED",
+        subject: "MEALS",
+      },
+    })
   }
 
-  await prisma.incomeItem.createMany({
-    data: [
-      {
-        organizationId: organization.id,
-        eventId: camp.id,
-        name: "Dotace obce",
-        amount: 12_000,
-        date: date("2026-12-05"),
+  const team: {
+    name: string
+    function: string
+    gender: Gender
+    email: string
+    room?: string
+    option?: number
+    allergies?: string
+  }[] = [
+    {
+      name: "Martin Beneš",
+      function: "Vedoucí",
+      gender: "MALE",
+      email: "martin.benes@example.com",
+      room: "Srub muži",
+    },
+    // No bed yet: he does not take a place in the capacity.
+    {
+      name: "Ondřej Šimek",
+      function: "Vedoucí",
+      gender: "MALE",
+      email: "ondrej.simek@example.com",
+      option: 0,
+    },
+    {
+      name: "Věra Kučerová",
+      function: "Kuchařka",
+      gender: "FEMALE",
+      email: "vera.kucerova@example.com",
+      room: "Srub ženy",
+      option: 1,
+    },
+    {
+      name: "Hana Pokorná",
+      function: "Zdravotnice",
+      gender: "FEMALE",
+      email: "hana.pokorna@example.com",
+      room: "Srub ženy",
+      allergies: "Alergie na včelí bodnutí a med",
+    },
+  ]
+  for (const { room, option, ...member } of team) {
+    await tx.teamMember.create({
+      data: {
+        ...member,
+        organizationId,
+        eventId,
+        mealOptions: option === undefined ? undefined : { connect: { id: options[option]! } },
+        terms: {
+          create: {
+            organizationId,
+            termId: term.id,
+            roomAssignment: room ? { create: { organizationId, roomId: roomId(room) } } : undefined,
+          },
+        },
       },
-      {
-        organizationId: organization.id,
-        eventId: camp.id,
-        name: "Sponzorský dar",
-        amount: 6_000,
-        date: date("2026-12-10"),
-      },
-    ],
+    })
+  }
+
+  const form = { formContentType: "application/pdf", eventId }
+  const health = await tx.eventDocument.create({
+    data: {
+      ...form,
+      name: "Potvrzení o bezinfekčnosti",
+      dueDate: date("2027-07-02"),
+      formFileName: "bezinfekcnost.pdf",
+      formData: documents.form,
+      acceptsUpload: true,
+      position: 0,
+    },
   })
-  console.log("Demo video data created: demo@example.com / password-demo")
+  const consent = await tx.eventDocument.create({
+    data: {
+      ...form,
+      name: "Souhlas zákonného zástupce",
+      dueDate: date("2027-07-04"),
+      formFileName: "souhlas.pdf",
+      formData: documents.consent,
+      position: 1,
+    },
+  })
+  const now = new Date()
+  await tx.applicationDocument.createMany({
+    data: crowd.slice(0, 14).flatMap((application) =>
+      [health, consent].map((document) => ({
+        applicationId: application.id,
+        eventDocumentId: document.id,
+        paperSubmittedAt: now,
+        paperSubmittedById: jana.id,
+      })),
+    ),
+  })
+  const upload = {
+    eventDocumentId: health.id,
+    contentType: "application/pdf",
+    data: documents.filled,
+    uploadedAt: now,
+  }
+  // Anežka waits for a decision, Eliška got hers back, Matyáš has sent nothing.
+  await tx.applicationDocument.create({
+    data: {
+      ...upload,
+      applicationId: anezka!.id,
+      fileName: "bezinfekcnost-anezka.pdf",
+      status: "PENDING_REVIEW",
+    },
+  })
+  await tx.applicationDocument.create({
+    data: {
+      ...upload,
+      applicationId: eliska!.id,
+      fileName: "bezinfekcnost-eliska.pdf",
+      status: "RETURNED",
+      returnReason: "Chybí podpis zákonného zástupce.",
+      decidedAt: now,
+      decidedById: jana.id,
+    },
+  })
+}
+
+const FORM_LINES = [
+  "Jméno a příjmení: ______________________________",
+  "Datum narození: ______________________________",
+  "Podpis zákonného zástupce: ______________________________",
+]
+
+function pdf(title: string, lines: string[]): Promise<Bytes> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: "A4", margin: 50 })
+    const chunks: Buffer[] = []
+    doc.on("data", (chunk: Buffer) => chunks.push(chunk))
+    doc.on("end", () => resolve(new Uint8Array(Buffer.concat(chunks))))
+    doc.on("error", reject)
+    doc.registerFont("regular", readFileSync(fontPath("DejaVuSans.ttf")))
+    doc.font("regular").fontSize(20).text(title)
+    doc.fontSize(11).moveDown().text("Letní tábor 2027 · Tábory Modřín z. s.")
+    for (const line of lines) doc.moveDown().text(line)
+    doc.end()
+  })
 }

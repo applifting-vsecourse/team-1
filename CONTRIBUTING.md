@@ -128,7 +128,9 @@ pnpm format                         # Prettier na celý repozitář
 
 ### Účty ze seedu
 
-> Seed má dvě sady dat. S `NODE_ENV=test` (integrační a E2E testy) se vytvoří všechny fixtures, na kterých testy stojí („Letní kemp 2027“, „Horský víkend 2027“, „Rodinný víkend 2027“, „Zimní výjezd 2028“, `ucastnik2@example.com` apod.). V dev a na stagingu vznikají účty, organizace, stress data a pět akcí pro ukázku ekonomiky pod `organizator@example.com` (`apps/backend/src/scripts/seed/seed/economics-data.ts`): A plánování nákladů před otevřením přihlášek, B přihlášky běží a akce je ve ztrátě, C přihlášky běží a akce je v zisku (na ní i účastník `togena.team1@gmail.com`, rozřazené ubytování, doprava, strava, program a nástěnka pro souhrny a exporty), D po termínech s dalšími výdaji k zadání, E hotová s uzavřenými položkami kromě „Pronájmu chaty“, který se uzavírá při ukázce. Názvy akcí začínají písmenem scénáře. Tabulky níže popisují sadu pro testy.
+> Seed má dvě sady dat. S `NODE_ENV=test` (integrační a E2E testy) se vytvoří všechny fixtures, na kterých testy stojí („Letní kemp 2027“, „Horský víkend 2027“, „Rodinný víkend 2027“, „Zimní výjezd 2028“, `ucastnik2@example.com` apod.). Lokálně (`pnpm dev`) vznikají účty, organizace a pět akcí pro ukázku ekonomiky pod `organizator@example.com` (`apps/backend/src/scripts/seed/seed/economics-data.ts`). Tabulky níže popisují sadu pro testy.
+>
+> **Na stagingu** jsou jen ukázková data (níže) a stress data. Účty `organizator@example.com`, `organizator2@example.com` a `organizator3@example.com` tam nejsou.
 
 Registrace je vypnutá (ve sprintu 1 se nikdo neregistruje), takže se přihlašuj účty ze seedu:
 
@@ -152,6 +154,19 @@ Akce pro Sprint Demo (organizace Letní kemp z. s., vidí je `organizator@exampl
 | „Zimní výjezd 2028“      | `/apply/demo-zimni-vyjezd-2028`   | rozpracovaná: termín s cenou, bez pokojů — přehled ukáže, co chybí, odkaz vrací 404                                                                            |
 
 V „Letním kempu 2027 – demo“ je jedno odeslání se dvěma účastníky pod `rodina.vesela@example.com`, každý čtvrtý zaplatil celé, každý čtvrtý polovinu a jedna přihláška má přeplatek 500 Kč.
+
+#### Ukázková data na stagingu
+
+Organizace „Tábory Modřín“ s pěti akcemi: poplatek a jeho vyúčtování, zamčené moduly, více organizátorů, organizační tým a dokumenty od účastníků (`apps/backend/src/scripts/seed/seed/demo-video-data.ts`). Lokálně je vytvoří `pnpm backend seed:stress`.
+
+| E-mail                        | Heslo                 | Typ               |
+| ----------------------------- | --------------------- | ----------------- |
+| `jana.horakova@example.com`   | `heslo-demo-1`        | organizátor       |
+| `tomas.ruzicka@example.com`   | `heslo-demo-1`        | organizátor       |
+| `petra.dvorakova@example.com` | `heslo-demo-1`        | přihlašovatel     |
+| `demo-admin@example.com`      | `password-demo-admin` | správce platformy |
+
+Čekající pozvánka organizátora (jde přijmout jednou): `/organizer/invitation?token=demo-pozvanka-lucie`.
 
 #### Stress data (#907)
 
@@ -198,8 +213,8 @@ E-maily se lokálně vypisují do terminálu backendu.
 - Logy: https://logs.vsepractical.applifting.dev, databáze: https://db.vsepractical.applifting.dev (přístupy má tech lead).
 - Env proměnné stagingu spravuje kurz (Coolify), my k nim přístup nemáme.
 - Zálohy databáze a obnova: [`docs/ZALOHY.md`](docs/ZALOHY.md).
-- Při každém startu backend aplikuje migrace a spustí seed. Seed se přeskočí, když v DB už je organizace, takže data z dema zůstanou. Účty jsou stejné jako lokálně (viz výše), jen bez admina.
-- **Reset stagingu na čistá ukázková data:** v [Admineru](https://db.vsepractical.applifting.dev) spusť `TRUNCATE organization CASCADE;` a pak v GitHub Actions ručně spusť workflow **Build & Deploy** (Run workflow). Seed po startu vymaže zbytek a vytvoří data znovu.
+- Při každém startu backend aplikuje migrace a spustí seed. Seed se přeskočí, když v DB už je organizace, takže data z dema zůstanou. Účty jsou v části „Ukázková data na stagingu“.
+- **Reset ukázkových dat na stagingu:** v [Admineru](https://db.vsepractical.applifting.dev) spusť `DELETE FROM organization WHERE name = 'Tábory Modřín';` a pak v GitHub Actions ručně spusť workflow **Build & Deploy** (Run workflow). Seed po startu data vytvoří znovu. Nepoužívej `TRUNCATE organization CASCADE`, vrátila by se i lokální sada pod `organizator@example.com`.
 - Frontend má URL API zapečenou při buildu (`VITE_*` jsou build args).
 
 ## Checklist produkčního nasazení
