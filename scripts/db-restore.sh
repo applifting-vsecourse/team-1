@@ -1,9 +1,27 @@
 #!/usr/bin/env bash
 # Replaces the `public` schema of the target database with a backup in one transaction:
 # on any error the database stays as it was. Read docs/ZALOHY.md before running it.
-# Usage: RESTORE_DATABASE_URL=… BACKUP_PASSPHRASE=… scripts/db-restore.sh <file.dump.gpg>
+# Usage: pnpm db:restore <file.dump.gpg>
+# Asks for RESTORE_DATABASE_URL and BACKUP_PASSPHRASE when they are not in the environment.
 set -euo pipefail
-file=${1:?usage: db-restore.sh <file.dump.gpg>}
+file=${1:?usage: pnpm db:restore <file.dump.gpg>}
+[ -r "$file" ] || { echo "Cannot read $file" >&2; exit 1; }
+
+if [ -t 0 ]; then
+  if [ -z "${RESTORE_DATABASE_URL:-}" ]; then
+    # Hidden: the URL holds the password of the database.
+    read -rsp "URL of the target database: " RESTORE_DATABASE_URL; echo
+  fi
+  # Without the user, password and parameters.
+  target=${RESTORE_DATABASE_URL##*@}
+  target=${target%%\?*}
+  echo "Everything in the schema public of $target will be replaced by $file."
+  read -rp "Type the name of the database (${target##*/}) to continue: " answer
+  [ "$answer" = "${target##*/}" ] || { echo "Cancelled, nothing was changed." >&2; exit 1; }
+  if [ -z "${BACKUP_PASSPHRASE:-}" ]; then
+    read -rsp "Passphrase of the backup key: " BACKUP_PASSPHRASE; echo
+  fi
+fi
 : "${RESTORE_DATABASE_URL:?}" "${BACKUP_PASSPHRASE:?}"
 export RESTORE_DATABASE_URL
 
