@@ -65,6 +65,8 @@ export const eventOverviewKeys = {
   /** Who viewed or changed the health and meal restrictions of an application; the meals feature refreshes it too. */
   healthAccessLog: (applicationId: string) =>
     [...eventOverviewKeys.all(), "healthAccessLog", applicationId] as const,
+  healthAccessLogPage: (applicationId: string, page: number, upTo?: string) =>
+    [...eventOverviewKeys.healthAccessLog(applicationId), page, upTo ?? null] as const,
 }
 
 /** The signed-in user's notifications. */

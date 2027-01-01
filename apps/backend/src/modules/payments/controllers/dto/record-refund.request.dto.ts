@@ -25,9 +25,24 @@ export class RecordRefundRequestDto {
 
   @ApiPropertyOptional({
     description:
-      "Return money out of the amount kept of a cancelled term (D-266), not out of its overpayment",
+      "The refund may also come out of the amount kept of a cancelled term, after its overpayment (D-392)",
   })
   @IsOptional()
   @IsBoolean()
   fromRetained?: boolean
+
+  @ApiPropertyOptional({
+    description:
+      "Overpayment of the confirmed refund preview. Required with fromRetained; 409 REFUND_SPLIT_CHANGED when it no longer holds",
+  })
+  @IsOptional()
+  @IsInt()
+  expectedOverpaymentCzk?: number
+
+  @ApiPropertyOptional({
+    description: "Kept amount of the confirmed refund preview. Required with fromRetained",
+  })
+  @IsOptional()
+  @IsInt()
+  expectedRetainedCzk?: number
 }

@@ -1,8 +1,10 @@
-import { infiniteQueryOptions } from "@tanstack/react-query"
+import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
-import { api } from "@/lib/api-client"
+import { api, apiErrorCode } from "@/lib/api-client"
 import { eventOverviewKeys } from "@/lib/queryKeys"
+
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
 const entrySchema = z.object({
   id: z.string(),
@@ -20,27 +22,41 @@ export type HealthAccessEntry = z.infer<typeof entrySchema>
 const pageSchema = z.object({
   total: z.number().int(),
   items: z.array(entrySchema),
-  nextCursor: z.string().nullable(),
 })
 
 export type HealthAccessPage = z.infer<typeof pageSchema>
 
+export const HEALTH_ACCESS_PAGE_SIZE = 20
+
 /**
- * `GET /api/organizer/applications/:id/health-access-log` — who did what with the restrictions, newest first, ten
- * per page. Reading the audit trail is independent of reading the underlying restrictions.
+ * `GET /api/organizer/applications/:id/health-access-log` — who did what with the restrictions, newest first.
+ * Reading the audit trail is independent of reading the underlying restrictions. `page` starts at 0 here;
+ * `upTo` is the newest record of the first page, which later pages are counted from.
  */
-export const healthAccessLogQueryOptions = (applicationId: string) =>
-  infiniteQueryOptions({
-    queryKey: eventOverviewKeys.healthAccessLog(applicationId),
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) =>
-      pageSchema.parse(
-        await api
-          .get(`organizer/applications/${encodeURIComponent(applicationId)}/health-access-log`, {
-            searchParams: pageParam ? { cursor: pageParam } : {},
-          })
-          .json(),
-      ),
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
+export const healthAccessLogQueryOptions = (applicationId: string, page = 0, upTo?: string) =>
+  queryOptions({
+    queryKey: eventOverviewKeys.healthAccessLogPage(applicationId, page, upTo),
+    queryFn: async ({ client, signal }) => {
+      try {
+        return pageSchema.parse(
+          await api
+            .get(`organizer/applications/${encodeURIComponent(applicationId)}/health-access-log`, {
+              searchParams: { page: page + 1, ...(upTo && { upTo }) },
+              // `gcTime: 0` keeps a query that is still loading; aborting the request lets it go.
+              signal,
+            })
+            .json(),
+        )
+      } catch (error) {
+        // The application cached by the detail goes too: it is read again before it is shown.
+        if (apiErrorCode(error) === "FORBIDDEN") {
+          client.removeQueries({ queryKey: overviewKeys.paymentsOf(applicationId), exact: true })
+        }
+        throw error
+      }
+    },
     refetchOnWindowFocus: true,
+    // Nothing is kept once off screen: a page read earlier must not come back after the access was
+    // taken away, or with an outdated total.
+    gcTime: 0,
   })

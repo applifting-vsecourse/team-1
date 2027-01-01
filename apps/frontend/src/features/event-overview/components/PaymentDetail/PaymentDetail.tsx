@@ -8,23 +8,16 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { PageSection } from "@/components/molecules/PageSection"
 import { TermPaymentCards } from "@/components/molecules/TermPaymentCard"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Card } from "@/components/ui/card"
 
-import type {
-  Payment,
-  PaymentApplication,
-  PaymentTerm,
-} from "@/features/event-overview/api/payments"
+import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
 import { OrganizerTermPaymentCard } from "@/features/event-overview/components/OrganizerTermPaymentCard"
-import { PaymentCancellation } from "@/features/event-overview/components/PaymentCancellation"
-import { PaymentCorrection } from "@/features/event-overview/components/PaymentCorrection/PaymentCorrection"
 import { ApplicationPaymentSummary } from "@/features/event-overview/components/PaymentDetail/ApplicationPaymentSummary"
 import {
   CancellationFeeDialogs,
   type CancellationFeeAction,
 } from "@/features/event-overview/components/PaymentDetail/CancellationFeeDialogs"
 import { shownPaymentTerms } from "@/features/event-overview/components/PaymentDetail/lib/shown-payment-terms"
-import { PaymentHistory } from "@/features/event-overview/components/PaymentDetail/PaymentHistory"
+import { PaymentHistoryCard } from "@/features/event-overview/components/PaymentDetail/PaymentHistoryCard"
 import { RefundAction } from "@/features/event-overview/components/PaymentDetail/RefundAction"
 import type { RecordType } from "@/features/event-overview/components/PaymentEditor/lib/payment-editor"
 import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor/PaymentEditor"
@@ -45,10 +38,9 @@ export function PaymentDetail({
     term: PaymentTerm
     action: CancellationFeeAction
   } | null>(null)
-  const [paymentToCancel, setPaymentToCancel] = useState<Payment | null>(null)
-  const [paymentToCorrect, setPaymentToCorrect] = useState<Payment | null>(null)
   if (isPending) return <LoadingState />
-  if (error) {
+  // A failed background refetch must not unmount the refund dialog: it holds an unverified write.
+  if (error && !(data && (fee?.action === "refund" || editor))) {
     return (
       <ErrorState
         title={t("payment.errorTitle")}
@@ -96,34 +88,7 @@ export function PaymentDetail({
           onRefund={() => setEditor({ type: "refund" })}
         />
       ) : null}
-      <Card className="gap-3 p-4">
-        <h3 className="text-xl font-bold tracking-tight md:text-2xl">{t("payment.history")}</h3>
-        {data.payments.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("payment.empty")}</p>
-        ) : (
-          <PaymentHistory
-            label={t("payment.history")}
-            payments={data.payments}
-            terms={data.terms}
-            onCancel={setPaymentToCancel}
-            onCorrect={setPaymentToCorrect}
-          />
-        )}
-      </Card>
-      {paymentToCancel ? (
-        <PaymentCancellation
-          application={data}
-          payment={paymentToCancel}
-          onClose={() => setPaymentToCancel(null)}
-        />
-      ) : null}
-      {paymentToCorrect ? (
-        <PaymentCorrection
-          application={data}
-          payment={paymentToCorrect}
-          onClose={() => setPaymentToCorrect(null)}
-        />
-      ) : null}
+      <PaymentHistoryCard application={data} />
       {fee ? (
         <CancellationFeeDialogs
           application={data}
