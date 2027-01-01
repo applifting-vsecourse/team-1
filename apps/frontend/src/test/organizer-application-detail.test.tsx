@@ -13,7 +13,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { ROUTES } from "@/app/routes"
 import { queryClient } from "@/config/react-query"
 import type { ApplicationOrigin } from "@/lib/application-detail-link"
+import { eventOverviewKeys } from "@/lib/queryKeys"
 import { Route } from "@/routes/organizer/_app/events/$eventId/applications_.$applicationId"
+import { Route as AccessPageRoute } from "@/routes/organizer/_app/events/$eventId/applications_.$applicationId_.health-access"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
@@ -170,8 +172,15 @@ function renderDetail(
     validateSearch: Route.options.validateSearch,
     component: Route.options.component,
   })
+  const accessPage = createRoute({
+    getParentRoute: () => root,
+    path: ROUTES.organizer.applicationHealthAccess,
+    component: AccessPageRoute.options.component,
+  })
+  vi.spyOn(AccessPageRoute, "useParams").mockReturnValue({ eventId, applicationId })
+  vi.spyOn(AccessPageRoute, "useSearch").mockReturnValue({})
   const router = createRouter({
-    routeTree: root.addChildren([detail]),
+    routeTree: root.addChildren([detail, accessPage]),
     history: createMemoryHistory({ initialEntries: ["/organizer/events/e1/applications/a1"] }),
   })
 
@@ -180,6 +189,14 @@ function renderDetail(
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+  return router
+}
+
+async function forbidden() {
+  const { HTTPError } = await import("@/lib/api-client")
+  return Object.assign(new HTTPError(new Response(), new Request("http://x"), {} as never), {
+    code: "FORBIDDEN",
+  })
 }
 
 function requestCount(path: string) {
@@ -293,24 +310,55 @@ it("drops the count of the access records once the access is refused", async () 
   }
 })
 
-it("shows nothing of the cached application once reading it is refused", async () => {
-  renderDetail(() => Promise.resolve([]))
-  expect(await screen.findByText("eva@example.com")).toBeVisible()
-
-  const { HTTPError } = await import("@/lib/api-client")
-  const refusal = Object.assign(
-    new HTTPError(new Response(), new Request("http://x"), {} as never),
-    {
-      code: "FORBIDDEN",
-    },
-  )
-  get.mockImplementation(() => ({ json: () => Promise.reject(refusal) }))
-  await act(() => queryClient.refetchQueries({ queryKey: overviewKeys.paymentsOf(applicationId) }))
-
-  expect(await screen.findByText("Payment details could not be loaded")).toBeVisible()
+function expectNoApplication() {
   expect(screen.queryByText("eva@example.com")).not.toBeInTheDocument()
   expect(screen.queryByText(/Eva Nováková/)).not.toBeInTheDocument()
   expect(screen.queryByText(/2011/)).not.toBeInTheDocument()
+}
+
+it("shows nothing of the cached application once reading it is refused, also after a failed retry", async () => {
+  renderDetail(() => Promise.resolve([]))
+  expect(await screen.findByText("eva@example.com")).toBeVisible()
+
+  const refusal = await forbidden()
+  get.mockImplementation(() => ({ json: () => Promise.reject(refusal) }))
+  await act(() => queryClient.refetchQueries({ queryKey: overviewKeys.paymentsOf(applicationId) }))
+
+  expect(await screen.findByText("Couldn't load the application")).toBeVisible()
+  expectNoApplication()
+
+  get.mockImplementation(() => ({ json: () => Promise.reject(new Error("500")) }))
+  await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }))
+
+  expect(await screen.findByText("Couldn't load the application")).toBeVisible()
+  expectNoApplication()
+})
+
+it("reads the application again after the access records were refused", async () => {
+  const router = renderDetail(() => Promise.resolve([]))
+  expect(await screen.findByText("eva@example.com")).toBeVisible()
+  const answer = get.getMockImplementation() as (path: string) => unknown
+  const held = Promise.withResolvers<unknown>()
+  const refusal = await forbidden()
+
+  await userEvent.setup().click(screen.getByRole("link", { name: /Access to health data/ }))
+  await screen.findByRole("heading", { name: "Access to health data" })
+  get.mockImplementation((path: string) =>
+    path === paths.healthAccess ? { json: () => Promise.reject(refusal) } : answer(path),
+  )
+  await act(() => queryClient.refetchQueries({ queryKey: eventOverviewKeys.all() }))
+  get.mockImplementation((path: string) =>
+    path === paths.payment ? { json: () => held.promise } : answer(path),
+  )
+  await userEvent.setup().click(await screen.findByRole("link", { name: /Back/ }))
+
+  await waitFor(() => expect(router.state.location.pathname).toMatch(/a1$/))
+  expect(await screen.findByRole("status")).toBeInTheDocument()
+  expectNoApplication()
+
+  act(() => held.reject(new TypeError("Failed to fetch")))
+  expect(await screen.findByText("Couldn't load the application")).toBeVisible()
+  expectNoApplication()
 })
 
 it.each([false, true])(

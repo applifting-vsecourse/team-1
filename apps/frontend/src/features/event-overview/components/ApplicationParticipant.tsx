@@ -13,7 +13,6 @@ import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import { ApplicationHistory } from "@/features/event-overview/components/ApplicationHistory"
 import { ParticipantDetails } from "@/features/event-overview/components/ParticipantDetails"
 
-/** Who the participant is and who applied, then the history of changes and the way to who accessed the health data. */
 // Figma (Design system v2): Detail přihlášky · Údaje účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-13715 (360 px: node-id=28045-14278)
 export function ApplicationParticipant({
   application,

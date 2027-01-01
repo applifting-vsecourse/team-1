@@ -14,6 +14,7 @@ export function HealthAccessPages({
   page,
   changePage,
   data,
+  isAwaitingFirstPage,
   isPending,
   isPlaceholderData,
   error,
@@ -51,21 +52,27 @@ export function HealthAccessPages({
   const pageCount = Math.ceil(data.total / HEALTH_ACCESS_PAGE_SIZE)
 
   return (
-    // The margin clears the sticky mobile header.
+    // Below lg the margin clears the sticky header and section switcher.
     <Card
       ref={listRef}
-      className="scroll-mt-16 gap-0 overflow-hidden p-0"
+      className="scroll-mt-16 gap-0 overflow-hidden p-0 max-lg:scroll-mt-32"
     >
       {/* The previous rows stay in the query only to keep the pagination; never show them as the new page. */}
       {isPlaceholderData ? <LoadingState /> : <HealthAccessRows items={data.items} />}
-      <PaymentListPagination
-        className="border-t border-border p-4 md:px-4"
-        page={page}
-        pageCount={pageCount}
-        pageSize={HEALTH_ACCESS_PAGE_SIZE}
-        total={data.total}
-        onPageChange={changePage}
-      />
+      {/* A click made now would be dropped: the other pages are counted from the first one. */}
+      <fieldset
+        disabled={isAwaitingFirstPage}
+        className="min-w-0"
+      >
+        <PaymentListPagination
+          className="border-t border-border p-4 md:px-4"
+          page={page}
+          pageCount={pageCount}
+          pageSize={HEALTH_ACCESS_PAGE_SIZE}
+          total={data.total}
+          onPageChange={changePage}
+        />
+      </fieldset>
     </Card>
   )
 }

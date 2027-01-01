@@ -1,8 +1,10 @@
 import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
-import { api } from "@/lib/api-client"
+import { api, apiErrorCode } from "@/lib/api-client"
 import { eventOverviewKeys } from "@/lib/queryKeys"
+
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
 const entrySchema = z.object({
   id: z.string(),
@@ -34,16 +36,25 @@ export const HEALTH_ACCESS_PAGE_SIZE = 20
 export const healthAccessLogQueryOptions = (applicationId: string, page = 0, upTo?: string) =>
   queryOptions({
     queryKey: eventOverviewKeys.healthAccessLogPage(applicationId, page, upTo),
-    queryFn: async ({ signal }) =>
-      pageSchema.parse(
-        await api
-          .get(`organizer/applications/${encodeURIComponent(applicationId)}/health-access-log`, {
-            searchParams: { page: page + 1, ...(upTo && { upTo }) },
-            // `gcTime: 0` keeps a query that is still loading; aborting the request lets it go.
-            signal,
-          })
-          .json(),
-      ),
+    queryFn: async ({ client, signal }) => {
+      try {
+        return pageSchema.parse(
+          await api
+            .get(`organizer/applications/${encodeURIComponent(applicationId)}/health-access-log`, {
+              searchParams: { page: page + 1, ...(upTo && { upTo }) },
+              // `gcTime: 0` keeps a query that is still loading; aborting the request lets it go.
+              signal,
+            })
+            .json(),
+        )
+      } catch (error) {
+        // The application cached by the detail goes too: it is read again before it is shown.
+        if (apiErrorCode(error) === "FORBIDDEN") {
+          client.removeQueries({ queryKey: overviewKeys.paymentsOf(applicationId), exact: true })
+        }
+        throw error
+      }
+    },
     refetchOnWindowFocus: true,
     // Nothing is kept once off screen: a page read earlier must not come back after the access was
     // taken away, or with an outdated total.

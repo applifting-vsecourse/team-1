@@ -28,6 +28,7 @@ export const overviewKeys = {
   /** The payments of an event (`paymentOverview`) or of one application (`payments`). */
   payments: () => [...all(), "payments"] as const,
   paymentsOf: (id: string) => [...overviewKeys.payments(), id] as const,
+  applicationOwner: (id: string) => [...overviewKeys.paymentsOf(id), "owner"] as const,
   overpayments: (eventId: string) => [...overviewKeys.paymentsOf(eventId), "overpayments"] as const,
   /** Position 1 of the key; the refresh after a write skips it (`RefreshAfterWrite`). */
   correctionPreviewSegment: "correctionPreview",

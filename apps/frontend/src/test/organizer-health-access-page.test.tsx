@@ -18,13 +18,13 @@ import { Route } from "@/routes/organizer/_app/events/$eventId/applications_.$ap
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
 const { get, payment } = vi.hoisted(() => ({ get: vi.fn(), payment: vi.fn() }))
-vi.mock("@/lib/api-client", () => ({ api: { get } }))
+vi.mock("@/lib/api-client", () => ({ api: { get }, apiErrorCode: () => undefined }))
 // The page reads only whose application it is; the full payment detail is not needed for that.
 vi.mock("@/features/event-overview/api/payments", async () => {
   const { overviewKeys } = await import("@/features/event-overview/api/queryKeys")
   return {
-    paymentQueryOptions: (id: string) => ({
-      queryKey: overviewKeys.paymentsOf(id),
+    applicationOwnerQueryOptions: (id: string) => ({
+      queryKey: overviewKeys.applicationOwner(id),
       queryFn: payment,
     }),
   }
@@ -170,7 +170,7 @@ it("hides the records once reading the application is refused", async () => {
   await screen.findByRole("list")
 
   payment.mockImplementation(refused)
-  await act(() => queryClient.refetchQueries({ queryKey: overviewKeys.paymentsOf("a1") }))
+  await act(() => queryClient.refetchQueries({ queryKey: overviewKeys.applicationOwner("a1") }))
 
   expect(await screen.findByText("Could not load the access records")).toBeVisible()
   expect(screen.queryByRole("list")).not.toBeInTheDocument()
@@ -235,6 +235,27 @@ it("shows no record when the application cannot be read", async () => {
 
   expect(await screen.findByText("Could not load the access records")).toBeVisible()
   expect(get).not.toHaveBeenCalled()
+})
+
+it("keeps the pagination off until the first page is back", async () => {
+  serve((page) => records(page, 60))
+  open()
+  await screen.findByRole("list")
+  await click("Page 2")
+  await screen.findByText("21–40 / 60")
+
+  serve(() => never)
+  await click("Page 1")
+
+  expect(screen.getByRole("button", { name: "Page 3" })).toBeDisabled()
+})
+
+it("offers the way back only once the event of the application is confirmed", async () => {
+  payment.mockImplementation(never)
+  open("e2")
+
+  expect(await screen.findByRole("status")).toBeInTheDocument()
+  expect(screen.queryByRole("link", { name: /Back/ })).not.toBeInTheDocument()
 })
 
 it("wraps a long surname", async () => {

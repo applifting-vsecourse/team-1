@@ -25,9 +25,11 @@ export function useHealthAccessPages(applicationId: string) {
     // The first page is always the newest; leaving it pins the others to what it showed.
     if (next === 0) return setView({ page: 0 })
     if (page > 0) return setView({ page: next, upTo, total })
-    // Until the first page arrives, `data` is still the page left behind.
     if (isPlaceholderData || !data) return
     setView({ page: next, upTo: data.items[0]?.id, total: data.total })
   }
-  return { page, changePage, ...query }
+  // Until the first page arrives, `data` is still the page left behind and the others have
+  // nothing to be counted from.
+  const isAwaitingFirstPage = page === 0 && isPlaceholderData
+  return { page, changePage, isAwaitingFirstPage, ...query }
 }

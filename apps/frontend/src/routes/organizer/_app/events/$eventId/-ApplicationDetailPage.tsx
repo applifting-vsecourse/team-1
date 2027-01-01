@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next"
 import { AnchorNav } from "@/components/molecules/AnchorNav"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { apiErrorCode } from "@/lib/api-client"
 import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 import { useEventModules } from "@/lib/event-modules"
 
@@ -41,7 +40,7 @@ export function ApplicationDetailPage({
   eventId: string
   applicationId: string
 }) {
-  const { t } = useTranslation("eventOverview")
+  const { t } = useTranslation(["eventOverview", "participant"])
   const modules = useEventModules(eventId)
   const payment = useQuery(paymentQueryOptions(applicationId))
   const transport = useQuery({
@@ -70,20 +69,21 @@ export function ApplicationDetailPage({
   useEffect(() => {
     if (!isLoading && hash) document.getElementById(hash)?.scrollIntoView()
   }, [isLoading, hash])
-  // A refused refetch keeps the earlier data; none of it may be shown.
-  if (apiErrorCode(payment.error) === "FORBIDDEN") {
+  if (isLoading || payment.isPending) {
+    return <LoadingState />
+  }
+  // Without the application nothing else is shown: the other sections may hold what was read
+  // before the access was refused.
+  const application = payment.data
+  if (!application) {
     return (
       <ErrorState
-        title={t("payment.errorTitle")}
-        error={payment.error!}
+        title={t("participant:detail.errorTitle")}
+        error={payment.error}
         onRetry={() => void payment.refetch()}
       />
     )
   }
-  if (isLoading) {
-    return <LoadingState />
-  }
-  const application = payment.data
   return (
     // Below lg the anchored sections must clear the sticky header and section switcher.
     <div className="flex flex-col gap-8 max-lg:[&_section[id]]:scroll-mt-32">
@@ -91,20 +91,18 @@ export function ApplicationDetailPage({
         query={payment}
         {...returnSearch}
       />
-      {application && termStatuses.data ? (
+      {termStatuses.data ? (
         <ApplicationSummary
           terms={termStatuses.data}
           application={application}
         />
       ) : null}
-      {application ? (
-        <AutoConfirmedNotice
-          applicationId={applicationId}
-          firstName={application.firstName}
-          gender={application.gender}
-          terms={termStatuses.data}
-        />
-      ) : null}
+      <AutoConfirmedNotice
+        applicationId={applicationId}
+        firstName={application.firstName}
+        gender={application.gender}
+        terms={termStatuses.data}
+      />
       <AnchorNav
         title={t("detail.anchors")}
         shouldStackOnMobile
@@ -133,14 +131,12 @@ export function ApplicationDetailPage({
         modules={modules}
         {...returnSearch}
       />
-      {application ? (
-        <ApplicationParticipant
-          application={application}
-          history={history}
-          healthAccess={modules.documentsLogistics ? healthAccess : undefined}
-          {...returnSearch}
-        />
-      ) : null}
+      <ApplicationParticipant
+        application={application}
+        history={history}
+        healthAccess={modules.documentsLogistics ? healthAccess : undefined}
+        {...returnSearch}
+      />
       <ApplicationSubstituteRecords
         applicationId={applicationId}
         terms={termStatuses.data}
