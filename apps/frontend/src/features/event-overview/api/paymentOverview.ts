@@ -22,6 +22,7 @@ const paymentOverviewSchema = z.object({
   totalDebtCzk: z.number().int(),
   debtorCount: z.number().int(),
   overdueCount: z.number().int(),
+  lastStatementUploadedAt: z.string().nullable(),
   entries: z.array(
     z.object({
       applicationTermId: z.string(),

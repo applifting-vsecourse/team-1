@@ -200,6 +200,8 @@ export class BankStatementsService {
       locale,
       delimiter,
     )
+    // Last, so that a rejected or interrupted upload keeps the earlier date.
+    await this.repository.markStatementUploaded(eventId)
     return result
   }
 

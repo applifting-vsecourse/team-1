@@ -174,7 +174,12 @@ const eventTerms = [
 
 function renderPage(
   visibleEntries = entries,
-  { terms }: { terms: typeof eventTerms | undefined } = { terms: eventTerms },
+  {
+    terms,
+    lastStatementUploadedAt = null,
+  }: { terms: typeof eventTerms | undefined; lastStatementUploadedAt?: string | null } = {
+    terms: eventTerms,
+  },
 ) {
   const overview = () =>
     new Response(
@@ -190,6 +195,7 @@ function renderPage(
         },
         debtorCount: 2,
         overdueCount: 1,
+        lastStatementUploadedAt,
         entries: visibleEntries,
       }),
       {
@@ -303,6 +309,21 @@ describe("PaymentsOverviewPage", () => {
       ])
     },
   )
+
+  it.each([
+    ["en", "Last statement: 30 Dec 2026"],
+    ["cs", "Poslední výpis: 30. 12. 2026"],
+  ])("shows the day of the last bank statement upload in %s", async (locale, text) => {
+    await i18n.changeLanguage(locale)
+    renderPage(entries, { terms: eventTerms, lastStatementUploadedAt: "2026-12-30T12:00:00Z" })
+    expect(await screen.findByText(text)).toBeVisible()
+  })
+
+  it("shows no statement date until a statement has been uploaded", async () => {
+    renderPage()
+    await screen.findByText("Debt across the event")
+    expect(screen.queryByText(/Last statement/)).not.toBeInTheDocument()
+  })
 
   it("selects only terms that wait for a reminder and sends it after confirming", async () => {
     renderPage()
