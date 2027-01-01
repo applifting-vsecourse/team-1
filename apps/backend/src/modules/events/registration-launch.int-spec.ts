@@ -294,6 +294,51 @@ describe("registration launch (integration)", () => {
     expect(await publicStatuses(publicToken)).toEqual([404, 404, 404])
   })
 
+  it("keeps the same ready link readable through schedule changes but accepts submissions only after launch", async () => {
+    const { id, publicToken, termId } = await fixture()
+    const preview = async (): Promise<unknown> =>
+      (await fetch(api(`/public/events/${publicToken}`))).json()
+    expect((await schedule(id, null)).status).toBe(200)
+    expect(await publicStatuses(publicToken)).toEqual([404, 404, 404])
+
+    expect((await schedule(id, FUTURE_WALL_TIME)).status).toBe(200)
+    expect(await publicStatuses(publicToken)).toEqual([200, 200, 200])
+    expect(await preview()).toMatchObject({
+      scheduledRegistrationAt: "2099-06-01T07:00:00.000Z",
+      registrationScheduleChanged: false,
+      registrationLaunchedAt: null,
+    })
+    expect(await catalogEntry(publicToken)).toBeUndefined()
+    expect((await apply(publicToken, termId)).status).toBe(404)
+
+    expect((await schedule(id, ADJUSTED_WALL_TIME)).status).toBe(200)
+    expect(await (await fetch(api(`/public/events/${publicToken}/page`))).json()).toMatchObject({
+      scheduledRegistrationAt: "2099-06-01T08:30:00.000Z",
+      registrationScheduleChanged: true,
+      registrationLaunchedAt: null,
+    })
+    expect((await schedule(id, null)).status).toBe(200)
+    expect(await detail(id)).toMatchObject({
+      publicToken,
+      registrationScheduleChanged: true,
+      applicationsOpen: false,
+    })
+    expect(await preview()).toMatchObject({
+      scheduledRegistrationAt: null,
+      registrationScheduleChanged: true,
+      registrationLaunchedAt: null,
+    })
+    expect((await apply(publicToken, termId)).status).toBe(404)
+    expect(await prisma.application.count({ where: { eventId: id } })).toBe(0)
+
+    expect((await launch(id)).status).toBe(200)
+    expect(await preview()).toMatchObject({
+      registrationLaunchedAt: expect.any(String),
+      registrationScheduleChanged: false,
+    })
+    expect((await apply(publicToken, termId)).status).toBe(201)
+  })
+
   it("launches a due, ready event without any organizer or participant request", async () => {
     const { id } = await fixture()
     expect((await schedule(id, FUTURE_WALL_TIME)).status).toBe(200)

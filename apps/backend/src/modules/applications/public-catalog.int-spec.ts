@@ -92,7 +92,10 @@ describe("public catalog (integration)", () => {
       "name",
       "organizationName",
       "publicToken",
+      "registrationLaunchedAt",
       "registrationPaused",
+      "registrationScheduleChanged",
+      "scheduledRegistrationAt",
       "terms",
     ])
   })

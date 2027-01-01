@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import type { PublicEvent } from "@/features/application-form/api/publicEvent"
-import { EventSummary } from "@/features/application-form/components/ApplicationForm/EventSummary"
+import { EventSummary } from "@/features/application-form/components/EventSummary"
 
 const event: PublicEvent = {
   name: "Summer camp 2027",

@@ -3,11 +3,11 @@ import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { isAwaitingLaunch } from "@/lib/public-registration"
 import { cn } from "@/lib/utils"
 
 import { eventQueryOptions } from "@/features/events/api/events"
 import { EventSetupSteps } from "@/features/events/components/EventSetupSteps/EventSetupSteps"
-import { applicationLink } from "@/features/events/lib/application-link"
 import { canLaunchNow } from "@/features/events/lib/registration-launch"
 
 import { RegistrationOverviewStatus } from "./RegistrationOverviewStatus"
@@ -37,14 +37,15 @@ export function EventSetup({ eventId }: { eventId: string }) {
     !(event.registrationLaunchedAt && event.allTermsStarted) &&
     !(event.scheduledRegistrationAt && canLaunchNow(event))
 
+  const canShareBeforeLaunch = isAwaitingLaunch(event) && canLaunchNow(event)
+
   return (
     <div className={cn("flex flex-col gap-6", event.registrationPaused && "max-sm:gap-4")}>
       <RegistrationOverviewStatus event={event} />
-      {event.applicationsOpen ? (
+      {event.applicationsOpen || canShareBeforeLaunch ? (
         <RegistrationShareLink
           key={event.id}
-          link={applicationLink(event.publicToken)}
-          isPaused={event.registrationPaused}
+          event={event}
         />
       ) : null}
       {shouldShowChecklist ? <EventSetupSteps event={event} /> : null}
