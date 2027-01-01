@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
@@ -22,6 +23,24 @@ export function AssignmentStepContent({
   const { genderLabel, statusLabel, roomTitle } = useAssignmentLabels()
   const { selection, isChoosingTerms, isRoomStep } = steps
   const { selected, current, options, isMove } = selection
+  const contentRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const termsRef = useRef<HTMLDivElement>(null)
+  // The other terms and the footer grow only after a pick and can push them or the picked row out of view.
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const observer = new ResizeObserver(() => {
+      termsRef.current?.scrollIntoView({ block: "nearest" })
+      // Last, so the picked row wins when the window is too low for both.
+      const picked = list.querySelector('[role="radio"][aria-checked="true"]')
+      picked?.closest("label")?.scrollIntoView({ block: "nearest" })
+    })
+    for (const element of [contentRef.current, list, termsRef.current]) {
+      if (element) observer.observe(element)
+    }
+    return () => observer.disconnect()
+  }, [])
   const otherTerms = !isRoomStep && (
     <AssignmentOtherTerms
       roomName={selected?.name ?? ""}
@@ -32,7 +51,11 @@ export function AssignmentStepContent({
     />
   )
   return (
-    <>
+    // Everything above the footer scrolls in a window too low for it, so the buttons are never cut off.
+    <div
+      ref={contentRef}
+      className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain sm:gap-4"
+    >
       <div
         className={cn(
           "flex shrink-0 flex-col gap-0.5 rounded-lg border border-border px-3 py-2.5",
@@ -51,7 +74,15 @@ export function AssignmentStepContent({
           )}
         </span>
       </div>
-      <div className="flex min-h-24 shrink-[1000] grow basis-auto flex-col gap-3 overflow-y-auto overscroll-contain">
+      <div
+        ref={listRef}
+        className={cn(
+          "flex flex-col gap-3 overflow-y-auto overscroll-contain",
+          isMove
+            ? "min-h-0 flex-1"
+            : "min-h-24 shrink-[1000] grow basis-auto [@media(max-height:560px)]:min-h-16",
+        )}
+      >
         {!isChoosingTerms && (
           <AssignmentRoomChoices
             rooms={rooms}
@@ -75,10 +106,13 @@ export function AssignmentStepContent({
       </div>
       {/* Outside the scrolling list, so a ticked term is never out of sight; scrolls only when there are many. */}
       {!isChoosingTerms && (
-        <div className="max-h-[30dvh] min-h-16 overflow-y-auto overscroll-contain empty:hidden">
+        <div
+          ref={termsRef}
+          className="max-h-[30dvh] min-h-16 overflow-y-auto overscroll-contain empty:hidden"
+        >
           {otherTerms}
         </div>
       )}
-    </>
+    </div>
   )
 }

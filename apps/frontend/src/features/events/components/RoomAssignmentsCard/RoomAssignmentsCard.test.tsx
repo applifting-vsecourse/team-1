@@ -407,6 +407,11 @@ describe("room assignment", () => {
       const roomList = within(dialog).getByRole("radiogroup").parentElement
       expect(roomList).toHaveClass("overflow-y-auto")
       expect(roomList).not.toContainElement(checkbox)
+      // In a low window the content above the footer scrolls, the buttons stay outside of it.
+      const content = roomList!.parentElement
+      expect(content).toHaveClass("overflow-y-auto", "min-h-0", "flex-1")
+      expect(content).toContainElement(checkbox)
+      expect(content).not.toContainElement(within(dialog).getByRole("button", { name: "Assign" }))
       expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
       // Without a sentence the mobile box is empty, so it must not show.
       expect(within(dialog).getByText("Room C · 3 free beds").parentElement).toHaveClass(
@@ -417,6 +422,36 @@ describe("room assignment", () => {
       expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p3", {
         json: { roomId: "r3", alsoTermIds: ["t2"] },
       })
+    })
+
+    it("scrolls the picked room back into view when the list changes height", async () => {
+      const resize: ((entries: never[]) => void)[] = []
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(callback: (entries: never[]) => void) {
+            resize.push(callback)
+          }
+          observe = vi.fn()
+          unobserve = vi.fn()
+          disconnect = vi.fn()
+        },
+      )
+      const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView")
+      const { dialog } = await openBarbora(/Room C/)
+      resize.forEach((notify) => notify([]))
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" })
+      // The other-terms block first, the picked row last so that it wins.
+      expect(scrollIntoView.mock.contexts).toContainEqual(
+        within(dialog).getByRole("checkbox").closest("fieldset")!.parentElement,
+      )
+      expect(scrollIntoView.mock.contexts.at(-1)).toBe(
+        within(dialog)
+          .getByRole("radio", { name: /Room C/ })
+          .closest("label"),
+      )
+      scrollIntoView.mockRestore()
+      vi.unstubAllGlobals()
     })
 
     it("assigns only this term after the tick is removed", async () => {
@@ -772,6 +807,8 @@ describe("room assignment", () => {
     )
     await user.click(dialog.getByRole("radio", { name: /Room C/ }))
     expect(dialog.queryByRole("checkbox")).toBeNull()
+    // No minimum height for a move: its second step has a tall footer and "Back" must stay inside.
+    expect(dialog.getByRole("radiogroup").parentElement).toHaveClass("min-h-0", "flex-1")
     await user.click(await dialog.findByRole("button", { name: "Continue" }))
     expect(dialog.queryByRole("radio")).toBeNull()
     await user.click(dialog.getByRole("button", { name: "Back" }))
