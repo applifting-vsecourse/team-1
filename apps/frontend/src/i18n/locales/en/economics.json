@@ -259,7 +259,9 @@
   },
   "reserve": {
     "add": "Add reserve",
+    "addConflict": "A reserve has already been added. Close this dialog and check the latest costs.",
     "addTitle": "Add reserve",
+    "addUnconfirmed": "We couldn't confirm whether the reserve was saved. Close this dialog and check the costs overview.",
     "amountInvalid": "Enter a whole amount in CZK.",
     "amountLabel": "Reserve amount (CZK) *",
     "amountTooHigh": "The amount can be at most CZK 100,000,000.",

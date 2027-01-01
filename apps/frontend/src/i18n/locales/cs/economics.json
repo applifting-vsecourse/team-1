@@ -259,7 +259,9 @@
   },
   "reserve": {
     "add": "Přidat rezervu",
+    "addConflict": "Rezerva už byla přidána. Zavřete dialog a zkontrolujte aktuální přehled nákladů.",
     "addTitle": "Přidat rezervu",
+    "addUnconfirmed": "Nepodařilo se ověřit, zda se rezerva uložila. Zavřete dialog a zkontrolujte přehled nákladů.",
     "amountInvalid": "Zadejte celou částku v Kč.",
     "amountLabel": "Výše rezervy (Kč) *",
     "amountTooHigh": "Částka může být nejvýše 100 000 000 Kč.",

@@ -12,7 +12,6 @@ export type Reserve = {
   closedAt: Date | null
 }
 
-/** The amount of the reserve, or the code of what is wrong with it. */
 export const checkReserve = (input: {
   amount?: unknown
 }): { amount: number } | { error: ErrorCode } => {

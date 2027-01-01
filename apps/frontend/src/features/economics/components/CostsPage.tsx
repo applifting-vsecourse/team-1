@@ -20,7 +20,6 @@ import {
   type Expense,
   type ListedCostItem,
   type OriginalReserve,
-  type Reserve,
 } from "@/features/economics/api/costs"
 import { AddReserveMenu } from "@/features/economics/components/AddReserveMenu"
 import { CostCategoriesDialog } from "@/features/economics/components/CostCategoriesDialog/CostCategoriesDialog"
@@ -50,7 +49,7 @@ type OpenDialog =
       isFromToolbar?: boolean
       isFromReserve?: boolean
     }
-  | { kind: "reserve"; reserve?: Reserve }
+  | { kind: "reserve"; reserve?: OriginalReserve }
   | { kind: "deleteReserve"; reserve: OriginalReserve }
   | { kind: "editExpense" | "deleteExpense"; item: ListedCostItem | null; expense: Expense }
 
@@ -473,7 +472,8 @@ export function CostsPage({
       ) : dialog?.kind === "reserve" ? (
         <ReserveDialog
           eventId={eventId}
-          reserve={dialog.reserve}
+          original={dialog.reserve}
+          hasReserve={Boolean(reserve)}
           onSaved={() => {
             setCategoryId(ALL_CATEGORIES)
           }}

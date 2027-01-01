@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/form"
 import { groupAmount, groupAmountInput } from "@/lib/amount"
 
-import type { Reserve } from "@/features/economics/api/costs"
+import type { OriginalReserve } from "@/features/economics/api/costs"
 import { AmountInput } from "@/features/economics/components/AmountInput"
 import { useReserveForm } from "@/features/economics/hooks/useReserveForm"
 
@@ -29,22 +29,29 @@ import { useReserveForm } from "@/features/economics/hooks/useReserveForm"
 // Figma (Design system v2): #815 Dialog · Upravit položku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-48918 (360 px: node-id=27774-49039)
 export function ReserveDialog({
   eventId,
-  reserve,
+  original,
+  hasReserve,
   onSaved,
   onClose,
   onCloseAutoFocus,
 }: {
   eventId: string
-  reserve?: Reserve
+  original?: OriginalReserve
+  hasReserve: boolean
   onSaved: () => void
   onClose: () => void
   onCloseAutoFocus: (event: Event) => void
 }) {
-  const { t } = useTranslation("economics")
-  const { form, language, submit, isPending, error } = useReserveForm(eventId, reserve, () => {
-    onSaved()
-    onClose()
-  })
+  const { t } = useTranslation(["economics", "common"])
+  const { form, language, submit, isPending, isBlocked, errorMessage } = useReserveForm(
+    eventId,
+    original,
+    hasReserve,
+    () => {
+      onSaved()
+      onClose()
+    },
+  )
 
   return (
     <Dialog
@@ -59,7 +66,7 @@ export function ReserveDialog({
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogTitle className="text-xl/7">
-          {t(reserve ? "reserve.editTitle" : "reserve.addTitle")}
+          {t(original ? "reserve.editTitle" : "reserve.addTitle")}
         </DialogTitle>
         <Form {...form}>
           <form
@@ -72,6 +79,7 @@ export function ReserveDialog({
             {/* Locked while sending; the field keeps its look, only „Cancel“ turns grey. */}
             <fieldset
               inert={isPending}
+              disabled={isBlocked}
               className="flex min-w-0 flex-col gap-4"
             >
               <FormField
@@ -105,9 +113,9 @@ export function ReserveDialog({
               />
             </fieldset>
             <p className="text-sm text-muted-foreground">{t("dialog.requiredNote")}</p>
-            {error ? (
+            {errorMessage ? (
               <Alert variant="destructive">
-                <AlertTitle>{error.message}</AlertTitle>
+                <AlertTitle>{errorMessage}</AlertTitle>
               </Alert>
             ) : null}
             <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-none">
@@ -119,17 +127,19 @@ export function ReserveDialog({
                   className="text-base font-semibold"
                   disabled={isPending}
                 >
-                  {t("dialog.cancel")}
+                  {t(isBlocked ? "common:close" : "dialog.cancel")}
                 </Button>
               </DialogClose>
-              <PendingButton
-                type="submit"
-                size="lg"
-                className="text-base font-semibold"
-                isPending={isPending}
-              >
-                {t("reserve.submit")}
-              </PendingButton>
+              {isBlocked ? null : (
+                <PendingButton
+                  type="submit"
+                  size="lg"
+                  className="text-base font-semibold"
+                  isPending={isPending}
+                >
+                  {t("reserve.submit")}
+                </PendingButton>
+              )}
             </DialogFooter>
           </form>
         </Form>

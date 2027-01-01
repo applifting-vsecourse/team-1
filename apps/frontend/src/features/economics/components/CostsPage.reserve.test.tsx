@@ -191,6 +191,80 @@ describe("CostsPage · budget reserve", () => {
     expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent("All")
   })
 
+  const openAddReserve = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole("button", { name: "More actions" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Add reserve" }))
+    return within(await screen.findByRole("dialog", { name: "Add reserve" }))
+  }
+
+  it("never recreates a reserve deleted after a lost reply, even after the list refreshes", async () => {
+    const user = userEvent.setup()
+    const list = overview(null)
+    const writes = renderPage(list, () => {
+      Object.assign(list, overview(reserveOf(25_000)))
+      return writes.length === 1 ? json({}, 502) : json({ id: "replacement" })
+    })
+    const table = within(await screen.findByRole("table"))
+    const dialog = await openAddReserve(user)
+    const field = dialog.getByLabelText("Reserve amount (CZK) *")
+    await user.type(field, "25000")
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    expect(await dialog.findByRole("alert")).toHaveTextContent("A reserve has already been added")
+    expect(table.getByText("Outside categories")).toBeInTheDocument()
+
+    Object.assign(list, overview(null))
+    window.dispatchEvent(new Event("visibilitychange"))
+    await waitFor(() => expect(table.queryByText("Outside categories")).toBeNull())
+    expect(dialog.getByRole("alert")).toHaveTextContent("A reserve has already been added")
+    expect(field).toBeDisabled()
+    expect(dialog.queryByRole("button", { name: "Save" })).toBeNull()
+    fireEvent.submit(field.closest("form")!)
+    await user.click(dialog.getByText("Close"))
+    expect(writes).toEqual([["PUT", "economics/reserve", { amount: 25_000 }]])
+
+    const fresh = await openAddReserve(user)
+    await user.type(fresh.getByLabelText("Reserve amount (CZK) *"), "25000")
+    await user.click(fresh.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(writes).toHaveLength(2)
+  })
+
+  it.each([
+    [409, "A reserve has already been added"],
+    [502, "We couldn't confirm whether the reserve was saved"],
+  ] as const)(
+    "blocks a second creation after HTTP %i even if the overview is empty",
+    async (status, message) => {
+      const user = userEvent.setup()
+      const writes = renderPage(overview(null), () =>
+        json(status === 409 ? { code: "COST_RESERVE_CHANGED" } : {}, status),
+      )
+      const dialog = await openAddReserve(user)
+      await user.type(dialog.getByLabelText("Reserve amount (CZK) *"), "0")
+      await user.click(dialog.getByRole("button", { name: "Save" }))
+      expect(await dialog.findByRole("alert")).toHaveTextContent(message)
+      expect(dialog.queryByRole("button", { name: "Save" })).toBeNull()
+      expect(writes).toHaveLength(1)
+    },
+  )
+
+  it("allows a corrected amount after the server rejected the first one", async () => {
+    const user = userEvent.setup()
+    const writes = renderPage(overview(null), () =>
+      writes.length === 1 ? json({ code: "VALIDATION_FAILED" }, 400) : json({ id: "reserve" }),
+    )
+    const dialog = await openAddReserve(user)
+    const field = dialog.getByLabelText("Reserve amount (CZK) *")
+    await user.type(field, "100")
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    await dialog.findByRole("alert")
+    await user.clear(field)
+    await user.type(field, "50")
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(writes.map(([, , body]) => body)).toEqual([{ amount: 100 }, { amount: 50 }])
+  })
+
   it("refuses an amount above the limit before sending it", async () => {
     const user = userEvent.setup()
     const writes = renderPage(overview(null))

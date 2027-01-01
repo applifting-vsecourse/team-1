@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
@@ -6,20 +7,25 @@ import { z } from "zod"
 
 import { currentLanguage } from "@/i18n"
 import { groupAmount, MAX_AMOUNT_CZK, parseAmount } from "@/lib/amount"
+import { apiErrorCode, HTTPError } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 
-import { costKeys, saveReserve, type Reserve } from "@/features/economics/api/costs"
+import { costKeys, saveReserve, type OriginalReserve } from "@/features/economics/api/costs"
 
 type Values = { amount: string }
 
 export function useReserveForm(
   eventId: string,
-  reserve: Reserve | undefined,
+  original: OriginalReserve | undefined,
+  hasReserve: boolean,
   onSuccess: () => void,
 ) {
   const { t } = useTranslation("economics")
   const language = currentLanguage()
   const client = useQueryClient()
+  // A later refresh can hide a reserve another organizer has already deleted.
+  const [hasSeenReserve, setHasSeenReserve] = useState(false)
+  if (!original && hasReserve && !hasSeenReserve) setHasSeenReserve(true)
   const schema = z.object({
     amount: z
       .string()
@@ -31,14 +37,23 @@ export function useReserveForm(
   })
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { amount: reserve ? groupAmount(String(reserve.amount), language) : "" },
+    defaultValues: { amount: original ? groupAmount(String(original.amount), language) : "" },
   })
   const mutation = useMutation({
-    mutationFn: (amount: number) => saveReserve(eventId, amount, reserve),
+    mutationFn: (amount: number) => saveReserve(eventId, amount, original),
     // The dialog stays pending until the list is current, also after a refused change.
     onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })
+  const { error } = mutation
+  const hasConflict = hasSeenReserve || apiErrorCode(error) === "COST_RESERVE_CHANGED"
+  // Even an empty overview cannot distinguish a failed write from a lost reply followed by deletion.
+  const isUnconfirmed =
+    error !== null &&
+    (!(error instanceof HTTPError) || error.response.status >= 500 || error.response.status === 408)
+  const isBlocked =
+    !original && (mutation.isIdle || mutation.isError) && (hasConflict || isUnconfirmed)
   const submit = form.handleSubmit(async (values) => {
+    if (isBlocked || mutation.isPending) return
     try {
       // The schema let only a readable number through.
       await mutation.mutateAsync(parseAmount(values.amount, language)!)
@@ -50,5 +65,8 @@ export function useReserveForm(
   })
   const isPending = mutation.isPending || form.formState.isSubmitting
 
-  return { form, language, submit, isPending, error: mutation.error }
+  const errorMessage = isBlocked
+    ? t(hasConflict ? "reserve.addConflict" : "reserve.addUnconfirmed")
+    : error?.message
+  return { form, language, submit, isPending, isBlocked, errorMessage }
 }
