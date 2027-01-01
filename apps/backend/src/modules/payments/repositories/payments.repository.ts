@@ -250,7 +250,7 @@ export class PaymentsRepository {
   async recordWithin(
     tx: Prisma.TransactionClient,
     input: RecordPaymentInput,
-  ): Promise<{ created: boolean; paid: PaidTermNotice[] }> {
+  ): Promise<{ created: boolean; paid: PaidTermNotice[]; termOwedBeforeCzk: number }> {
     const { applicationId, organizationId, requestId, termId, isRefund = false } = input
     await lockEventOfApplication(tx, applicationId)
     const locked = await tx.$queryRaw<
@@ -284,14 +284,14 @@ export class PaymentsRepository {
         (input.amountCzk !== undefined && total !== (isRefund ? -input.amountCzk : input.amountCzk))
       )
         throw new AppException(HttpStatus.CONFLICT, "PAYMENT_ALREADY_RECORDED")
-      return { created: false, paid: [] }
+      return { created: false, paid: [], termOwedBeforeCzk: 0 }
     }
 
     const owedBefore = await this.confirmedTermBalances(tx, applicationId)
-    await this.createReceipt(tx, input)
+    const termOwedBeforeCzk = await this.createReceipt(tx, input)
     const paid = await this.closedDebts(tx, applicationId, owedBefore)
     await this.queuePaymentReceived(tx, input, paid)
-    return { created: true, paid }
+    return { created: true, paid, termOwedBeforeCzk }
   }
 
   private async queuePaymentReceived(
@@ -548,7 +548,7 @@ export class PaymentsRepository {
   private async createReceipt(
     tx: Prisma.TransactionClient,
     input: RecordPaymentInput,
-  ): Promise<void> {
+  ): Promise<number> {
     const {
       applicationId,
       organizationId,
@@ -583,6 +583,7 @@ export class PaymentsRepository {
       owedCzk: computeTermOwed(applicationTerm, applicationTerm.payments),
     }))
 
+    let termOwedBeforeCzk = 0
     let rows: { applicationTermId: string; amountCzk: number }[]
     if (termId !== undefined) {
       const term = terms.find((candidate) => candidate.termId === termId)
@@ -598,6 +599,7 @@ export class PaymentsRepository {
             context: "limit",
           })
       }
+      termOwedBeforeCzk = term.owedCzk
       rows = [{ applicationTermId: term.applicationTermId, amountCzk: isRefund ? -amount : amount }]
     } else {
       const amount = resolvePaymentAmount(input.amountCzk, computeSummaryPayableAmount(terms))
@@ -625,6 +627,7 @@ export class PaymentsRepository {
       kind: isRefund ? "PAYMENT_REFUNDED" : "PAYMENT_RECORDED",
       rows,
     })
+    return termOwedBeforeCzk
   }
 
   /**
