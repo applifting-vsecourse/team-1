@@ -1,0 +1,43 @@
+import { useTranslation } from "react-i18next"
+
+import { EmptyState } from "@/components/molecules/EmptyState"
+import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+
+export function NoOverviewRooms({
+  isInRoomList,
+  isReadOnly,
+  onAddRoom,
+}: {
+  isInRoomList: boolean
+  isReadOnly: boolean
+  onAddRoom?: (trigger: HTMLButtonElement) => void
+}) {
+  const { t } = useTranslation("events")
+  const className = cn(
+    "px-6 print:hidden",
+    isInRoomList
+      ? "border-t border-border"
+      : "rounded-lg border border-border-strong nested:border-border",
+  )
+  return isReadOnly ? (
+    <EmptyState
+      className={className}
+      message={t("rooms.empty")}
+    />
+  ) : (
+    <div className={className}>
+      <EmptyState
+        message={t("rooms.empty")}
+        action={
+          <Button
+            size="lg"
+            onClick={(event) => onAddRoom?.(event.currentTarget)}
+          >
+            {t("rooms.add")}
+          </Button>
+        }
+      />
+    </div>
+  )
+}

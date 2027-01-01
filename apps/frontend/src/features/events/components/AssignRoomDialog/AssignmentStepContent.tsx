@@ -9,8 +9,8 @@ import type {
   AssignmentSteps,
   AssignRoomDialogProps,
 } from "@/features/events/components/AssignRoomDialog/hooks/useAssignRoomSteps"
-import { useAssignmentLabels } from "@/features/events/components/room-assignment-labels"
-import { termLine } from "@/features/events/components/room-assignment-terms"
+import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
+import { termLine } from "@/features/events/lib/room-assignment-terms"
 
 export function AssignmentStepContent({
   steps,
