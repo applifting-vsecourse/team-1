@@ -47,6 +47,7 @@ const previewSchema = z.object({
   ),
 })
 export type TermChangePreview = z.infer<typeof previewSchema>
+export type AddedTerm = TermChangePreview["added"][number]
 
 const resultSchema = z.object({
   changed: z.boolean(),
