@@ -487,6 +487,11 @@ describe("organizer payments (US-44)", () => {
         newPaymentDueAt ? [{ termId, dueAt: newPaymentDueAt }] : [],
       ),
     })
+    const invalidPreview = await request("PATCH", `/${original.id}`, {
+      ...correction,
+      expectedDueDates: [{ termId: firstTermId(), dueAt: "2026-W01-1" }],
+    })
+    expect(invalidPreview.status).toBe(400)
     expect(await setPeriod(21)).toBe(200)
     const stale = await request("PATCH", `/${original.id}`, withPreview(preview))
     expect(stale.status).toBe(409)

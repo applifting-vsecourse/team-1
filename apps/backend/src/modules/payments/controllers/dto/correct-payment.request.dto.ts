@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   Min,
   ValidateNested,
@@ -20,6 +21,8 @@ class ExpectedPaymentDueDto {
 
   @ApiProperty({ format: "date-time" })
   @IsDateString({ strict: true })
+  // The preview sends UTC instants. Other ISO forms, e.g. week dates, cannot be parsed by Date.
+  @Matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
   dueAt!: string
 }
 
