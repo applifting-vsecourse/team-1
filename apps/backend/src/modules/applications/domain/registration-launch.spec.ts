@@ -1,5 +1,6 @@
 import {
   decideRegistrationLaunch,
+  hasPublicRegistrationLink,
   parsePragueLaunchTime,
   RegistrationLaunchState,
   scheduleChanged,
@@ -23,6 +24,31 @@ describe("parsePragueLaunchTime", () => {
     "2027-01-01",
   ])("rejects a nonexistent or incorrectly formatted local time %s", (local) => {
     expect(parsePragueLaunchTime(local)).toBeNull()
+  })
+})
+
+describe("hasPublicRegistrationLink", () => {
+  const draft = {
+    registrationScheduleChanged: false,
+    scheduledRegistrationAt: null,
+    registrationLaunchedAt: null,
+  }
+  const time = new Date("2099-06-01T10:00:00Z")
+
+  it("keeps a never-scheduled draft private", () => {
+    expect(hasPublicRegistrationLink(draft)).toBe(false)
+  })
+
+  it.each([
+    ["scheduling", { ...draft, scheduledRegistrationAt: time }],
+    [
+      "rescheduling",
+      { ...draft, scheduledRegistrationAt: time, registrationScheduleChanged: true },
+    ],
+    ["cancelling the schedule", { ...draft, registrationScheduleChanged: true }],
+    ["launching", { ...draft, registrationLaunchedAt: time }],
+  ] as const)("makes the link available after %s", (_, state) => {
+    expect(hasPublicRegistrationLink(state)).toBe(true)
   })
 })
 

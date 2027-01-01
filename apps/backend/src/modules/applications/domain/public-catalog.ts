@@ -40,6 +40,8 @@ export type Catalog = {
   events: CatalogEvent[]
 }
 
+export type CatalogPhoto = { contentType: string; data: Uint8Array; updatedAt: Date }
+
 /** The shared event page at its permanent address (US-22); also opened from the catalog. */
 export type CatalogEventDetail = RegistrationLaunch & {
   registrationPaused: boolean

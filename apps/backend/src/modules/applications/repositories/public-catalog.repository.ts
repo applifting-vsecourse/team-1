@@ -1,12 +1,13 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import {
   CatalogEventDetail,
+  CatalogPhoto,
   offeredTerms,
   PublishedCatalogEvent,
   summarizeTerms,
 } from "@/modules/applications/domain/public-catalog"
 import { isOpenForTerms } from "@/modules/applications/domain/public-event"
-import { hasPublicRegistrationLink } from "@/modules/applications/domain/registration-launch"
+import type { RegistrationLaunch } from "@/modules/applications/domain/registration-launch"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { isoDate } from "@/shared/utils/iso-date"
 import { Injectable } from "@nestjs/common"
@@ -97,11 +98,7 @@ export class PublicCatalogRepository {
       )
   }
 
-  /**
-   * The page of an event at its permanent address (US-22): any event whose application link
-   * works, published in the catalog or not. Anything else is `null`.
-   */
-  async findAccessible(publicToken: string): Promise<CatalogEventDetail | null> {
+  async findDetailByToken(publicToken: string): Promise<CatalogEventDetail | null> {
     const event = await this.prisma.event.findUnique({
       where: { publicToken },
       select: {
@@ -119,7 +116,7 @@ export class PublicCatalogRepository {
         terms: termsInclude,
       },
     })
-    if (!event || !hasPublicRegistrationLink(event)) return null
+    if (!event) return null
     const today = todayInPrague(new Date())
     if (!hasWorkingApplicationForm(event, today)) return null
 
@@ -146,10 +143,9 @@ export class PublicCatalogRepository {
     }
   }
 
-  /** The photo of an event with a working application link, same gate as the page. */
-  async findAccessiblePhoto(
+  async findPhotoByToken(
     publicToken: string,
-  ): Promise<{ contentType: string; data: Uint8Array; updatedAt: Date } | null> {
+  ): Promise<(RegistrationLaunch & { photo: CatalogPhoto }) | null> {
     const event = await this.prisma.event.findUnique({
       where: { publicToken },
       select: {
@@ -159,8 +155,13 @@ export class PublicCatalogRepository {
         terms: termsInclude,
       },
     })
-    if (!event?.photo || !hasPublicRegistrationLink(event)) return null
+    if (!event?.photo) return null
     if (!hasWorkingApplicationForm(event, todayInPrague(new Date()))) return null
-    return event.photo
+    return {
+      registrationLaunchedAt: event.registrationLaunchedAt,
+      scheduledRegistrationAt: event.scheduledRegistrationAt,
+      registrationScheduleChanged: event.registrationScheduleChanged,
+      photo: event.photo,
+    }
   }
 }
