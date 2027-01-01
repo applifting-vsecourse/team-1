@@ -124,6 +124,10 @@ export const correctionPreviewQueryOptions = (
 export const paymentQueryOptions = (id: string) =>
   queryOptions({
     queryKey: overviewKeys.paymentsOf(id),
+    refetchInterval: ({ state: { data } }) =>
+      data?.terms.some((term) => term.paymentReminderSentAt && !term.paymentReminderDeliveredAt)
+        ? 5_000
+        : false,
     queryFn: async () => paymentApplicationSchema.parse(await api.get(path(id)).json()),
   })
 

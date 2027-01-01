@@ -57,8 +57,12 @@ export type PaymentOverview = z.infer<typeof paymentOverviewSchema>
 export type PaymentOverviewEntry = PaymentOverview["entries"][number]
 
 export const paymentOverviewQueryOptions = (eventId: string) =>
-  queryOptions({
+  queryOptions<PaymentOverview>({
     queryKey: overviewKeys.paymentsOf(eventId),
+    refetchInterval: ({ state: { data } }) =>
+      data?.entries.some((entry) => entry.lastReminderAt && !entry.lastReminderDeliveredAt)
+        ? 5_000
+        : false,
     queryFn: async ({ signal }) =>
       paymentOverviewSchema.parse(
         await api
