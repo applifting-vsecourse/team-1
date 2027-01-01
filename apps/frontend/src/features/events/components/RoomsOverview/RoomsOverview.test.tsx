@@ -342,7 +342,10 @@ describe("RoomsOverview (US-36)", () => {
     data.rooms = [room("r1", "Room A", 3, [], 0, null), room("r2", "Room B", 3, [], 0, "MALE")]
     renderOverview()
     expect(within(await roomCard("Room A")).getByText("Mixed")).toBeInTheDocument()
-    expect(within(await roomCard("Room B")).getByText("Men's")).toBeInTheDocument()
+    expect(within(await roomCard("Room B")).getByRole("img", { name: "Men's" })).toHaveAttribute(
+      "title",
+      "Men's",
+    )
   })
 
   it("shows every bed free when nobody is assigned", async () => {

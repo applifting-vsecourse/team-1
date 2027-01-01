@@ -11,6 +11,7 @@
   },
   "add": "Přidat položku",
   "breakEven": {
+    "aboveBreakEven": "Nad bodem zvratu: {{total}}",
     "basisParticipations": "Odhad z potvrzených účastí a průměrné ceny",
     "basisParticipationsPrice": "Odhad z potvrzených účastí a průměrné ceny {{price}}",
     "basisTerms": "Odhad z průměrné ceny termínů",
@@ -24,7 +25,6 @@
     "otherIncome": "Další příjmy: {{amount}}",
     "overCapacity": "Nezaplatí se ani při plné kapacitě",
     "price": "Cena: {{price}}",
-    "reserve": "Rezerva: {{total}}",
     "revenue": "Příjmy: {{participants}} × {{price}} = {{revenue}}",
     "shortfall": "Chybí: {{total}}",
     "title": "Bod zvratu",
@@ -98,6 +98,7 @@
     "label": "Kategorie",
     "total": "Celkem ve výběru"
   },
+  "changeUnconfirmed": "Nepodařilo se ověřit, zda se změna provedla. Zkontrolujte přehled nákladů.",
   "closed": {
     "badge": "Uzavřeno",
     "closed": "Položka uzavřena · Náklady akce {{change}}",
@@ -176,14 +177,20 @@
     "descriptionPlaceholder": "Např. Záloha",
     "editNamed": "Upravit výdaj: {{name}}",
     "editTitle": "Upravit výdaj",
+    "fromReserve": "Hradit z rozpočtové rezervy",
+    "fromReserveHint": "Počítá se jen do rezervy, ne do položky.",
     "itemLabel": "Nákladová položka *",
     "noItem": "Bez položky",
     "none": "Bez výdajů",
     "noneYet": "Zatím bez výdajů",
     "paid": "Zaplaceno: {{amount}}",
+    "possibleOverdraw": "Možné přečerpání rezervy: {{amount}}",
     "record": "Zapsat výdaj",
     "recorded": "Výdaj zapsán · Náklady akce beze změny",
     "recordedChanged": "Výdaj zapsán · Náklady akce {{change}}",
+    "reserveLeft": "Zbývá v rezervě: {{amount}}",
+    "reserveOverdraw": "Přečerpání rezervy: {{amount}}",
+    "saveUnconfirmed": "Nepodařilo se ověřit, zda se výdaj uložil. Před novým zápisem zkontrolujte přehled nákladů.",
     "saved": "Výdaj uložen",
     "unassigned": "Výdaje bez položky"
   },
@@ -251,6 +258,38 @@
     "position": "{{current}} / {{total}}",
     "previous": "Předchozí",
     "title": "Účtenky · {{name}}"
+  },
+  "reserve": {
+    "add": "Přidat rezervu",
+    "addConflict": "Rezerva už byla přidána. Zavřete dialog a zkontrolujte aktuální přehled nákladů.",
+    "addTitle": "Přidat rezervu",
+    "amountInvalid": "Zadejte celou částku v Kč.",
+    "amountLabel": "Výše rezervy (Kč) *",
+    "amountTooHigh": "Částka může být nejvýše 100 000 000 Kč.",
+    "close": "Uzavřít rezervu",
+    "closed": {
+      "closed": "Rezerva uzavřena · Náklady akce {{change}}",
+      "closedSame": "Rezerva uzavřena · Náklady akce beze změny",
+      "reopened": "Rezerva otevřena · Náklady akce {{change}}",
+      "reopenedSame": "Rezerva otevřena · Náklady akce beze změny"
+    },
+    "delete": "Smazat rezervu",
+    "deleteDescription": "Rozpočtová rezerva bude trvale smazána.",
+    "deleteTitle": "Smazat rezervu?",
+    "deleted": "Rezerva smazána",
+    "draws": "Čerpání rezervy",
+    "edit": "Upravit rezervu",
+    "editTitle": "Upravit rezervu",
+    "forItem": "K položce: {{name}}",
+    "group": "Mimo kategorie",
+    "noDraws": "Zatím bez čerpání",
+    "overdrawn": "Přečerpáno: {{amount}}",
+    "remaining": "Zbývá: {{amount}}",
+    "reopen": "Znovu otevřít rezervu",
+    "saveUnconfirmed": "Nepodařilo se ověřit, zda se rezerva uložila. Zavřete dialog a zkontrolujte přehled nákladů.",
+    "saved": "Rezerva uložena",
+    "submit": "Uložit",
+    "title": "Rozpočtová rezerva"
   },
   "result": {
     "amountView": {

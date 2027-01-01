@@ -5,6 +5,7 @@ import { LoggerModule } from "nestjs-pino"
 import { AccountModule } from "./modules/account/account.module"
 import { ApplicationsModule } from "./modules/applications/applications.module"
 import { BoardModule } from "./modules/board/board.module"
+import { DocumentsModule } from "./modules/documents/documents.module"
 import { EconomicsModule } from "./modules/economics/economics.module"
 import { EventsModule } from "./modules/events/events.module"
 import { HealthAccessModule } from "./modules/health-access/health-access.module"
@@ -48,6 +49,7 @@ const imports = [
   BoardModule,
   ProgramModule,
   TransportModule,
+  DocumentsModule,
   EconomicsModule,
 ]
 

@@ -74,6 +74,14 @@ describe("BillingDetailsSection", () => {
     expect(screen.getByText(/Optional/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Fill in" }))
     expect(screen.getByLabelText("Name *")).toHaveValue("")
+    expect(screen.getByLabelText("City *")).toHaveAttribute("placeholder", "E.g. Brno")
+    expect(screen.getByLabelText("Company ID")).toHaveAttribute("placeholder", "E.g. 26543210")
+    expect(screen.getByLabelText("Name *")).toHaveAttribute("placeholder", "E.g. Klub Jestřábi")
+    expect(screen.getByLabelText("Postal code *")).toHaveAttribute("placeholder", "E.g. 602 00")
+    expect(screen.getByLabelText("Street and number *")).toHaveAttribute(
+      "placeholder",
+      "E.g. Lesní 48",
+    )
     expect(screen.getByLabelText("VAT ID")).toHaveAttribute("placeholder", "E.g. CZ26543210")
   })
 

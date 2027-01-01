@@ -413,7 +413,7 @@ describe("accommodation by term", () => {
     expect(within(table).queryByText(/Shared room/)).not.toBeInTheDocument()
     expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms")
     expect(within(table).getByText("Gendered room")).toBeInTheDocument()
-    expect(within(table).getByText("Women's")).toBeInTheDocument()
+    expect(within(table).getByRole("img", { name: "Women's" })).toHaveAttribute("title", "Women's")
     expect(within(table).getByText("5000 beds + 2 extra beds")).toBeInTheDocument()
   })
 
@@ -1074,7 +1074,7 @@ describe("accommodation by term", () => {
     renderRooms("t2")
     const table = await screen.findByRole("table")
     expect(within(table).getByText("Shared room")).toBeInTheDocument()
-    expect(within(table).queryByText(/Women's|Men's/)).not.toBeInTheDocument()
+    expect(within(table).queryByRole("img", { name: /Women's|Men's/ })).not.toBeInTheDocument()
     expect(screen.queryByText("Capacity exhausted")).not.toBeInTheDocument()
   })
 

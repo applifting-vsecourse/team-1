@@ -12,6 +12,7 @@ import { eventQueryOptions } from "@/features/events/api/events"
 import { CancellationStartForm } from "@/features/events/components/CancellationStartForm"
 import { DeleteEventSection } from "@/features/events/components/DeleteEventSection"
 import { EvaluationModeCard } from "@/features/events/components/EvaluationModeCard/EvaluationModeCard"
+import { EventDocuments } from "@/features/events/components/EventDocuments"
 import { EventFeeCard } from "@/features/events/components/EventFeeCard/EventFeeCard"
 import { EventModulesCard } from "@/features/events/components/EventModulesCard"
 import { PaymentPeriodForm } from "@/features/events/components/PaymentPeriodForm"
@@ -96,6 +97,11 @@ export function EventSettings({
                 organizationId={event.organizationId}
               />
             </div>
+            {event.modules.documentsLogistics ? (
+              <div className={CARD_GRID_WIDE}>
+                <EventDocuments eventId={event.id} />
+              </div>
+            ) : null}
             <div className={CARD_GRID_WIDE}>
               <DeleteEventSection event={event} />
             </div>

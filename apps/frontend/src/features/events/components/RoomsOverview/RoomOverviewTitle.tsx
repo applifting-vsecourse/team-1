@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next"
 import { Badge } from "@/components/ui/badge"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
+import { NightlyRoomIcon } from "@/features/events/components/NightlyRoomIcon"
 import { RoomStatusIcon } from "@/features/events/components/RoomStatusIcon"
 import { RoomWarningMark } from "@/features/events/components/RoomWarningMark"
-import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
 import { occupiedBeds } from "@/features/events/lib/room-assignment-labels"
 
 import { RoomSelectionCheckbox } from "./RoomSelectionCheckbox"
@@ -22,7 +22,6 @@ export function RoomOverviewTitle({
   isCompact?: boolean
 }) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel } = useAssignmentLabels()
   const selection = controls?.selection
   return (
     <div className="flex min-w-0 items-center gap-2 md:gap-3">
@@ -38,16 +37,16 @@ export function RoomOverviewTitle({
       ) : null}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         <h3 className="font-semibold wrap-anywhere">{room.name}</h3>
-        <Badge
-          variant="secondary"
-          className="print:border-0 print:bg-transparent print:p-0 print:font-normal print:text-black/70 print:lowercase"
-        >
-          {room.individual
-            ? t("rooms.individual")
-            : room.gender
-              ? roomGenderLabel(room.gender)
-              : t("roomOverview.mixed")}
-        </Badge>
+        {room.gender && !room.individual ? (
+          <NightlyRoomIcon gender={room.gender} />
+        ) : (
+          <Badge
+            variant="secondary"
+            className="print:border-0 print:bg-transparent print:p-0 print:font-normal print:text-black/70 print:lowercase"
+          >
+            {room.individual ? t("rooms.individual") : t("roomOverview.mixed")}
+          </Badge>
+        )}
         {/* Figma: Pokoje · zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-26190 (mobile 28222-26313) */}
         {room.isLocked && controls ? (
           <RoomStatusIcon

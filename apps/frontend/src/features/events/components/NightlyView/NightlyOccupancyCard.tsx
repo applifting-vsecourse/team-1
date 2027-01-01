@@ -5,9 +5,9 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 
 import type { NightlyOccupancy } from "@/features/events/api/rooms"
+import { NightlyRoomIcon } from "@/features/events/components/NightlyRoomIcon"
 import { groupOccupancyPeriods } from "@/features/events/components/NightlyView/lib/nightly-occupancy-periods"
 import { NightlyOccupancyPeriod } from "@/features/events/components/NightlyView/NightlyOccupancyPeriod"
-import { NightlyRoomIcon } from "@/features/events/components/NightlyView/NightlyRoomIcon"
 
 type Room = NightlyOccupancy["rooms"][number]
 

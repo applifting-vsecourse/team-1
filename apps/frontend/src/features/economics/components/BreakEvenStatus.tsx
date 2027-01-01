@@ -39,13 +39,13 @@ export function BreakEvenStatus({
     )
   }
 
-  const reserve = participantCount - count
-  // A reserve is only a reserve while the costs are covered at the current count.
+  const surplus = participantCount - count
+  // A surplus counts only while the costs are covered at the current count.
   const isCovered =
     participantCount * price + result.otherIncome >= costsAt(overview, participantCount)
 
-  // Before applications, or with no honest reserve to show, the count itself is the message.
-  if (participantCount === 0 || (reserve >= 0 && !isCovered)) {
+  // Before applications, or with no honest surplus to show, the count itself is the message.
+  if (participantCount === 0 || (surplus >= 0 && !isCovered)) {
     return (
       <p>
         <span className="text-sm text-muted-foreground">{t("breakEven.neededLabel")}</span>{" "}
@@ -56,10 +56,10 @@ export function BreakEvenStatus({
 
   return (
     <div className="flex flex-col gap-1">
-      <BreakEvenHeadline isCritical={reserve < 0}>
-        {reserve < 0
-          ? t("breakEven.shortfall", { total: -reserve })
-          : t("breakEven.reserve", { total: reserve })}
+      <BreakEvenHeadline isCritical={surplus < 0}>
+        {surplus < 0
+          ? t("breakEven.shortfall", { total: -surplus })
+          : t("breakEven.aboveBreakEven", { total: surplus })}
       </BreakEvenHeadline>
       <p className="text-sm">{t("breakEven.needed", { total: count })}</p>
     </div>

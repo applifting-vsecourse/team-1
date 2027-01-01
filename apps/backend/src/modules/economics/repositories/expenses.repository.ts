@@ -1,21 +1,20 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
-import { CostItem, paidAmount } from "@/modules/economics/domain/cost-item"
-import { Expense, ExpenseInput } from "@/modules/economics/domain/expense"
+import { CostItem, ExpenseAmount, paidAmount } from "@/modules/economics/domain/cost-item"
+import { Expense, ExpenseInput, StoredExpense } from "@/modules/economics/domain/expense"
 import { ExpenseReceipt, ReceiptChanges } from "@/modules/economics/domain/expense-receipt"
-import {
-  countParticipations,
-  lockedByEvent,
-} from "@/modules/economics/repositories/cost-items.repository"
+import { countParticipations } from "@/modules/economics/repositories/cost-items.repository"
 import { Injectable } from "@nestjs/common"
 
 const select = {
   id: true,
+  updatedAt: true,
   costItemId: true,
   amount: true,
   date: true,
   description: true,
+  fromReserve: true,
   receipts: {
     select: { id: true, fileName: true, contentType: true },
     orderBy: { position: "asc" },
@@ -36,9 +35,27 @@ type ExpenseKeyScope = Omit<ExpenseKey, "id">
 export class ExpensesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  async totalsBySource(
+    tx: Transaction,
+    eventId: string,
+    organizationId: string,
+    excludeId?: string,
+  ): Promise<ExpenseAmount[]> {
+    const groups = await prismaTransaction(tx).expense.groupBy({
+      by: ["costItemId", "fromReserve"],
+      where: { eventId, organizationId, ...(excludeId && { id: { not: excludeId } }) },
+      _sum: { amount: true },
+    })
+    return groups.map(({ costItemId, fromReserve, _sum }) => ({
+      costItemId,
+      fromReserve,
+      amount: _sum.amount ?? 0,
+    }))
+  }
+
   /** Oldest day first; expenses of one day in the order they were recorded. */
-  async findByEvent(eventId: string, organizationId: string): Promise<Expense[]> {
-    const rows = await this.prisma.expense.findMany({
+  async findByEvent(eventId: string, organizationId: string, tx: Transaction): Promise<Expense[]> {
+    const rows = await prismaTransaction(tx).expense.findMany({
       where: { eventId, organizationId },
       select,
       orderBy: [{ date: "asc" }, { createdAt: "asc" }, { id: "asc" }],
@@ -62,7 +79,12 @@ export class ExpensesRepository {
     const { costItemId, eventId, organizationId } = scope
     const row = await tx.costItem.findFirst({
       where: { id: costItemId, eventId, organizationId },
-      include: { expenses: { select: { amount: true } } },
+      include: {
+        expenses: {
+          where: { eventId, organizationId, fromReserve: false },
+          select: { amount: true },
+        },
+      },
     })
     if (!row) return null
     const { expenses, ...item } = row
@@ -77,12 +99,27 @@ export class ExpensesRepository {
     organizationId: string,
     eventId: string,
     id: string,
-    transaction: Transaction,
+    transaction?: Transaction,
   ): Promise<Expense | null> {
-    return prismaTransaction(transaction).expense.findFirst({
+    const client = transaction ? prismaTransaction(transaction) : this.prisma
+    return client.expense.findFirst({
       where: { organizationId, eventId, id },
       select,
     })
+  }
+
+  /** The claim commits with the expense, but survives deletion of the expense or its item. */
+  async claimDraft(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    id: string,
+  ): Promise<boolean> {
+    const { count } = await prismaTransaction(tx).recordedExpenseDraft.createMany({
+      data: { id, organizationId, eventId },
+      skipDuplicates: true,
+    })
+    return count === 1
   }
 
   async insert(
@@ -119,45 +156,58 @@ export class ExpensesRepository {
     return rows.map(({ id }) => id)
   }
 
-  /** @returns "MISSING" when the item of the event has no such expense, "CLOSED" when it is closed. */
-  update(
+  findForChange(
+    tx: Transaction,
     key: ExpenseKey,
-    expense: ExpenseInput,
+  ): Promise<(StoredExpense & { costItem: { closedAt: Date | null } | null }) | null> {
+    return prismaTransaction(tx).expense.findFirst({
+      where: key,
+      select: {
+        updatedAt: true,
+        amount: true,
+        fromReserve: true,
+        date: true,
+        description: true,
+        costItem: { select: { closedAt: true } },
+      },
+    })
+  }
+
+  async update(
+    key: ExpenseKey,
+    expense: StoredExpense,
     receipts: ReceiptChanges,
     transaction: Transaction,
-  ): Promise<"UPDATED" | "MISSING" | "CLOSED"> {
-    return this.whileOpen(key, prismaTransaction(transaction), async (tx) => {
-      const expenseId = key.id
-      const { additions, removeIds, legacy } = receipts
-      const { count } = await tx.expense.updateMany({ where: key, data: expense })
-      if (!count) return "MISSING"
+  ): Promise<void> {
+    const tx = prismaTransaction(transaction)
+    const expenseId = key.id
+    const { additions, removeIds, legacy } = receipts
+    await tx.expense.update({ where: key, data: expense })
 
-      if (removeIds.length) {
-        await tx.expenseReceipt.deleteMany({ where: { expenseId, id: { in: removeIds } } })
-      }
-      if (additions.length || legacy) {
-        const last = await tx.expenseReceipt.findFirst({
-          where: { expenseId },
-          orderBy: { position: "desc" },
-          select: { position: true },
+    if (removeIds.length) {
+      await tx.expenseReceipt.deleteMany({ where: { expenseId, id: { in: removeIds } } })
+    }
+    if (additions.length || legacy) {
+      const last = await tx.expenseReceipt.findFirst({
+        where: { expenseId },
+        orderBy: { position: "desc" },
+        select: { position: true },
+      })
+      const start = (last?.position ?? -1) + 1
+      if (legacy) {
+        await tx.expenseReceipt.upsert({
+          where: { id: expenseId, expenseId },
+          create: { expenseId, id: expenseId, position: start, ...legacy },
+          update: legacy,
         })
-        const start = (last?.position ?? -1) + 1
-        if (legacy) {
-          await tx.expenseReceipt.upsert({
-            where: { id: expenseId, expenseId },
-            create: { expenseId, id: expenseId, position: start, ...legacy },
-            update: legacy,
-          })
-        } else {
-          await tx.expenseReceipt.createMany({
-            data: additions.map((file, index) => ({ expenseId, position: start + index, ...file })),
-          })
-        }
-      } else if (legacy === null) {
-        await tx.expenseReceipt.deleteMany({ where: { id: expenseId, expenseId } })
+      } else {
+        await tx.expenseReceipt.createMany({
+          data: additions.map((file, index) => ({ expenseId, position: start + index, ...file })),
+        })
       }
-      return "UPDATED"
-    })
+    } else if (legacy === null) {
+      await tx.expenseReceipt.deleteMany({ where: { id: expenseId, expenseId } })
+    }
   }
 
   /** A missing expense and one without the requested receipt have different responses. */
@@ -176,30 +226,7 @@ export class ExpensesRepository {
     })
   }
 
-  /** @returns "MISSING" when the item of the event has no such expense, "CLOSED" when it is closed. */
-  delete(key: ExpenseKey): Promise<"DELETED" | "MISSING" | "CLOSED"> {
-    return lockedByEvent(this.prisma, key.eventId, (tx) =>
-      this.whileOpen(key, tx, async (client) => {
-        const { count } = await client.expense.deleteMany({ where: key })
-        return count > 0 ? "DELETED" : "MISSING"
-      }),
-    )
-  }
-
-  /** The caller holds the event lock until the write completes. */
-  private async whileOpen<T extends string>(
-    { costItemId, eventId, organizationId }: ExpenseKey,
-    tx: Prisma.TransactionClient,
-    write: (tx: Prisma.TransactionClient) => Promise<T>,
-  ): Promise<T | "MISSING" | "CLOSED"> {
-    // An expense without an item has nothing to close it.
-    if (costItemId === null) return write(tx)
-    const item = await tx.costItem.findFirst({
-      where: { id: costItemId, eventId, organizationId },
-      select: { closedAt: true },
-    })
-    if (!item) return "MISSING"
-    if (item.closedAt) return "CLOSED"
-    return write(tx)
+  async delete(tx: Transaction, key: ExpenseKey): Promise<void> {
+    await prismaTransaction(tx).expense.delete({ where: key })
   }
 }

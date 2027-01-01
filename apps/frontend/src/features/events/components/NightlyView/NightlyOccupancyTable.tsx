@@ -13,8 +13,8 @@ import { formatWeekdayDate } from "@/lib/date"
 import { cn } from "@/lib/utils"
 
 import type { NightlyOccupancy } from "@/features/events/api/rooms"
+import { NightlyRoomIcon } from "@/features/events/components/NightlyRoomIcon"
 import { NightlyBedDots } from "@/features/events/components/NightlyView/NightlyBedDots"
-import { NightlyRoomIcon } from "@/features/events/components/NightlyView/NightlyRoomIcon"
 import { NightlyStayMarker } from "@/features/events/components/NightlyView/NightlyStayMarker"
 
 // Figma (Design system v2): pokoje × noci · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28405-51561

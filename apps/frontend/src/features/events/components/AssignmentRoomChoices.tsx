@@ -7,6 +7,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { cn } from "@/lib/utils"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
+import { NightlyRoomIcon } from "@/features/events/components/NightlyRoomIcon"
 import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
 import { freeBedCount, sortRoomsForAssignment } from "@/features/events/lib/room-assignment-labels"
 
@@ -28,7 +29,7 @@ export function AssignmentRoomChoices({
   onSelect: (id: string) => void
 }) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel, freeBedsLabel } = useAssignmentLabels()
+  const { freeBedsLabel } = useAssignmentLabels()
   const offered = useMemo(() => sortRoomsForAssignment(rooms, gender), [rooms, gender])
   const washBadge = isMove ? "border-transparent bg-wash" : undefined
   return (
@@ -63,14 +64,7 @@ export function AssignmentRoomChoices({
             />
             <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-medium break-words">{room.name}</span>
-              {room.gender ? (
-                <Badge
-                  variant="secondary"
-                  className={washBadge}
-                >
-                  {roomGenderLabel(room.gender)}
-                </Badge>
-              ) : null}
+              {room.gender ? <NightlyRoomIcon gender={room.gender} /> : null}
               {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
               {room.extraBeds > 0 ? (
                 <Badge

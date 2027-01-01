@@ -8,6 +8,7 @@ import {
   ArrayUnique,
   IsArray,
   IsBoolean,
+  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -42,6 +43,62 @@ export class ExpenseRequestDto {
   @IsOptional()
   @IsString()
   description?: string | null
+
+  @ApiProperty({
+    required: false,
+    description: "Paid from the budget reserve: counted there, not in the item (D-388)",
+  })
+  @IsOptional()
+  @IsBoolean()
+  fromReserve?: boolean
+
+  @ApiProperty({
+    required: false,
+    description: "Version at dialog open. Required for draws and changes of funding source.",
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  originalVersion?: string
+
+  @ApiProperty({
+    required: false,
+    description: "Source when the edit dialog opened. Required to switch the funding source.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  originalFromReserve?: boolean
+
+  @ApiProperty({
+    required: false,
+    description: "Amount when opening an expense to edit a draw or its funding source.",
+  })
+  @IsOptional()
+  @IsInt()
+  originalAmount?: number
+
+  @ApiProperty({
+    required: false,
+    description: "Original reserve of a draw, including when taking it out of that reserve.",
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  originalReserveId?: string
+
+  @ApiProperty({ required: false, description: "Reserve shown when previewing a draw." })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  reserveId?: string
+
+  @ApiProperty({
+    required: false,
+    description: "Signed balance in whole CZK before this draw, excluding the draw being edited.",
+  })
+  @IsOptional()
+  @IsInt()
+  reserveBalance?: number
 
   @ApiProperty({ required: false })
   @IsOptional()
@@ -88,9 +145,27 @@ export class ExpenseIdResponseDto {
   id!: string
 }
 
+export class ExpenseDraftResponseDto {
+  @ApiProperty({ description: "Stable expense ID for this draft, even before the write commits." })
+  expectedId!: string
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: "Null if never saved or since deleted.",
+  })
+  id!: string | null
+}
+
 export class CreatedExpenseResponseDto extends ExpenseIdResponseDto {
   @ApiProperty({ description: "How much the expense added to the costs of the event (D-211)" })
   forecastChange!: number
+
+  @ApiProperty({
+    required: false,
+    description: "The expense was already recorded. This request added no costs.",
+  })
+  replayed?: boolean
 }
 
 class ReceiptMetadataDto implements ReceiptMetadata {
@@ -101,6 +176,8 @@ class ReceiptMetadataDto implements ReceiptMetadata {
 
 export class ExpenseDto {
   @ApiProperty() id!: string
+  @ApiProperty({ description: "Version to send when editing or deleting this expense" })
+  version!: string
   @ApiProperty() amount!: number
   @ApiProperty({ format: "date" }) date!: string
   @ApiProperty({ nullable: true, type: String }) description!: string | null
@@ -112,6 +189,7 @@ export class ExpenseDto {
     const { id, amount, date, description, receipts, receiptFileName, receiptContentType } = expense
     return {
       id,
+      version: expense.updatedAt.toISOString(),
       amount,
       date: isoDate(date),
       description,
