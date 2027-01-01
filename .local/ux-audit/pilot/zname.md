@@ -20,3 +20,8 @@ Před během obnovte: `gh issue list --state open --limit 300` a `gh pr list`. S
 - Obecné: D-198 „Jméno +N“, D-358 překročení hodnoty, D-395, D-399.
 
 Nález proti platnému rozhodnutí je přípustný jen s novým důkazem z průchodu (agent kvůli němu selhal nebo bloudil). Označte ho „proti D-xxx“, rozhodne PM.
+
+**Rozhodnuto po pilotu** (PM, 1. 1. 2027, `out/rozhodnuti.md`)
+
+- Nechat, jak je, nehlásit znovu: N01, N03, N04, N06, N08, N13, N14.
+- Opravují #1547 až #1553.

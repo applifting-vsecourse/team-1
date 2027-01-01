@@ -1,6 +1,6 @@
 # Pilot UX auditu: podání přihlášky a platby
 
-Stav: pilot proběhl 31. 12. 2026 na 76379fcfd, čeká se na rozhodnutí PM. Nic v aplikaci se nemění, audit jen vytváří nálezy. Přehled a stav je v ticketu #1543.
+Stav: pilot proběhl 31. 12. 2026 na 76379fcfd, PM 1. 1. 2027 rozhodl o nálezech i cílech (`out/rozhodnuti.md`). Nic v aplikaci se nemění, audit jen vytváří nálezy. Přehled a stav je v ticketu #1543.
 
 ## Výsledky
 
