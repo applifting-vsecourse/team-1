@@ -17,12 +17,14 @@ export function useWithdrawal({
   applicationId,
   terms,
   initialTermId,
+  onSaved,
   onClose,
 }: {
   applicationId: string
   terms: TermStatusDetail[]
   /** Null withdraws from the whole application. */
   initialTermId: string | null
+  onSaved?: () => void
   onClose: () => void
 }) {
   const { t } = useTranslation("eventOverview")
@@ -56,6 +58,7 @@ export function useWithdrawal({
           queryKey: applicationKeys.transport(applicationId, "organizer"),
         }),
       ])
+      onSaved?.()
     },
   })
 

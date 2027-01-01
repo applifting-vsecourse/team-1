@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { lockEventOfApplication } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import {
   FIXED_PAYMENT_DATE_SELECT,
@@ -154,6 +155,7 @@ export class PaymentRemindersRepository {
     const { applicationId, organizationId, termIds, now, unsentIds = [] } = input
     const dependsOnAutomation = input.dependsOnAutomation ?? sender === null
     return this.prisma.$transaction(async (tx) => {
+      await lockEventOfApplication(tx, applicationId)
       await tx.$queryRaw`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`
       const current = await this.terms(tx, {
         id: { in: termIds },
