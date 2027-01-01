@@ -27,13 +27,43 @@ export type ExpenseInput = Pick<Expense, "amount" | "date" | "description" | "fr
 
 export type DrawPreview = { reserveId?: string; reserveBalance?: number }
 
-export function expenseSourceError(
-  current: boolean,
-  edit: { originalFromReserve?: boolean; fromReserve?: boolean },
+export type OriginalExpense = {
+  originalFromReserve?: boolean
+  originalReserveId?: string
+  originalAmount?: number
+}
+
+const sameExpense = (current: ExpenseInput, next: ExpenseInput): boolean =>
+  current.fromReserve === next.fromReserve &&
+  current.amount === next.amount &&
+  current.description === next.description &&
+  current.date.getTime() === next.date.getTime()
+
+/** A draw's preview excludes the edited amount, so it cannot detect a concurrent correction. */
+export function expenseEditError(
+  current: ExpenseInput,
+  edit: ExpenseInput & OriginalExpense,
+  currentReserveId?: string,
 ): ErrorCode | null {
-  // A retry after a lost response may already have the requested source.
-  if (current === (edit.fromReserve ?? false)) return null
-  return current === edit.originalFromReserve ? null : "COST_EXPENSE_SOURCE_CHANGED"
+  if (!current.fromReserve && !edit.fromReserve && !edit.originalFromReserve) return null
+  if (current.fromReserve !== edit.fromReserve && current.fromReserve !== edit.originalFromReserve)
+    return "COST_EXPENSE_SOURCE_CHANGED"
+  if (
+    typeof edit.originalFromReserve !== "boolean" ||
+    !Number.isSafeInteger(edit.originalAmount) ||
+    (edit.originalFromReserve && !edit.originalReserveId)
+  )
+    return "VALIDATION_FAILED"
+  if (
+    current.fromReserve &&
+    edit.originalFromReserve &&
+    currentReserveId !== edit.originalReserveId
+  )
+    return "COST_EXPENSE_SOURCE_CHANGED"
+  // The first attempt may already have saved the new source and amount before the response was lost.
+  if (sameExpense(current, edit)) return null
+  if (current.fromReserve !== edit.originalFromReserve) return "COST_EXPENSE_SOURCE_CHANGED"
+  return current.amount === edit.originalAmount ? null : "COST_EXPENSE_AMOUNT_CHANGED"
 }
 
 export function drawPreviewError(
@@ -60,10 +90,7 @@ export function matchesDraft(
 ): boolean {
   return (
     existing.costItemId === costItemId &&
-    existing.amount === expense.amount &&
-    existing.fromReserve === expense.fromReserve &&
-    existing.description === expense.description &&
-    existing.date.getTime() === expense.date.getTime() &&
+    sameExpense(existing, expense) &&
     existing.receipts.length === receipts.additions.length &&
     existing.receipts.every((file, index) => file.id === receipts.additions[index]?.id)
   )

@@ -10,7 +10,7 @@ import {
   type ListedCostItem,
   type Reserve,
 } from "@/features/economics/api/costs"
-import { closingChange, signedCzk } from "@/features/economics/lib/closing"
+import { signedCzk } from "@/features/economics/lib/closing"
 
 type Closing = { isClosed: boolean } & ({ item: ListedCostItem } | { reserve: Reserve })
 
@@ -19,12 +19,10 @@ export function useCostClosing(eventId: string) {
   const client = useQueryClient()
 
   return useMutation({
-    mutationFn: async (target: Closing) => {
-      if ("reserve" in target) return setReserveClosed(eventId, target.reserve.id, target.isClosed)
-      await setCostItemClosed(eventId, target.item.id, target.isClosed)
-      const delta = closingChange(target.item)
-      return target.isClosed ? delta : -delta
-    },
+    mutationFn: (target: Closing) =>
+      "reserve" in target
+        ? setReserveClosed(eventId, target.reserve.id, target.isClosed)
+        : setCostItemClosed(eventId, target.item.id, target.isClosed),
     onSuccess: (change, target) => {
       const prefix = "item" in target ? "closed" : "reserve.closed"
       const action = target.isClosed ? "closed" : "reopened"

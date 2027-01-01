@@ -393,7 +393,7 @@ describe("expenses of cost items (integration)", () => {
       const { id } = (await created.json()) as { id: string }
       const edit = (body: object) => send("PUT", `${path}/${id}`, olga, { ...input, ...body })
       const draw = { fromReserve: true, reserveId, reserveBalance: 100 }
-      const move = { ...draw, originalFromReserve: false }
+      const move = { ...draw, originalFromReserve: false, originalAmount: input.amount }
       expect((await edit(move)).status).toBe(200)
       expect((await edit(move)).status).toBe(200)
       const before = await overview()
@@ -408,15 +408,92 @@ describe("expenses of cost items (integration)", () => {
       expect((await edit({ description: "Old client" })).status).toBe(409)
       expect(await overview()).toEqual(before)
 
-      const undo = { fromReserve: false, originalFromReserve: true }
+      const undo = {
+        fromReserve: false,
+        originalFromReserve: true,
+        originalAmount: input.amount,
+        originalReserveId: reserveId,
+      }
       expect((await edit(undo)).status).toBe(200)
       expect((await edit(undo)).status).toBe(200)
-      const reverse = await edit({ ...draw, description: "New", originalFromReserve: true })
+      const reverse = await edit({ ...undo, ...draw, description: "New" })
       expect(reverse.status).toBe(409)
       expect(await code(reverse)).toBe("COST_EXPENSE_SOURCE_CHANGED")
       expect((await overview()).reserve?.expenses).toEqual([])
     },
   )
+
+  it.each([true, false])(
+    "preserves a corrected draw when a stale description is saved (item=%s)",
+    async (assigned) => {
+      const reserveId = await addReserve(100)
+      const path = assigned ? expenses(bus) : unassigned()
+      const draw = {
+        amount: 80,
+        date: "2026-11-20",
+        fromReserve: true,
+        reserveId,
+        reserveBalance: 100,
+      }
+      const created = await send("POST", path, olga, draw)
+      expect(created.status).toBe(201)
+      const { id } = (await created.json()) as { id: string }
+      const edit = {
+        ...draw,
+        originalFromReserve: true,
+        originalReserveId: reserveId,
+        originalAmount: 80,
+      }
+      const save = (changes: object) => send("PUT", `${path}/${id}`, olga, { ...edit, ...changes })
+      expect((await save({ amount: 150 })).status).toBe(200)
+      expect((await save({ amount: 150 })).status).toBe(200)
+      const before = await overview()
+      expect(before.reserve).toMatchObject({ paid: 150, overdrawn: 50 })
+      const stale = await save({ description: "Fuel" })
+      expect(stale.status).toBe(409)
+      expect(await code(stale)).toBe("COST_EXPENSE_AMOUNT_CHANGED")
+      expect((await save({ originalAmount: undefined })).status).toBe(400)
+      expect(await overview()).toEqual(before)
+    },
+  )
+
+  it("does not remove an expense from the replacement reserve with an old confirmation", async () => {
+    const first = await addReserve(100)
+    const input = {
+      amount: 80,
+      date: "2026-11-20",
+      fromReserve: true,
+      reserveId: first,
+      reserveBalance: 100,
+    }
+    const created = await send("POST", unassigned(), olga, input)
+    expect(created.status).toBe(201)
+    const { id } = (await created.json()) as { id: string }
+    const path = `${unassigned()}/${id}`
+    const undo = {
+      amount: 80,
+      date: input.date,
+      originalAmount: 80,
+      originalReserveId: first,
+      originalFromReserve: true,
+      fromReserve: false,
+    }
+    expect((await send("PUT", path, olga, undo)).status).toBe(200)
+    expect((await send("DELETE", `${reservePath()}?reserveId=${first}`, olga)).status).toBe(204)
+    const second = await addReserve(100)
+    const move = { ...input, reserveId: second, originalAmount: 80, originalFromReserve: false }
+    expect((await send("PUT", path, olga, move)).status).toBe(200)
+    const before = await overview()
+    expect(before.reserve).toMatchObject({ id: second, paid: 80 })
+    const stale = await send("PUT", path, olga, undo)
+    expect(stale.status).toBe(409)
+    expect(await code(stale)).toBe("COST_EXPENSE_SOURCE_CHANGED")
+    expect((await send("PUT", path, olga, { ...undo, originalReserveId: undefined })).status).toBe(
+      400,
+    )
+    expect(await overview()).toEqual(before)
+    expect((await send("PUT", path, olga, { ...undo, originalReserveId: second })).status).toBe(200)
+  })
 
   it("rejects draws with missing or stale previews and allows a confirmed overdraft", async () => {
     const reserveId = await addReserve(100)
@@ -444,7 +521,14 @@ describe("expenses of cost items (integration)", () => {
     expect(await retry.json()).toMatchObject({ forecastChange: 30 })
 
     const edit = `${expenses()}/${first.id}`
-    const change = { ...draw, amount: 90, date: "2026-11-20" }
+    const change = {
+      ...draw,
+      amount: 90,
+      date: "2026-11-20",
+      originalFromReserve: true,
+      originalAmount: 80,
+      originalReserveId: reserveId,
+    }
     const outdated = await send("PUT", edit, olga, change)
     expect(outdated.status).toBe(409)
     expect(await code(outdated)).toBe("COST_RESERVE_CHANGED")
@@ -525,6 +609,8 @@ describe("expenses of cost items (integration)", () => {
       date: payload.date,
       fromReserve: false,
       originalFromReserve: true,
+      originalAmount: payload.amount,
+      originalReserveId: reserveId,
     }
     const blocked = await attachBatch("PUT", edit, [{ name: "third.png" }], {
       ...change,
@@ -1013,7 +1099,7 @@ describe("expenses of cost items (integration)", () => {
       const item = await addItem("Autobus", 5000)
       await record({ amount: 4590 }, item)
       const before = (await overview()).total.forecast
-      expect((await close(item)).status).toBe(204)
+      expect((await close(item)).status).toBe(200)
       expect(await listed(item)).toMatchObject({
         plan: 5000,
         paid: 4590,
@@ -1033,15 +1119,15 @@ describe("expenses of cost items (integration)", () => {
       const item = await addItem("Autobus", 5000)
       await record({ amount: 4590 }, item)
       await close(item)
-      expect((await reopen(item)).status).toBe(204)
+      expect((await reopen(item)).status).toBe(200)
       expect(await listed(item)).toMatchObject({ forecast: 5000, closed: false, saved: 0 })
     })
 
     it("closing a closed item and reopening an open one change nothing", async () => {
-      expect((await reopen()).status).toBe(204)
-      expect((await close()).status).toBe(204)
+      expect((await reopen()).status).toBe(200)
+      expect((await close()).status).toBe(200)
       const closedAt = (await prisma.costItem.findUniqueOrThrow({ where: { id: venue } })).closedAt
-      expect((await close()).status).toBe(204)
+      expect((await close()).status).toBe(200)
       expect((await prisma.costItem.findUniqueOrThrow({ where: { id: venue } })).closedAt).toEqual(
         closedAt,
       )
@@ -1077,7 +1163,7 @@ describe("expenses of cost items (integration)", () => {
       const { id } = (await created.json()) as { id: string }
       const edit = `${expenses()}/${id}`
       const photo = `${unassigned()}/${id}/receipt`
-      expect((await close()).status).toBe(204)
+      expect((await close()).status).toBe(200)
 
       const refused = [
         await attach("POST", expenses(), Uint8Array.from(png), "new.png"),

@@ -180,6 +180,8 @@ export type ReserveExpense = Reserve["expenses"][number]
 /** What the organizer enters, for a new expense and for a change of one. */
 export type ExpenseInput = Omit<Expense, "id" | "receipts"> & {
   originalFromReserve?: boolean
+  originalReserveId?: string
+  originalAmount?: number
   reserveId?: string
   reserveBalance?: number
   receipts?: File[]
@@ -248,9 +250,8 @@ export const deleteCostItem = async (
 }
 
 export const setCostItemClosed = async (eventId: string, itemId: string, isClosed: boolean) => {
-  await api.post(
-    `organizer/events/${eventId}/cost-items/${itemId}/${isClosed ? "close" : "reopen"}`,
-  )
+  const path = `organizer/events/${eventId}/cost-items/${itemId}/${isClosed ? "close" : "reopen"}`
+  return closingSchema.parse(await api.post(path).json()).forecastChange
 }
 
 const reservePath = (eventId: string) => `organizer/events/${eventId}/economics/reserve`

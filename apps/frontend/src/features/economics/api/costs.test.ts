@@ -124,7 +124,17 @@ it.each(["bus", null])("retries stale receipt removals on a draw for item %s", a
       : Response.json({ id: "expense" })
   })
 
-  const input = { amount: 150, date: expense.date, description: "Repairs", fromReserve: true }
+  const input = {
+    amount: 150,
+    date: expense.date,
+    description: "Repairs",
+    fromReserve: true,
+    originalAmount: 100,
+    originalFromReserve: true,
+    originalReserveId: "reserve",
+    reserveId: "reserve",
+    reserveBalance: 1000,
+  }
   await updateExpense("event", itemId, "expense", {
     ...input,
     removeReceiptIds: ["old", "current"],

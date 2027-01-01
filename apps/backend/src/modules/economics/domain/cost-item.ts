@@ -102,6 +102,13 @@ export const isClosed = ({ closedAt }: Pick<CostItem, "closedAt">): boolean => c
 export const forecastAmount = (plan: number, expensesTotal = 0, closed = false): number =>
   closed ? expensesTotal : Math.max(plan, expensesTotal)
 
+export const closingChange = (
+  plan: number,
+  paid: number,
+  wasClosed: boolean,
+  closed: boolean,
+): number => forecastAmount(plan, paid, closed) - forecastAmount(plan, paid, wasClosed)
+
 /** „Ušetřeno“: how much a closed item came under its plan. */
 export const savedAmount = (plan: number, paid: number, closed: boolean): number =>
   closed ? Math.max(plan - paid, 0) : 0

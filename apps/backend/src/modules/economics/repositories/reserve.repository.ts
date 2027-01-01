@@ -1,4 +1,3 @@
-import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Reserve } from "@/modules/economics/domain/reserve"
 import { Injectable } from "@nestjs/common"
@@ -7,11 +6,11 @@ const select = { id: true, amount: true, closedAt: true } as const
 
 @Injectable()
 export class ReserveRepository {
-  constructor(private readonly prisma: PrismaService) {}
-
-  findByEvent(eventId: string, organizationId: string, tx?: Transaction): Promise<Reserve | null> {
-    const client = tx ? prismaTransaction(tx) : this.prisma
-    return client.eventReserve.findFirst({ where: { eventId, organizationId }, select })
+  findByEvent(eventId: string, organizationId: string, tx: Transaction): Promise<Reserve | null> {
+    return prismaTransaction(tx).eventReserve.findFirst({
+      where: { eventId, organizationId },
+      select,
+    })
   }
 
   async drawn(tx: Transaction, eventId: string, organizationId: string): Promise<number> {

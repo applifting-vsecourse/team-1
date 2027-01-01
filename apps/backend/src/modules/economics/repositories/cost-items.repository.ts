@@ -1,4 +1,3 @@
-import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { COUNTED_PARTICIPATION_STATUSES } from "@/modules/applications/domain/evaluation"
@@ -34,19 +33,20 @@ export const countParticipations = (
 
 @Injectable()
 export class CostItemsRepository {
-  constructor(private readonly prisma: PrismaService) {}
-
-  findByEvent(eventId: string, organizationId: string, tx?: Transaction): Promise<CostItem[]> {
-    const client = tx ? prismaTransaction(tx) : this.prisma
-    return client.costItem.findMany({
+  findByEvent(eventId: string, organizationId: string, tx: Transaction): Promise<CostItem[]> {
+    return prismaTransaction(tx).costItem.findMany({
       where: { eventId, organizationId },
       select,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     })
   }
 
-  async findTermPayments(eventId: string, organizationId: string): Promise<EventResultTerm[]> {
-    const rows = await this.prisma.applicationTerm.findMany({
+  async findTermPayments(
+    eventId: string,
+    organizationId: string,
+    tx: Transaction,
+  ): Promise<EventResultTerm[]> {
+    const rows = await prismaTransaction(tx).applicationTerm.findMany({
       where: { organizationId, application: { eventId, organizationId } },
       select: {
         status: true,
@@ -65,8 +65,12 @@ export class CostItemsRepository {
   }
 
   /** Prices and rooms of the terms that are not cancelled, for the estimate (D-216). */
-  findEstimateTerms(eventId: string, organizationId: string): Promise<EstimateTerm[]> {
-    return this.prisma.term.findMany({
+  findEstimateTerms(
+    eventId: string,
+    organizationId: string,
+    tx: Transaction,
+  ): Promise<EstimateTerm[]> {
+    return prismaTransaction(tx).term.findMany({
       where: { eventId, organizationId, cancelledAt: null },
       select: { priceCzk: true, rooms: { select: ROOM_CAPACITY_SELECT } },
     })

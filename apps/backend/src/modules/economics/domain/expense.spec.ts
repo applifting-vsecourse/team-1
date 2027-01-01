@@ -4,7 +4,7 @@ import {
   checkExpense,
   drawPreviewError,
   Expense,
-  expenseSourceError,
+  expenseEditError,
   matchesDraft,
   MAX_EXPENSE_DESCRIPTION_LENGTH,
 } from "./expense"
@@ -30,25 +30,61 @@ const expense = (costItemId: string, amount: number): Expense => ({
   fromReserve: false,
 })
 
-describe("expenseSourceError", () => {
+describe("expenseEditError", () => {
+  const ordinary = expense("bus", 80)
+  const draw = { ...ordinary, fromReserve: true }
+  const original = { originalFromReserve: true, originalReserveId: "A", originalAmount: 80 }
+
   it.each([true, false])(
-    "guards a source change from reserve=%s in either direction",
-    (current) => {
-      const change = { fromReserve: !current, originalFromReserve: current }
-      expect(expenseSourceError(current, change)).toBeNull()
-      expect(expenseSourceError(!current, change)).toBeNull()
-      expect(expenseSourceError(current, { fromReserve: !current })).toBe(
+    "guards the funding source and permits an identical retry (original draw=%s)",
+    (fromReserve) => {
+      const current = fromReserve ? draw : ordinary
+      const change = {
+        ...current,
+        fromReserve: !fromReserve,
+        originalFromReserve: fromReserve,
+        originalReserveId: fromReserve ? "A" : undefined,
+        originalAmount: 80,
+      }
+      expect(expenseEditError(current, change, "A")).toBeNull()
+      expect(expenseEditError(change, change, "A")).toBeNull()
+      expect(expenseEditError(change, { ...change, description: "Different" }, "A")).toBe(
         "COST_EXPENSE_SOURCE_CHANGED",
       )
-      expect(expenseSourceError(current, { ...change, originalFromReserve: !current })).toBe(
+      expect(expenseEditError(current, { ...change, originalFromReserve: !fromReserve }, "A")).toBe(
         "COST_EXPENSE_SOURCE_CHANGED",
       )
     },
   )
 
   it("keeps ordinary edits compatible without letting them remove a new draw", () => {
-    expect(expenseSourceError(false, {})).toBeNull()
-    expect(expenseSourceError(true, {})).toBe("COST_EXPENSE_SOURCE_CHANGED")
+    expect(expenseEditError(ordinary, { ...ordinary, amount: 25 })).toBeNull()
+    expect(expenseEditError(draw, ordinary, "A")).toBe("COST_EXPENSE_SOURCE_CHANGED")
+  })
+
+  it("checks the original reserve even when unchecking or reselecting the same expense", () => {
+    for (const edit of [ordinary, draw]) {
+      expect(expenseEditError(draw, { ...edit, ...original }, "B")).toBe(
+        "COST_EXPENSE_SOURCE_CHANGED",
+      )
+      expect(
+        expenseEditError(draw, { ...edit, ...original, originalReserveId: undefined }, "A"),
+      ).toBe("VALIDATION_FAILED")
+    }
+  })
+
+  it("protects a corrected amount while allowing an exact retry after a lost response", () => {
+    const changed = { ...draw, amount: 150 }
+    expect(expenseEditError(changed, { ...draw, ...original, description: "Fuel" }, "A")).toBe(
+      "COST_EXPENSE_AMOUNT_CHANGED",
+    )
+    expect(expenseEditError(changed, { ...changed, ...original }, "A")).toBeNull()
+    expect(
+      expenseEditError(draw, { ...changed, ...original, originalAmount: undefined }, "A"),
+    ).toBe("VALIDATION_FAILED")
+    expect(
+      expenseEditError(ordinary, { ...draw, originalFromReserve: false, originalAmount: 30 }, "A"),
+    ).toBe("COST_EXPENSE_AMOUNT_CHANGED")
   })
 })
 

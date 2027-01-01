@@ -194,6 +194,8 @@ describe("budget reserve (integration)", () => {
         amount: 10_993,
         date: "2026-11-25",
         originalFromReserve: true,
+        originalAmount: 10_991,
+        originalReserveId: reserveId,
         fromReserve: true,
         reserveId,
         reserveBalance: 10_989,
@@ -225,7 +227,13 @@ describe("budget reserve (integration)", () => {
       const reserveId = await createReserve(10_991)
       const { id } = (await (await draw(10_991, null)).json()) as { id: string }
       const path = `${event()}/expenses/${id}`
-      const edit = { amount: 2, date: "2026-11-25", originalFromReserve: true }
+      const edit = {
+        amount: 2,
+        date: "2026-11-25",
+        originalFromReserve: true,
+        originalReserveId: reserveId,
+        originalAmount: 10_991,
+      }
       const result = await send("PUT", path, olga, {
         ...edit,
         fromReserve: true,
@@ -233,7 +241,9 @@ describe("budget reserve (integration)", () => {
         reserveBalance: 10_991,
       })
       expect(result.status).toBe(200)
-      await expectRejected(await send("PUT", path, olga, { ...edit, fromReserve: false }))
+      await expectRejected(
+        await send("PUT", path, olga, { ...edit, originalAmount: 2, fromReserve: false }),
+      )
       expect(await overview()).toMatchObject({
         reserve: { paid: 2, expenses: [{ id, amount: 2 }] },
         unassignedExpenses: { paid: 0 },
@@ -454,6 +464,8 @@ describe("budget reserve (integration)", () => {
         amount: 4750,
         date: "2026-11-25",
         originalFromReserve: true,
+        originalReserveId: reserveId,
+        originalAmount: 4750,
         fromReserve: false,
       })
       expect(ordinary.status).toBe(200)
@@ -465,6 +477,7 @@ describe("budget reserve (integration)", () => {
             amount: 5000,
             date: "2026-11-25",
             originalFromReserve: false,
+            originalAmount: 4750,
             fromReserve: true,
             reserveId,
             reserveBalance: 20_000,
@@ -480,6 +493,8 @@ describe("budget reserve (integration)", () => {
         amount: 4750,
         date: "2026-11-25",
         originalFromReserve: true,
+        originalReserveId: reserveId,
+        originalAmount: 4750,
         fromReserve: false,
       })
       expect(result.status).toBe(200)
@@ -499,11 +514,13 @@ describe("budget reserve (integration)", () => {
         amount: 100,
         date: "2026-11-25",
         originalFromReserve: true,
+        originalReserveId: reserveId,
+        originalAmount: 4750,
         fromReserve: true,
         reserveId,
         reserveBalance: 20_000,
       }
-      expect((await send("POST", `${item}/close`, olga)).status).toBe(204)
+      expect((await send("POST", `${item}/close`, olga)).status).toBe(200)
       for (const response of [
         await draw(100, bus),
         await send("PUT", path, olga, edit),
@@ -514,7 +531,7 @@ describe("budget reserve (integration)", () => {
         expect(await code(response)).toBe("COST_ITEM_CLOSED")
       }
       expect((await overview()).reserve?.paid).toBe(4750)
-      expect((await send("POST", `${item}/reopen`, olga)).status).toBe(204)
+      expect((await send("POST", `${item}/reopen`, olga)).status).toBe(200)
       expect((await send("PUT", path, olga, edit)).status).toBe(200)
       expect((await send("DELETE", path, olga)).status).toBe(204)
     })

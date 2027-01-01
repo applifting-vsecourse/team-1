@@ -1,8 +1,7 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
-import { isClosed } from "@/modules/economics/domain/cost-item"
+import { closingChange, isClosed } from "@/modules/economics/domain/cost-item"
 import {
   checkReserve,
-  reserveClosingChange,
   reserveDeletionError,
   reserveSaveError,
 } from "@/modules/economics/domain/reserve"
@@ -65,10 +64,11 @@ export class ReserveService {
     return this.unitOfWork.forEvent(eventId, async (tx) => {
       const current = await this.reserves.findByEvent(eventId, organizationId, tx)
       if (!current || current.id !== reserveId) throw this.forbidden()
-      if (isClosed(current) === closed) return { forecastChange: 0 }
+      const wasClosed = isClosed(current)
+      if (wasClosed === closed) return { forecastChange: 0 }
       // Another draw may have changed the balance since the organizer loaded the list.
       const drawn = await this.reserves.drawn(tx, eventId, organizationId)
-      const forecastChange = reserveClosingChange(current, drawn, closed)
+      const forecastChange = closingChange(current.amount, drawn, wasClosed, closed)
       if (forecastChange > 0) {
         await this.totals.assertExact(tx, eventId, organizationId, {
           reserve: { amount: current.amount },

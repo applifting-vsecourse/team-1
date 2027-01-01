@@ -10,6 +10,7 @@ import {
   createExpense,
   expenseDraftQueryOptions,
   updateExpense,
+  type Expense,
   type ExpenseInput,
   type Reserve,
 } from "@/features/economics/api/costs"
@@ -18,22 +19,30 @@ export function useExpenseMutation(
   eventId: string,
   itemId: string | null,
   reserve?: Reserve | null,
-  expenseId?: string,
+  expense?: Expense,
 ) {
   const client = useQueryClient()
+  // Unticking or selecting a replacement must not change which reserve the edit started from.
+  const [originalReserveId] = useState(expense?.fromReserve ? reserve?.id : undefined)
   // A refresh can replace the selected reserve with another showing exactly the same balance.
   const [reserveId, setReserveId] = useState(reserve?.id)
   const draftKey = useRef<string | undefined>(undefined)
   const [unconfirmedKey, setUnconfirmedKey] = useState<string | null>(null)
   const draft = useQuery(expenseDraftQueryOptions(eventId, unconfirmedKey))
-  const drawId = expenseId ?? draft.data?.id
+  const drawId = expense?.id ?? draft.data?.id
   const drawn = reserve?.expenses.find(({ id }) => id === drawId)?.amount ?? 0
   // Editing or retrying replaces the draw already included in the paid total.
   const reserveBalance = reserve ? reserve.amount - reserve.paid + drawn : 0
   const mutation = useMutation({
     mutationFn: async (input: ExpenseInput) => {
-      if (expenseId) {
-        await updateExpense(eventId, itemId, expenseId, input)
+      if (expense) {
+        await updateExpense(eventId, itemId, expense.id, {
+          ...input,
+          originalFromReserve:
+            reserve || expense.fromReserve ? Boolean(expense.fromReserve) : undefined,
+          originalReserveId,
+          originalAmount: expense.fromReserve || input.fromReserve ? expense.amount : undefined,
+        })
         return null
       }
       // Even a receipt-free expense can be retried after another organizer adds a reserve.

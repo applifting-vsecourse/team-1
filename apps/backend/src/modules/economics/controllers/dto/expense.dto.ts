@@ -60,6 +60,23 @@ export class ExpenseRequestDto {
   @IsBoolean()
   originalFromReserve?: boolean
 
+  @ApiProperty({
+    required: false,
+    description: "Amount when opening an expense to edit a draw or its funding source.",
+  })
+  @IsOptional()
+  @IsInt()
+  originalAmount?: number
+
+  @ApiProperty({
+    required: false,
+    description: "Original reserve of a draw, including when taking it out of that reserve.",
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  originalReserveId?: string
+
   @ApiProperty({ required: false, description: "Reserve shown when previewing a draw." })
   @IsOptional()
   @IsString()

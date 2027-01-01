@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -725,24 +725,53 @@ describe("CostsPage · expense from the reserve", () => {
     expect(writes[0]![2]).toMatchObject({ reserveId: "replacement", reserveBalance: 200 })
   })
 
-  it("does not turn a rejected draw into an ordinary expense on retry", async () => {
+  it("waits for the reopened reserve preview before retrying a rejected draw", async () => {
     const user = userEvent.setup()
-    const list = overview(reserveOf(20_000))
+    const list = overview(reserveOf(100))
     const writes = renderPage(list, () => {
-      list.reserve = reserveOf(20_000, [], true)
+      if (writes.length > 1) return json({ id: "saved", forecastChange: 20 }, 201)
+      list.reserve = reserveOf(100, [], true)
       return json({ code: "COST_RESERVE_CLOSED" }, 409)
     })
     const table = within(await screen.findByRole("table"))
     await user.click(table.getByRole("button", { name: "Record expense: Budget reserve" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Record expense" }))
-    await user.type(dialog.getByLabelText("Amount (CZK) *"), "10")
+    const amount = dialog.getByLabelText("Amount (CZK) *")
+    await user.type(amount, "10")
     const submit = dialog.getByRole("button", { name: "Record expense" })
     await user.click(submit)
-    await waitFor(() => expect(submit).toBeEnabled())
+    await dialog.findByRole("alert")
     expect(dialog.getByRole("checkbox", { name: "Pay from the budget reserve" })).toBeChecked()
+    expect(submit).toBeDisabled()
+    list.reserve = reserveOf(100)
+    await user.clear(amount)
+    await user.type(amount, "120{Enter}")
+    fireEvent.submit(submit.closest("form")!)
+    await user.click(submit)
+    expect(writes).toHaveLength(1)
+
+    window.dispatchEvent(new Event("visibilitychange"))
+    await dialog.findByText("Reserve overdraft: CZK 20")
+    expect(submit).toBeEnabled()
     await user.click(submit)
     await waitFor(() => expect(writes).toHaveLength(2))
-    expect(writes[1]![2]).toMatchObject({ fromReserve: true })
+    expect(writes[1]![2]).toMatchObject({ fromReserve: true, amount: 120, reserveBalance: 100 })
+  })
+
+  it("allows an explicit switch to an ordinary expense after the reserve disappears", async () => {
+    const list = overview(reserveOf(100))
+    const { user, writes, dialog } = await open(list, "Record expense: Budget reserve")
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "80")
+    list.reserve = null
+    window.dispatchEvent(new Event("visibilitychange"))
+    await dialog.findByText(/There is no budget reserve/)
+    const submit = dialog.getByRole("button", { name: "Record expense" })
+    expect(submit).toBeDisabled()
+    await user.click(dialog.getByRole("checkbox", { name: "Pay from the budget reserve" }))
+    expect(submit).toBeEnabled()
+    await user.click(submit)
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(writes[0]![2]).not.toHaveProperty("fromReserve")
   })
 
   it("has no choice once the reserve is closed", async () => {
@@ -760,6 +789,79 @@ describe("CostsPage · changing a draw", () => {
     await user.click(table.getByRole("button", { name: "Show expenses: Budget reserve" }))
     return { user, writes, table }
   }
+
+  it("keeps the original amount when a refresh changes the draw during a description edit", async () => {
+    const list = overview(reserveOf(100, [draw("d1", 80, "Fuel", null)]))
+    const { user, writes, table } = await expand(list, () =>
+      json({ code: "COST_EXPENSE_AMOUNT_CHANGED" }, 409),
+    )
+    await user.click(table.getByRole("button", { name: "Edit expense: Fuel" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.type(dialog.getByLabelText("Description"), " receipt")
+    list.reserve = reserveOf(100, [draw("d1", 20, "Fuel", null)])
+    window.dispatchEvent(new Event("visibilitychange"))
+    await table.findByText("Left: CZK 80")
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    expect(await dialog.findByRole("alert")).toHaveTextContent("The expense amount has changed")
+    expect(writes[0]![2]).toMatchObject({
+      description: "Fuel receipt",
+      originalAmount: 80,
+      originalReserveId: "reserve",
+      reserveBalance: 100,
+    })
+  })
+
+  it("keeps the original reserve when a replacement is selected and then unticked", async () => {
+    const drawToEdit = draw("d1", 80, "Fuel", null)
+    const list = overview(reserveOf(100, [drawToEdit]))
+    const { user, writes, table } = await expand(list, () =>
+      json({ code: "COST_EXPENSE_SOURCE_CHANGED" }, 409),
+    )
+    await user.click(table.getByRole("button", { name: "Edit expense: Fuel" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    const box = dialog.getByRole("checkbox", { name: "Pay from the budget reserve" })
+    const save = dialog.getByRole("button", { name: "Save" })
+    list.reserve = { ...reserveOf(200, [drawToEdit]), id: "replacement" }
+    window.dispatchEvent(new Event("visibilitychange"))
+    await dialog.findByText(/Left in the reserve: CZK 200/)
+    await user.click(box)
+    await user.click(box)
+    await user.click(save)
+    await dialog.findByRole("alert")
+    expect(writes[0]![2]).toMatchObject({ reserveId: "replacement", originalReserveId: "reserve" })
+    await user.click(box)
+    await user.click(save)
+    await waitFor(() => expect(writes).toHaveLength(2))
+    expect(writes[1]![2]).toMatchObject({ fromReserve: false, originalReserveId: "reserve" })
+    expect(writes[1]![2]).not.toHaveProperty("reserveId")
+  })
+
+  it("sends the original amount when moving an ordinary expense into the reserve", async () => {
+    const user = userEvent.setup()
+    const list = overview(reserveOf(100))
+    list.categories[0]!.items[0]!.expenses = [
+      { ...draw("d1", 80, "Fuel", "bus"), fromReserve: false },
+    ]
+    const writes = renderPage(list)
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "Show expenses: Bus" }))
+    await user.click(table.getByRole("button", { name: "Edit expense: Fuel" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    const amount = dialog.getByLabelText("Amount (CZK) *")
+    await user.clear(amount)
+    await user.type(amount, "90")
+    await user.click(dialog.getByRole("checkbox", { name: "Pay from the budget reserve" }))
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(writes[0]![2]).toMatchObject({
+      originalAmount: 80,
+      amount: 90,
+      originalFromReserve: false,
+      fromReserve: true,
+      reserveId: "reserve",
+    })
+    expect(writes[0]![2]).not.toHaveProperty("originalReserveId")
+  })
 
   it("keeps the original source when another organizer moves an expense to the reserve", async () => {
     const user = userEvent.setup()
@@ -815,7 +917,13 @@ describe("CostsPage · changing a draw", () => {
         [
           "PUT",
           path,
-          expect.objectContaining({ amount: 4750, fromReserve: false, originalFromReserve: true }),
+          expect.objectContaining({
+            amount: 4750,
+            fromReserve: false,
+            originalFromReserve: true,
+            originalAmount: 4750,
+            originalReserveId: "reserve",
+          }),
         ],
       ]),
     )
@@ -879,6 +987,8 @@ describe("CostsPage · changing a draw", () => {
             amount: 10,
             fromReserve: true,
             originalFromReserve: true,
+            originalAmount: 5,
+            originalReserveId: "reserve",
             reserveId: "reserve",
             reserveBalance: -25,
           }),

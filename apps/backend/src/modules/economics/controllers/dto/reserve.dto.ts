@@ -25,11 +25,6 @@ export class ReserveIdResponseDto {
   @ApiProperty() id!: string
 }
 
-export class ReserveClosingResponseDto {
-  @ApiProperty({ description: "Signed change in event costs in CZK, zero on a repeated request." })
-  forecastChange!: number
-}
-
 class ReserveExpenseDto extends ExpenseDto {
   @ApiProperty() fromReserve!: boolean
   @ApiProperty({ nullable: true, type: String, description: "The item it was drawn for, if any" })

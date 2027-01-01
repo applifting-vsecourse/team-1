@@ -1,5 +1,5 @@
+import { CostClosingResponseDto } from "@/modules/economics/controllers/dto/cost-item.dto"
 import {
-  ReserveClosingResponseDto,
   ReserveIdResponseDto,
   ReserveRequestDto,
 } from "@/modules/economics/controllers/dto/reserve.dto"
@@ -67,12 +67,12 @@ export class OrganizerReserveController {
   @Post("close")
   @HttpCode(200)
   @ApiOperation({ summary: "Close the reserve: it counts only what was drawn (D-212)" })
-  @ApiResponse({ status: 200, type: ReserveClosingResponseDto })
+  @ApiResponse({ status: 200, type: CostClosingResponseDto })
   close(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Query("reserveId") reserveId: string,
-  ): Promise<ReserveClosingResponseDto> {
+  ): Promise<CostClosingResponseDto> {
     return this.reserve.setClosed(user, eventId, reserveId, true)
   }
 
@@ -80,12 +80,12 @@ export class OrganizerReserveController {
   @HttpCode(200)
   @ApiResponse({ status: 400, description: "VALIDATION_FAILED" })
   @ApiOperation({ summary: "Reopen a closed reserve" })
-  @ApiResponse({ status: 200, type: ReserveClosingResponseDto })
+  @ApiResponse({ status: 200, type: CostClosingResponseDto })
   reopen(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Query("reserveId") reserveId: string,
-  ): Promise<ReserveClosingResponseDto> {
+  ): Promise<CostClosingResponseDto> {
     return this.reserve.setClosed(user, eventId, reserveId, false)
   }
 }

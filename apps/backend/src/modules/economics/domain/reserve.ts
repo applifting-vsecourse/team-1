@@ -1,4 +1,4 @@
-import { forecastAmount, isClosed, MAX_COST_AMOUNT_CZK } from "@/modules/economics/domain/cost-item"
+import { isClosed, MAX_COST_AMOUNT_CZK } from "@/modules/economics/domain/cost-item"
 import { ErrorCode } from "@/shared/errors/error-code"
 
 /** The same limit as an item (D-388). */
@@ -32,13 +32,6 @@ export function reserveSaveError(current: Reserve | null, reserveId?: string): E
   if (reserveId === undefined) return current ? "COST_RESERVE_CHANGED" : null
   if (!current || current.id !== reserveId) return "FORBIDDEN"
   return isClosed(current) ? "COST_RESERVE_CLOSED" : null
-}
-
-export function reserveClosingChange(reserve: Reserve, drawn: number, closed: boolean): number {
-  return (
-    forecastAmount(reserve.amount, drawn, closed) -
-    forecastAmount(reserve.amount, drawn, isClosed(reserve))
-  )
 }
 
 /** Both assigning an expense to the reserve and taking one out change its draws (D-396). */

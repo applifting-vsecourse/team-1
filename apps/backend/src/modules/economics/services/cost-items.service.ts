@@ -1,12 +1,14 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
   checkCostItem,
+  closingChange,
   CostItemInput,
   CostOverview,
   costOverview,
   countsParticipation,
   isClosed,
   paidAmount,
+  plannedAmount,
   PlannedCost,
 } from "@/modules/economics/domain/cost-item"
 import { Estimate, estimate } from "@/modules/economics/domain/estimate"
@@ -42,17 +44,18 @@ export class CostItemsService {
     eventId: string,
   ): Promise<CostOverview & { result: EventResult; estimate: Estimate; incomes: IncomeItem[] }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const [categories, items, terms, expenses, incomes, estimateTerms, reserve] = await Promise.all(
-      [
-        this.categories.findByEvent(eventId, organizationId),
-        this.items.findByEvent(eventId, organizationId),
-        this.items.findTermPayments(eventId, organizationId),
-        this.expenses.findByEvent(eventId, organizationId),
-        this.incomeItems.findByEvent(eventId, organizationId),
-        this.items.findEstimateTerms(eventId, organizationId),
-        this.reserves.findByEvent(eventId, organizationId),
-      ],
-    )
+    const [categories, items, terms, expenses, incomes, estimateTerms, reserve] =
+      await this.unitOfWork.readSnapshot((tx) =>
+        Promise.all([
+          this.categories.findByEvent(eventId, organizationId, tx),
+          this.items.findByEvent(eventId, organizationId, tx),
+          this.items.findTermPayments(eventId, organizationId, tx),
+          this.expenses.findByEvent(eventId, organizationId, tx),
+          this.incomeItems.findByEvent(eventId, organizationId, tx),
+          this.items.findEstimateTerms(eventId, organizationId, tx),
+          this.reserves.findByEvent(eventId, organizationId, tx),
+        ]),
+      )
     const participantCount = terms.filter(({ status }) => countsParticipation(status)).length
     const overview = costOverview(categories, items, participantCount, expenses, reserve)
     return {
@@ -97,33 +100,29 @@ export class CostItemsService {
     return { id }
   }
 
-  /** Closes the item: it counts only what was paid, until it is reopened (D-212). */
-  async close(user: Identity, eventId: string, id: string): Promise<void> {
-    await this.setClosed(user, eventId, id, true)
-  }
-
-  async reopen(user: Identity, eventId: string, id: string): Promise<void> {
-    await this.setClosed(user, eventId, id, false)
-  }
-
-  private async setClosed(
+  async setClosed(
     user: Identity,
     eventId: string,
     id: string,
     closed: boolean,
-  ): Promise<void> {
+  ): Promise<{ forecastChange: number }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    await this.unitOfWork.forEvent(eventId, async (tx) => {
-      const items = await this.items.findByEvent(eventId, organizationId, tx)
-      const current = items.find((item) => item.id === id)
+    return this.unitOfWork.forEvent(eventId, async (tx) => {
+      const current = await this.expenses.loadItem({ costItemId: id, eventId, organizationId }, tx)
       if (!current) throw this.forbidden()
-      if (isClosed(current) === closed) return
+      const { item, participantCount, paidBefore } = current
+      const wasClosed = isClosed(item)
+      if (wasClosed === closed) return { forecastChange: 0 }
       if (!closed) {
+        const items = await this.items.findByEvent(eventId, organizationId, tx)
         await this.totals.assertExact(tx, eventId, organizationId, {
-          items: items.map((item) => (item.id === id ? { ...item, closedAt: null } : item)),
+          items: items.map((row) => (row.id === id ? { ...row, closedAt: null } : row)),
         })
       }
+      const plan = plannedAmount(item, participantCount)
+      const forecastChange = closingChange(plan, paidBefore, wasClosed, closed)
       await this.items.setClosed(tx, id, eventId, organizationId, closed ? new Date() : null)
+      return { forecastChange }
     })
   }
 

@@ -53,8 +53,8 @@ export class ExpensesRepository {
   }
 
   /** Oldest day first; expenses of one day in the order they were recorded. */
-  async findByEvent(eventId: string, organizationId: string): Promise<Expense[]> {
-    const rows = await this.prisma.expense.findMany({
+  async findByEvent(eventId: string, organizationId: string, tx: Transaction): Promise<Expense[]> {
+    const rows = await prismaTransaction(tx).expense.findMany({
       where: { eventId, organizationId },
       select,
       orderBy: [{ date: "asc" }, { createdAt: "asc" }, { id: "asc" }],
@@ -144,14 +144,16 @@ export class ExpensesRepository {
   findForChange(
     tx: Transaction,
     key: ExpenseKey,
-  ): Promise<{
-    amount: number
-    fromReserve: boolean
-    costItem: { closedAt: Date | null } | null
-  } | null> {
+  ): Promise<(ExpenseInput & { costItem: { closedAt: Date | null } | null }) | null> {
     return prismaTransaction(tx).expense.findFirst({
       where: key,
-      select: { amount: true, fromReserve: true, costItem: { select: { closedAt: true } } },
+      select: {
+        amount: true,
+        fromReserve: true,
+        date: true,
+        description: true,
+        costItem: { select: { closedAt: true } },
+      },
     })
   }
 

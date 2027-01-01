@@ -1,6 +1,6 @@
 import { useId, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
@@ -117,10 +117,13 @@ export function ExpenseDialog({
     eventId,
     selectedItemId,
     reserve,
-    expense?.id,
+    expense,
   )
+  const isFromReserveChecked = useWatch({ control: form.control, name: "fromReserve" })
+  const isReserveUnavailable = !reserve || reserve.closed
   const receiptError = receiptErrorFromApi(mutation.error)
   const submit = form.handleSubmit(async (values) => {
+    if (isCheckingDraw || (values.fromReserve && isReserveUnavailable)) return
     receiptDraft.clearFeedback()
     let recorded
     try {
@@ -129,12 +132,7 @@ export function ExpenseDialog({
         amount: parseAmount(values.amount, language)!,
         date: values.date,
         description: values.description.trim() || null,
-        // A refresh may have closed or removed the reserve since the user ticked it.
         ...((values.fromReserve || reserve) && { fromReserve: values.fromReserve }),
-        ...(expense &&
-          (reserve ?? expense.fromReserve) && {
-            originalFromReserve: Boolean(expense.fromReserve),
-          }),
         ...(values.fromReserve && preview),
         ...receiptDraft.input,
       })
@@ -351,6 +349,7 @@ export function ExpenseDialog({
                 type="submit"
                 size="xl"
                 className="px-5"
+                disabled={isFromReserveChecked && isReserveUnavailable}
                 isPending={isPending || isCheckingDraw}
               >
                 {t(expense ? "edit.submit" : "expense.record")}

@@ -1,5 +1,6 @@
 import { Locale } from "@/core/email/locale"
 import {
+  CostClosingResponseDto,
   CostItemIdResponseDto,
   CostItemRequestDto,
   CostOverviewResponseDto,
@@ -99,32 +100,32 @@ export class OrganizerCostItemsController {
   }
 
   @Post(":itemId/close")
-  @HttpCode(204)
+  @HttpCode(200)
   @ApiOperation({
     summary:
       "Close a cost item: it counts only what was paid; closing a closed one changes nothing (US-821)",
   })
-  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 200, type: CostClosingResponseDto })
   close(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("itemId") itemId: string,
-  ): Promise<void> {
-    return this.items.close(user, eventId, itemId)
+  ): Promise<CostClosingResponseDto> {
+    return this.items.setClosed(user, eventId, itemId, true)
   }
 
   @Post(":itemId/reopen")
-  @HttpCode(204)
+  @HttpCode(200)
   @ApiResponse({ status: 400, description: "VALIDATION_FAILED" })
   @ApiOperation({
     summary: "Reopen a closed cost item; reopening an open one changes nothing (US-821)",
   })
-  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 200, type: CostClosingResponseDto })
   reopen(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("itemId") itemId: string,
-  ): Promise<void> {
-    return this.items.reopen(user, eventId, itemId)
+  ): Promise<CostClosingResponseDto> {
+    return this.items.setClosed(user, eventId, itemId, false)
   }
 }

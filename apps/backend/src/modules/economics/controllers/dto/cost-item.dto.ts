@@ -64,6 +64,11 @@ export class CostItemIdResponseDto {
   id!: string
 }
 
+export class CostClosingResponseDto {
+  @ApiProperty({ description: "Signed change in event costs in CZK, zero on a repeated request." })
+  forecastChange!: number
+}
+
 export class CostItemDto {
   @ApiProperty() id!: string
   @ApiProperty() name!: string

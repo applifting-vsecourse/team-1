@@ -1168,8 +1168,8 @@ describe("CostsPage · closing an item (D-212)", () => {
     )
   })
 
-  it("offers only „Reopen item“ and reopens", async () => {
-    const writes = renderPage(closedList())
+  it("offers only „Reopen item“ and reports the change returned by the server", async () => {
+    const writes = renderPage(closedList(), () => json({ forecastChange: 410 }))
     const user = userEvent.setup()
     const table = await findTable()
     await user.click(table.getByRole("button", { name: "More actions: Venue rental" }))
@@ -1184,7 +1184,7 @@ describe("CostsPage · closing an item (D-212)", () => {
     })
   })
 
-  it("closes an open item and says how much the costs changed", async () => {
+  it("reports the server change when another organizer moves an expense before closing", async () => {
     const list = overview({
       id: "print",
       amount: 4_590,
@@ -1193,7 +1193,7 @@ describe("CostsPage · closing an item (D-212)", () => {
       receipts: [],
     })
     Object.assign(list.categories[0]!.items[0]!, { plan: 5_000, amount: 5_000, forecast: 5_000 })
-    const writes = renderPage(list)
+    const writes = renderPage(list, () => json({ forecastChange: -20 }))
     const user = userEvent.setup()
     const table = await findTable()
     await user.click(table.getByRole("button", { name: "More actions: Venue rental" }))
@@ -1203,8 +1203,20 @@ describe("CostsPage · closing an item (D-212)", () => {
       expect(writes).toEqual([["POST", "cost-items/rent/close", undefined]])
     })
     await waitFor(() => {
-      expect(success).toHaveBeenCalledWith("Item closed · Event costs −CZK 410")
+      expect(success).toHaveBeenCalledWith("Item closed · Event costs −CZK 20")
     })
+  })
+
+  it("reports no change when another organizer has already reopened the item", async () => {
+    const user = userEvent.setup()
+    const success = vi.spyOn(notify, "success")
+    renderPage(closedList(), () => json({ forecastChange: 0 }))
+    const table = await findTable()
+    await user.click(table.getByRole("button", { name: "More actions: Venue rental" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Reopen item" }))
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith("Item reopened · Event costs unchanged"),
+    )
   })
 })
 

@@ -1,6 +1,7 @@
 import { CostCategory } from "./cost-category"
 import {
   checkCostItem,
+  closingChange,
   CostItem,
   costOverview,
   forecastAmount,
@@ -144,6 +145,15 @@ describe("a closed item (D-212)", () => {
 
   it("a new expense of a closed item changes the costs by its whole amount", () => {
     expect(forecastChange(5000, 4590, 100, true)).toBe(100)
+  })
+
+  it("changes the forecast of an item or reserve only by the unused amount on a transition", () => {
+    expect(closingChange(100, 80, false, true)).toBe(-20)
+    expect(closingChange(100, 80, true, false)).toBe(20)
+    expect(closingChange(100, 80, false, false)).toBe(0)
+    expect(closingChange(100, 80, true, true)).toBe(0)
+    expect(closingChange(100, 120, false, true)).toBe(0)
+    expect(closingChange(100, 120, true, false)).toBe(0)
   })
 })
 
