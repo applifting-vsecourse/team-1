@@ -251,7 +251,7 @@ export class BankStatementsService {
       amountCents: number
       previousReceiptId?: string
     },
-  ): Promise<void> {
+  ): Promise<{ overpaidCzk: number }> {
     const { applicationId, termId, amountCents, previousReceiptId = null } = input
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const transaction = await this.repository.findTransaction(
@@ -288,5 +288,6 @@ export class BankStatementsService {
     if (outcome === "CHANGED")
       throw new AppException(HttpStatus.CONFLICT, "BANK_TRANSACTION_CHANGED")
     this.emailQueue.kick()
+    return outcome
   }
 }

@@ -112,7 +112,7 @@ function renderPage(options: {
       return Promise.resolve(json({ previewAmountCents, candidates: options.candidates ?? [] }))
     }
     if (request.url.endsWith("/match")) {
-      const response = options.match?.() ?? new Response(null, { status: 204 })
+      const response = options.match?.() ?? json({ overpaidCzk: 0 })
       if (response.ok) rows = rows.filter((row) => !request.url.includes(`/${row.id}/`))
       const { reimportedCents } = options
       if (reimportedCents) rows = rows.map((row) => ({ ...row, amountCents: reimportedCents }))
@@ -176,9 +176,10 @@ describe("manual match of an unmatched payment (US-562)", () => {
   })
 
   it.each([
-    ["b1", 204, 4300, /11,900/, /CZK 0$/, /700/],
-    ["b1", 204, 5000, /11,900/, /CZK 0$/, /100/],
-    ["older", 204, 4300, /7,000/, /4,900/, /100/],
+    ["b1", 200, 4300, /11,900/, /CZK 0$/, /700/],
+    ["b1", 200, 5000, /11,900/, /CZK 0$/, /100/],
+    ["b1", 200, 5500, /11,900/, /CZK 0$/, /700/],
+    ["older", 200, 4300, /7,000/, /4,900/, /100/],
     ["b1", 409, 4300, /7,000/, /4,900/, /100/],
   ] as const)(
     "updates only the displayed import %s after HTTP %i with %i due",
@@ -188,8 +189,8 @@ describe("manual match of an unmatched payment (US-562)", () => {
         rows: [transaction("b1")],
         candidates: [{ ...jana, terms: [term("t1", 1, owed)] }],
         match: () =>
-          status === 204
-            ? new Response(null, { status })
+          status === 200
+            ? json({ overpaidCzk: owed === 5000 ? 0 : 600 })
             : json({ code: "BANK_TRANSACTION_CHANGED", message: "x" }, status),
       })
       await userEvent.upload(
@@ -201,9 +202,9 @@ describe("manual match of an unmatched payment (US-562)", () => {
       await userEvent.type(screen.getByLabelText("Find an application"), "Jana")
       await userEvent.click(await screen.findByRole("radio"))
       await userEvent.click(screen.getByRole("button", { name: "Assign payment" }))
-      if (status === 204) await screen.findByText("No unmatched payments.")
+      if (status === 200) await screen.findByText("No unmatched payments.")
       else await screen.findByRole("alert")
-      const isUpdated = status === 204 && statementId === "b1"
+      const isUpdated = status === 200 && statementId === "b1"
       expect(screen.getByText("Matched").parentElement?.nextElementSibling).toHaveTextContent(
         isUpdated ? "3 payments" : "2 payments",
       )
@@ -211,7 +212,7 @@ describe("manual match of an unmatched payment (US-562)", () => {
         isUpdated ? "0 payments" : "1 payment",
       )
       expect(screen.getByText("Overpayments").parentElement?.nextElementSibling).toHaveTextContent(
-        isUpdated && owed < 4900 ? "2 payments" : "1 payment",
+        isUpdated && owed !== 5000 ? "2 payments" : "1 payment",
       )
       expect(screen.getByText("Matched").parentElement).toHaveTextContent(matched)
       expect(screen.getByText("Unmatched").parentElement).toHaveTextContent(unmatched)

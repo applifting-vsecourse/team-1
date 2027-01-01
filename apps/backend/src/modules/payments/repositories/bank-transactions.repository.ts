@@ -250,7 +250,7 @@ export class BankTransactionsRepository {
    * and then finds it matched; the payment lock of `PaymentsRepository.record` is per application
    * only. The amount and currency are read from the locked row, so a re-import that changed them
    * meanwhile is honoured. Nothing is written when the transaction is not unmatched any more.
-   * @returns "ASSIGNED"; "NOT_ASSIGNABLE" when the locked row is not in whole crowns; "CHANGED" when
+   * @returns The additional overpayment; "NOT_ASSIGNABLE" when the locked row is not in whole crowns; "CHANGED" when
    * its amount is not the confirmed one; null when the transaction is not an unmatched one of this
    * event and organization.
    */
@@ -264,7 +264,7 @@ export class BankTransactionsRepository {
     previousReceiptId: string | null
     /** The amount the organizer saw when confirming. */
     amountCents: number
-  }): Promise<"ASSIGNED" | "NOT_ASSIGNABLE" | "CHANGED" | null> {
+  }): Promise<{ overpaidCzk: number } | "NOT_ASSIGNABLE" | "CHANGED" | null> {
     return this.prisma.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<
         { amountCents: number; currency: string }[]
@@ -277,7 +277,7 @@ export class BankTransactionsRepository {
       // matching a transaction again after cancellation.
       const receiptId = `bank-manual:${randomUUID()}`
       // The application is locked by recordWithin before the row gets a foreign key to it.
-      await this.payments.recordWithin(tx, {
+      const { overpaidCzk } = await this.payments.recordWithin(tx, {
         applicationId: input.applicationId,
         organizationId: input.organizationId,
         recordedById: input.recordedById,
@@ -295,7 +295,7 @@ export class BankTransactionsRepository {
           receiptId,
         },
       })
-      return "ASSIGNED"
+      return { overpaidCzk }
     })
   }
 

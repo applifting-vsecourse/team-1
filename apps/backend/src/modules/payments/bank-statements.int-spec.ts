@@ -458,7 +458,7 @@ describe("bank statement import (US-42)", () => {
       const application = await applicationOf(await createApplication(true, "Match e-mail"))
       const { id } = await importUnmatched(6900)
       const body = { applicationId: application.id, termId: firstTerm.id }
-      expect((await match(id, body)).status).toBe(204)
+      expect((await match(id, body)).status).toBe(200)
       await expectOnePaymentEmail(application.email)
       expect((await match(id, body)).status).toBe(409)
       await expectOnePaymentEmail(application.email)
@@ -470,7 +470,8 @@ describe("bank statement import (US-42)", () => {
       const { id } = await importUnmatched(6900)
 
       const response = await match(id, { applicationId: application.id, termId: firstTerm.id })
-      expect(response.status).toBe(204)
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({ overpaidCzk: 0 })
 
       const payments = await prisma.payment.findMany({
         where: { applicationTerm: { applicationId: application.id } },
@@ -520,7 +521,7 @@ describe("bank statement import (US-42)", () => {
       const replacement = await applicationOf(await createApplication(true, "Second match"))
       const { id, externalId } = await importUnmatched(500)
       const originalMatch = { applicationId: original.id, termId: firstTerm.id }
-      expect((await match(id, originalMatch)).status).toBe(204)
+      expect((await match(id, originalMatch)).status).toBe(200)
       const assigned = await prisma.bankTransaction.findUniqueOrThrow({ where: { id } })
       const originalReceiptId = assigned.receiptId!
       const foreign = await signIn("organizator2@example.com", "password2")
@@ -563,7 +564,7 @@ describe("bank statement import (US-42)", () => {
         match(id, replacementMatch),
         match(id, replacementMatch),
       ])
-      expect(concurrent.map(({ status }) => status).sort()).toEqual([204, 409])
+      expect(concurrent.map(({ status }) => status).sort()).toEqual([200, 409])
       const reassigned = await prisma.bankTransaction.findUniqueOrThrow({ where: { id } })
       const replacementReceiptId = reassigned.receiptId!
       expect(reassigned).toMatchObject({ status: "MATCHED", applicationId: replacement.id })
@@ -590,7 +591,7 @@ describe("bank statement import (US-42)", () => {
       expect((await match(id, replacementMatch)).status).toBe(409)
       expect(
         (await match(id, { ...replacementMatch, previousReceiptId: replacementReceiptId })).status,
-      ).toBe(204)
+      ).toBe(200)
     })
 
     it("reopens an assignment when its corrected payment is cancelled", async () => {
@@ -598,7 +599,7 @@ describe("bank statement import (US-42)", () => {
       const { id } = await importUnmatched(500)
       expect(
         (await match(id, { applicationId: application.id, termId: firstTerm.id })).status,
-      ).toBe(204)
+      ).toBe(200)
       const assigned = await prisma.bankTransaction.findUniqueOrThrow({ where: { id } })
       const originalReceiptId = assigned.receiptId!
       const requestId = randomUUID()
@@ -640,7 +641,7 @@ describe("bank statement import (US-42)", () => {
         )
         const { id, externalId } = await importUnmatched(500)
         const body = { applicationId: application.id, termId: firstTerm.id }
-        expect((await match(id, body)).status).toBe(204)
+        expect((await match(id, body)).status).toBe(200)
         const assigned = await prisma.bankTransaction.findUniqueOrThrow({ where: { id } })
         const legacyReceiptId = `bank:${application.organizationId}:${externalId}`
         await prisma.payment.updateMany({
@@ -660,7 +661,7 @@ describe("bank statement import (US-42)", () => {
           status: "UNMATCHED",
           reason,
         })
-        expect((await match(id, { ...body, previousReceiptId: legacyReceiptId })).status).toBe(204)
+        expect((await match(id, { ...body, previousReceiptId: legacyReceiptId })).status).toBe(200)
       },
     )
 
@@ -707,11 +708,17 @@ describe("bank statement import (US-42)", () => {
     it("writes an amount above the debt as an overpayment", async () => {
       const application = await applicationOf(await createApplication(true))
       const { id } = await importUnmatched(8000)
-      expect(
-        (await match(id, { applicationId: application.id, termId: firstTerm.id })).status,
-      ).toBe(204)
+      const response = await match(id, { applicationId: application.id, termId: firstTerm.id })
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({ overpaidCzk: 1100 })
+      const next = await importUnmatched(500)
+      const additional = await match(next.id, {
+        applicationId: application.id,
+        termId: firstTerm.id,
+      })
+      expect(await additional.json()).toEqual({ overpaidCzk: 500 })
       const payment = await prisma.payment.findFirstOrThrow({
-        where: { applicationTerm: { applicationId: application.id } },
+        where: { amountCzk: 8000, applicationTerm: { applicationId: application.id } },
       })
       expect(payment.amountCzk).toBe(8000)
     })
@@ -768,7 +775,7 @@ describe("bank statement import (US-42)", () => {
           where: { applicationTerm: { applicationId: application.id } },
         }),
       ).toBe(0)
-      expect((await match(id, body)).status).toBe(204)
+      expect((await match(id, body)).status).toBe(200)
     })
 
     it("checks e-mail no. 8 against the term it names, also when the payment overpays it", async () => {

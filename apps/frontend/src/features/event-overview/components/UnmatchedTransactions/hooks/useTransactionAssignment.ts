@@ -77,8 +77,8 @@ export function useTransactionAssignment({
         await queryClient.invalidateQueries({ queryKey: overviewKeys.all() })
       }
     },
-    onSuccess: async (_result, sent) => {
-      onAssigned?.(transaction, sent.term.owedCzk)
+    onSuccess: async (result, sent) => {
+      onAssigned?.(transaction, result.overpaidCzk)
       notify.success(
         t("bankStatement.unmatchedList.assigned"),
         `${sent.candidate.firstName} ${sent.candidate.lastName} · ${termTitle(sent.term)}`,

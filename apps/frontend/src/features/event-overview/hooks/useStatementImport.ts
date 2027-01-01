@@ -49,7 +49,7 @@ export function useStatementImport(eventId: string) {
     setError(null)
     upload.reset()
   }
-  const onAssigned: OnAssigned = ({ id, amountCents }, owedCzk) => {
+  const onAssigned: OnAssigned = ({ id, amountCents }, excess) => {
     setStatement((current) => {
       // Ignore a late success after another upload, even if it retried the same row.
       if (!current || current.file !== statement?.file || "needsMapping" in current.data) {
@@ -64,7 +64,6 @@ export function useStatementImport(eventId: string) {
         return current
       }
       const amountCzk = amountCents / 100
-      const excess = Math.max(0, amountCzk - Math.max(0, owedCzk))
       return {
         ...current,
         data: {
