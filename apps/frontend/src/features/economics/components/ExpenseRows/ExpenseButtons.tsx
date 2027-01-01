@@ -9,7 +9,7 @@ import { expenseName } from "@/features/economics/lib/expense"
 
 import type { ExpenseActions } from "./types"
 
-const iconButton = "size-9 text-muted-foreground hover:bg-card active:bg-card"
+const iconButton = "text-muted-foreground hover:bg-card active:bg-card"
 
 // Figma (Design system v2): #824 Výdaj s fotkou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-152277 (360 px: 27782-155356)
 export function ExpenseButtons({
@@ -34,7 +34,7 @@ export function ExpenseButtons({
     <div className="flex shrink-0 justify-end">
       {expense.receipts.length > 0 ? (
         <ExpenseReceiptDialog
-          className={iconButton}
+          className={`size-9 ${iconButton}`}
           eventId={actions.eventId}
           expenseId={expense.id}
           name={name}
@@ -46,10 +46,9 @@ export function ExpenseButtons({
           <Button
             data-cost-expense={expense.id}
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             className={iconButton}
             aria-label={t("expense.editNamed", { name })}
-            title={t("expense.editNamed", { name })}
             onClick={() => {
               actions.onEditExpense(item, expense)
             }}
@@ -59,10 +58,9 @@ export function ExpenseButtons({
           <Button
             data-cost-expense-delete={expense.id}
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             className={iconButton}
             aria-label={t("expense.deleteNamed", { name })}
-            title={t("expense.deleteNamed", { name })}
             onClick={() => {
               actions.onDeleteExpense(item, expense)
             }}
