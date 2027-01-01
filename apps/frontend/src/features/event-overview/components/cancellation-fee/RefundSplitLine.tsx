@@ -4,9 +4,9 @@ import { formatCzk } from "@/lib/money"
 
 import type { RefundPreview } from "@/features/event-overview/api/payments"
 
-/** What the previewed refund takes from the overpayment and from the kept amount. */
 export function RefundSplitLine({ split }: { split: RefundPreview }) {
   const { t } = useTranslation("economics")
+  // Without an overpayment the dialog description already shows the starting kept amount.
   const hasOverpayment = split.overpaymentCzk > 0
   return (
     <p

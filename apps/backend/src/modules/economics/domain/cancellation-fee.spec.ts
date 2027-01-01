@@ -2,6 +2,7 @@ import { computeRefundableAmount } from "@/modules/applications/domain/pricing"
 import { outstandingOverpayments } from "@/modules/overview/domain/payment-overview"
 import {
   checkCancellationFee,
+  checkRefundSource,
   checkRetainedCovered,
   planFeeDelete,
   planFeeWrite,
@@ -64,6 +65,30 @@ describe("checkCancellationFee", () => {
   it("refuses a zero or a fractional amount", () => {
     expect(checkCancellationFee(cancelled(2000), 0)).toMatchObject({ ok: false })
     expect(checkCancellationFee(cancelled(2000), 10.5)).toMatchObject({ ok: false })
+  })
+})
+
+describe("checkRefundSource", () => {
+  const confirmed = { overpaymentCzk: 0, retainedCzk: 2000 }
+
+  it("accepts the refund when both balances match the preview", () => {
+    expect(checkRefundSource({ ...confirmed }, confirmed)).toEqual({ ok: true })
+  })
+
+  it("rejects a change to the kept amount alone even when the refund still fits", () => {
+    const current = { overpaymentCzk: 0, retainedCzk: 1900 }
+    expect(splitRefund(current.overpaymentCzk, current.retainedCzk, 500).ok).toBe(true)
+    expect(checkRefundSource(current, confirmed)).toEqual({
+      ok: false,
+      error: "REFUND_SPLIT_CHANGED",
+    })
+  })
+
+  it("rejects a change to the overpayment alone", () => {
+    expect(checkRefundSource({ ...confirmed, overpaymentCzk: 100 }, confirmed)).toEqual({
+      ok: false,
+      error: "REFUND_SPLIT_CHANGED",
+    })
   })
 })
 

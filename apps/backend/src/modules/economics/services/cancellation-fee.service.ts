@@ -1,6 +1,7 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
   checkCancellationFee,
+  checkRefundSource,
   checkRetainedCovered,
   FeeCheck,
   planFeeDelete,
@@ -123,16 +124,10 @@ export class CancellationFeeService {
     confirmed: RefundSource,
     userId: string,
   ): Promise<void> {
-    if (
-      termOverpayment(term) !== confirmed.overpaymentCzk ||
-      term.retainedCzk !== confirmed.retainedCzk
-    )
-      throw new AppException(HttpStatus.CONFLICT, "REFUND_SPLIT_CHANGED")
-    const { fromRetainedCzk } = this.previewRefund(
-      termOverpayment(term),
-      term.retainedCzk,
-      amountCzk,
-    )
+    const overpaymentCzk = termOverpayment(term)
+    const { retainedCzk } = term
+    this.assertOk(checkRefundSource({ overpaymentCzk, retainedCzk }, confirmed))
+    const { fromRetainedCzk } = this.previewRefund(overpaymentCzk, retainedCzk, amountCzk)
     if (fromRetainedCzk === 0) return
     await this.fees.apply(tx, term, planRetainedRefund(term, fromRetainedCzk), {
       name: INCOME_NAME,
@@ -166,7 +161,8 @@ export class CancellationFeeService {
       check.error === "CANCELLATION_FEE_EXCEEDS_OVERPAYMENT" ||
         check.error === "CANCELLATION_FEE_PAYMENT_UNCOVERED" ||
         check.error === "CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE" ||
-        check.error === "CANCELLATION_FEE_NOT_FOUND"
+        check.error === "CANCELLATION_FEE_NOT_FOUND" ||
+        check.error === "REFUND_SPLIT_CHANGED"
         ? HttpStatus.CONFLICT
         : HttpStatus.BAD_REQUEST,
       check.error,

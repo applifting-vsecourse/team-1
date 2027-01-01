@@ -1,8 +1,7 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -13,11 +12,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Form } from "@/components/ui/form"
-import { translatedErrorMessage } from "@/lib/api-client"
 import { formatCzk } from "@/lib/money"
 import { termLine } from "@/lib/term-label"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import { RefundAlert } from "@/features/event-overview/components/cancellation-fee/RefundAlert"
 import { RefundAmountField } from "@/features/event-overview/components/cancellation-fee/RefundAmountField"
 import { RefundSplitLine } from "@/features/event-overview/components/cancellation-fee/RefundSplitLine"
 import { RefreshAfterWrite } from "@/features/event-overview/components/RefreshAfterWrite"
@@ -29,6 +28,7 @@ import { useRetainedRefundForm } from "@/features/event-overview/hooks/useRetain
 export function RetainedRefundDialog({
   application,
   term,
+  children,
   isFromList,
   onClose,
   onRecorded,
@@ -36,13 +36,14 @@ export function RetainedRefundDialog({
 }: {
   application: PaymentApplication
   term: PaymentTerm
+  children?: ReactNode
   /** Opened from a list row, so the title has to say whose refund it is. */
   isFromList?: boolean
   onClose: () => void
   onRecorded?: () => void
   onCloseAutoFocus?: (event: Event) => void
 }) {
-  const { t } = useTranslation(["economics", "eventOverview", "common"])
+  const { t } = useTranslation(["economics", "eventOverview"])
   const {
     form,
     submit,
@@ -108,8 +109,10 @@ export function RetainedRefundDialog({
           >
             <fieldset
               inert={isPending || isUncertain}
+              disabled={isPending || isUncertain}
               className="flex min-w-0 flex-col gap-4"
             >
+              {children}
               <RefundAmountField
                 control={form.control}
                 limitMessage={limitMessage}
@@ -117,37 +120,13 @@ export function RetainedRefundDialog({
               />
             </fieldset>
             {split ? <RefundSplitLine split={split} /> : null}
-            {previewProblem ? (
-              <Alert variant="destructive">
-                <AlertTitle>
-                  {previewProblem.message ?? t("cancellationFee.previewFailed")}
-                </AlertTitle>
-                {previewProblem.retry ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="mt-2 w-fit"
-                    onClick={previewProblem.retry}
-                  >
-                    {t("common:state.retry")}
-                  </Button>
-                ) : null}
-              </Alert>
-            ) : null}
-            {isUncertain ? (
-              <Alert variant="destructive">
-                <AlertTitle>{t("eventOverview:payment.uncertainRecord")}</AlertTitle>
-                {refreshError ? <AlertDescription>{refreshError}</AlertDescription> : null}
-              </Alert>
-            ) : null}
-            {error ? (
-              <Alert variant="destructive">
-                <AlertTitle>
-                  {translatedErrorMessage(error) ?? t("cancellationFee.refundFailed")}
-                </AlertTitle>
-              </Alert>
-            ) : null}
-            <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-1 [&>button]:min-h-12">
+            <RefundAlert
+              previewProblem={previewProblem}
+              isUncertain={isUncertain}
+              refreshError={refreshError}
+              error={error}
+            />
+            <DialogFooter className="[&>button]:min-h-12">
               <DialogClose asChild>
                 <Button
                   type="button"

@@ -25,7 +25,6 @@ export function contextBalances({
   isOutdated,
   hasProblem,
 }: {
-  /** As read when the dialog was opened. */
   opened: RefundSource
   split: RefundSource | null
   limit: RefundSource | null

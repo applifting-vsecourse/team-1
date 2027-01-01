@@ -63,6 +63,8 @@
     "kept": "Ponecháno",
     "keptAfter": "Zůstane ponecháno: {{amount}}.",
     "previewFailed": "Rozdělení vratky se nepodařilo načíst.",
+    "previewMissingFee": "U tohoto termínu už není ponechaná částka. Pokud zbývá přeplatek, zavřete dialog a znovu zvolte „Zapsat vratku“.",
+    "refundAboveMaximum": "Nejvyšší možná vratka: {{amount}}.",
     "refundFailed": "Vratku se nepodařilo zapsat.",
     "refundLabel": "Vratka *",
     "refundSplit": "Přeplatek: {{overpaymentFrom}} → {{overpaymentTo}} · Ponecháno: {{keptFrom}} → {{keptTo}}",

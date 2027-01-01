@@ -512,6 +512,42 @@ describe("RetainedRefundDialog", () => {
   const submit = () => screen.getByRole("button", { name: "Record refund" })
   const splitLine = () => screen.queryByText(/Overpayment: .* → /)
 
+  it("explains the API maximum without previewing or writing the first amount above it", async () => {
+    const user = userEvent.setup()
+    const sent = serve({ preview: () => Response.json(changed) })
+    open()
+    const field = screen.getByLabelText("Refund *")
+    await user.click(field)
+    await user.paste("2147483648")
+    await user.click(submit())
+
+    expect(await screen.findByText(`Maximum refund: ${formatCzk(2_147_483_647)}.`)).toBeVisible()
+    expect(field).toHaveAttribute("aria-invalid", "true")
+    expect(sent).toEqual({ previews: 0, writes: 0 })
+  })
+
+  it("refreshes the payment detail only once when the kept amount is gone", async () => {
+    const user = userEvent.setup()
+    const client = new QueryClient()
+    const sent = serve({ preview: () => refusal("CANCELLATION_FEE_NOT_FOUND") })
+    const refresh = vi.spyOn(client, "invalidateQueries")
+    open(client)
+    const field = screen.getByLabelText("Refund *")
+    await user.type(field, "1")
+    expect(await screen.findByRole("alert")).toHaveTextContent(/select “Record refund” again/)
+    await user.type(field, "500")
+    await user.clear(field)
+
+    expect(refresh).toHaveBeenCalledExactlyOnceWith({
+      queryKey: overviewKeys.paymentsOf(application.id),
+      exact: true,
+    })
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument()
+    expect(screen.getByRole("alert")).toHaveTextContent(/No kept amount/)
+    expect(submit()).toBeDisabled()
+    expect(sent).toEqual({ previews: 1, writes: 0 })
+  })
+
   it("accepts more than the card held on opening when the server does", async () => {
     const user = userEvent.setup()
     const sent = serve({ preview: () => Response.json({ ...changed, retainedAfterCzk: 500 }) })

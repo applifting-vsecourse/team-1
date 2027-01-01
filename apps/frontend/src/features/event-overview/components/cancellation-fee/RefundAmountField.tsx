@@ -19,7 +19,7 @@ export function RefundAmountField({
   limitMessage: string | null
   onEdit: () => void
 }) {
-  const { t } = useTranslation("economics")
+  const { t } = useTranslation(["economics", "eventOverview"])
   const language = currentLanguage()
   const limitId = useId()
   return (
@@ -34,24 +34,32 @@ export function RefundAmountField({
             <FormLabel data-error={Boolean(fieldState.error ?? limit)}>
               {t("cancellationFee.refundLabel")}
             </FormLabel>
-            <FormControl>
-              <Input
-                {...field}
-                onChange={(event) => {
-                  onEdit()
-                  field.onChange(event)
-                }}
-                onBlur={() => {
-                  field.onChange(groupAmount(field.value, language))
-                  field.onBlur()
-                }}
-                aria-required
-                autoComplete="off"
-                inputMode="numeric"
-                className="h-12 py-0"
-                {...(limit ? { "aria-invalid": true, "aria-describedby": limitId } : {})}
-              />
-            </FormControl>
+            <div className="relative">
+              <FormControl>
+                <Input
+                  {...field}
+                  onChange={(event) => {
+                    onEdit()
+                    field.onChange(event)
+                  }}
+                  onBlur={() => {
+                    field.onChange(groupAmount(field.value, language))
+                    field.onBlur()
+                  }}
+                  aria-required
+                  autoComplete="off"
+                  inputMode="numeric"
+                  className="h-12 py-0 pr-12"
+                  {...(limit ? { "aria-invalid": true, "aria-describedby": limitId } : {})}
+                />
+              </FormControl>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm text-muted-foreground"
+              >
+                {t("eventOverview:payment.currency")}
+              </span>
+            </div>
             <FormMessage {...(limit ? { id: limitId, children: limit } : {})} />
           </FormItem>
         )

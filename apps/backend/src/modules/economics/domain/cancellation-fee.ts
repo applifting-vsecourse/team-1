@@ -51,6 +51,15 @@ export type RefundSplit = RefundSource & {
   retainedAfterCzk: number
 }
 
+export function checkRefundSource(current: RefundSource, confirmed: RefundSource): FeeCheck {
+  if (
+    current.overpaymentCzk !== confirmed.overpaymentCzk ||
+    current.retainedCzk !== confirmed.retainedCzk
+  )
+    return { ok: false, error: "REFUND_SPLIT_CHANGED" }
+  return { ok: true }
+}
+
 /** One refund of a term with a kept amount: the overpayment goes first, then the kept amount (D-392). */
 export function splitRefund(
   overpaymentCzk: number,
