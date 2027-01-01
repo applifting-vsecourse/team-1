@@ -71,10 +71,9 @@ export function CostTableItem({
               <Button
                 data-cost-record={item.id}
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 className={rowButton}
                 aria-label={t("actions.record", { name: item.name })}
-                title={t("actions.record", { name: item.name })}
                 onClick={() => {
                   actions.onRecord(item)
                 }}
@@ -89,7 +88,7 @@ export function CostTableItem({
             />
             <Button
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               className={rowButton}
               aria-expanded={isOpen}
               aria-label={t(isOpen ? "actions.collapse" : "actions.expand", {

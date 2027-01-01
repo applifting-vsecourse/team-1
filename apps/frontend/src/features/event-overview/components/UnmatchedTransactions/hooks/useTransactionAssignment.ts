@@ -2,12 +2,14 @@ import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
+import { apiErrorCode } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 import { termTitle } from "@/lib/term-label"
 
 import {
   applicationCandidatesQueryOptions,
   matchTransaction,
+  type OnAssigned,
   type UnmatchedTransaction,
 } from "@/features/event-overview/api/bankStatements"
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
@@ -19,10 +21,12 @@ const SEARCH_DELAY_MS = 250
 export function useTransactionAssignment({
   eventId,
   transaction,
+  onAssigned,
   onClose,
 }: {
   eventId: string
   transaction: UnmatchedTransaction
+  onAssigned?: OnAssigned
   onClose: () => void
 }) {
   const { t } = useTranslation("eventOverview")
@@ -70,11 +74,12 @@ export function useTransactionAssignment({
       matchTransaction(eventId, transaction, sent.candidate.id, sent.term.termId),
     // The row and its preview are out of date: load them again, the panel stays open.
     onError: async (error) => {
-      if ((error as { code?: string }).code === "BANK_TRANSACTION_CHANGED") {
+      if (apiErrorCode(error) === "BANK_TRANSACTION_CHANGED") {
         await queryClient.invalidateQueries({ queryKey: overviewKeys.all() })
       }
     },
-    onSuccess: async (_result, sent) => {
+    onSuccess: async (result, sent) => {
+      onAssigned?.(transaction, result.overpaidCzk)
       notify.success(
         t("bankStatement.unmatchedList.assigned"),
         `${sent.candidate.firstName} ${sent.candidate.lastName} · ${termTitle(sent.term)}`,

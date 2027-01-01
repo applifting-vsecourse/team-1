@@ -531,6 +531,8 @@ model Event {
   contactPhone         String?
   // Listed in the catalog only when the organizer turns it on explicitly.
   publishedInCatalog   Boolean        @default(false)
+  // Only the day of the last successful bank statement upload; the statement itself is never kept (D-181).
+  lastStatementUploadedAt DateTime? @db.Timestamptz(3)
   // Unguessable token in the public application link /prihlaska/<publicToken>.
   publicToken          String         @unique
   // Settlement of the platform fee, set by the platform admin; only ever moves forward.

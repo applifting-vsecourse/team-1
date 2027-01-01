@@ -57,13 +57,17 @@ export class PaymentOverviewRepository {
   async find(
     eventId: string,
     organizationId: string,
-  ): Promise<{ paymentPeriod: PaymentPeriod; terms: PaymentOverviewTerm[] }> {
+  ): Promise<{
+    paymentPeriod: PaymentPeriod
+    terms: PaymentOverviewTerm[]
+    lastStatementUploadedAt: Date | null
+  }> {
     // One snapshot: a period read before a change would misdate a confirmation read after it.
     const [event, rows] = await this.prisma.$transaction(
       [
         this.prisma.event.findFirst({
           where: { id: eventId, organizationId },
-          select: PAYMENT_PERIOD_SELECT,
+          select: { ...PAYMENT_PERIOD_SELECT, lastStatementUploadedAt: true },
         }),
         this.prisma.applicationTerm.findMany({
           where: { organizationId, status: "CONFIRMED", application: { eventId } },
@@ -105,6 +109,7 @@ export class PaymentOverviewRepository {
     if (!event) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     return {
       paymentPeriod: toPaymentPeriod(event),
+      lastStatementUploadedAt: event.lastStatementUploadedAt,
       terms: rows.map((row) => ({
         applicationTermId: row.id,
         applicationId: row.application.id,

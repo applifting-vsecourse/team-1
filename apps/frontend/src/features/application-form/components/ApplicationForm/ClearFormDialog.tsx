@@ -18,12 +18,14 @@ export function ClearFormDialog({
   onOpenChange,
   onConfirm,
   focusAfterClear,
+  focusAfterDismiss,
 }: {
   isOpen: boolean
   onOpenChange: (isOpen: boolean) => void
   onConfirm: () => void
   /** The button that opened the dialog is gone once the form is empty, so focus goes here instead. */
   focusAfterClear: () => void
+  focusAfterDismiss: () => void
 }) {
   const { t } = useTranslation("applicationForm")
   const hasCleared = useRef(false)
@@ -35,10 +37,10 @@ export function ClearFormDialog({
       <DialogContent
         className="gap-4 p-6 sm:max-w-130"
         onCloseAutoFocus={(closeEvent) => {
-          if (!hasCleared.current) return
-          hasCleared.current = false
           closeEvent.preventDefault()
-          focusAfterClear()
+          if (hasCleared.current) focusAfterClear()
+          else focusAfterDismiss()
+          hasCleared.current = false
         }}
       >
         <DialogHeader>

@@ -12,6 +12,7 @@ import {
 } from "@/modules/applications/repositories/term-status.repository"
 import { EventSetupService } from "@/modules/applications/services/event-setup.service"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
+import { CancellationFeeService } from "@/modules/economics/services/cancellation-fee.service"
 import { ApplicationConfirmationMailer } from "@/modules/participants/services/application-confirmation-mailer.service"
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { Identity } from "@/shared/auth/domain/identity"
@@ -64,6 +65,7 @@ describe("TermStatusService", () => {
       emailQueue as unknown as QueuedEmailDispatcher,
       {} as UnitOfWork,
       {} as EventSetupService,
+      {} as CancellationFeeService,
     )
   })
 
@@ -294,6 +296,7 @@ describe("TermStatusService.fillFreedBeds (US-31)", () => {
       emailQueue as unknown as QueuedEmailDispatcher,
       {} as UnitOfWork,
       {} as EventSetupService,
+      {} as CancellationFeeService,
     )
   })
 
@@ -439,6 +442,7 @@ describe("TermStatusService: a freed bed is filled in the transaction that freed
       emailQueue as unknown as QueuedEmailDispatcher,
       {} as UnitOfWork,
       {} as EventSetupService,
+      {} as CancellationFeeService,
     )
   })
 
@@ -519,6 +523,7 @@ describe("TermStatusService.cancelTerm (US-131)", () => {
       emailQueue as unknown as QueuedEmailDispatcher,
       unitOfWork as unknown as UnitOfWork,
       eventSetup as unknown as EventSetupService,
+      {} as CancellationFeeService,
     )
   })
 

@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ManualApplicationPage } from "@/routes/organizer/_app/events/$eventId/-ManualApplicationPage"
+import { apiError } from "@/test/api-error"
 
 import type { EventOccupancy } from "@/features/event-overview/api/occupancy"
 
@@ -18,7 +19,10 @@ const { get, post } = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
 }))
-vi.mock("@/lib/api-client", () => ({ api: { get, post } }))
+vi.mock("@/lib/api-client", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  api: { get, post },
+}))
 
 Element.prototype.hasPointerCapture = () => false
 Element.prototype.scrollIntoView = vi.fn()
@@ -445,7 +449,7 @@ describe("ManualApplicationPage", () => {
     await user.click(screen.getByRole("option", { name: "Male" }))
 
     await act(async () => {
-      reject(Object.assign(new Error("Capacity exceeded"), { code: "CAPACITY_EXCEEDED" }))
+      reject(apiError("CAPACITY_EXCEEDED"))
       await pending.catch(() => undefined)
     })
     expect(

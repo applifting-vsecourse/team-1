@@ -39,6 +39,7 @@ import {
   TermStatusRepository,
 } from "@/modules/applications/repositories/term-status.repository"
 import { EventSetupService } from "@/modules/applications/services/event-setup.service"
+import { CancellationFeeService } from "@/modules/economics/services/cancellation-fee.service"
 import { ApplicationConfirmationMailer } from "@/modules/participants/services/application-confirmation-mailer.service"
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { Identity } from "@/shared/auth/domain/identity"
@@ -96,6 +97,7 @@ export class TermStatusService {
     private readonly emailQueue: QueuedEmailDispatcher,
     private readonly unitOfWork: UnitOfWork,
     private readonly eventSetup: EventSetupService,
+    private readonly cancellationFees: CancellationFeeService,
   ) {}
 
   async participantChangeOptions(
@@ -176,6 +178,14 @@ export class TermStatusService {
       isOverCapacityConfirmed,
       addOnly,
       (beds, within) => this.fillFreedBeds(beds, within),
+      (termId, within) =>
+        this.cancellationFees.releaseForRestoredTerm(
+          within,
+          applicationId,
+          termId,
+          organizationId,
+          user.id,
+        ),
     )
     if (change === undefined) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     if (change) await this.mailer.sendApplicationChange(change)

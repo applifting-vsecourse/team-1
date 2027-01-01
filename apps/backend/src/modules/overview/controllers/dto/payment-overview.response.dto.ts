@@ -56,8 +56,18 @@ export class PaymentOverviewResponseDto {
   @ApiProperty() overdueCount!: number
   @ApiProperty({ type: [PaymentOverviewEntryDto] }) entries!: PaymentOverviewEntryDto[]
 
-  static fromDomain(data: PaymentOverview): PaymentOverviewResponseDto {
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: "Last successful bank statement upload of the event; null until the first one",
+  })
+  lastStatementUploadedAt!: string | null
+
+  static fromDomain(
+    data: PaymentOverview & { lastStatementUploadedAt: Date | null },
+  ): PaymentOverviewResponseDto {
     return {
+      lastStatementUploadedAt: data.lastStatementUploadedAt?.toISOString() ?? null,
       totalDebtCzk: data.totalDebtCzk,
       debtByFilter: data.debtByFilter,
       remindedDebtorCount: data.remindedDebtorCount,

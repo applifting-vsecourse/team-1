@@ -25,7 +25,7 @@ export type CalendarProps = {
   onMove?: (block: ProgramBlock) => void
   onCreate?: (range: ProgramRange) => void
   hasRangeEditor?: boolean
-  isSaving?: boolean
+  movingBlockId?: string
   onCopyDay?: CopyDayAction
 }
 
@@ -45,7 +45,7 @@ export function ProgramTimeline({
   copyHighlight,
   onCreate,
   hasRangeEditor,
-  isSaving = false,
+  movingBlockId,
   onCopyDay,
 }: CalendarProps) {
   const { t } = useTranslation("program")
@@ -65,7 +65,7 @@ export function ProgramTimeline({
   const selection = useProgramRange(
     boundaries,
     term,
-    drag.preview || isSaving ? undefined : onCreate,
+    drag.preview || movingBlockId ? undefined : onCreate,
   )
   const rangePreview =
     selection.preview?.phase === "released" && !hasRangeEditor ? null : selection.preview
@@ -88,6 +88,7 @@ export function ProgramTimeline({
             days={days}
             columns={columns}
             highlightedDay={copyHighlight?.date}
+            isMovePending={movingBlockId !== undefined}
             onCopyDay={onCopyDay}
           />
           <div
@@ -129,7 +130,7 @@ export function ProgramTimeline({
                   onMoveKeyDown={onMove && drag.keyDown}
                   highlightedId={copyHighlight?.id}
                   sourceId={drag.preview?.id}
-                  isSaving={isSaving}
+                  movingBlockId={movingBlockId}
                 />
               </ProgramDayColumn>
             ))}

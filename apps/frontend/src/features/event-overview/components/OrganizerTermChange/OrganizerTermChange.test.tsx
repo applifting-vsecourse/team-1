@@ -97,8 +97,7 @@ function setup(term: TermStatusDetail | null = original, hasPaymentDetail = true
 }
 
 async function pickNewTerm(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "Change term" }))
-  const dialog = screen.getByRole("dialog")
+  const dialog = await screen.findByRole("dialog")
   await user.click(within(dialog).getByRole("combobox"))
   await user.click(await screen.findByRole("option", { name: /Second/ }))
   return dialog
@@ -109,6 +108,31 @@ beforeEach(() => {
 })
 
 describe("OrganizerTermChange", () => {
+  it("ends the change when the last term on offer disappears, so it does not reopen", async () => {
+    mockApi(true)
+    const onClose = vi.fn()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <OrganizerTermChange
+          applicationId="a1"
+          application={application}
+          term={original}
+          onClose={onClose}
+        />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByRole("dialog")).toBeVisible()
+
+    get.mockReturnValue({ json: () => Promise.resolve([options[0]]) })
+    await client.invalidateQueries()
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    mockApi(true)
+    await client.invalidateQueries()
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+
   it("shows the impact and saves the swapped selection", async () => {
     mockApi(true)
     put.mockReturnValue({
@@ -219,8 +243,9 @@ it("previews and adds a term without replacing the active term", async () => {
   })
   setup(null)
   const user = userEvent.setup()
-  await user.click(await screen.findByRole("button", { name: "Add term" }))
-  const dialog = screen.getByRole("dialog")
+  const dialog = await screen.findByRole("dialog")
+  expect(within(dialog).queryByText("Adam Dvořák")).not.toBeInTheDocument()
+  expect(dialog).not.toHaveAttribute("aria-describedby")
   await user.click(within(dialog).getByRole("combobox"))
   await user.click(await screen.findByRole("option", { name: /Second/ }))
   expect(await within(dialog).findByText(/Free beds · men/)).toBeVisible()
@@ -247,9 +272,9 @@ it("restores the selected cancelled term without requiring an active term", asyn
   })
   setup({ ...original, ...options[1], termId: "t2", status: "CANCELLED" })
   const user = userEvent.setup()
-  await user.click(await screen.findByRole("button", { name: "Restore term" }))
-  const dialog = screen.getByRole("dialog")
+  const dialog = await screen.findByRole("dialog")
   expect(await within(dialog).findByText(/Second/)).toBeVisible()
+  expect(dialog).toHaveAccessibleDescription(/Adam Dvořák.*Second/)
   expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument()
   expect(within(dialog).getByText("To pay").parentElement).toHaveTextContent(/CZK 0$/)
   await user.click(within(dialog).getByRole("button", { name: "Restore term" }))
@@ -268,8 +293,7 @@ it("requires confirmation in the same add dialog when there is no free bed", asy
   })
   setup(null)
   const user = userEvent.setup()
-  await user.click(await screen.findByRole("button", { name: "Add term" }))
-  const dialog = within(screen.getByRole("dialog"))
+  const dialog = within(await screen.findByRole("dialog"))
   await user.click(dialog.getByRole("combobox", { name: "Term *" }))
   await user.click(await screen.findByRole("option", { name: /Second/ }))
 

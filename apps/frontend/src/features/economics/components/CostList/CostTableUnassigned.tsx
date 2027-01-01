@@ -56,7 +56,7 @@ export function CostTableUnassigned({
                 <Button
                   data-expense-unassigned-menu
                   variant="ghost"
-                  size="icon"
+                  size="icon-sm"
                   className={rowButton}
                   aria-label={t("actions.menu", { name: unassignedLabel })}
                 >
@@ -76,7 +76,7 @@ export function CostTableUnassigned({
             <Button
               data-expense-unassigned
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               className={rowButton}
               aria-expanded={isUnassignedOpen}
               aria-label={t(isUnassignedOpen ? "actions.collapse" : "actions.expand", {

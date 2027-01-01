@@ -6,7 +6,7 @@ export const openingRow =
 export const amountCell = "px-2 text-right tabular-nums"
 // The wash stays while the menu is open.
 export const rowButton =
-  "size-9 text-muted-foreground hover:bg-wash active:bg-wash data-[state=open]:bg-wash"
+  "text-muted-foreground hover:bg-wash active:bg-wash data-[state=open]:bg-wash"
 
 /** A click anywhere on the row outside its buttons opens or closes it. */
 export const onRowClick = (toggle: () => void) => (event: MouseEvent<HTMLTableRowElement>) => {
