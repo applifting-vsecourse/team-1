@@ -31,6 +31,7 @@ import { ensureUser } from "./stress-data"
 const ORGANIZATION_ID = "demo-tabory-modrin"
 const ORGANIZATION_NAME = "Tábory Modřín"
 const PASSWORD = "heslo-demo-1"
+const INVITED_EMAIL = "lucie.mala@example.com"
 const INVITATION_TOKEN = "demo-pozvanka-lucie"
 const DAY_MS = 86_400_000
 
@@ -161,13 +162,16 @@ async function createDemo(
       billingPostalCode: details.postalCode,
       billingCity: details.city,
       members: { create: [{ userId: jana.id }, { userId: tomas.id }] },
-      invitations: {
-        create: {
-          email: "lucie.mala@example.com",
-          tokenHash: createHash("sha256").update(INVITATION_TOKEN).digest("hex"),
-          invitedById: jana.id,
-        },
-      },
+      // Only an address without an account can accept it; after a reset she may already have one.
+      invitations: (await tx.user.findUnique({ where: { email: INVITED_EMAIL } }))
+        ? undefined
+        : {
+            create: {
+              email: INVITED_EMAIL,
+              tokenHash: createHash("sha256").update(INVITATION_TOKEN).digest("hex"),
+              invitedById: jana.id,
+            },
+          },
     },
   })
 

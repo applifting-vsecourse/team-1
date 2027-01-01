@@ -29,12 +29,20 @@ describe("seedDemoVideoData", () => {
   })
 
   it.each([
-    ["another type", "PARTICIPANT", [{ id: "credential" }]],
-    ["no password", "ADMIN", []],
-  ])("deletes nothing when an account has %s", async (_case, accountType, accounts) => {
+    ["another type", { accountType: "PARTICIPANT" }],
+    ["no password", { accounts: [] }],
+    ["an unverified e-mail", { emailVerified: false }],
+    ["another password", {}],
+  ])("deletes nothing when an account has %s", async (_case, difference) => {
     const prisma = mockDeep<PrismaService>()
     prisma.organization.findUnique.mockResolvedValue(null)
-    prisma.user.findUnique.mockResolvedValue({ accountType, accounts } as never)
+    prisma.user.findUnique.mockResolvedValue({
+      accountType: "ADMIN",
+      emailVerified: true,
+      accounts: [{ password: "hash" }],
+      ...difference,
+    } as never)
+    const verify = jest.fn().mockResolvedValue(false)
 
     await expect(
       seedDemoVideoData(
@@ -45,7 +53,7 @@ describe("seedDemoVideoData", () => {
           superadminEmail: undefined,
           superadminPassword: undefined,
         },
-        mockDeep<BetterAuth>(),
+        { $context: Promise.resolve({ password: { verify } }) } as never,
       ),
     ).rejects.toThrow("Seed data not created")
 

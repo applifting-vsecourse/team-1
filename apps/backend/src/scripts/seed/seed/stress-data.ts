@@ -107,8 +107,14 @@ export async function ensureUser(
     include: { accounts: { where: { providerId: "credential" } } },
   })
   if (!existing) return createUser(betterAuth, params)
-  if (existing.accountType === params.accountType && existing.accounts.length > 0) return existing
+  const hash = existing.accounts[0]?.password
+  const canSignIn =
+    existing.accountType === params.accountType &&
+    existing.emailVerified &&
+    !!hash &&
+    (await (await betterAuth.$context).password.verify({ hash, password: params.password }))
+  if (canSignIn) return existing
   throw new Error(
-    `Seed data not created: account ${params.email} exists with another type or without a password.`,
+    `Seed data not created: account ${params.email} exists and cannot sign in as the seeded one (type, verified e-mail or password).`,
   )
 }
