@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { CircleX, Settings2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -13,13 +13,9 @@ import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { currentLanguage } from "@/i18n"
-import { notify } from "@/lib/notify"
 
 import {
-  costKeys,
   costOverviewQueryOptions,
-  setCostItemClosed,
-  setReserveClosed,
   type Expense,
   type ListedCostItem,
 } from "@/features/economics/api/costs"
@@ -34,8 +30,8 @@ import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
 import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
 import { ExpenseDialog } from "@/features/economics/components/ExpenseDialog"
 import { ReserveDialog } from "@/features/economics/components/ReserveDialog"
+import { useCostClosing } from "@/features/economics/hooks/useCostClosing"
 import { useIsDesktop } from "@/features/economics/hooks/useIsDesktop"
-import { closingChange, signedCzk } from "@/features/economics/lib/closing"
 import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 import { returnFocus } from "@/features/economics/lib/focus"
 
@@ -113,42 +109,7 @@ export function CostsPage({
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
   const [categoryId, setCategoryId] = useState(ALL_CATEGORIES)
   const filterTrigger = useRef<HTMLButtonElement>(null)
-  const client = useQueryClient()
-  const closing = useMutation({
-    mutationFn: ({ item, isClosed }: { item: ListedCostItem; isClosed: boolean }) =>
-      setCostItemClosed(eventId, item.id, isClosed),
-    onSuccess: (_, { item, isClosed }) => {
-      // Closing leaves only what was paid in the result, reopening gives the plan back (D-212).
-      const change = isClosed ? closingChange(item) : -closingChange(item)
-      const key = isClosed ? "closed" : "reopened"
-      notify.success(
-        change ? t(`closed.${key}`, { change: signedCzk(change) }) : t(`closed.${key}Same`),
-      )
-    },
-    onError: (error) => {
-      notify.error(error.message)
-    },
-    // Also after a failure: the item may have been closed or changed elsewhere since the list loaded.
-    onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
-  })
-  const reserveClosing = useMutation({
-    mutationFn: (isClosed: boolean) => setReserveClosed(eventId, isClosed),
-    onSuccess: (_, isClosed) => {
-      const reserve = query.data?.reserve
-      // Same as an item: closing leaves only what was drawn in the result (D-212).
-      const change = reserve ? (isClosed ? closingChange(reserve) : -closingChange(reserve)) : 0
-      const key = isClosed ? "closed" : "reopened"
-      notify.success(
-        change
-          ? t(`reserve.closed.${key}`, { change: signedCzk(change) })
-          : t(`reserve.closed.${key}Same`),
-      )
-    },
-    onError: (error) => {
-      notify.error(error.message)
-    },
-    onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
-  })
+  const closing = useCostClosing(eventId)
   const overview = query.data
   const reserve = overview?.reserve ?? null
   const selectedCategory = overview?.categories.find((category) => category.id === categoryId)
@@ -383,7 +344,7 @@ export function CostsPage({
                         setDialog({ kind: "deleteReserve" })
                       },
                       onSetClosed: (isClosed) => {
-                        reserveClosing.mutate(isClosed)
+                        closing.mutate({ reserve, isClosed })
                       },
                       onEditExpense: (item, expense) => {
                         setDialog({ kind: "editExpense", item, expense })

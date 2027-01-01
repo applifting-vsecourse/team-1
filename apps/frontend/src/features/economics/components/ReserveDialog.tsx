@@ -24,7 +24,7 @@ import type { Reserve } from "@/features/economics/api/costs"
 import { AmountInput } from "@/features/economics/components/AmountInput"
 import { useReserveForm } from "@/features/economics/hooks/useReserveForm"
 
-// #953 has no separate reserve dialog. AK1 uses only the amount field from these item dialogs.
+// The reserve follows the item dialogs below, with a single amount and no category or calculation.
 // Figma (Design system v2): #814 Dialog · Přidat položku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-48363 (360 px: node-id=27774-48479)
 // Figma (Design system v2): #815 Dialog · Upravit položku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-48918 (360 px: node-id=27774-49039)
 export function ReserveDialog({
