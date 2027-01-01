@@ -1,66 +1,70 @@
 # Zálohy a obnova databáze
 
-Přijatelná ztráta dat je nejvýše den, v týdnu otevření přihlášek nejvýše hodina ([D-329](rozhodnuti/README.md#d-329), [US-76](https://github.com/applifting-vsecourse/team-1/issues/76)). Zálohuje se jen produkce, staging ne ([D-350](rozhodnuti/README.md#d-350)).
-
-> **Stav:** workflow je v repu, ale **nezálohuje, dokud nevznikne produkce a někdo nedoplní úložiště a GitHub Secrets** (viz [Zapnutí](#zapnutí)). Do té doby každý běh skončí varováním „Zálohy nejsou nastavené“.
+Přijatelná ztráta dat je nejvýše den, v týdnu otevření přihlášek nejvýše hodina ([D-329](rozhodnuti/README.md#d-329), [US-76](https://github.com/applifting-vsecourse/team-1/issues/76)). Úložiště a dobu uchování určuje [D-398](rozhodnuti/README.md#d-398). Zálohuje se nasazená aplikace (staging), kterou bereme jako produkci.
 
 ## Jak to funguje
 
-`.github/workflows/db-backup.yml` každých 30 minut:
+K databázi stagingu se zvenku nepřipojíme, proto zálohuje backend (`apps/backend/src/core/backup`), minutu po startu a pak každých 30 minut:
 
-1. vytvoří dump celé databáze (`pg_dump` z image `postgres:17-alpine`),
-2. zašifruje ho heslem (GPG, AES-256) — záloha obsahuje osobní a zdravotní údaje účastníků,
-3. nahraje ho do S3 kompatibilního úložiště mimo server aplikace jako `recent/togena-<čas UTC>.dump.gpg`; první zálohu každého dne (UTC) uloží také jako `daily/togena-<datum>.dump.gpg`.
+1. vytvoří dump celé databáze (`pg_dump` 17),
+2. zašifruje ho veřejným klíčem (GPG), protože obsahuje osobní a zdravotní údaje účastníků; otevře ho jen soukromý klíč týmu, který na serveru není; nezašifrovaný se na disk neukládá,
+3. nahraje ho do Backblaze B2 jako `recent/togena-<čas UTC>.dump.gpg`; první zálohu každého dne (UTC) uloží také jako `daily/togena-<datum>.dump.gpg`.
 
-Interval je celoročně stejný, takže se kvůli týdnu otevření přihlášek nic nepřepíná. 30 minut místo hodiny je rezerva: GitHub plánované běhy zpožďuje a občas některý vynechá.
+Selhání aplikaci neovlivní. Zapíše se do logu, do Sentry a do heartbeatu. Bez nastavení (lokálně, v testech) se nezálohuje.
 
-Půlhodinové zálohy (`recent/`) se uchovávají 3 dny, denní (`daily/`) 30 dní, aby se vešly do úložiště zdarma. Maže je pravidlo životního cyklu v úložišti, ne workflow. Údaje smazané v aplikaci proto v zálohách zůstávají ještě nejvýš 30 dní.
+Půlhodinové zálohy (`recent/`) se uchovávají 3 dny, denní (`daily/`) 30 dní. Maže je pravidlo životního cyklu v úložišti, ne backend. Údaje smazané v aplikaci proto v zálohách zůstávají ještě nejvýš 30 dní.
 
 ## Zapnutí
 
-Kroky pro člověka, repo je udělat neumí:
-
-1. **Přístup k databázi zvenku.** Od správce produkční databáze je potřeba adresa `postgresql://…`, na kterou se připojí GitHub Actions. Pokud ji nedá, tento workflow použít nejde a zálohy musí běžet na jeho straně (například plánované zálohy databáze v Coolify do S3).
-2. **Úložiště.** Backblaze B2 ([proč](#volba-úložiště)), **bez zadání platební karty**. Při registraci zvolte region **EU Central**, později změnit nejde. Založte soukromý bucket a nastavte mu vlastní Lifecycle Rules:
+1. **Úložiště.** V Backblaze B2 (region **EU Central**, **bez platební karty**) založte soukromý bucket a nastavte mu vlastní Lifecycle Rules:
 
    | Prefix    | Skrýt po nahrání | Smazat po skrytí |
    | --------- | ---------------- | ---------------- |
    | `recent/` | 2 dny            | 1 den            |
    | `daily/`  | 29 dní           | 1 den            |
 
-   Prefix platí od kořene bucketu, proto má `BACKUP_S3_URI` být bez složky. V Caps & Alerts nastavte denní limity na 0 USD a zapněte upozornění. Klíč (Application Key) vytvořte s právem Read and Write jen pro tento bucket.
+   V Caps & Alerts nastavte denní limity na 0 USD a zapněte upozornění. Klíč (Application Key) vytvořte s právem Read and Write **jen pro tento bucket**.
+
+2. **Klíč k šifrování.** Jednou, na svém počítači:
+
+   ```sh
+   read -rs BACKUP_PASSPHRASE && export BACKUP_PASSPHRASE # nové dlouhé heslo ze správce hesel
+   gpg --batch --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --quick-generate-key "Togena zálohy" default default never
+   gpg --armor --batch --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --export-secret-keys "Togena zálohy" > togena-zalohy-soukromy.asc
+   gpg --export "Togena zálohy" | base64 | tr -d '\n' # hodnota BACKUP_PUBLIC_KEY
+   ```
+
+   Soubor `togena-zalohy-soukromy.asc` a heslo uložte do týmového správce hesel a soubor pak smažte. **Bez soukromého klíče a hesla jsou zálohy nečitelné.** Do GitHubu ani do image nepatří.
 
 3. **GitHub Secrets** (Settings → Secrets and variables → Actions):
 
-   | Secret                        | Hodnota                                                               |
-   | ----------------------------- | --------------------------------------------------------------------- |
-   | `BACKUP_DATABASE_URL`         | adresa z kroku 1, bez `?schema=…`; server nejvýš pg17                 |
-   | `BACKUP_PASSPHRASE`           | dlouhé náhodné heslo (`openssl rand -base64 32`)                      |
-   | `BACKUP_S3_URI`               | `s3://<bucket>`, bez složky                                           |
-   | `BACKUP_S3_ENDPOINT`          | endpoint z detailu bucketu, `https://s3.eu-central-….backblazeb2.com` |
-   | `BACKUP_S3_ACCESS_KEY_ID`     | keyID klíče z kroku 2                                                 |
-   | `BACKUP_S3_SECRET_ACCESS_KEY` | applicationKey klíče z kroku 2                                        |
-   | `BACKUP_S3_REGION`            | část endpointu `eu-central-…`                                         |
-   | `BACKUP_HEARTBEAT_URL`        | volitelný heartbeat v Better Stacku (perioda 30 minut)                |
+   | Secret                        | Hodnota                                                                |
+   | ----------------------------- | ---------------------------------------------------------------------- |
+   | `BACKUP_PUBLIC_KEY`           | veřejný klíč v Base64 z kroku 2                                        |
+   | `BACKUP_S3_ENDPOINT`          | endpoint z detailu bucketu, `https://s3.eu-central-….backblazeb2.com`  |
+   | `BACKUP_S3_BUCKET`            | název bucketu                                                          |
+   | `BACKUP_S3_ACCESS_KEY_ID`     | keyID klíče                                                            |
+   | `BACKUP_S3_SECRET_ACCESS_KEY` | applicationKey klíče                                                   |
+   | `BACKUP_HEARTBEAT_URL`        | volitelný heartbeat v Better Stacku ([`MONITORING.md`](MONITORING.md)) |
 
-   Heslo `BACKUP_PASSPHRASE` uložte i mimo GitHub (správce hesel tech leada). Secret zpětně přečíst nejde a **bez hesla jsou zálohy nečitelné**.
+   Hodnoty se při sestavení vloží do image backendu, stejně jako klíč k Resendu. Kdo má přístup do registru kurzu, může je přečíst: zálohy neotevře, ale mohl by je smazat. Klíč k úložišti proto platí jen pro tento bucket.
 
-4. **Ověření.** Actions → Database backup → Run workflow. V bucketu musí přibýt soubor; ten rovnou obnovte lokálně podle [Zkoušky obnovy](#zkouška-obnovy).
-5. **Hlídání.** V Better Stacku založte heartbeat „Zálohy databáze“ (perioda 30 minut, tolerance 30 minut) a jeho URL uložte do `BACKUP_HEARTBEAT_URL`. Bez něj se o vynechaných bězích nikdo nedozví. GitHub navíc plánované workflow ve veřejném repu po 60 dnech bez aktivity vypne.
+4. **Nasazení.** Actions → Build & Deploy → Run workflow. Nové hodnoty platí až po nasazení.
+5. **Ověření.** Do pár minut po nasazení přibude v bucketu soubor v `recent/` i `daily/`. Jeden stáhněte a obnovte podle [Zkoušky obnovy](#zkouška-obnovy). Když nic nepřibude, podívejte se do logu backendu na „Database backup failed“.
 
 ## Volba úložiště
 
 Podmínka je provoz zcela zdarma. Stav k 30. 12. 2026 podle dokumentace poskytovatelů, nahrání do B2 jsme zatím nevyzkoušeli.
 
-- **Backblaze B2 (doporučeno):** [10 GB zdarma a platební metodu při založení nevyžaduje](https://www.backblaze.com/blog/free-isnt-always-free-a-guide-to-free-cloud-tiers/), [data v Amsterdamu](https://www.backblaze.com/docs/cloud-storage-data-regions), [mazání podle stáří i složky](https://www.backblaze.com/docs/cloud-storage-lifecycle-rules).
+- **Backblaze B2 (zvoleno, D-398):** [10 GB zdarma a platební metodu při založení nevyžaduje](https://www.backblaze.com/blog/free-isnt-always-free-a-guide-to-free-cloud-tiers/), [data v Amsterdamu](https://www.backblaze.com/docs/cloud-storage-data-regions), [mazání podle stáří i složky](https://www.backblaze.com/docs/cloud-storage-lifecycle-rules).
 - **Cloudflare R2:** 10 GB zdarma, ale [využití nad ně se účtuje](https://developers.cloudflare.com/r2/pricing/) a tvrdý limit útraty [pro R2 není](https://developers.cloudflare.com/billing/manage/budget-alerts/).
 - **Supabase:** zdarma jen [1 GB a po týdnu nečinnosti se projekt pozastaví](https://supabase.com/pricing), soubory podle stáří [mazat neumí](https://supabase.com/docs/guides/storage/s3/compatibility).
 
-V úložišti je najednou zhruba 220 záloh, do 10 GB se tedy vejdou, dokud má jedna do **40 MB**. Záloha ukázkových dat má 60 kB, ale fotky akcí (do 2 MB) a účtenky (do 5 MB za kus) jsou uložené v databázi a zálohu zvětšují. Až se velikost přiblíží 40 MB, zkraťte uchování `recent/` nebo prodlužte interval mimo týden otevření přihlášek; kartu nezadávejte. Workflow běží zdarma, repo je veřejné.
+V úložišti je najednou zhruba 220 záloh, do 10 GB se tedy vejdou, dokud má jedna do **40 MB**. Záloha ukázkových dat má 60 kB, ale fotky akcí (do 2 MB) a účtenky (do 5 MB za kus) jsou uložené v databázi a zálohu zvětšují. Až se velikost přiblíží 40 MB, zkraťte uchování `recent/`; kartu nezadávejte.
 
 ## Obnova
 
-Potřebujete Docker, `gpg`, AWS CLI, heslo `BACKUP_PASSPHRASE` a přístup do bucketu i k cílové databázi. Obnova **nahradí celé schéma `public`**: vše zapsané po vytvoření zálohy se ztratí. Obnovujte stejným uživatelem, pod kterým běží aplikace (a který schéma `public` vlastní): záloha nenese vlastníky ani práva, po obnově jiným uživatelem by aplikace k datům nesměla.
+Potřebujete Docker, `gpg`, AWS CLI, soukromý klíč s heslem ze správce hesel (`gpg --batch --import togena-zalohy-soukromy.asc`, heslo do `BACKUP_PASSPHRASE`) a přístup do bucketu i k cílové databázi. K databázi stagingu se zvenku nedostaneme, obnovu do ní proto musí spustit správci kurzu. Obnova **nahradí celé schéma `public`**: vše zapsané po vytvoření zálohy se ztratí. Obnovujte stejným uživatelem, pod kterým běží aplikace (a který schéma `public` vlastní): záloha nenese vlastníky ani práva, po obnově jiným uživatelem by aplikace k datům nesměla.
 
 1. **Zastavte backend** (umí to správce hostingu), aby během obnovy nevznikaly nové zápisy a neodcházely e-maily.
 2. Vyberte a stáhněte zálohu (čas v názvu je UTC):
