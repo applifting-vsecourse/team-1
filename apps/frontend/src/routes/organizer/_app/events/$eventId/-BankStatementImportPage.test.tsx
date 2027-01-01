@@ -43,6 +43,7 @@ const unmatched = {
 const importResult = {
   matchedCount: 2,
   matchedCzk: 7000,
+  unmatchedTransactions: [],
   unmatchedCount: 2,
   unmatchedCzk: 300,
   overpaidCount: 1,

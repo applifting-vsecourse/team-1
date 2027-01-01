@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
-import type { UnmatchedTransaction } from "@/features/event-overview/api/bankStatements"
+import type { OnAssigned, UnmatchedTransaction } from "@/features/event-overview/api/bankStatements"
 import { AfterAssignment } from "@/features/event-overview/components/UnmatchedTransactions/AfterAssignment"
 import { useTransactionAssignment } from "@/features/event-overview/components/UnmatchedTransactions/hooks/useTransactionAssignment"
 import { TransactionCandidates } from "@/features/event-overview/components/UnmatchedTransactions/TransactionCandidates"
@@ -22,14 +22,16 @@ import { TransactionCandidates } from "@/features/event-overview/components/Unma
 export function UnmatchedTransactionPanel({
   eventId,
   transaction,
+  onAssigned,
   onClose,
 }: {
   eventId: string
   transaction: UnmatchedTransaction
+  onAssigned?: OnAssigned
   onClose: () => void
 }) {
   const { t } = useTranslation("eventOverview")
-  const assignment = useTransactionAssignment({ eventId, transaction, onClose })
+  const assignment = useTransactionAssignment({ eventId, transaction, onAssigned, onClose })
   const { text, candidates, found, after, isOutdated, isPending } = assignment
   const searchId = `assign-search-${transaction.id}`
   return (

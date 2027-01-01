@@ -6,6 +6,7 @@ import { notify } from "@/lib/notify"
 
 import {
   uploadBankStatement,
+  type OnAssigned,
   type StatementColumns,
   type StatementImportResult,
   type StatementPreview,
@@ -48,5 +49,35 @@ export function useStatementImport(eventId: string) {
     setError(null)
     upload.reset()
   }
-  return { statement, upload, error, select, cancel }
+  const onAssigned: OnAssigned = ({ id, amountCents }, excess) => {
+    setStatement((current) => {
+      // Ignore a late success after another upload, even if it retried the same row.
+      if (!current || current.file !== statement?.file || "needsMapping" in current.data) {
+        return current
+      }
+      const result = current.data
+      if (
+        !result.unmatchedTransactions.some(
+          (row) => row.id === id && row.amountCents === amountCents,
+        )
+      ) {
+        return current
+      }
+      const amountCzk = amountCents / 100
+      return {
+        ...current,
+        data: {
+          ...result,
+          unmatchedTransactions: result.unmatchedTransactions.filter((row) => row.id !== id),
+          unmatchedCount: result.unmatchedCount - 1,
+          unmatchedCzk: (Math.round(result.unmatchedCzk * 100) - amountCents) / 100,
+          matchedCount: result.matchedCount + 1,
+          matchedCzk: result.matchedCzk + amountCzk,
+          overpaidCount: result.overpaidCount + (excess > 0 ? 1 : 0),
+          overpaidCzk: result.overpaidCzk + excess,
+        },
+      }
+    })
+  }
+  return { statement, upload, error, select, cancel, onAssigned }
 }

@@ -62,6 +62,7 @@ const json = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
 
 function renderPage(options: {
+  statementId?: string
   rows: ReturnType<typeof transaction>[]
   candidates?: unknown[]
   /** How many candidate searches fail before one succeeds. */
@@ -84,6 +85,22 @@ function renderPage(options: {
   vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
     const request = new Request(input, init)
     calls.push(request)
+    if (request.url.endsWith("/bank-statements")) {
+      return Promise.resolve(
+        json({
+          unmatchedTransactions: [{ id: options.statementId, amountCents: 490000 }],
+          matchedCount: 2,
+          matchedCzk: 7000,
+          unmatchedCount: 1,
+          unmatchedCzk: 4900,
+          overpaidCount: 1,
+          overpaidCzk: 100,
+          duplicateCount: 0,
+          ignoredCount: 0,
+          annotatedCsv: "",
+        }),
+      )
+    }
     if (request.url.includes("/application-candidates")) {
       if (searchFailures > 0 || options.isSearchDown?.()) {
         searchFailures--
@@ -95,7 +112,7 @@ function renderPage(options: {
       return Promise.resolve(json({ previewAmountCents, candidates: options.candidates ?? [] }))
     }
     if (request.url.endsWith("/match")) {
-      const response = options.match?.() ?? new Response(null, { status: 204 })
+      const response = options.match?.() ?? json({ overpaidCzk: 0 })
       if (response.ok) rows = rows.filter((row) => !request.url.includes(`/${row.id}/`))
       const { reimportedCents } = options
       if (reimportedCents) rows = rows.map((row) => ({ ...row, amountCents: reimportedCents }))
@@ -157,6 +174,51 @@ describe("manual match of an unmatched payment (US-562)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
     expect(screen.queryByText("After saving")).toBeNull()
   })
+
+  it.each([
+    ["b1", 200, 4300, /11,900/, /CZK 0$/, /700/],
+    ["b1", 200, 5000, /11,900/, /CZK 0$/, /100/],
+    ["b1", 200, 5500, /11,900/, /CZK 0$/, /700/],
+    ["older", 200, 4300, /7,000/, /4,900/, /100/],
+    ["b1", 409, 4300, /7,000/, /4,900/, /100/],
+  ] as const)(
+    "updates only the displayed import %s after HTTP %i with %i due",
+    async (statementId, status, owed, matched, unmatched, overpaid) => {
+      renderPage({
+        statementId,
+        rows: [transaction("b1")],
+        candidates: [{ ...jana, terms: [term("t1", 1, owed)] }],
+        match: () =>
+          status === 200
+            ? json({ overpaidCzk: owed === 5000 ? 0 : 600 })
+            : json({ code: "BANK_TRANSACTION_CHANGED", message: "x" }, status),
+      })
+      await userEvent.upload(
+        await screen.findByTestId("upload-input"),
+        new File(["csv"], "bank.csv", { type: "text/csv" }),
+      )
+      await screen.findByText("Matched")
+      await userEvent.click(await screen.findByRole("button", { name: /^Assign/ }))
+      await userEvent.type(screen.getByLabelText("Find an application"), "Jana")
+      await userEvent.click(await screen.findByRole("radio"))
+      await userEvent.click(screen.getByRole("button", { name: "Assign payment" }))
+      if (status === 200) await screen.findByText("No unmatched payments.")
+      else await screen.findByRole("alert")
+      const isUpdated = status === 200 && statementId === "b1"
+      expect(screen.getByText("Matched").parentElement?.nextElementSibling).toHaveTextContent(
+        isUpdated ? "3 payments" : "2 payments",
+      )
+      expect(screen.getByText("Unmatched").parentElement?.nextElementSibling).toHaveTextContent(
+        isUpdated ? "0 payments" : "1 payment",
+      )
+      expect(screen.getByText("Overpayments").parentElement?.nextElementSibling).toHaveTextContent(
+        isUpdated && owed !== 5000 ? "2 payments" : "1 payment",
+      )
+      expect(screen.getByText("Matched").parentElement).toHaveTextContent(matched)
+      expect(screen.getByText("Unmatched").parentElement).toHaveTextContent(unmatched)
+      expect(screen.getByText("Overpayments").parentElement).toHaveTextContent(overpaid)
+    },
+  )
 
   it("assigns the payment to the chosen term, says so and the row disappears", async () => {
     const calls = renderPage({ rows: [transaction("b1")], candidates: [two] })

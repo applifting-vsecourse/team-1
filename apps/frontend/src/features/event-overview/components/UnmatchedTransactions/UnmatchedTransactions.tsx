@@ -7,11 +7,18 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
+import type { OnAssigned } from "@/features/event-overview/api/bankStatements"
 import { unmatchedTransactionsQueryOptions } from "@/features/event-overview/api/bankStatements"
 import { UnmatchedTransactionRow } from "@/features/event-overview/components/UnmatchedTransactions/UnmatchedTransactionRow"
 
 // Figma (Design system): Návrh #562 varianta A · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27229-7536 (360 px: 27229-8929)
-export function UnmatchedTransactions({ eventId }: { eventId: string }) {
+export function UnmatchedTransactions({
+  eventId,
+  onAssigned,
+}: {
+  eventId: string
+  onAssigned?: OnAssigned
+}) {
   const { t } = useTranslation("eventOverview")
   const [openId, setOpenId] = useState<string | null>(null)
   const { data, isPending, error, refetch } = useQuery(unmatchedTransactionsQueryOptions(eventId))
@@ -53,6 +60,7 @@ export function UnmatchedTransactions({ eventId }: { eventId: string }) {
               {data.transactions.map((row) => (
                 <UnmatchedTransactionRow
                   key={row.id}
+                  onAssigned={onAssigned}
                   eventId={eventId}
                   row={row}
                   isSelected={openId === row.id}
