@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { DateTile } from "@/components/atoms/DateTile"
-import { LogoSymbol } from "@/components/atoms/Logo"
+import { LogoSymbol } from "@/components/atoms/LogoSymbol"
 import { PriceTag } from "@/components/atoms/PriceTag"
 import { Card } from "@/components/ui/card"
 import { formatDate } from "@/lib/date"

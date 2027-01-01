@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 
-import { ApplicationTransport } from "@/features/transport/components/ApplicationTransport"
+import { ApplicationTransport } from "@/features/transport/components/ApplicationTransport/ApplicationTransport"
 
 import { ParticipantApplicationDetail } from "./-ParticipantApplicationDetail"
 

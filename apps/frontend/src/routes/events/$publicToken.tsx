@@ -8,7 +8,8 @@ import { HTTPError } from "@/lib/api-client"
 
 import { usePublicHeader } from "@/features/auth/hooks/usePublicHeader"
 import { catalogEventQueryOptions } from "@/features/catalog/api/catalog"
-import { EventPage } from "@/features/catalog/components/EventPage"
+
+import { EventPage } from "./-EventPage"
 
 export const Route = createFileRoute("/events/$publicToken")({
   // An unknown event, or one whose application link does not work, is a 404.
