@@ -22,6 +22,15 @@ export function AssignmentStepContent({
   const { genderLabel, statusLabel, roomTitle } = useAssignmentLabels()
   const { selection, isChoosingTerms, isRoomStep } = steps
   const { selected, current, options, isMove } = selection
+  const otherTerms = !isRoomStep && (
+    <AssignmentOtherTerms
+      roomName={selected?.name ?? ""}
+      offers={selection.offers}
+      checked={selection.checked}
+      isMove={isMove}
+      onChange={selection.toggleTerm}
+    />
+  )
   return (
     <>
       <div
@@ -42,7 +51,7 @@ export function AssignmentStepContent({
           )}
         </span>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain">
+      <div className="flex min-h-24 shrink-[1000] grow basis-auto flex-col gap-3 overflow-y-auto overscroll-contain">
         {!isChoosingTerms && (
           <AssignmentRoomChoices
             rooms={rooms}
@@ -53,15 +62,7 @@ export function AssignmentStepContent({
             onSelect={selection.selectRoom}
           />
         )}
-        {!isRoomStep && (
-          <AssignmentOtherTerms
-            roomName={selected?.name ?? ""}
-            offers={selection.offers}
-            checked={selection.checked}
-            isMove={isMove}
-            onChange={selection.toggleTerm}
-          />
-        )}
+        {isChoosingTerms && otherTerms}
         {isMove && options.isError && !options.data ? (
           <ErrorState
             title={t("roomAssignments.loadFailed")}
@@ -72,6 +73,12 @@ export function AssignmentStepContent({
           />
         ) : null}
       </div>
+      {/* Outside the scrolling list, so a ticked term is never out of sight; scrolls only when there are many. */}
+      {!isChoosingTerms && (
+        <div className="max-h-[30dvh] min-h-16 overflow-y-auto overscroll-contain empty:hidden">
+          {otherTerms}
+        </div>
+      )}
     </>
   )
 }

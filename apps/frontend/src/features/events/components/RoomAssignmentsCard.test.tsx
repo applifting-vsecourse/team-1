@@ -403,6 +403,10 @@ describe("room assignment", () => {
         name: /same room in the term .*Room C/,
       })
       expect(checkbox).toBeChecked()
+      // The block stays outside the scrolling room list, so scrolling cannot hide it.
+      const roomList = within(dialog).getByRole("radiogroup").parentElement
+      expect(roomList).toHaveClass("overflow-y-auto")
+      expect(roomList).not.toContainElement(checkbox)
       expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
       // Without a sentence the mobile box is empty, so it must not show.
       expect(within(dialog).getByText("Room C · 3 free beds").parentElement).toHaveClass(
