@@ -177,6 +177,21 @@ it("hides the records once reading the application is refused", async () => {
   expect(name()).not.toBeInTheDocument()
 })
 
+it("scrolls to the start of another page, not when the same one reloads", async () => {
+  const scroll = vi.fn()
+  Element.prototype.scrollIntoView = scroll
+  serve((page) => records(page, 40))
+  open()
+  await screen.findByRole("list")
+
+  await click("Page 2")
+  await screen.findByText("21–40 / 40")
+  await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1))
+
+  await act(() => queryClient.refetchQueries({ queryKey: overviewKeys.all() }))
+  expect(scroll).toHaveBeenCalledTimes(1)
+})
+
 it("does not show a page read earlier with an older total", async () => {
   serve((page) => records(page, 40))
   open()

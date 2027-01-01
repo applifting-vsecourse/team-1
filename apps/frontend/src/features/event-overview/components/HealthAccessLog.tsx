@@ -6,10 +6,7 @@ import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { HealthAccessPages } from "@/features/event-overview/components/HealthAccessPages"
 import { useHealthAccessPages } from "@/features/event-overview/hooks/useHealthAccessPages"
 
-/**
- * Who viewed, printed, exported, entered or changed the health and meal restrictions of one application,
- * newest first. The record says what was done, never the data.
- */
+/** The record says what was done, never the data. */
 // Figma (Design system v2): Přístupy ke zdravotním údajům · seznam · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28460-65850 (360 px: node-id=28460-66522; empty: node-id=28461-65581, 360 px: node-id=28461-65839)
 export function HealthAccessLog({
   applicationId,

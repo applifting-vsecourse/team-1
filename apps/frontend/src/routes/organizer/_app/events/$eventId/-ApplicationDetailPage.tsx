@@ -5,7 +5,9 @@ import { CalendarDays, Route, User, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { AnchorNav } from "@/components/molecules/AnchorNav"
+import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { apiErrorCode } from "@/lib/api-client"
 import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 import { useEventModules } from "@/lib/event-modules"
 
@@ -68,6 +70,16 @@ export function ApplicationDetailPage({
   useEffect(() => {
     if (!isLoading && hash) document.getElementById(hash)?.scrollIntoView()
   }, [isLoading, hash])
+  // A refused refetch keeps the earlier data; none of it may be shown.
+  if (apiErrorCode(payment.error) === "FORBIDDEN") {
+    return (
+      <ErrorState
+        title={t("payment.errorTitle")}
+        error={payment.error!}
+        onRetry={() => void payment.refetch()}
+      />
+    )
+  }
   if (isLoading) {
     return <LoadingState />
   }

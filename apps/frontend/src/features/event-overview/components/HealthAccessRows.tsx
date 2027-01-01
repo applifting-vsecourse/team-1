@@ -13,7 +13,6 @@ import { termTitle } from "@/lib/term-label"
 
 import type { HealthAccessEntry } from "@/features/event-overview/api/healthAccessLog"
 
-/** One page of access records: a table from `md`, stacked rows below. */
 export function HealthAccessRows({ items }: { items: HealthAccessEntry[] }) {
   const { t } = useTranslation("eventOverview")
 

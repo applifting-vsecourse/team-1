@@ -16,6 +16,7 @@ import type { ApplicationOrigin } from "@/lib/application-detail-link"
 import { Route } from "@/routes/organizer/_app/events/$eventId/applications_.$applicationId"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import {
   organizerMealsQueryOptions,
@@ -290,6 +291,26 @@ it("drops the count of the access records once the access is refused", async () 
   } finally {
     act(() => focusManager.setFocused(undefined))
   }
+})
+
+it("shows nothing of the cached application once reading it is refused", async () => {
+  renderDetail(() => Promise.resolve([]))
+  expect(await screen.findByText("eva@example.com")).toBeVisible()
+
+  const { HTTPError } = await import("@/lib/api-client")
+  const refusal = Object.assign(
+    new HTTPError(new Response(), new Request("http://x"), {} as never),
+    {
+      code: "FORBIDDEN",
+    },
+  )
+  get.mockImplementation(() => ({ json: () => Promise.reject(refusal) }))
+  await act(() => queryClient.refetchQueries({ queryKey: overviewKeys.paymentsOf(applicationId) }))
+
+  expect(await screen.findByText("Payment details could not be loaded")).toBeVisible()
+  expect(screen.queryByText("eva@example.com")).not.toBeInTheDocument()
+  expect(screen.queryByText(/Eva Nováková/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/2011/)).not.toBeInTheDocument()
 })
 
 it.each([false, true])(

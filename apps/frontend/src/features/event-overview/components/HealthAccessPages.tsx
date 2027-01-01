@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
@@ -9,7 +10,6 @@ import { HealthAccessRows } from "@/features/event-overview/components/HealthAcc
 import { PaymentListPagination } from "@/features/event-overview/components/PaymentListPagination"
 import type { useHealthAccessPages } from "@/features/event-overview/hooks/useHealthAccessPages"
 
-/** The current page of the access records with its pagination, or why there is none. */
 export function HealthAccessPages({
   page,
   changePage,
@@ -21,6 +21,15 @@ export function HealthAccessPages({
   isRetry,
 }: ReturnType<typeof useHealthAccessPages> & { isRetry: boolean }) {
   const { t } = useTranslation("eventOverview")
+  const listRef = useRef<HTMLDivElement>(null)
+  const shownPage = useRef(page)
+  const isNewPageShown = Boolean(data) && !isPlaceholderData && !isRetry
+  // The pagination sits under the list, so another page would otherwise open at its end.
+  useEffect(() => {
+    if (!isNewPageShown || shownPage.current === page) return
+    shownPage.current = page
+    listRef.current?.scrollIntoView?.()
+  }, [isNewPageShown, page])
   if (isPending || isRetry) return <LoadingState />
   if (error) {
     return (
@@ -42,7 +51,11 @@ export function HealthAccessPages({
   const pageCount = Math.ceil(data.total / HEALTH_ACCESS_PAGE_SIZE)
 
   return (
-    <Card className="gap-0 overflow-hidden p-0">
+    // The margin clears the sticky mobile header.
+    <Card
+      ref={listRef}
+      className="scroll-mt-16 gap-0 overflow-hidden p-0"
+    >
       {/* The previous rows stay in the query only to keep the pagination; never show them as the new page. */}
       {isPlaceholderData ? <LoadingState /> : <HealthAccessRows items={data.items} />}
       <PaymentListPagination

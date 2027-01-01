@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
 
-/** Whose records the access page lists. */
 export function HealthAccessSubtitle({
   application,
 }: {
