@@ -29,7 +29,7 @@ Jen cesty, bez kterých produkt nefunguje a které ukazujeme na demu. Jedna cest
 | Přihláška přes odkaz: termíny a cena podle výběru (i na mobilu)                             | `application.spec.ts`        | ✅   |
 | Odeslání přihlášky → stránka potvrzení → po přihlášení vidí přihlášku se stavem             | `application.spec.ts`        | ✅   |
 | Organizátor založí akci s termínem a cenou, přidá pokoj, spustí přihlášky a zkopíruje odkaz | `event-setup.spec.ts`        | ✅   |
-| Organizátor před splněním požadavků naplánuje spuštění přihlášek, upraví čas a plán zruší   | `event-setup.spec.ts`        | ✅   |
+| Organizátor naplánuje přihlášky před dokončením přípravy. Odkaz přežije změnu i zrušení     | `event-setup.spec.ts`        | ✅   |
 | Organizátor na 360 px přiřadí a zamkne účastníka, potvrdí jeho přesun i odebrání            | `event-setup.spec.ts`        | ✅   |
 | Organizátor přetáhne účastníka myší do pokoje a potvrdí nebo odmítne přistýlku              | `event-setup.spec.ts`        | ✅   |
 | Organizátor upraví program a přihlašovatel vidí na 360 px časy a podrobnosti bloků          | `program.spec.ts`            | ✅   |

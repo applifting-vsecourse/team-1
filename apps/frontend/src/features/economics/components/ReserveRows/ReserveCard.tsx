@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils"
 import { ClosedBadge } from "@/features/economics/components/CostRowParts/ClosedBadge"
 import { CostConsumption } from "@/features/economics/components/CostRowParts/CostConsumption"
 import { Saved } from "@/features/economics/components/CostRowParts/Saved"
-import { ExpenseButtons, line } from "@/features/economics/components/ExpenseRows"
+import { ExpenseButtons } from "@/features/economics/components/ExpenseRows/ExpenseButtons"
+import { expenseLine } from "@/features/economics/components/ExpenseRows/styles"
 
 import { Remaining } from "./Remaining"
 import { ReserveMenu } from "./ReserveMenu"
@@ -111,7 +112,7 @@ export function ReserveCard({ reserve, items, isOpen, onOpenChange, actions }: R
             <div className="border-b border-border pb-2 pl-4">
               <ul
                 aria-label={t("reserve.draws")}
-                className={line}
+                className={expenseLine}
               >
                 {reserve.expenses.map((draw) => {
                   const item = itemOf(items, draw)

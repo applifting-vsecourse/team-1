@@ -314,6 +314,25 @@ describe("EventSetup", () => {
     expect(screen.queryByRole("link", { name: "Open page" })).not.toBeInTheDocument()
   })
 
+  it.each([
+    { scheduledRegistrationAt: "2027-06-01T07:00:00Z", registrationScheduleChanged: false },
+    { scheduledRegistrationAt: "2027-06-08T07:00:00Z", registrationScheduleChanged: true },
+    { scheduledRegistrationAt: null, registrationScheduleChanged: true },
+  ])("shares the same eligible link before launch ($scheduledRegistrationAt)", async (schedule) => {
+    renderSetup({ ...base, termCount: 1, missing: [], evaluationModePending: false, ...schedule })
+
+    expect(await screen.findByRole("link", { name: "Open page" })).toHaveAttribute(
+      "href",
+      `${window.location.origin}/apply/tok123`,
+    )
+    expect(screen.getByRole("textbox", { name: "Application link" })).toBeVisible()
+    expect(screen.queryByText("The application is available")).not.toBeInTheDocument()
+    if (schedule.scheduledRegistrationAt) {
+      expect(screen.getByText(/You can share the link now/)).toBeVisible()
+      expect(screen.getByRole("link", { name: "Change time" })).toBeVisible()
+    }
+  })
+
   it("clearly explains a missed schedule while all terms have already started", async () => {
     renderSetup({
       ...base,
@@ -331,5 +350,6 @@ describe("EventSetup", () => {
     expect(warning.closest('[role="status"]')).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Add term" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "Launch now" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Open page" })).not.toBeInTheDocument()
   })
 })

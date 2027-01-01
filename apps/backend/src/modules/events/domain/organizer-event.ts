@@ -95,7 +95,7 @@ export type OrganizerEvent = Omit<StoredEvent, "organizationEvents"> &
     allTermsStarted: boolean
     registrationOverdue: boolean
     registrationPaused: boolean
-    /** The application link works (public page answers 200). */
+    /** Registration has launched and the event meets the form requirements. */
     applicationsOpen: boolean
     /** What the organizer still has to add before it does. */
     missing: MissingForApplications[]

@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 
-import { PaymentsOverviewPage } from "@/features/event-overview/components/PaymentsOverviewPage"
+import { PaymentsOverviewPage } from "@/routes/organizer/_app/events/$eventId/-PaymentsOverviewPage"
+
 import { eventQueryOptions } from "@/features/events/api/events"
 
 export const Route = createFileRoute("/organizer/_app/events/$eventId/payments")({

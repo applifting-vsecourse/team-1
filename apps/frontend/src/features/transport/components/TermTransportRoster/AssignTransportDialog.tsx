@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label"
 
 import type { TermTransportParticipant, TransportSummary } from "@/features/transport/api/transport"
 import { ExceededWarning } from "@/features/transport/components/ExceededWarning"
-import { useAssignTransportChoice } from "@/features/transport/hooks/useAssignTransportChoice"
+import { useAssignTransportChoice } from "@/features/transport/components/TermTransportRoster/hooks/useAssignTransportChoice"
 
 import { TransportChoice } from "./TransportChoice"
 

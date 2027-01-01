@@ -4,9 +4,9 @@ import { useTranslation } from "react-i18next"
 import { ROUTES } from "@/app/routes"
 import { Logo } from "@/components/atoms/Logo"
 import { PublicFooterPreferences } from "@/components/molecules/PublicFooterPreferences"
+import { FooterGroup } from "@/components/organisms/FooterGroup"
+import { FOOTER_LINK_CLASS } from "@/components/organisms/footerLinkClass"
 import { cn } from "@/lib/utils"
-
-const LINK = "text-muted-foreground hover:text-foreground"
 
 /**
  * The full public footer has the brand and two link groups; the minimal footer has the signature.
@@ -48,7 +48,7 @@ export function PublicFooter({
           <p className="text-sm text-muted-foreground">{t("publicFooter.tagline")}</p>
           <Link
             to={ROUTES.privacyPolicy}
-            className={cn("self-start text-sm", LINK)}
+            className={cn("self-start text-sm", FOOTER_LINK_CLASS)}
           >
             {t("publicFooter.privacyPolicy")}
           </Link>
@@ -72,28 +72,5 @@ export function PublicFooter({
         </div>
       </div>
     </footer>
-  )
-}
-
-function FooterGroup({ title, links }: { title: string; links: { to: string; label: string }[] }) {
-  return (
-    <nav
-      aria-label={title}
-      className="flex flex-col gap-3"
-    >
-      <p className="font-medium">{title}</p>
-      <ul className="flex flex-col gap-2">
-        {links.map((link) => (
-          <li key={link.to}>
-            <Link
-              to={link.to}
-              className={LINK}
-            >
-              {link.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
   )
 }

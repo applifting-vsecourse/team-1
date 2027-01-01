@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
 
-import { EventResultPage } from "@/features/economics/components/EventResultPage"
+import { EventResultPage } from "./-EventResultPage"
 
 export const Route = createFileRoute("/organizer/_app/events/$eventId/economics/")({
   component: EventEconomicsPage,

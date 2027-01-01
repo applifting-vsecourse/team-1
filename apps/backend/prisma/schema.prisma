@@ -500,6 +500,7 @@ model Event {
   // Keeps organizer sections open if setup requirements are later missing again (D-331).
   setupCompleted         Boolean @default(false)
   scheduledRegistrationAt DateTime? @db.Timestamptz(3)
+  registrationScheduleChanged Boolean @default(false)
   registrationLaunchedAt   DateTime? @db.Timestamptz(3)
   registrationPausedAt     DateTime? @db.Timestamptz(3)
   registrationPausedByName String?
