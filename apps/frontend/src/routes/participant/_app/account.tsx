@@ -4,7 +4,7 @@ import { z } from "zod"
 
 import { Seo } from "@/components/atoms/Seo"
 
-import { AccountPage } from "@/features/auth/components/AccountPage"
+import { AccountPage } from "@/features/auth/components/AccountPage/AccountPage"
 
 export const Route = createFileRoute("/participant/_app/account")({
   validateSearch: z.object({ emailChanged: z.boolean().optional() }),

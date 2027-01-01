@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod"
 
-import { MagicLinkLanding } from "@/features/auth/components/MagicLinkLanding"
+import { MagicLinkLanding } from "@/features/auth/components/MagicLinkLanding/MagicLinkLanding"
 
 const searchSchema = z.object({
   token: z.string().optional(),

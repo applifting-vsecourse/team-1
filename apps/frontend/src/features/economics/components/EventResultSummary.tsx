@@ -6,7 +6,8 @@ import { Card } from "@/components/ui/card"
 import { formatCzk } from "@/lib/money"
 
 import type { CostOverview } from "@/features/economics/api/costs"
-import { amountClass, Metric, SignedAmount } from "@/features/economics/components/Metric"
+import { amountClass, Metric } from "@/features/economics/components/Metric"
+import { SignedAmount } from "@/features/economics/components/SignedAmount"
 
 import { OverpaymentsTooltip } from "./OverpaymentsTooltip"
 

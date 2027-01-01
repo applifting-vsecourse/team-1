@@ -67,3 +67,5 @@ export const submissionStatusQueryOptions = (accessToken: string) =>
           .json(),
       ),
   })
+
+export type TermStatus = SubmittedApplication["terms"][number]["status"]

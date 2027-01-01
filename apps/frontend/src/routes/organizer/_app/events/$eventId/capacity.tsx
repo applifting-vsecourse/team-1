@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 
-import { CapacityPage } from "@/features/event-overview/components/CapacityPage"
+import { CapacityPage } from "@/routes/organizer/_app/events/$eventId/-CapacityPage"
 
 export const Route = createFileRoute("/organizer/_app/events/$eventId/capacity")({
   validateSearch: (search: Record<string, unknown>): { termId?: string } => ({

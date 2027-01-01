@@ -7,7 +7,7 @@ import { UploadField } from "@/components/molecules/UploadField"
 
 import { StatementMapping } from "@/features/event-overview/components/StatementMapping/StatementMapping"
 import { StatementSummary } from "@/features/event-overview/components/StatementSummary"
-import { UnmatchedTransactions } from "@/features/event-overview/components/UnmatchedTransactions"
+import { UnmatchedTransactions } from "@/features/event-overview/components/UnmatchedTransactions/UnmatchedTransactions"
 import { useStatementImport } from "@/features/event-overview/hooks/useStatementImport"
 
 // Figma: Nahrání výpisu · záhlaví poznané samo

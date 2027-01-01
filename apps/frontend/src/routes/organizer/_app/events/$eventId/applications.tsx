@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
+import { ApplicationsPage } from "@/routes/organizer/_app/events/$eventId/-ApplicationsPage"
 
-import { ApplicationsPage } from "@/features/event-overview/components/ApplicationsPage"
 import { applicationsSearchSchema } from "@/features/event-overview/lib/applications-search"
 import {
   readApplicationsSearch,
