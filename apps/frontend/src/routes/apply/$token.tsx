@@ -8,7 +8,7 @@ import { PublicLayout } from "@/components/templates/PublicLayout"
 import { HTTPError } from "@/lib/api-client"
 
 import { publicEventQueryOptions } from "@/features/application-form/api/publicEvent"
-import { ApplicationFormContainer } from "@/features/application-form/components/ApplicationFormContainer"
+import { ApplicationFormContainer } from "@/features/application-form/components/ApplicationFormContainer/ApplicationFormContainer"
 import { usePublicHeader } from "@/features/auth/hooks/usePublicHeader"
 
 export const Route = createFileRoute("/apply/$token")({
