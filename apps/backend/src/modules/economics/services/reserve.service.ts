@@ -1,6 +1,11 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import { isClosed } from "@/modules/economics/domain/cost-item"
-import { checkReserve, reserveDeletionError } from "@/modules/economics/domain/reserve"
+import {
+  checkReserve,
+  reserveClosingChange,
+  reserveDeletionError,
+  reserveSaveError,
+} from "@/modules/economics/domain/reserve"
 import { ReserveRepository } from "@/modules/economics/repositories/reserve.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
@@ -18,16 +23,19 @@ export class ReserveService {
   async save(
     user: Identity,
     eventId: string,
-    input: { amount?: unknown },
+    input: { amount?: unknown; reserveId?: string },
   ): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const checked = checkReserve(input)
     if ("error" in checked) throw new AppException(HttpStatus.BAD_REQUEST, checked.error)
     return this.unitOfWork.forEvent(eventId, async (tx) => {
       const current = await this.reserves.findByEvent(eventId, organizationId, tx)
-      if (current && isClosed(current))
-        throw new AppException(HttpStatus.CONFLICT, "COST_RESERVE_CLOSED")
-      return this.reserves.save(tx, eventId, organizationId, checked.amount)
+      const error = reserveSaveError(current, input.reserveId)
+      if (error === "FORBIDDEN") throw this.forbidden()
+      if (error) throw new AppException(HttpStatus.CONFLICT, error)
+      return current
+        ? this.reserves.update(tx, eventId, organizationId, current.id, checked.amount)
+        : this.reserves.create(tx, eventId, organizationId, checked.amount)
     })
   }
 
@@ -37,29 +45,39 @@ export class ReserveService {
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const current = await this.reserves.findByEvent(eventId, organizationId, tx)
       // Another organizer may have replaced the reserve since the confirmation opened.
-      if (!current || current.id !== reserveId)
-        throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Forbidden")
+      if (!current || current.id !== reserveId) throw this.forbidden()
       const error = reserveDeletionError(await this.reserves.drawn(tx, eventId, organizationId))
       if (error) throw new AppException(HttpStatus.CONFLICT, error)
       await this.reserves.delete(tx, eventId, organizationId, reserveId)
     })
   }
 
-  async close(user: Identity, eventId: string): Promise<void> {
-    await this.setClosed(user, eventId, true)
-  }
-
-  async reopen(user: Identity, eventId: string): Promise<void> {
-    await this.setClosed(user, eventId, false)
-  }
-
-  private async setClosed(user: Identity, eventId: string, closed: boolean): Promise<void> {
+  async setClosed(
+    user: Identity,
+    eventId: string,
+    reserveId: string,
+    closed: boolean,
+  ): Promise<{ forecastChange: number }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    await this.unitOfWork.forEvent(eventId, async (tx) => {
+    return this.unitOfWork.forEvent(eventId, async (tx) => {
       const current = await this.reserves.findByEvent(eventId, organizationId, tx)
-      if (!current) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Forbidden")
-      if (isClosed(current) !== closed)
-        await this.reserves.setClosed(tx, eventId, organizationId, closed ? new Date() : null)
+      if (!current || current.id !== reserveId) throw this.forbidden()
+      if (isClosed(current) === closed) return { forecastChange: 0 }
+      // Another draw may have changed the balance since the organizer loaded the list.
+      const drawn = await this.reserves.drawn(tx, eventId, organizationId)
+      const forecastChange = reserveClosingChange(current, drawn, closed)
+      await this.reserves.setClosed(
+        tx,
+        eventId,
+        organizationId,
+        reserveId,
+        closed ? new Date() : null,
+      )
+      return { forecastChange }
     })
+  }
+
+  private forbidden(): AppException {
+    return new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Forbidden")
   }
 }

@@ -13,12 +13,12 @@ import type { Reserve } from "@/features/economics/api/costs"
 // Figma (Design system v2): Zapsat výdaj · hradit z rezervy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-260046 (360 px: 28339-260218)
 export function ExpenseReserveField({
   reserve,
-  drawId,
+  balance,
   isCheckingDraw,
   isDrawUnknown,
 }: {
   reserve?: Reserve | null
-  drawId?: string
+  balance: number
   isCheckingDraw: boolean
   isDrawUnknown: boolean
 }) {
@@ -28,9 +28,6 @@ export function ExpenseReserveField({
   const isAvailable = reserve && !reserve.closed
   if (!isAvailable && !isDrawn) return null
 
-  // A refresh after a lost response may already include this draft in the paid total.
-  const draw = reserve?.expenses.find(({ id }) => id === drawId)
-  const balance = reserve ? reserve.amount - reserve.paid + (draw?.amount ?? 0) : 0
   const overdraw = (parseAmount(amount, currentLanguage()) ?? 0) - balance
 
   return (

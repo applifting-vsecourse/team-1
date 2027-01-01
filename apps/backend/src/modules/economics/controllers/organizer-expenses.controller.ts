@@ -41,7 +41,8 @@ const INVALID_EXPENSE =
 @ApiResponse({ status: 403, description: "Unknown or foreign event, item or expense." })
 @ApiResponse({
   status: 409,
-  description: "COST_ITEM_CLOSED, COST_RESERVE_CLOSED or COST_EXPENSE_ALREADY_RECORDED",
+  description:
+    "COST_ITEM_CLOSED, COST_RESERVE_CLOSED, COST_RESERVE_CHANGED or COST_EXPENSE_ALREADY_RECORDED",
 })
 export class OrganizerExpensesController {
   constructor(private readonly expenses: ExpensesService) {}

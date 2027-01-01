@@ -56,6 +56,13 @@ describe("expenses of cost items (integration)", () => {
   const confirmed = (count: number, total: number) => `?expenseCount=${count}&expenseTotal=${total}`
 
   const unassigned = (event = eventId) => `/organizer/events/${event}/expenses`
+  const reservePath = (): string => `/organizer/events/${eventId}/economics/reserve`
+
+  const addReserve = async (amount: number): Promise<string> => {
+    const response = await send("PUT", reservePath(), olga, { amount })
+    expect(response.status).toBe(200)
+    return ((await response.json()) as { id: string }).id
+  }
 
   const addItem = async (name: string, amount: number): Promise<string> => {
     const response = await send("POST", items(), olga, {
@@ -313,11 +320,12 @@ describe("expenses of cost items (integration)", () => {
     const first = await create()
     expect(first.status).toBe(201)
     const created = (await first.json()) as { id: string }
-    expect(await (await create()).json()).toEqual(created)
+    const replay = { id: created.id, replayed: true, forecastChange: 0 }
+    expect(await (await create()).json()).toEqual(replay)
     const list = async (): Promise<ListedExpense[]> =>
       assigned ? (await listed()).expenses : (await overview()).unassignedExpenses.expenses
     expect((await attachBatch("POST", path, files, { ...payload, amount: 200 })).status).toBe(409)
-    expect(await (await create()).json()).toEqual(created)
+    expect(await (await create()).json()).toEqual(replay)
     expect(await list()).toHaveLength(1)
     const [{ receipts }] = await list()
     expect(receipts).toHaveLength(2)
@@ -343,23 +351,73 @@ describe("expenses of cost items (integration)", () => {
     expect((await list())[0].receipts).toEqual([receipts[1], updated.receipts[2]])
   })
 
+  it("does not attribute later item costs to a retried ordinary expense", async () => {
+    await addReserve(100)
+    const payload = { amount: 4000, fromReserve: false, draftKey: crypto.randomUUID() }
+    const first = await record(payload, bus)
+    expect(first.forecastChange).toBe(0)
+    expect((await record({ amount: 2500 }, bus)).forecastChange).toBe(1500)
+    expect(await record(payload, bus)).toEqual({ id: first.id, replayed: true, forecastChange: 0 })
+    expect((await listed(bus)).expenses).toHaveLength(2)
+  })
+
+  it("rejects draws with missing or stale previews and allows a confirmed overdraft", async () => {
+    const reserveId = await addReserve(100)
+    const draw = { amount: 80, fromReserve: true, reserveId, reserveBalance: 100 }
+    for (const invalid of [
+      { ...draw, reserveId: undefined },
+      { ...draw, reserveBalance: undefined },
+      { ...draw, reserveBalance: 1.5 },
+    ]) {
+      const response = await send("POST", unassigned(), olga, invalid)
+      expect(response.status).toBe(400)
+      expect(await code(response)).toBe("VALIDATION_FAILED")
+    }
+    const replaced = await send("POST", unassigned(), olga, { ...draw, reserveId: "previous" })
+    expect(replaced.status).toBe(409)
+    expect(await code(replaced)).toBe("COST_RESERVE_CHANGED")
+    const first = await record(draw)
+    const later = { ...draw, amount: 50, draftKey: crypto.randomUUID() }
+    const stale = await send("POST", unassigned(), olga, later)
+    expect(stale.status).toBe(409)
+    expect(await code(stale)).toBe("COST_RESERVE_CHANGED")
+    expect((await overview()).reserve?.expenses).toHaveLength(1)
+    const retry = await send("POST", unassigned(), olga, { ...later, reserveBalance: 20 })
+    expect(retry.status).toBe(201)
+    expect(await retry.json()).toMatchObject({ forecastChange: 30 })
+
+    const edit = `${expenses()}/${first.id}`
+    const change = { ...draw, amount: 90, date: "2026-11-20" }
+    const outdated = await send("PUT", edit, olga, change)
+    expect(outdated.status).toBe(409)
+    expect(await code(outdated)).toBe("COST_RESERVE_CHANGED")
+    expect((await overview()).reserve).toMatchObject({ paid: 130 })
+    expect((await send("PUT", edit, olga, { ...change, reserveBalance: 50 })).status).toBe(200)
+    await record({ ...draw, amount: 10, reserveBalance: -40 })
+    expect((await overview()).reserve).toMatchObject({ paid: 150, overdrawn: 50 })
+  })
+
   it.each([true, false])(
     "does not attribute a later overdraft to a retried draw without receipts (item=%s)",
     async (assigned) => {
-      const reserve = `/organizer/events/${eventId}/economics/reserve`
-      expect((await send("PUT", reserve, olga, { amount: 20_000 })).status).toBe(200)
+      const reserveId = await addReserve(20_000)
       const path = assigned ? expenses() : unassigned()
       const draw = {
         amount: 15_000,
         date: "2026-11-20",
         fromReserve: true,
+        reserveId,
+        reserveBalance: 20_000,
         draftKey: crypto.randomUUID(),
       }
       const first = await send("POST", path, olga, draw)
       expect(first.status).toBe(201)
       const created = (await first.json()) as { id: string; forecastChange: number }
       expect(created).toEqual({ id: expect.any(String), forecastChange: 0 })
-      const later = await record({ amount: 10_000, fromReserve: true }, bus)
+      const later = await record(
+        { amount: 10_000, fromReserve: true, reserveId, reserveBalance: 5000 },
+        bus,
+      )
       expect(later.forecastChange).toBe(5000)
 
       const retry = await send("POST", path, olga, draw)
@@ -372,13 +430,14 @@ describe("expenses of cost items (integration)", () => {
   )
 
   it("keeps a reserve draw and its receipts intact across retries, closing and unchecking", async () => {
-    const reserve = `/organizer/events/${eventId}/economics/reserve`
-    await send("PUT", reserve, olga, { amount: 100 })
+    const reserveId = await addReserve(100)
     const files = [{ name: "one.png" }, { name: "two.png" }]
     const payload = {
       amount: 120,
       date: "2026-11-20",
       fromReserve: true,
+      reserveId,
+      reserveBalance: 100,
       draftKey: crypto.randomUUID(),
       receiptKeys: [crypto.randomUUID(), crypto.randomUUID()],
     }
@@ -393,7 +452,9 @@ describe("expenses of cost items (integration)", () => {
     const changed = await attachBatch("POST", expenses(), files, { ...payload, fromReserve: false })
     expect(changed.status).toBe(409)
     expect(await code(changed)).toBe("COST_EXPENSE_ALREADY_RECORDED")
-    expect((await send("POST", `${reserve}/close`, olga)).status).toBe(204)
+    expect((await send("POST", `${reservePath()}/close?reserveId=${reserveId}`, olga)).status).toBe(
+      200,
+    )
     const replay = await create()
     expect(replay.status).toBe(201)
     expect(await replay.json()).toEqual({ id: created.id, replayed: true, forecastChange: 0 })
@@ -410,7 +471,9 @@ describe("expenses of cost items (integration)", () => {
     expect(blocked.status).toBe(409)
     expect(await code(blocked)).toBe("COST_RESERVE_CLOSED")
     expect((await overview()).reserve?.expenses).toEqual(draws)
-    await send("POST", `${reserve}/reopen`, olga)
+    expect(
+      (await send("POST", `${reservePath()}/reopen?reserveId=${reserveId}`, olga)).status,
+    ).toBe(200)
     expect((await send("PUT", edit, olga, change)).status).toBe(200)
     expect((await listed()).expenses).toMatchObject([{ id: created.id, receipts }])
     expect((await overview()).reserve?.expenses).toEqual([])

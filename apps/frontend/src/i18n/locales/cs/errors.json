@@ -54,6 +54,7 @@
   "COST_RECEIPT_TOO_LARGE": "Soubor je příliš velký. Maximální velikost: 5 MB.",
   "COST_RESERVE_AMOUNT_INVALID": "Zadejte celou částku v Kč, 0 nebo vyšší.",
   "COST_RESERVE_AMOUNT_TOO_HIGH": "Zadejte částku nejvýše 100 000 000 Kč.",
+  "COST_RESERVE_CHANGED": "Rezerva se mezitím změnila. Před uložením zkontrolujte aktuální údaje.",
   "COST_RESERVE_CLOSED": "Rezerva je uzavřená, a proto ji nejde měnit. Nejdřív ji otevřete.",
   "COST_RESERVE_HAS_EXPENSES": "Rezervu nelze smazat, protože jste z ní už čerpali. Nejdřív u všech výdajů zrušte volbu „Hradit z rozpočtové rezervy“.",
   "DOCUMENT_FILE_DECIDED": "Dokument už organizátor přijal, nahrát jiný soubor nejde.",

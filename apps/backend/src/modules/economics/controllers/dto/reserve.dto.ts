@@ -2,10 +2,15 @@ import { ExpenseDto } from "@/modules/economics/controllers/dto/expense.dto"
 import { CountedReserve } from "@/modules/economics/domain/cost-item"
 import { MAX_RESERVE_AMOUNT_CZK } from "@/modules/economics/domain/reserve"
 import { ApiProperty } from "@nestjs/swagger"
-import { Allow } from "class-validator"
+import { Allow, IsOptional, IsString } from "class-validator"
 
 /** The shape only; the rules are in `checkReserve`, so every broken one has its own code. */
 export class ReserveRequestDto {
+  @ApiProperty({ required: false, description: "ID of the reserve being edited. Omit to create." })
+  @IsOptional()
+  @IsString()
+  reserveId?: string
+
   @ApiProperty({
     example: 20000,
     minimum: 0,
@@ -18,6 +23,11 @@ export class ReserveRequestDto {
 
 export class ReserveIdResponseDto {
   @ApiProperty() id!: string
+}
+
+export class ReserveClosingResponseDto {
+  @ApiProperty({ description: "Signed change in event costs in CZK, zero on a repeated request." })
+  forecastChange!: number
 }
 
 class ReserveExpenseDto extends ExpenseDto {

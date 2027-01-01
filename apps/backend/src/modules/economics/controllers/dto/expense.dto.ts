@@ -8,6 +8,7 @@ import {
   ArrayUnique,
   IsArray,
   IsBoolean,
+  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -50,6 +51,20 @@ export class ExpenseRequestDto {
   @IsOptional()
   @IsBoolean()
   fromReserve?: boolean
+
+  @ApiProperty({ required: false, description: "Reserve shown when previewing a draw." })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  reserveId?: string
+
+  @ApiProperty({
+    required: false,
+    description: "Signed balance in whole CZK before this draw, excluding the draw being edited.",
+  })
+  @IsOptional()
+  @IsInt()
+  reserveBalance?: number
 
   @ApiProperty({ required: false })
   @IsOptional()
@@ -107,7 +122,7 @@ export class CreatedExpenseResponseDto extends ExpenseIdResponseDto {
 
   @ApiProperty({
     required: false,
-    description: "The reserve draw was already recorded. This request added no costs.",
+    description: "The expense was already recorded. This request added no costs.",
   })
   replayed?: boolean
 }

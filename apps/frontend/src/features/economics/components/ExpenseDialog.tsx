@@ -113,9 +113,10 @@ export function ExpenseDialog({
       fromReserve: expense ? Boolean(expense.fromReserve) : isFromReserve,
     },
   })
-  const { mutation, drawId, isCheckingDraw, isDrawUnknown } = useExpenseMutation(
+  const { mutation, preview, isCheckingDraw, isDrawUnknown } = useExpenseMutation(
     eventId,
     selectedItemId,
+    reserve,
     expense?.id,
   )
   const receiptError = receiptErrorFromApi(mutation.error)
@@ -130,6 +131,7 @@ export function ExpenseDialog({
         description: values.description.trim() || null,
         // A refresh may have closed or removed the reserve since the user ticked it.
         ...((values.fromReserve || reserve) && { fromReserve: values.fromReserve }),
+        ...(values.fromReserve && preview),
         ...receiptDraft.input,
       })
     } catch {
@@ -293,7 +295,7 @@ export function ExpenseDialog({
               />
               <ExpenseReserveField
                 reserve={reserve}
-                drawId={drawId}
+                balance={preview.reserveBalance}
                 isCheckingDraw={isCheckingDraw || isPending}
                 isDrawUnknown={isDrawUnknown}
               />

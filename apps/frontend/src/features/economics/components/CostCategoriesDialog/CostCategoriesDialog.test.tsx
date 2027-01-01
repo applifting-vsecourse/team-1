@@ -126,6 +126,7 @@ const width = window.innerWidth
 
 afterEach(async () => {
   window.innerWidth = width
+  vi.unstubAllGlobals()
   vi.restoreAllMocks()
   await i18n.changeLanguage("en")
 })
@@ -174,20 +175,22 @@ describe("cost categories dialog (US-823)", () => {
     await waitFor(() => expect(document.activeElement).toHaveAttribute("data-cost-categories"))
   })
 
-  it("keeps all three actions visible on a phone with the reserve menu beside Add item", async () => {
+  it("opens categories from the shared phone menu and returns focus to its trigger", async () => {
+    const user = userEvent.setup()
     window.innerWidth = 360
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
     renderPage()
 
-    // The primary button shows already while loading, the others with the data.
-    const record = await screen.findByRole("button", { name: "Record expense" })
-    const add = screen.getByRole("button", { name: "Add item" })
-    const manage = screen.getByRole("button", { name: "Manage categories" })
-    expect(add.nextElementSibling).toBe(screen.getByRole("button", { name: "More actions" }))
-    expect(manage.previousElementSibling).toBe(record)
-    for (const button of [record, manage, add]) expect(button).toHaveClass("max-lg:h-10")
-    expect(add.parentElement!.parentElement).toHaveClass("max-lg:flex-col")
-    expect(manage.parentElement).toHaveClass("max-lg:flex-col")
-    expect(manage.parentElement!.parentElement).not.toHaveClass("max-lg:hidden")
+    const more = await screen.findByRole("button", { name: "More actions" })
+    await user.click(more)
+    await user.click(await screen.findByRole("menuitem", { name: "Manage categories" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Cost categories" }))
+    await user.click(dialog.getAllByRole("button", { name: "Close" })[0]!)
+    await waitFor(() => expect(more).toHaveFocus())
   })
 
   it("adds a category, clears the field and reloads the lists", async () => {

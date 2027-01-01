@@ -219,7 +219,33 @@ describe("CostsPage · budget reserve", () => {
     await user.type(field, "25000")
     await user.click(dialog.getByRole("button", { name: "Save" }))
 
-    await waitFor(() => expect(writes).toEqual([["PUT", "economics/reserve", { amount: 25_000 }]]))
+    await waitFor(() =>
+      expect(writes).toEqual([
+        ["PUT", "economics/reserve", { amount: 25_000, reserveId: "reserve" }],
+      ]),
+    )
+  })
+
+  it("keeps the original edit target after the list refreshes with a replacement", async () => {
+    const user = userEvent.setup()
+    const list = overview({ ...reserveOf(100), id: "original" })
+    const writes = renderPage(list, () => {
+      Object.assign(list, overview({ ...reserveOf(25_000), id: "replacement" }))
+      return json({ code: "FORBIDDEN" }, 403)
+    })
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "More actions: Budget reserve" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Edit reserve" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit reserve" }))
+    const save = dialog.getByRole("button", { name: "Save" })
+    await user.click(save)
+    await dialog.findByRole("alert")
+    await user.click(save)
+    await waitFor(() => expect(writes).toHaveLength(2))
+    expect(writes.map(([, , body]) => body)).toEqual([
+      { amount: 100, reserveId: "original" },
+      { amount: 100, reserveId: "original" },
+    ])
   })
 
   const openDelete = async (user: ReturnType<typeof userEvent.setup>, isMobile = false) => {
@@ -331,10 +357,14 @@ describe("CostsPage · budget reserve", () => {
     expect(writes).toEqual([])
   })
 
-  it("closes the reserve and says what it did to the costs", async () => {
+  it("closes the displayed reserve and reports the server change after another draw", async () => {
     const user = userEvent.setup()
     const success = vi.spyOn(notify, "success")
-    const writes = renderPage(overview(reserveOf(20_000, [draw("d1", 6000, "First aid", null)])))
+    const targets: (string | null)[] = []
+    const writes = renderPage(overview(reserveOf(100)), (request) => {
+      targets.push(new URL(request.url).searchParams.get("reserveId"))
+      return json({ forecastChange: -20 })
+    })
 
     const table = within(await screen.findByRole("table"))
     await user.click(table.getByRole("button", { name: "More actions: Budget reserve" }))
@@ -345,8 +375,22 @@ describe("CostsPage · budget reserve", () => {
     await waitFor(() => expect(writes).toEqual([["POST", "economics/reserve/close", undefined]]), {
       timeout: 5000,
     })
+    expect(targets).toEqual(["reserve"])
     await waitFor(() =>
-      expect(success).toHaveBeenCalledWith("Reserve closed · Event costs −CZK\u00a014,000"),
+      expect(success).toHaveBeenCalledWith("Reserve closed · Event costs −CZK\u00a020"),
+    )
+  })
+
+  it("does not claim a cost increase when another organizer already reopened the reserve", async () => {
+    const user = userEvent.setup()
+    const success = vi.spyOn(notify, "success")
+    const writes = renderPage(overview(reserveOf(100, [], true)), () => json({ forecastChange: 0 }))
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "More actions: Budget reserve" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Reopen reserve" }))
+    await waitFor(() => expect(writes).toEqual([["POST", "economics/reserve/reopen", undefined]]))
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith("Reserve reopened · Event costs unchanged"),
     )
   })
 
@@ -413,7 +457,12 @@ describe("CostsPage · expense from the reserve", () => {
     expect(writes[0]).toEqual([
       "POST",
       "expenses",
-      expect.objectContaining({ amount: 16_000, fromReserve: true }),
+      expect.objectContaining({
+        amount: 16_000,
+        fromReserve: true,
+        reserveId: "reserve",
+        reserveBalance: 14_000,
+      }),
     ])
   })
 
@@ -552,6 +601,47 @@ describe("CostsPage · expense from the reserve", () => {
     expect(await dialog.findByText("Reserve overdraft: CZK 60")).toBeVisible()
   })
 
+  it.each([
+    {
+      replacement: reserveOf(100, [draw("other", 50, "Toll", null)]),
+      remaining: 50,
+      overdraft: 30,
+    },
+    { replacement: { ...reserveOf(10), id: "new" }, remaining: 10, overdraft: 70 },
+  ])(
+    "shows the refreshed overdraft of $overdraft and only saves after a second submit",
+    async ({ replacement, remaining, overdraft }) => {
+      const user = userEvent.setup()
+      const list = overview(reserveOf(100))
+      const writes = renderPage(list, () => {
+        if (writes.length > 1) return json({ id: "saved", forecastChange: overdraft }, 201)
+        Object.assign(list, overview(replacement))
+        return json({ code: "COST_RESERVE_CHANGED" }, 409)
+      })
+      const table = within(await screen.findByRole("table"))
+      await user.click(table.getByRole("button", { name: "Record expense: Budget reserve" }))
+      const dialog = within(await screen.findByRole("dialog"))
+      await user.type(dialog.getByLabelText("Amount (CZK) *"), "80")
+      const submit = dialog.getByRole("button", { name: "Record expense" })
+      await user.click(submit)
+      expect(await dialog.findByRole("alert")).toHaveTextContent("The reserve has changed")
+      expect(text(dialog.getByRole("status"))).toContain(
+        "Reserve overdraft: CZK " + String(overdraft),
+      )
+      expect(writes).toHaveLength(1)
+      const first = writes[0]![2] as { draftKey: string }
+      expect(first).toMatchObject({ amount: 80, reserveId: "reserve", reserveBalance: 100 })
+      await user.click(submit)
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+      expect(writes[1]![2]).toMatchObject({
+        amount: 80,
+        draftKey: first.draftKey,
+        reserveId: replacement.id,
+        reserveBalance: remaining,
+      })
+    },
+  )
+
   it("does not turn a rejected draw into an ordinary expense on retry", async () => {
     const user = userEvent.setup()
     const list = overview(reserveOf(20_000))
@@ -663,7 +753,12 @@ describe("CostsPage · changing a draw", () => {
         [
           "PUT",
           "cost-items/bus/expenses/d2",
-          expect.objectContaining({ amount: 10, fromReserve: true }),
+          expect.objectContaining({
+            amount: 10,
+            fromReserve: true,
+            reserveId: "reserve",
+            reserveBalance: -25,
+          }),
         ],
       ]),
     )

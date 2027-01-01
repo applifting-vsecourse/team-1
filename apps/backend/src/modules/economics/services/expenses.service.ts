@@ -1,7 +1,13 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { forecastChange, plannedAmount } from "@/modules/economics/domain/cost-item"
-import { checkExpense, ExpenseInput, matchesDraft } from "@/modules/economics/domain/expense"
+import {
+  checkExpense,
+  DrawPreview,
+  drawPreviewError,
+  ExpenseInput,
+  matchesDraft,
+} from "@/modules/economics/domain/expense"
 import {
   expenseDraftId,
   ExpenseReceipt,
@@ -21,13 +27,14 @@ import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
-type Input = Parameters<typeof checkExpense>[0] & {
-  draftKey?: string
-  receiptKeys?: string[]
-  removeReceiptKeys?: string[]
-  removeReceipt?: boolean
-  removeReceiptIds?: string[]
-}
+type Input = Parameters<typeof checkExpense>[0] &
+  DrawPreview & {
+    draftKey?: string
+    receiptKeys?: string[]
+    removeReceiptKeys?: string[]
+    removeReceipt?: boolean
+    removeReceiptIds?: string[]
+  }
 
 @Injectable()
 export class ExpensesService {
@@ -77,28 +84,26 @@ export class ExpensesService {
         ? await this.expenses.findDraft(organizationId, eventId, draftId, tx)
         : null
       if (existing && !matchesDraft(existing, itemId, expense, receipts)) throw this.changed()
-      // Later draws can change the overdraft, so today's balance cannot tell us the original delta.
-      if (existing && expense.fromReserve)
-        return { id: existing.id, replayed: true, forecastChange: 0 }
+      // Other expenses may have changed the forecast since the original write.
+      if (existing) return { id: existing.id, replayed: true, forecastChange: 0 }
       const scope = { eventId, organizationId, costItemId: itemId }
       let forecast = expense.amount
       if (itemId !== null) {
         const plan = await this.expenses.loadItem({ ...scope, costItemId: itemId }, tx)
         if (!plan) throw this.forbidden()
-        if (plan.item.closedAt && !existing) throw this.closed()
+        if (plan.item.closedAt) throw this.closed()
         if (!expense.fromReserve)
           forecast = forecastChange(
             plannedAmount(plan.item, plan.participantCount),
-            plan.paidBefore - (existing?.amount ?? 0),
+            plan.paidBefore,
             expense.amount,
           )
       }
       if (expense.fromReserve) {
-        const reserve = await this.reserveForDraw(tx, eventId, organizationId)
-        const drawn = await this.reserves.drawn(tx, eventId, organizationId)
-        forecast = forecastChange(reserve.amount, drawn, expense.amount)
+        const { amount, drawn } = await this.verifyDraw(tx, eventId, organizationId, input)
+        forecast = forecastChange(amount, drawn, expense.amount)
       }
-      const { id } = existing ?? (await this.expenses.insert(scope, expense, receipts, tx))
+      const { id } = await this.expenses.insert(scope, expense, receipts, tx)
       return { id, forecastChange: forecast }
     })
   }
@@ -117,7 +122,7 @@ export class ExpensesService {
     const receipts = identifyUploads(changes, input.receiptKeys, id)
     const expense = this.checked(input)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
-      await this.assertEditable(tx, key, expense.fromReserve)
+      await this.assertEditable(tx, key, expense.fromReserve ? input : undefined)
       const pending =
         receipts.removeIds.length || input.receiptKeys?.length || input.removeReceiptKeys?.length
           ? pendingReceiptChanges(
@@ -157,7 +162,7 @@ export class ExpensesService {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const key = { id, costItemId, eventId, organizationId }
     await this.unitOfWork.forEvent(eventId, async (tx) => {
-      await this.assertEditable(tx, key, false)
+      await this.assertEditable(tx, key)
       await this.expenses.delete(tx, key)
     })
   }
@@ -165,13 +170,31 @@ export class ExpensesService {
   private async assertEditable(
     tx: Transaction,
     key: ExpenseKey,
-    drawsAfter: boolean,
+    preview?: DrawPreview,
   ): Promise<void> {
     const current = await this.expenses.findForChange(tx, key)
     if (!current) throw this.forbidden()
     if (current.costItem?.closedAt) throw this.closed()
-    if (current.fromReserve || drawsAfter)
-      await this.reserveForDraw(tx, key.eventId, key.organizationId)
+    if (preview) await this.verifyDraw(tx, key.eventId, key.organizationId, preview, current)
+    else if (current.fromReserve) await this.reserveForDraw(tx, key.eventId, key.organizationId)
+  }
+
+  private async verifyDraw(
+    tx: Transaction,
+    eventId: string,
+    organizationId: string,
+    preview: DrawPreview,
+    current?: Pick<ExpenseInput, "fromReserve" | "amount">,
+  ): Promise<{ amount: number; drawn: number }> {
+    const reserve = await this.reserveForDraw(tx, eventId, organizationId)
+    const drawn = await this.reserves.drawn(tx, eventId, organizationId)
+    const error = drawPreviewError(preview, reserve, drawn, current)
+    if (error)
+      throw new AppException(
+        error === "VALIDATION_FAILED" ? HttpStatus.BAD_REQUEST : HttpStatus.CONFLICT,
+        error,
+      )
+    return { amount: reserve.amount, drawn }
   }
 
   private async reserveForDraw(

@@ -6,7 +6,9 @@ import {
   checkReserve,
   MAX_RESERVE_AMOUNT_CZK,
   Reserve,
+  reserveClosingChange,
   reserveDeletionError,
+  reserveSaveError,
 } from "./reserve"
 
 const category = (id: string, position: number): CostCategory => ({
@@ -188,6 +190,27 @@ describe("the amount of the reserve", () => {
 })
 
 describe("changing a reserve and its draws (D-396)", () => {
+  it("only creates a missing reserve and edits the original open reserve", () => {
+    const open = reserve(100)
+    expect(reserveSaveError(null)).toBeNull()
+    expect(reserveSaveError(open)).toBe("COST_RESERVE_CHANGED")
+    expect(reserveSaveError(open, open.id)).toBeNull()
+    expect(reserveSaveError(null, open.id)).toBe("FORBIDDEN")
+    expect(reserveSaveError(open, "removed")).toBe("FORBIDDEN")
+    expect(reserveSaveError(reserve(100, new Date()), open.id)).toBe("COST_RESERVE_CLOSED")
+  })
+
+  it("changes costs only by the unused amount and only on a transition", () => {
+    const open = reserve(100)
+    const closed = reserve(100, new Date())
+    expect(reserveClosingChange(open, 80, true)).toBe(-20)
+    expect(reserveClosingChange(closed, 80, false)).toBe(20)
+    expect(reserveClosingChange(open, 80, false)).toBe(0)
+    expect(reserveClosingChange(closed, 80, true)).toBe(0)
+    expect(reserveClosingChange(open, 120, true)).toBe(0)
+    expect(reserveClosingChange(closed, 120, false)).toBe(0)
+  })
+
   it("allows deletion only before any draws or after all of them have been removed", () => {
     expect(reserveDeletionError(0)).toBeNull()
     expect(reserveDeletionError(1)).toBe("COST_RESERVE_HAS_EXPENSES")

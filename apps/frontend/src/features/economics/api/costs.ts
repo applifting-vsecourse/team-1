@@ -149,6 +149,7 @@ const categoriesSchema = z.array(
   }),
 )
 const savedSchema = z.object({ id: z.string() })
+const closingSchema = z.object({ forecastChange: z.number().int() })
 const draftSchema = z.object({ id: z.string().nullable() })
 const recordedSchema = savedSchema.extend({
   /** How much the new expense added to the costs of the event (D-211). */
@@ -178,6 +179,8 @@ export type Reserve = z.infer<typeof reserveSchema>
 export type ReserveExpense = Reserve["expenses"][number]
 /** What the organizer enters, for a new expense and for a change of one. */
 export type ExpenseInput = Omit<Expense, "id" | "receipts"> & {
+  reserveId?: string
+  reserveBalance?: number
   receipts?: File[]
   draftKey?: string
   receiptKeys?: string[]
@@ -251,11 +254,13 @@ export const setCostItemClosed = async (eventId: string, itemId: string, isClose
 
 const reservePath = (eventId: string) => `organizer/events/${eventId}/economics/reserve`
 
-export const saveReserve = async (eventId: string, amount: number) =>
-  savedSchema.parse(await api.put(reservePath(eventId), { json: { amount } }).json())
+export const saveReserve = async (eventId: string, amount: number, reserveId?: string) =>
+  savedSchema.parse(await api.put(reservePath(eventId), { json: { amount, reserveId } }).json())
 
-export const setReserveClosed = async (eventId: string, isClosed: boolean) => {
-  await api.post(`${reservePath(eventId)}/${isClosed ? "close" : "reopen"}`)
+export const setReserveClosed = async (eventId: string, reserveId: string, isClosed: boolean) => {
+  const path = `${reservePath(eventId)}/${isClosed ? "close" : "reopen"}`
+  return closingSchema.parse(await api.post(path, { searchParams: { reserveId } }).json())
+    .forecastChange
 }
 
 export const deleteReserve = async (eventId: string, reserveId: string) => {

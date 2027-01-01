@@ -127,12 +127,13 @@ export class ExpensesRepository {
     tx: Transaction,
     key: ExpenseKey,
   ): Promise<{
+    amount: number
     fromReserve: boolean
     costItem: { closedAt: Date | null } | null
   } | null> {
     return prismaTransaction(tx).expense.findFirst({
       where: key,
-      select: { fromReserve: true, costItem: { select: { closedAt: true } } },
+      select: { amount: true, fromReserve: true, costItem: { select: { closedAt: true } } },
     })
   }
 

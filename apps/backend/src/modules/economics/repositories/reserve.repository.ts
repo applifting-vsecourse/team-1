@@ -22,16 +22,28 @@ export class ReserveRepository {
     return _sum.amount ?? 0
   }
 
-  save(
+  create(
     tx: Transaction,
     eventId: string,
     organizationId: string,
     amount: number,
   ): Promise<{ id: string }> {
-    return prismaTransaction(tx).eventReserve.upsert({
-      where: { eventId, organizationId },
-      create: { eventId, organizationId, amount },
-      update: { amount },
+    return prismaTransaction(tx).eventReserve.create({
+      data: { eventId, organizationId, amount },
+      select: { id: true },
+    })
+  }
+
+  update(
+    tx: Transaction,
+    eventId: string,
+    organizationId: string,
+    id: string,
+    amount: number,
+  ): Promise<{ id: string }> {
+    return prismaTransaction(tx).eventReserve.update({
+      where: { id, eventId, organizationId },
+      data: { amount },
       select: { id: true },
     })
   }
@@ -40,10 +52,11 @@ export class ReserveRepository {
     tx: Transaction,
     eventId: string,
     organizationId: string,
+    id: string,
     closedAt: Date | null,
   ): Promise<void> {
     await prismaTransaction(tx).eventReserve.update({
-      where: { eventId, organizationId },
+      where: { id, eventId, organizationId },
       data: { closedAt },
     })
   }

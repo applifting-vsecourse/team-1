@@ -1,4 +1,5 @@
 import {
+  ReserveClosingResponseDto,
   ReserveIdResponseDto,
   ReserveRequestDto,
 } from "@/modules/economics/controllers/dto/reserve.dto"
@@ -41,7 +42,7 @@ export class OrganizerReserveController {
     status: 400,
     description: "COST_RESERVE_AMOUNT_INVALID, COST_RESERVE_AMOUNT_TOO_HIGH or VALIDATION_FAILED",
   })
-  @ApiResponse({ status: 409, description: "COST_RESERVE_CLOSED: reopen the reserve first" })
+  @ApiResponse({ status: 409, description: "COST_RESERVE_CHANGED or COST_RESERVE_CLOSED" })
   save(
     @User() user: Identity,
     @Param("eventId") eventId: string,
@@ -64,18 +65,26 @@ export class OrganizerReserveController {
   }
 
   @Post("close")
-  @HttpCode(204)
+  @HttpCode(200)
   @ApiOperation({ summary: "Close the reserve: it counts only what was drawn (D-212)" })
-  @ApiResponse({ status: 204 })
-  close(@User() user: Identity, @Param("eventId") eventId: string): Promise<void> {
-    return this.reserve.close(user, eventId)
+  @ApiResponse({ status: 200, type: ReserveClosingResponseDto })
+  close(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Query("reserveId") reserveId: string,
+  ): Promise<ReserveClosingResponseDto> {
+    return this.reserve.setClosed(user, eventId, reserveId, true)
   }
 
   @Post("reopen")
-  @HttpCode(204)
+  @HttpCode(200)
   @ApiOperation({ summary: "Reopen a closed reserve" })
-  @ApiResponse({ status: 204 })
-  reopen(@User() user: Identity, @Param("eventId") eventId: string): Promise<void> {
-    return this.reserve.reopen(user, eventId)
+  @ApiResponse({ status: 200, type: ReserveClosingResponseDto })
+  reopen(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Query("reserveId") reserveId: string,
+  ): Promise<ReserveClosingResponseDto> {
+    return this.reserve.setClosed(user, eventId, reserveId, false)
   }
 }

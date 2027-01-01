@@ -54,6 +54,7 @@
   "COST_RECEIPT_TOO_LARGE": "The file is too large. Maximum size: 5 MB.",
   "COST_RESERVE_AMOUNT_INVALID": "Enter a whole amount in CZK, 0 or more.",
   "COST_RESERVE_AMOUNT_TOO_HIGH": "Enter an amount of at most 100,000,000 CZK.",
+  "COST_RESERVE_CHANGED": "The reserve has changed. Check the latest details before saving.",
   "COST_RESERVE_CLOSED": "The reserve is closed, so it can't be changed. Reopen it first.",
   "COST_RESERVE_HAS_EXPENSES": "You can’t delete this reserve because it has expenses. First, clear “Pay from the budget reserve” on each expense.",
   "DOCUMENT_FILE_DECIDED": "The organiser has already accepted this document, so another file can't be uploaded.",

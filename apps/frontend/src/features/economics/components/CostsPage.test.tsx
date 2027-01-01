@@ -149,6 +149,7 @@ const width = window.innerWidth
 
 afterEach(async () => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   window.innerWidth = width
   await i18n.changeLanguage("en")
 })
@@ -399,22 +400,59 @@ describe("CostsPage", () => {
     expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument()
   })
 
-  it("keeps the add button in the header on a phone, where the empty state has none", async () => {
-    // Below `lg` all three actions stay together in the header, one of them in the empty state would be a fourth.
-    vi.stubGlobal("matchMedia", () => ({
-      matches: false,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }))
-    renderPage({ overview: answering(empty) })
+  it.each([false, true])(
+    "keeps one primary action and a single menu on a phone (has reserve: %s)",
+    async (hasReserve) => {
+      const user = userEvent.setup()
+      window.innerWidth = 360
+      vi.stubGlobal("matchMedia", () => ({
+        matches: false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }))
+      renderPage({
+        overview: answering(hasReserve ? { ...empty, reserve: reserveOf(100) } : empty),
+      })
 
-    await screen.findByRole("heading", { name: "No costs yet" })
-    const add = screen.getByRole("button", { name: "Add item" })
-    expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1)
-    expect(add).toHaveClass("max-lg:h-10")
-    expect(screen.getByRole("button", { name: "Manage categories" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Record expense" })).toBeInTheDocument()
-    vi.unstubAllGlobals()
+      const more = await screen.findByRole("button", { name: "More actions" })
+      const add = screen.getByRole("button", { name: "Add item" })
+      expect(add.parentElement?.nextElementSibling).toBe(more)
+      expect(screen.getByRole("button", { name: "Record expense" }).parentElement).toHaveClass(
+        "max-lg:hidden",
+      )
+      await user.click(more)
+      const items = await screen.findAllByRole("menuitem")
+      expect(texts(items)).toEqual([
+        "Record expense",
+        "Manage categories",
+        ...(hasReserve ? [] : ["Add reserve"]),
+      ])
+      for (const action of items) expect(action.querySelector("svg")).toBeNull()
+      await user.click(items[0]!)
+      await screen.findByRole("dialog", { name: "Record expense" })
+      await user.keyboard("{Escape}")
+      await waitFor(() => expect(more).toHaveFocus())
+    },
+  )
+
+  it("only offers Add reserve in the desktop menu while a reserve is missing", async () => {
+    const user = userEvent.setup()
+    renderPage({ overview: answering(filled) })
+    await user.click(await screen.findByRole("button", { name: "More actions" }))
+    const add = await screen.findByRole("menuitem", { name: "Add reserve" })
+    expect(screen.getAllByRole("menuitem")).toHaveLength(1)
+    await user.click(add)
+    await screen.findByRole("dialog", { name: "Add reserve" })
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.getByRole("button", { name: "More actions" })).toHaveFocus())
+  })
+
+  it("omits the desktop toolbar menu when a reserve already exists", async () => {
+    renderPage({ overview: answering({ ...filled, reserve: reserveOf(100) }) })
+    await screen.findByRole("table")
+    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull()
+    expect(screen.getByRole("button", { name: "Record expense" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Manage categories" })).toBeEnabled()
   })
 
   it("shows the skeleton with the add button while loading", async () => {

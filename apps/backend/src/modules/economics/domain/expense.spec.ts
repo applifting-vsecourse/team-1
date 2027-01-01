@@ -1,6 +1,12 @@
 import { CostCategory } from "./cost-category"
 import { CostItem, costOverview, forecastChange, paidAmount } from "./cost-item"
-import { checkExpense, Expense, matchesDraft, MAX_EXPENSE_DESCRIPTION_LENGTH } from "./expense"
+import {
+  checkExpense,
+  drawPreviewError,
+  Expense,
+  matchesDraft,
+  MAX_EXPENSE_DESCRIPTION_LENGTH,
+} from "./expense"
 
 const category: CostCategory = { id: "all", defaultKey: null, name: "All", position: 0 }
 
@@ -21,6 +27,31 @@ const expense = (costItemId: string, amount: number): Expense => ({
   description: null,
   receipts: [],
   fromReserve: false,
+})
+
+describe("drawPreviewError", () => {
+  const reserve = { id: "reserve", amount: 100 }
+  const preview = { reserveId: reserve.id, reserveBalance: 20 }
+
+  it("requires the reserve and a signed whole-crown balance", () => {
+    expect(drawPreviewError({ reserveBalance: 20 }, reserve, 80)).toBe("VALIDATION_FAILED")
+    expect(drawPreviewError({ reserveId: reserve.id }, reserve, 80)).toBe("VALIDATION_FAILED")
+    expect(drawPreviewError({ ...preview, reserveBalance: 20.5 }, reserve, 80)).toBe(
+      "VALIDATION_FAILED",
+    )
+    expect(drawPreviewError({ ...preview, reserveBalance: 0 }, reserve, 100)).toBeNull()
+    expect(drawPreviewError({ ...preview, reserveBalance: -20 }, reserve, 120)).toBeNull()
+  })
+
+  it("rejects a replaced reserve or a changed balance", () => {
+    expect(drawPreviewError(preview, { ...reserve, id: "new" }, 80)).toBe("COST_RESERVE_CHANGED")
+    expect(drawPreviewError(preview, reserve, 90)).toBe("COST_RESERVE_CHANGED")
+  })
+
+  it("adds an edited expense back only when it was already a draw", () => {
+    expect(drawPreviewError(preview, reserve, 130, { fromReserve: true, amount: 50 })).toBeNull()
+    expect(drawPreviewError(preview, reserve, 80, { fromReserve: false, amount: 50 })).toBeNull()
+  })
 })
 
 describe("matchesDraft", () => {

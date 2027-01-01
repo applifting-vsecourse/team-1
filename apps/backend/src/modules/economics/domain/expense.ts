@@ -1,5 +1,6 @@
 import { MAX_COST_AMOUNT_CZK } from "@/modules/economics/domain/cost-item"
 import { ReceiptChanges, ReceiptMetadata } from "@/modules/economics/domain/expense-receipt"
+import { Reserve } from "@/modules/economics/domain/reserve"
 import { ErrorCode } from "@/shared/errors/error-code"
 import { isoDate } from "@/shared/utils/iso-date"
 
@@ -23,6 +24,23 @@ export type Expense = {
 
 /** What the organizer enters, for a new expense and for a change of one. */
 export type ExpenseInput = Pick<Expense, "amount" | "date" | "description" | "fromReserve">
+
+export type DrawPreview = { reserveId?: string; reserveBalance?: number }
+
+export function drawPreviewError(
+  preview: DrawPreview,
+  reserve: Pick<Reserve, "id" | "amount">,
+  drawn: number,
+  current?: Pick<Expense, "fromReserve" | "amount">,
+): ErrorCode | null {
+  if (!preview.reserveId || !Number.isSafeInteger(preview.reserveBalance))
+    return "VALIDATION_FAILED"
+  // An edit replaces its own draw. A negative balance still matters to the overdraft warning.
+  const balance = reserve.amount - drawn + (current?.fromReserve ? current.amount : 0)
+  return preview.reserveId === reserve.id && preview.reserveBalance === balance
+    ? null
+    : "COST_RESERVE_CHANGED"
+}
 
 /** An upload ID includes the selected bytes, so order and IDs suffice to compare attachments. */
 export function matchesDraft(

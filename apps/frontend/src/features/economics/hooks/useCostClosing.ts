@@ -19,14 +19,13 @@ export function useCostClosing(eventId: string) {
   const client = useQueryClient()
 
   return useMutation({
-    mutationFn: (target: Closing) =>
-      "item" in target
-        ? setCostItemClosed(eventId, target.item.id, target.isClosed)
-        : setReserveClosed(eventId, target.isClosed),
-    onSuccess: (_, target) => {
-      // Closing counts only what was paid. Reopening restores the plan (D-212).
-      const delta = closingChange("item" in target ? target.item : target.reserve)
-      const change = target.isClosed ? delta : -delta
+    mutationFn: async (target: Closing) => {
+      if ("reserve" in target) return setReserveClosed(eventId, target.reserve.id, target.isClosed)
+      await setCostItemClosed(eventId, target.item.id, target.isClosed)
+      const delta = closingChange(target.item)
+      return target.isClosed ? delta : -delta
+    },
+    onSuccess: (change, target) => {
       const prefix = "item" in target ? "closed" : "reserve.closed"
       const action = target.isClosed ? "closed" : "reopened"
       notify.success(

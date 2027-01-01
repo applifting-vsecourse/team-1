@@ -20,7 +20,6 @@ export function AddReserveMenu({ onAdd }: { onAdd: () => void }) {
           data-reserve-toolbar
           variant="outline"
           size="icon-lg"
-          className="shrink-0 max-lg:size-10!"
           aria-label={t("common:sectionActions.more")}
         >
           <Ellipsis aria-hidden />
