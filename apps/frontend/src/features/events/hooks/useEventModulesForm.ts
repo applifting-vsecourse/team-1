@@ -45,7 +45,7 @@ export function useEventModulesForm(event: OrganizerEvent, enable?: EventModule)
 
   function submit() {
     if (isFrozen || !isChanged || isConfirming || save.isPending) return
-    if (event.modulesLocked && newModules.length > 0) {
+    if (newModules.length > 0) {
       save.reset()
       setIsConfirming(true)
     } else {

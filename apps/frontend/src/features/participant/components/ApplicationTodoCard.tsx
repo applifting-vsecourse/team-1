@@ -1,8 +1,10 @@
 import { useTranslation } from "react-i18next"
 
 import { TaskCard } from "@/components/molecules/TaskCard"
+import type { DocumentState } from "@/lib/documents"
 
 import type { MyApplication } from "@/features/participant/api/applications"
+import { DocumentTodoRow } from "@/features/participant/components/DocumentTodoRow"
 import { PaymentTodoRow } from "@/features/participant/components/PaymentTodoRow"
 import {
   RestrictionTodoRow,
@@ -20,15 +22,18 @@ import { todoTasks, type TodoTask } from "@/features/participant/lib/todo-tasks"
 // Figma (Design system v2): Moje přihláška · Co zbývá zařídit · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-88629 (mobil: 28384-89036)
 export function ApplicationTodoCard({
   application,
+  documents = [],
   restrictionTasks,
   onShowPayment,
 }: {
   application: MyApplication
+  /** The documents of the event with what this application handed in (D-394). */
+  documents?: DocumentState[]
   restrictionTasks: Record<"meals" | "health", RestrictionTask>
   onShowPayment: () => void
 }) {
   const { t } = useTranslation("participant")
-  const tasks = todoTasks(application)
+  const tasks = todoTasks(application, documents)
   if (tasks.length === 0) return null
 
   const row = (task: TodoTask, index: number) => {
@@ -59,6 +64,16 @@ export function ApplicationTodoCard({
             key={`wishes-${task.term.termId}`}
             applicationId={applicationId}
             term={task.term}
+            variant={variant}
+          />
+        )
+      case "document":
+        return (
+          <DocumentTodoRow
+            key={`document-${task.document.id}`}
+            applicationId={applicationId}
+            document={task.document}
+            task={task.task}
             variant={variant}
           />
         )

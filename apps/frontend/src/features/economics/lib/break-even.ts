@@ -16,7 +16,8 @@ export const perParticipant = ({ categories }: Costs) =>
  */
 export const costsAt = (costs: Costs, count: number): number =>
   perParticipant(costs).reduce(
-    (total, { amount, paid, forecast }) => total + Math.max(amount * count, paid) - forecast,
+    // Holding both values in the sum briefly can round away a crown near MAX_SAFE_INTEGER.
+    (total, { amount, paid, forecast }) => total - forecast + Math.max(amount * count, paid),
     costs.total.forecast,
   )
 

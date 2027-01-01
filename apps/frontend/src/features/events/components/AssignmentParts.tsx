@@ -22,6 +22,7 @@ import type {
   RoomWarning,
   UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
+import { NightlyRoomIcon } from "@/features/events/components/NightlyRoomIcon"
 import {
   focusHighlightedParticipant,
   participantHighlightClass,
@@ -520,7 +521,7 @@ export function RoomTableRow({
   onToggleParticipants,
 }: RoomProps) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel, roomCapacityLabel } = useAssignmentLabels()
+  const { roomCapacityLabel } = useAssignmentLabels()
   const { setNodeRef, isOver } = useDroppable({
     id: `row:${room.id}`,
     data: { roomId: room.id },
@@ -554,9 +555,7 @@ export function RoomTableRow({
               <span className="max-w-40 min-w-6 text-right font-bold wrap-break-word tabular-nums">
                 {room.name}
               </span>
-              {room.gender ? (
-                <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge>
-              ) : null}
+              {room.gender ? <NightlyRoomIcon gender={room.gender} /> : null}
               {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
               {room.isLocked ? (
                 <RoomStatusIcon
@@ -642,7 +641,7 @@ export function RoomCard({
   onToggleParticipants,
 }: RoomProps) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel, freeBedsLabel, roomCapacityLabel } = useAssignmentLabels()
+  const { freeBedsLabel, roomCapacityLabel } = useAssignmentLabels()
   const { setNodeRef, isOver } = useDroppable({
     id: `card:${room.id}`,
     data: { roomId: room.id },
@@ -669,7 +668,7 @@ export function RoomCard({
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="font-semibold wrap-anywhere">{room.name}</span>
-            {room.gender ? <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge> : null}
+            {room.gender ? <NightlyRoomIcon gender={room.gender} /> : null}
             {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
             {room.isLocked ? (
               <RoomStatusIcon

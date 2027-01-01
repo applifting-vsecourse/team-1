@@ -6,7 +6,7 @@ import { ownHealthQueryOptions } from "@/features/health/api/health"
 import { ParticipantHealthForm } from "@/features/health/components/ParticipantHealthForm"
 import { useDeclineHealthRestriction } from "@/features/health/hooks/useDeclineHealthRestriction"
 import { ownMealsQueryOptions } from "@/features/meals/api/meals"
-import { ParticipantMeals } from "@/features/meals/components/ParticipantMeals"
+import { ParticipantMeals } from "@/features/meals/components/ParticipantMeals/ParticipantMeals"
 import { useDeclineMealRestriction } from "@/features/meals/hooks/useDeclineMealRestriction"
 import { ApplicationDetail } from "@/features/participant/components/ApplicationDetail"
 

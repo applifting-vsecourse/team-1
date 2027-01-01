@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { OrganizerRegistration } from "@/features/auth/components/OrganizerRegistration"
-import { VerifyOrganizerEmail } from "@/features/auth/components/VerifyOrganizerEmail"
+import { VerifyOrganizerEmail } from "@/features/auth/components/VerifyOrganizerEmail/VerifyOrganizerEmail"
 
 const { signUp, resend, navigate, apiStatus, apiPost, location } = vi.hoisted(() => ({
   apiStatus: vi.fn(),
@@ -29,7 +29,7 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => navigate,
   useLocation: ({ select }: { select: (value: { state: unknown }) => unknown }) => select(location),
 }))
-vi.mock("@/features/auth/components/RegistrationLayout", () => ({
+vi.mock("@/features/auth/components/RegistrationLayout/RegistrationLayout", () => ({
   RegistrationLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
 
