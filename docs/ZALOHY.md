@@ -54,13 +54,13 @@ Půlhodinové zálohy (`recent/`) se uchovávají 3 dny, denní (`daily/`) 30 dn
 
 ## Volba úložiště
 
-Podmínka je provoz zcela zdarma. Stav k 30. 12. 2026 podle dokumentace poskytovatelů, nahrání do B2 jsme zatím nevyzkoušeli.
+Podmínka je provoz zcela zdarma. Stav k 30. 12. 2026 podle dokumentace poskytovatelů, nahrání do B2 na stagingu ověřeno 1. 1. 2027.
 
 - **Backblaze B2 (zvoleno, D-398):** [10 GB zdarma a platební metodu při založení nevyžaduje](https://www.backblaze.com/blog/free-isnt-always-free-a-guide-to-free-cloud-tiers/), [data v Amsterdamu](https://www.backblaze.com/docs/cloud-storage-data-regions), [mazání podle stáří i složky](https://www.backblaze.com/docs/cloud-storage-lifecycle-rules).
 - **Cloudflare R2:** 10 GB zdarma, ale [využití nad ně se účtuje](https://developers.cloudflare.com/r2/pricing/) a tvrdý limit útraty [pro R2 není](https://developers.cloudflare.com/billing/manage/budget-alerts/).
 - **Supabase:** zdarma jen [1 GB a po týdnu nečinnosti se projekt pozastaví](https://supabase.com/pricing), soubory podle stáří [mazat neumí](https://supabase.com/docs/guides/storage/s3/compatibility).
 
-V úložišti je najednou zhruba 220 záloh, do 10 GB se tedy vejdou, dokud má jedna do **40 MB**. Záloha ukázkových dat má 60 kB, ale fotky akcí (do 2 MB) a účtenky (do 5 MB za kus) jsou uložené v databázi a zálohu zvětšují. Až se velikost přiblíží 40 MB, zkraťte uchování `recent/`; kartu nezadávejte.
+V úložišti je najednou zhruba 220 záloh, do 10 GB se tedy vejdou, dokud má jedna do **40 MB**. První záloha stagingu má 5,6 MB; fotky akcí (do 2 MB) a účtenky (do 5 MB za kus) jsou uložené v databázi a zálohu zvětšují. Až se velikost přiblíží 40 MB, zkraťte uchování `recent/`; kartu nezadávejte.
 
 ## Obnova
 
@@ -84,10 +84,10 @@ Potřebujete Docker, `gpg`, AWS CLI, soukromý klíč s heslem ze správce hesel
 4. Obnovte:
 
    ```sh
-   RESTORE_DATABASE_URL='<cílová databáze>' scripts/db-restore.sh togena-<čas>.dump.gpg
+   pnpm db:restore togena-<čas>.dump.gpg
    ```
 
-   Běží to v jedné transakci: při chybě zůstane databáze beze změny. Skript se připojuje z kontejneru, `localhost` proto neznamená váš počítač; pro lokální databázi v Dockeru použijte adresu jejího kontejneru jako ve [Zkoušce obnovy](#zkouška-obnovy).
+   Zeptá se na adresu cílové databáze a heslo ke klíči a před přepsáním chce napsat název databáze. Běží to v jedné transakci: při chybě zůstane databáze beze změny. Skript se připojuje z kontejneru, `localhost` proto neznamená váš počítač; pro lokální databázi v Dockeru použijte adresu jejího kontejneru (`docker inspect`).
 
 5. **Než spustíte backend**, projděte:
    - **E-maily ve frontě:** `SELECT id, template, recipient, "createdAt" FROM email_job WHERE status = 'PENDING';`. Backend je po startu odešle, i když mohly po vytvoření zálohy už odejít. Porovnejte s logem Resendu a odeslané smažte.
@@ -100,19 +100,18 @@ Potřebujete Docker, `gpg`, AWS CLI, soukromý klíč s heslem ze správce hesel
 
 ## Zkouška obnovy
 
-Do prázdného jednorázového Postgresu, nikdy do sdílené databáze:
+Do prázdného jednorázového Postgresu, nikdy do sdílené databáze. Zálohu stáhněte z Backblaze (Browse Files):
 
 ```sh
-docker run -d --name togena-restore-test -e POSTGRES_PASSWORD=test postgres:17-alpine
-ip=$(docker inspect -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' togena-restore-test)
-RESTORE_DATABASE_URL="postgresql://postgres:test@$ip:5432/postgres" scripts/db-restore.sh <záloha>
-docker exec togena-restore-test psql -U postgres -c 'SELECT count(*) FROM application'
-docker rm -f togena-restore-test
+pnpm db:restore-test ~/Downloads/daily_togena-<datum>.dump.gpg
 ```
+
+Příkaz se zeptá na heslo ke klíči, spustí dočasnou databázi, obnoví do ní zálohu, vypíše počty tabulek, řádků a migrací a databázi zase smaže. Potřebuje Docker, `gpg` a naimportovaný soukromý klíč. Staženou zálohu pak smažte, jsou v ní osobní údaje.
 
 Zkoušku opakujte po zapnutí záloh a pak před každým otevřením přihlášek.
 
-| Datum        | Kde             | Výsledek                                                                                                                                                                                                     |
-| ------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 14. 12. 2026 | lokálně         | Data ze seedu (749 řádků ve všech tabulkách): po obnově shodný obsah i sekvence, `prisma migrate status` bez chybějících migrací. Chyba uprostřed obnovy i špatné heslo nechaly cílovou databázi beze změny. |
-| 30. 12. 2026 | lokálně (Linux) | Aktuální `main` (77 migrací), data ze seedu (785 řádků): po obnově shodný obsah i sekvence, `prisma migrate status` bez chybějících migrací. Špatné heslo ani useknutá záloha cílovou databázi nezměnily.    |
+| Datum        | Kde             | Výsledek                                                                                                                                                                                                                                                          |
+| ------------ | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 14. 12. 2026 | lokálně         | Data ze seedu (749 řádků ve všech tabulkách): po obnově shodný obsah i sekvence, `prisma migrate status` bez chybějících migrací. Chyba uprostřed obnovy i špatné heslo nechaly cílovou databázi beze změny.                                                      |
+| 30. 12. 2026 | lokálně (Linux) | Aktuální `main` (77 migrací), data ze seedu (785 řádků): po obnově shodný obsah i sekvence, `prisma migrate status` bez chybějících migrací. Špatné heslo ani useknutá záloha cílovou databázi nezměnily.                                                         |
+| 1. 1. 2027   | lokálně (Linux) | První záloha stagingu z Backblaze (5,6 MB), zašifrovaná veřejným klíčem: obnova prošla, 51 tabulek, 21 753 řádků, 2 180 přihlášek, 3 469 plateb a všech 80 migrací nasazené verze. Obsah jsme se stagingem neporovnávali, do jeho databáze se zvenku nedostaneme. |
