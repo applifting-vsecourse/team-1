@@ -54,7 +54,7 @@ describe("PaymentCorrectionPreview", () => {
           owedCzk: 500,
           changeCzk: 500,
           allocatedCzk: 1500,
-          newPaymentDueAt: "2027-01-10T12:00:00Z",
+          newPaymentDueAt: "2027-01-09T23:59:00Z",
         },
       ],
     }

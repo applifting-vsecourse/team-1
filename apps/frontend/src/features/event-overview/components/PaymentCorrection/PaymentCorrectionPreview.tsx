@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Loader2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { formatDate, formatDateRange } from "@/lib/date"
+import { formatDateInAppZone, formatDateRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { termDates } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
@@ -150,7 +150,7 @@ export function PaymentCorrectionPreview({
                   className="mt-2"
                 >
                   {terms.length > 1 && term ? `${termDates(term)} · ` : ""}
-                  {t("payment.correctionDue", { date: formatDate(item.newPaymentDueAt) })}
+                  {t("payment.correctionDue", { date: formatDateInAppZone(item.newPaymentDueAt) })}
                 </p>
               )
             })}
