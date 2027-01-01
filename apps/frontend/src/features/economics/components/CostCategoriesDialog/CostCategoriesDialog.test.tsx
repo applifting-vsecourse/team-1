@@ -157,8 +157,10 @@ describe("cost categories dialog (US-823)", () => {
     })
     await screen.findByRole("heading", { name: "No costs yet" })
 
-    // Without a primary action there is no „⋯“ menu: the button is in the toolbar at every width.
-    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument()
+    // The reserve menu is available even when Add item is in the empty state.
+    expect(screen.getByRole("button", { name: "More actions" })).toHaveAttribute(
+      "data-reserve-toolbar",
+    )
     expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1)
     const manage = screen.getByRole("button", { name: "Manage categories" })
     expect(manage.previousElementSibling).toBe(
@@ -172,7 +174,7 @@ describe("cost categories dialog (US-823)", () => {
     await waitFor(() => expect(document.activeElement).toHaveAttribute("data-cost-categories"))
   })
 
-  it("stacks all three actions on a phone, a size lower, without a „⋯“ menu", async () => {
+  it("keeps all three actions visible on a phone with the reserve menu beside Add item", async () => {
     window.innerWidth = 360
     renderPage()
 
@@ -180,11 +182,12 @@ describe("cost categories dialog (US-823)", () => {
     const record = await screen.findByRole("button", { name: "Record expense" })
     const add = screen.getByRole("button", { name: "Add item" })
     const manage = screen.getByRole("button", { name: "Manage categories" })
-    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument()
+    expect(add.nextElementSibling).toBe(screen.getByRole("button", { name: "More actions" }))
     expect(manage.previousElementSibling).toBe(record)
     for (const button of [record, manage, add]) expect(button).toHaveClass("max-lg:h-10")
-    expect(add.parentElement!.parentElement).toHaveClass("max-lg:flex-col", "max-lg:*:flex-col")
-    expect(manage.parentElement).not.toHaveClass("max-lg:hidden")
+    expect(add.parentElement!.parentElement).toHaveClass("max-lg:flex-col")
+    expect(manage.parentElement).toHaveClass("max-lg:flex-col")
+    expect(manage.parentElement!.parentElement).not.toHaveClass("max-lg:hidden")
   })
 
   it("adds a category, clears the field and reloads the lists", async () => {
