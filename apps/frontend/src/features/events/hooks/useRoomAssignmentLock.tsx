@@ -7,11 +7,10 @@ import {
   type AssignmentParticipant,
   type AssignmentRoom,
 } from "@/features/events/api/room-assignments"
-import {
-  participantName,
-  useAssignmentLabels,
-} from "@/features/events/components/room-assignment-labels"
 import { RoomAssignmentConfirmation } from "@/features/events/components/RoomAssignmentConfirmation"
+import { participantName } from "@/features/events/lib/room-assignment-labels"
+
+import { useAssignmentLabels } from "./useAssignmentLabels"
 
 // Figma: Odemknout přiřazení? · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28063-23099 (mobile 28063-23539)
 export function useRoomAssignmentLock(

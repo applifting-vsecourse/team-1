@@ -295,6 +295,7 @@
     "openPage": "Otevřít stránku",
     "ready": {
       "pausedTitle": "Odkaz na přihlášku",
+      "scheduledHint": "Odkaz můžete rozeslat už teď. Do spuštění ukazuje datum a čas, přihlášku zatím podat nejde.",
       "title": "Přihláška je dostupná"
     },
     "setup": {
@@ -437,7 +438,6 @@
     "launchNow": "Spustit nyní",
     "launched": "Přihlášky se spustily",
     "launchedOn": "Spuštěno {{date}}",
-    "linkAtLaunch": "Veřejný odkaz vznikne při spuštění.",
     "linkUnavailable": "Odkaz na přihlášku nefunguje.",
     "linkWillRecover": "Odkaz se po doplnění obnoví sám.",
     "overviewScheduled": "Přihlášky se spustí {{dateTime}} (Praha).",
@@ -454,6 +454,7 @@
     "scheduleShort": "Naplánovat",
     "scheduled": "Naplánováno",
     "setupHint": "Spusťte přihlášky hned, nebo nastavte datum.",
+    "shareBeforeLaunch": "Veřejný odkaz najdete v Přehledu a můžete ho rozeslat už teď. Do spuštění ukazuje datum a čas.",
     "termMissingRoom": "{{term}} nemá pokoje.",
     "timeLabel": "Čas spuštění *",
     "timePassed": "Čas {{dateTime}} uplynul.",

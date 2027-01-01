@@ -6,8 +6,9 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 
 import { occupancyQueryOptions } from "@/features/event-overview/api/occupancy"
-import { RoomsPage } from "@/features/events/components/RoomsPage"
 import { roomsSearchSchema, withPage, withTerm, withView } from "@/features/events/lib/rooms-search"
+
+import { RoomsPage } from "./-RoomsPage"
 
 export const Route = createFileRoute("/organizer/_app/events/$eventId/rooms")({
   validateSearch: roomsSearchSchema,

@@ -12,6 +12,7 @@ export type ScheduledRegistrationScope = {
 }
 
 const launchStateSelect = {
+  registrationScheduleChanged: true,
   scheduledRegistrationAt: true,
   registrationLaunchedAt: true,
   evaluationModePending: true,
@@ -68,7 +69,12 @@ export class RegistrationLaunchRepository {
   async launch(tx: Transaction, id: string, now: Date): Promise<void> {
     await prismaTransaction(tx).event.update({
       where: { id },
-      data: { registrationLaunchedAt: now, scheduledRegistrationAt: null, setupCompleted: true },
+      data: {
+        registrationLaunchedAt: now,
+        scheduledRegistrationAt: null,
+        registrationScheduleChanged: false,
+        setupCompleted: true,
+      },
     })
   }
 
@@ -76,10 +82,11 @@ export class RegistrationLaunchRepository {
     tx: Transaction,
     id: string,
     scheduledRegistrationAt: Date | null,
+    registrationScheduleChanged: boolean,
   ): Promise<void> {
     await prismaTransaction(tx).event.update({
       where: { id },
-      data: { scheduledRegistrationAt },
+      data: { scheduledRegistrationAt, registrationScheduleChanged },
     })
   }
 }

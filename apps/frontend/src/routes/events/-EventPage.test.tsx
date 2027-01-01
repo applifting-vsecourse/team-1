@@ -50,6 +50,28 @@ async function renderPage(detail: CatalogEventDetail) {
 }
 
 describe("EventPage", () => {
+  it.each([
+    {
+      scheduledRegistrationAt: "2027-06-01T07:00:00Z",
+      registrationScheduleChanged: false,
+      title: "Registration opens on 1 Jun 2027 at 09:00",
+    },
+    {
+      scheduledRegistrationAt: "2027-06-08T07:00:00Z",
+      registrationScheduleChanged: true,
+      title: "Registration has moved to 8 Jun 2027 at 09:00",
+    },
+    {
+      scheduledRegistrationAt: null,
+      registrationScheduleChanged: true,
+      title: "The registration schedule has changed",
+    },
+  ])("shows $title without either application action", async ({ title, ...schedule }) => {
+    await renderPage({ ...event, ...schedule, registrationLaunchedAt: null })
+    expect(screen.getByText(title)).toBeVisible()
+    expect(screen.queryByRole("link", { name: "Submit application" })).not.toBeInTheDocument()
+  })
+
   it("shows the event, its terms with prices and the organization contact", async () => {
     await renderPage(event)
 

@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import { launchRefreshInterval, publicRegistrationSchema } from "@/lib/public-registration"
 
 import { applicationFormKeys } from "@/features/application-form/api/queryKeys"
 
@@ -19,6 +20,7 @@ export const publicEventSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   location: z.string().nullable(),
+  ...publicRegistrationSchema.shape,
   registrationPaused: z.boolean().default(false),
   terms: z.array(publicTermSchema),
 })
@@ -28,6 +30,7 @@ export type PublicEvent = z.infer<typeof publicEventSchema>
 export const publicEventQueryOptions = (token: string) =>
   queryOptions({
     queryKey: applicationFormKeys.publicEvent(token),
+    refetchInterval: ({ state: { data } }) => launchRefreshInterval(data),
     queryFn: async (): Promise<PublicEvent> =>
       publicEventSchema.parse(
         await api

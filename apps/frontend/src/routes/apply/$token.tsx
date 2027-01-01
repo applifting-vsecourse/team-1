@@ -6,9 +6,11 @@ import { Seo } from "@/components/atoms/Seo"
 import { NotFoundPage } from "@/components/pages/NotFoundPage"
 import { PublicLayout } from "@/components/templates/PublicLayout"
 import { HTTPError } from "@/lib/api-client"
+import { isAwaitingLaunch } from "@/lib/public-registration"
 
 import { publicEventQueryOptions } from "@/features/application-form/api/publicEvent"
 import { ApplicationFormContainer } from "@/features/application-form/components/ApplicationFormContainer/ApplicationFormContainer"
+import { ScheduledApplication } from "@/features/application-form/components/ScheduledApplication"
 import { usePublicHeader } from "@/features/auth/hooks/usePublicHeader"
 
 export const Route = createFileRoute("/apply/$token")({
@@ -40,10 +42,14 @@ function ApplicationFormPage() {
         headerContentClassName="max-w-288"
       >
         <div className="mx-auto w-full max-w-312 px-4 py-4 md:p-12">
-          <ApplicationFormContainer
-            token={token}
-            event={event}
-          />
+          {isAwaitingLaunch(event) ? (
+            <ScheduledApplication event={event} />
+          ) : (
+            <ApplicationFormContainer
+              token={token}
+              event={event}
+            />
+          )}
         </div>
       </PublicLayout>
     </>

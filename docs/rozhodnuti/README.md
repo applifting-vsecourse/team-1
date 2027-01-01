@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**385 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**386 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -125,6 +125,7 @@ _Nic._
 | [D-400](#d-400) | Naplánované spuštění přihlášek: nejbližší nezahájený termín a další cesty | 2026-12-31 | mění [D-387](#d-387) |
 | [D-401](#d-401) | Zálohuje se staging a kdy se zavře ticket záloh | 2026-12-31 | mění [D-350](#d-350), mění [D-398](#d-398) |
 | [D-402](#d-402) | Zapnutí modulu se vždy potvrzuje dialogem s cenou | 2026-12-31 | mění [D-343](#d-343) |
+| [D-403](#d-403) | Dluh v seznamu přihlášek a součet po odeslání za více účastníků se neukazují | 2027-01-01 | mění [D-044](#d-044), mění [D-154](#d-154), mění [D-318](#d-318) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -399,6 +400,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-403](#d-403) | Dluh v seznamu přihlášek a součet po odeslání za více účastníků se neukazují | 2027-01-01 | `pm` | produkt |
 | [D-358](#d-358) | Jednotné zobrazení překročení hodnoty | 2026-12-14 | `pm` | design |
 | [D-318](#d-318) | Karta přihlášky v seznamu na mobilu | 2026-12-05 | `pm` | produkt |
 | [D-275](#d-275) | Seznamy organizátora: řádek vede do detailu | 2026-12-01 | `pm` | produkt |
@@ -1024,7 +1026,7 @@ _Nic._
 - **Text:** **Nálezy z testování (#153).** Smazat jde jen akci bez přihlášek (`DELETE /api/organizer/events/:eventId`, jinak 409 `EVENT_HAS_APPLICATIONS`); smaže i termíny a pokoje. Archivace akce s přihláškami je mimo rozsah. Filtr úhrady v seznamu přihlášek má stavy Nezaplaceno / Částečně zaplaceno / Zaplaceno / Přeplatek (`?payment=`). U přihlášky bez částky k úhradě (jen náhradník) se platba nezapisuje; u zaplacené je „Zapsat platbu“ jen vedlejší akce. Po odeslání za více účastníků je nahoře součet k úhradě, platby zůstávají po účastnících (vlastní VS).
 - **Dotčené US:** [#153](https://github.com/applifting-vsecourse/team-1/issues/153)
 - **Zdroj:** [PROJEKT.md, sekce 9 (původní zápis)](../../docs/PROJEKT.md)
-- **Změněno v:** [D-318](#d-318), [D-154](#d-154)
+- **Změněno v:** [D-403](#d-403), [D-318](#d-318), [D-154](#d-154)
 
 <a id="d-045"></a>
 
@@ -2338,6 +2340,7 @@ _Nic._
 - **Dotčené US:** [US-52](https://github.com/applifting-vsecourse/team-1/issues/52), [US-108](https://github.com/applifting-vsecourse/team-1/issues/201)
 - **Zdroj:** [PR #287 (US-108)](https://github.com/applifting-vsecourse/team-1/pull/287); [PR #415, PM 8. 11.](https://github.com/applifting-vsecourse/team-1/pull/415); [PR #418](https://github.com/applifting-vsecourse/team-1/pull/418)
 - **Mění:** [D-044](#d-044)
+- **Změněno v:** [D-403](#d-403)
 - **Poznámka:** Doporučení: schválit; Figma se opraví podle kódu.
 
 <a id="d-155"></a>
@@ -4027,6 +4030,7 @@ _Nic._
 - **Dotčené US:** [#1061](https://github.com/applifting-vsecourse/team-1/issues/1061)
 - **Zdroj:** [rozhodnutí PM 5. 12. 2026, #1061](https://github.com/applifting-vsecourse/team-1/issues/1061#issuecomment-7444788640)
 - **Mění:** [D-044](#d-044)
+- **Změněno v:** [D-403](#d-403)
 
 <a id="d-319"></a>
 
@@ -4999,3 +5003,14 @@ _Nic._
 - **Dotčené US:** [#1529](https://github.com/applifting-vsecourse/team-1/issues/1529)
 - **Zdroj:** [business review 31. 12. 2026, #1529](https://github.com/applifting-vsecourse/team-1/issues/1529)
 - **Mění:** [D-343](#d-343)
+
+<a id="d-403"></a>
+
+### D-403 – Dluh v seznamu přihlášek a součet po odeslání za více účastníků se neukazují
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** přehledy
+- **Datum:** 2027-01-01 · **Rozhodl:** `pm`
+- **Text:** Seznam přihlášek neukazuje výši dluhu, ani ve sloupci na desktopu, ani na kartě na 360 px; ukazuje jen stav úhrady a výše dluhu je v Platbách. Stránka po odeslání přihlášky za více účastníků neukazuje součet k úhradě ani počet plateb; částku a vlastní variabilní symbol má každý účastník zvlášť. Ostatní části D-044, D-154 a D-318 platí dál.
+- **Dotčené US:** [#1543](https://github.com/applifting-vsecourse/team-1/issues/1543)
+- **Zdroj:** [UX pilot, nálezy N04 a N08, rozhodnutí PM 1. 1. 2027, #1543](https://github.com/applifting-vsecourse/team-1/issues/1543)
+- **Mění:** [D-044](#d-044), [D-154](#d-154), [D-318](#d-318)

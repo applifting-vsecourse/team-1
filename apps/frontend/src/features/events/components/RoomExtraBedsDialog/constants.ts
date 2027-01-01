@@ -1,0 +1,1 @@
+export const MAX_EXTRA_BEDS = 2147483647

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { EvaluationMode, Gender, RoomMode, Term } from "@/generated/prisma/client"
+import { EvaluationMode, Gender, Prisma, RoomMode, Term } from "@/generated/prisma/client"
 import { computeAvailablePlaces } from "@/modules/applications/domain/capacity"
 import { evaluateApplication } from "@/modules/applications/domain/evaluation"
 import {
@@ -453,7 +453,10 @@ export type SeedPublicPage = {
   photo: keyof typeof SEED_PHOTOS
 }
 
-export async function createEvent(prisma: PrismaService, params: CreateEventParams): Promise<void> {
+export async function createEvent(
+  prisma: Prisma.TransactionClient,
+  params: CreateEventParams,
+): Promise<void> {
   const { organizationId } = params
 
   const event = await prisma.event.create({

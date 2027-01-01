@@ -1,11 +1,8 @@
-import { Info } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { TouchHelpTooltip } from "@/components/molecules/TouchHelpTooltip"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { DialogClose, DialogFooter } from "@/components/ui/dialog"
 import {
   Form,
@@ -17,18 +14,13 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 
 import type { Room, TermRooms } from "@/features/events/api/rooms"
-import { RoomBedCountField } from "@/features/events/components/RoomBedCountField"
 import { useSingleRoomForm } from "@/features/events/hooks/useSingleRoomForm"
+
+import { RoomBedCountField } from "./RoomBedCountField"
+import { RoomKindFields } from "./RoomKindFields"
 
 export function SingleRoomForm({
   term,
@@ -102,68 +94,11 @@ export function SingleRoomForm({
             )}
           />
           {term.roomMode === "GENDERED" ? (
-            <FormField
-              control={form.control}
-              name="isIndividual"
-              render={({ field }) => (
-                <FormItem>
-                  <div className="flex items-center gap-2">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={(checked) => {
-                          field.onChange(checked === true)
-                        }}
-                      />
-                    </FormControl>
-                    <FormLabel className="leading-snug">{t("rooms.individualLabel")}</FormLabel>
-                    {room ? null : (
-                      <TouchHelpTooltip
-                        icon={<Info aria-hidden />}
-                        label={t("rooms.individualHelpLabel")}
-                        text={t("rooms.individualHint")}
-                        className="-my-2 size-control sm:-my-1 sm:size-8"
-                      />
-                    )}
-                  </div>
-                  {room ? (
-                    <FormDescription className="text-xs">
-                      {t("rooms.individualHint")}
-                    </FormDescription>
-                  ) : null}
-                </FormItem>
-              )}
-            />
-          ) : null}
-          {term.roomMode === "GENDERED" && !isIndividual ? (
-            <FormField
-              control={form.control}
-              name="gender"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("rooms.genderLabel")}</FormLabel>
-                  <Select
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    disabled={isPending}
-                  >
-                    <FormControl>
-                      <SelectTrigger
-                        className="w-full"
-                        ref={field.ref}
-                        onBlur={field.onBlur}
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="FEMALE">{t("rooms.female")}</SelectItem>
-                      <SelectItem value="MALE">{t("rooms.male")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
+            <RoomKindFields
+              form={form}
+              hasInlineHint={room !== undefined}
+              isIndividual={isIndividual}
+              isPending={isPending}
             />
           ) : null}
         </fieldset>
