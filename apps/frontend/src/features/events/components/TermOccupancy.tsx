@@ -33,7 +33,10 @@ export function TermOccupancy({ term, isMobile = false }: { term: EventTerm; isM
         ) : (
           <span className="text-xs font-medium tabular-nums md:text-sm">{label}</span>
         )}
-        <OverCapacityTooltip excess={occupied - term.capacity} />
+        {/* Reserve the space even when full so the term name beside it wraps the same way. */}
+        <span className="flex w-8 shrink-0">
+          <OverCapacityTooltip excess={occupied - term.capacity} />
+        </span>
       </div>
       {term.capacity > 0 ? (
         <CapacityProgress

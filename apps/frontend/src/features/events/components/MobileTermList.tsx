@@ -44,7 +44,8 @@ export function MobileTermList({
           <li
             key={term.id}
             className={cn(
-              "relative flex items-start gap-3 p-4",
+              "relative flex items-start p-4",
+              onSelectTerm ? "gap-2" : "gap-3",
               (isSelected || highlightedIds.includes(term.id)) && "bg-accent",
             )}
           >
@@ -59,8 +60,11 @@ export function MobileTermList({
             ) : null}
             <DateTile date={term.startsOn} />
             <div className="flex min-w-0 flex-1 flex-col items-start gap-1 text-sm wrap-anywhere">
-              <p className="pr-10 text-base font-semibold">{termDates(term)}</p>
-              {name ? <p>{name}</p> : null}
+              {/* Even without a name, keep the warning's touch target below the actions menu. */}
+              <div className="flex min-h-control flex-col gap-1 pr-10">
+                <p className="text-base font-semibold">{termDates(term)}</p>
+                {name ? <p>{name}</p> : null}
+              </div>
               <div className="flex w-full flex-col items-start gap-1 pt-1">
                 {term.cancelledAt ? (
                   <Badge variant="inactive">{t("terms.batch.cancelled")}</Badge>

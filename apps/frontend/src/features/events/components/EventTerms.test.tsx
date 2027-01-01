@@ -144,6 +144,14 @@ function renderTerms(
 const posts = (fetchMock: ReturnType<typeof renderTerms>) =>
   fetchMock.mock.calls.filter(([request]) => (request as Request).method === "POST")
 
+function mockMobileLayout() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(width < 48rem)",
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
+}
+
 afterEach(() => {
   vi.useRealTimers()
   onlineManager.setOnline(true)
@@ -153,11 +161,7 @@ afterEach(() => {
 
 describe("EventTerms", () => {
   it("keeps the full term details and active selection available in the mobile list", async () => {
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query === "(width < 48rem)",
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }))
+    mockMobileLayout()
     const longName = "Letní týden s angličtinou pro mladší děti"
     renderTerms([term({ name: longName }), term({ id: "t2", capacity: 0 }), terms[2]])
 
@@ -198,6 +202,19 @@ describe("EventTerms", () => {
     await userEvent.click(screen.getByRole("button", { name: "More actions" }))
     await userEvent.click(await screen.findByRole("menuitem", { name: "Done" }))
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
+  })
+
+  it("keeps the warning below the actions of an unnamed term in mobile selection mode", async () => {
+    mockMobileLayout()
+    renderTerms([term({ name: null, confirmedCount: 1000, capacity: 1000, teamCount: 1 })])
+    await userEvent.click(await screen.findByRole("button", { name: "More actions" }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit terms" }))
+
+    const row = within(screen.getByRole("listitem"))
+    expect(row.getByRole("checkbox")).toBeVisible()
+    expect(row.getByText("12–18 Jul 2027").parentElement).toHaveClass("min-h-control")
+    expect(row.getByRole("button", { name: "Actions for 12–18 Jul 2027" })).toBeVisible()
+    expect(row.getByRole("button", { name: "Over capacity: 1" })).toBeVisible()
   })
 
   it("shows period, price, occupancy and a disabled selection for cancelled terms", async () => {
@@ -605,6 +622,18 @@ describe("EventTerms", () => {
     )
   })
 
+  it("reserves the same space for the triangle in full and over-capacity table rows", async () => {
+    const full = { confirmedCount: 1000, capacity: 1000 }
+    renderTerms([term(full), term({ ...full, id: "t2", teamCount: 1 })])
+
+    const slot = (occupied: number) =>
+      screen.getByText(`Beds: ${occupied} / 1000`).nextElementSibling
+    const warning = await screen.findByRole("button", { name: "Over capacity: 1" })
+    expect(slot(1000)).toBeEmptyDOMElement()
+    expect(slot(1001)).toContainElement(warning)
+    for (const count of [1000, 1001]) expect(slot(count)).toHaveClass("w-8", "shrink-0")
+  })
+
   it("keeps the bar teal and without a triangle when a team bed fills the last one", async () => {
     renderTerms([term({ capacity: 1, confirmedCount: 0, teamCount: 1 })])
 
@@ -617,11 +646,7 @@ describe("EventTerms", () => {
   it.each(["desktop", "mobile"])(
     "keeps the triangle on %s when the last room of confirmed participants is gone",
     async (layout) => {
-      vi.stubGlobal("matchMedia", (query: string) => ({
-        matches: layout === "mobile" && query === "(width < 48rem)",
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      }))
+      if (layout === "mobile") mockMobileLayout()
       renderTerms([
         term({ capacity: 0, confirmedCount: 2 }),
         term({ id: "t2", name: "Bez pokojů", capacity: 0 }),
