@@ -17,13 +17,37 @@ describe("seedDemoVideoData", () => {
     ["when the demo organization exists", undefined, true, true],
   ])("changes nothing %s", async (_case, nodeEnv, stressDataEnabled, exists) => {
     const prisma = mockDeep<PrismaService>()
-    prisma.organization.findFirst.mockResolvedValue(exists ? ({ id: "demo" } as never) : null)
+    prisma.organization.findUnique.mockResolvedValue(exists ? ({ id: "demo" } as never) : null)
 
     await seedDemoVideoData(
       prisma,
       { nodeEnv, stressDataEnabled, superadminEmail: undefined, superadminPassword: undefined },
       mockDeep<BetterAuth>(),
     )
+
+    expect(prisma.$transaction).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["another type", "PARTICIPANT", [{ id: "credential" }]],
+    ["no password", "ADMIN", []],
+  ])("deletes nothing when an account has %s", async (_case, accountType, accounts) => {
+    const prisma = mockDeep<PrismaService>()
+    prisma.organization.findUnique.mockResolvedValue(null)
+    prisma.user.findUnique.mockResolvedValue({ accountType, accounts } as never)
+
+    await expect(
+      seedDemoVideoData(
+        prisma,
+        {
+          nodeEnv: undefined,
+          stressDataEnabled: true,
+          superadminEmail: undefined,
+          superadminPassword: undefined,
+        },
+        mockDeep<BetterAuth>(),
+      ),
+    ).rejects.toThrow("Seed data not created")
 
     expect(prisma.$transaction).not.toHaveBeenCalled()
   })

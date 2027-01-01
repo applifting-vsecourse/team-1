@@ -53,7 +53,7 @@ describe("seedStressData", () => {
 
     await expect(
       seedStressData(prisma, { nodeEnv: undefined, stressDataEnabled: true }, betterAuth),
-    ).rejects.toThrow("Stress data not created")
+    ).rejects.toThrow("Seed data not created")
 
     expect(prisma.user.delete).not.toHaveBeenCalled()
     expect(prisma.$transaction).not.toHaveBeenCalled()

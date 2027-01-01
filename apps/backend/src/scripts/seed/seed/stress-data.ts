@@ -50,11 +50,13 @@ export async function seedStressData(
     email: STRESS_ORGANIZER_EMAIL,
     name: "Stres Organizátor",
     accountType: "ORGANIZER",
+    password: STRESS_PASSWORD,
   })
   const participant = await ensureUser(prisma, betterAuth, {
     email: STRESS_PARTICIPANT_EMAIL,
     name: "Stres Účastník",
     accountType: "PARTICIPANT",
+    password: STRESS_PASSWORD,
   })
 
   // All or nothing: an interrupted start leaves no half of the data behind for the check above.
@@ -95,18 +97,18 @@ export async function seedStressData(
  * Creates the account, or reuses the one an unfinished run left. The step only adds data: an
  * account it cannot use is left as it is and the step fails.
  */
-async function ensureUser(
+export async function ensureUser(
   prisma: PrismaService,
   betterAuth: BetterAuth,
-  params: { email: string; name: string; accountType: AccountType },
+  params: { email: string; name: string; accountType: AccountType; password: string },
 ): Promise<User> {
   const existing = await prisma.user.findUnique({
     where: { email: params.email },
     include: { accounts: { where: { providerId: "credential" } } },
   })
-  if (!existing) return createUser(betterAuth, { ...params, password: STRESS_PASSWORD })
+  if (!existing) return createUser(betterAuth, params)
   if (existing.accountType === params.accountType && existing.accounts.length > 0) return existing
   throw new Error(
-    `Stress data not created: account ${params.email} exists with another type or without a password.`,
+    `Seed data not created: account ${params.email} exists with another type or without a password.`,
   )
 }

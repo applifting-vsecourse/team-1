@@ -13,7 +13,6 @@ import { AccountType } from "@/shared/auth/domain/identity"
 import { BetterAuth } from "@/shared/auth/providers/better-auth.provider"
 import { Config } from "@/shared/config/config.service"
 import PDFDocument from "pdfkit"
-import { createUser } from "./create-user"
 import {
   createEvent,
   date,
@@ -21,12 +20,15 @@ import {
   type SeedApplicant,
   type SeedRoom,
 } from "./seed-database"
+import { ensureUser } from "./stress-data"
 
 // Data for the product owner's own walk through the sprint: platform fee and its settlement,
 // locked modules, several organizers, the organizing team and documents from participants. A step
 // of its own like the stress data, because `seedDatabase` skips a database that already has an
 // organization, which staging does. Only where `STRESS_DATA_ENABLED` is on (staging,
 // `pnpm seed:stress`), never under `NODE_ENV=test`. Sends no e-mails.
+/** Fixed, because a name is not unique: it marks the data as present and the reset deletes by it. */
+const ORGANIZATION_ID = "demo-tabory-modrin"
 const ORGANIZATION_NAME = "Tábory Modřín"
 const PASSWORD = "heslo-demo-1"
 const INVITATION_TOKEN = "demo-pozvanka-lucie"
@@ -82,21 +84,19 @@ export async function seedDemoVideoData(
   betterAuth: BetterAuth,
 ): Promise<void> {
   if (config.nodeEnv === "test" || !config.stressDataEnabled) return
-  if (await prisma.organization.findFirst({ where: { name: ORGANIZATION_NAME } })) {
+  if (await prisma.organization.findUnique({ where: { id: ORGANIZATION_ID } })) {
     console.log("Demo data already present — skipping.")
     return
   }
 
   console.log("Creating demo data")
-  // An account left by an unfinished run is reused.
-  const account = async (
+  // Before anything is deleted: an account of another type or without a password stops the step.
+  const account = (
     email: string,
     name: string,
     accountType: AccountType,
     password = PASSWORD,
-  ): Promise<User> =>
-    (await prisma.user.findUnique({ where: { email } })) ??
-    createUser(betterAuth, { email, password, name, accountType })
+  ): Promise<User> => ensureUser(prisma, betterAuth, { email, name, accountType, password })
 
   // Staging has no superadmin; the fee is settled by a platform admin.
   await account(
@@ -151,6 +151,7 @@ async function createDemo(
   }
   const { id: organizationId } = await tx.organization.create({
     data: {
+      id: ORGANIZATION_ID,
       name: ORGANIZATION_NAME,
       bankAccount: "2900123456/2010",
       contactEmail: "info@taborymodrin.example.com",
