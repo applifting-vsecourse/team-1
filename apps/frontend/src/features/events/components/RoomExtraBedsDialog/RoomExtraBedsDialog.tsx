@@ -1,0 +1,164 @@
+import { useId } from "react"
+import { useTranslation } from "react-i18next"
+
+import { PendingButton } from "@/components/atoms/PendingButton"
+import { ErrorState } from "@/components/molecules/ErrorState"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+
+import type { Room, TermRooms } from "@/features/events/api/rooms"
+import { RoomBedCountField } from "@/features/events/components/RoomBedCountField"
+import { useExtraBedsForm } from "@/features/events/components/RoomExtraBedsDialog/hooks/useExtraBedsForm"
+
+import { MAX_EXTRA_BEDS } from "./constants"
+
+// Characters a number input accepts besides digits that never make a valid count here.
+const BLOCKED_KEYS = ["-", "+", "e", "E"]
+
+// Figma (Design system v2): #632 · Přistýlky v pokoji · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-149614 (mobile 27782-149969)
+export function RoomExtraBedsDialog({
+  term,
+  room,
+  onClose,
+  onCloseAutoFocus,
+  onSaved,
+}: {
+  term: TermRooms
+  room: Room
+  onClose: () => void
+  onCloseAutoFocus?: (event: Event) => void
+  onSaved: () => Promise<void>
+}) {
+  const { t } = useTranslation("events")
+  const fieldId = useId()
+  const hintId = `${fieldId}-hint`
+  const errorId = `${fieldId}-error`
+  const { value, change, error, submit, remove, isPending, saveError } = useExtraBedsForm({
+    term,
+    room,
+    onClose,
+    onSaved,
+  })
+  return (
+    <Dialog
+      open
+      onOpenChange={(isOpen) => {
+        if (!isOpen && !isPending) onClose()
+      }}
+    >
+      <DialogContent
+        aria-describedby={hintId}
+        closeButtonDisabled={isPending}
+        onCloseAutoFocus={onCloseAutoFocus}
+        onOpenAutoFocus={(event) => {
+          if (
+            window.matchMedia?.("(width < 40rem)").matches &&
+            event.target instanceof HTMLElement
+          ) {
+            // Let the organizer choose a field before opening the phone keyboard.
+            event.preventDefault()
+            event.target.focus({ preventScroll: true })
+          }
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle className="max-sm:text-xl">
+            {t("rooms.extraBedsTitle", { room: room.name })}
+          </DialogTitle>
+        </DialogHeader>
+        <form
+          noValidate
+          className="flex flex-col gap-5"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!isPending) submit()
+          }}
+        >
+          <fieldset
+            disabled={isPending}
+            className="flex flex-col gap-2"
+          >
+            <Label htmlFor={fieldId}>{t("rooms.extraBedsLabel")}</Label>
+            <RoomBedCountField
+              id={fieldId}
+              max={MAX_EXTRA_BEDS}
+              value={value}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+              onKeyDown={(event) => {
+                if (BLOCKED_KEYS.includes(event.key)) event.preventDefault()
+              }}
+              onPaste={(event) => {
+                if (!/^\d+$/.test(event.clipboardData.getData("text").trim())) {
+                  event.preventDefault()
+                }
+              }}
+              onValueChange={change}
+            />
+            <DialogDescription
+              id={hintId}
+              className="text-sm text-muted-foreground"
+            >
+              {t("rooms.extraBedsHint")}
+            </DialogDescription>
+            {error ? (
+              <p
+                id={errorId}
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                {error}
+              </p>
+            ) : null}
+          </fieldset>
+          {saveError ? (
+            <ErrorState
+              title={t("rooms.saveFailed")}
+              error={saveError}
+            />
+          ) : null}
+          <DialogFooter className="sm:*:flex-none">
+            {room.extraBeds ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="lg"
+                className="text-destructive sm:mr-auto"
+                disabled={isPending}
+                onClick={remove}
+              >
+                {t("rooms.extraBedsRemove")}
+              </Button>
+            ) : null}
+            <DialogClose asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                disabled={isPending}
+              >
+                {t("rooms.extraBedsCancel")}
+              </Button>
+            </DialogClose>
+            <PendingButton
+              isPending={isPending}
+              type="submit"
+              size="lg"
+            >
+              {t("rooms.extraBedsSave")}
+            </PendingButton>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

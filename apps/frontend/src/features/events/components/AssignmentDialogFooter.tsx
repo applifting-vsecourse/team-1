@@ -5,16 +5,17 @@ import { Button } from "@/components/ui/button"
 import { DialogClose, DialogFooter } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 
-import { type AssignmentRoom } from "@/features/events/api/room-assignments"
-import { AssignmentSaveError } from "@/features/events/components/AssignmentSaveError"
-import { useAssignmentLabels } from "@/features/events/components/room-assignment-labels"
+import type { AssignmentRoom } from "@/features/events/api/room-assignments"
+import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
 import {
   hasOfferLock,
   joinList,
   singleLockedRoom,
   termLine,
   type OtherTermOffer,
-} from "@/features/events/components/room-assignment-terms"
+} from "@/features/events/lib/room-assignment-terms"
+
+import { AssignmentSaveError } from "./AssignmentSaveError"
 
 export function AssignmentDialogFooter({
   isRoomStep,
