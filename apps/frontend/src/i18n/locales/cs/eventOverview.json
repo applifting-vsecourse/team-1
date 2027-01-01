@@ -422,7 +422,8 @@
       "transport": "Doprava"
     },
     "participant": {
-      "edit": "Upravit údaje"
+      "edit": "Upravit údaje",
+      "editNamed": "Upravit údaje: {{name}}"
     },
     "sections": {
       "logistics": "Logistika",
@@ -914,6 +915,7 @@
     "viewWaitlist": "Náhradníci",
     "views": "Pohledy přihlášek"
   },
+  "rowActions": "Další akce: {{name}}",
   "substituteRecord": {
     "history": "Historie obsazení",
     "skippedAmong_few": "Přeskočení náhradníci",

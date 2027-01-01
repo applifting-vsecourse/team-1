@@ -33,6 +33,7 @@ export function OrganizerWithdrawal({
   application,
   terms,
   initialTermId,
+  onSaved,
   onClose,
 }: {
   applicationId: string
@@ -41,6 +42,7 @@ export function OrganizerWithdrawal({
   terms: TermStatusDetail[]
   /** The term the dialog opens on; null withdraws from the whole application. */
   initialTermId: string | null
+  onSaved?: () => void
   onClose: () => void
 }) {
   const { t } = useTranslation("eventOverview")
@@ -49,6 +51,7 @@ export function OrganizerWithdrawal({
     applicationId,
     terms,
     initialTermId,
+    onSaved,
     onClose,
   })
   const subject = application ? `${application.firstName} ${application.lastName}` : null

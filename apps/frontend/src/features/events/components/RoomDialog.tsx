@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { formatDateRange } from "@/lib/date"
 
 import type { Room, TermRooms } from "@/features/events/api/rooms"
 import { BulkRoomsForm } from "@/features/events/components/BulkRoomsForm"
@@ -46,11 +45,6 @@ export function RoomDialog({
         className="max-h-[90dvh] overflow-y-auto bg-card sm:max-w-160"
         closeButtonDisabled={isPending}
       >
-        {room && (
-          <p className="text-xs font-medium text-muted-foreground uppercase">
-            {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
-          </p>
-        )}
         <div className="flex items-center justify-between gap-4 pr-8">
           <DialogTitle>{t(room ? "rooms.edit" : "rooms.add")}</DialogTitle>
         </div>

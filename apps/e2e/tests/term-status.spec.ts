@@ -84,29 +84,36 @@ for (const device of ["desktop", "360 px phone"]) {
         const lastName = `Zruseny-${Date.now()}`
         await applyForFirstTerm(page, activate, lastName)
         await openApplication(page, activate, lastName, isPhone)
-        const withdraw = page.getByRole("button", { name: "Withdraw", exact: true })
-        const term = page.getByRole("listitem").filter({ has: withdraw })
+        const record = page.getByRole("button", { name: "Record payment", exact: true })
+        const term = page.getByRole("listitem").filter({ has: record })
         const heading = term.getByRole("heading", { level: 3 })
+        const menu = term.getByRole("button", { name: /^More actions: / })
         await expect(heading).toBeVisible()
         const headingBox = await heading.boundingBox()
         if (!headingBox) throw new Error("Missing term heading box")
-        for (const action of [
-          withdraw,
-          term.getByRole("button", { name: "Record payment", exact: true }),
-        ]) {
+        for (const action of [term.getByRole("button", { name: "Record payment" }), menu]) {
           await expect(action).toBeVisible()
           const buttonBox = await action.boundingBox()
           if (!buttonBox) throw new Error("Missing term action box")
-          expect(buttonBox.x).toBeGreaterThanOrEqual(headingBox.x + headingBox.width)
-          expect(buttonBox.y).toBeLessThan(headingBox.y + headingBox.height)
+          // Beside the term on desktop; on a phone the two actions take a row under it.
+          if (isPhone) {
+            expect(buttonBox.y).toBeGreaterThan(headingBox.y + headingBox.height)
+            expect(buttonBox.height).toBe(44)
+          } else {
+            expect(buttonBox.x).toBeGreaterThanOrEqual(headingBox.x + headingBox.width)
+          }
         }
         if (!isPhone) {
-          await withdraw.focus()
-          await expect(page.getByRole("tooltip", { name: "Withdraw" })).toBeVisible()
+          await menu.hover()
+          await expect(page.getByRole("tooltip", { name: /^More actions: / })).toBeVisible()
         }
         await payAndReopenDetails(page, activate, reducedMotion === "reduce")
 
-        await activate(page.getByRole("button", { name: "Withdraw", exact: true }))
+        const termMenu = page
+          .getByRole("region", { name: "Terms" })
+          .getByRole("button", { name: /^More actions: / })
+        await activate(termMenu)
+        await activate(page.getByRole("menuitem", { name: "Withdraw", exact: true }))
         const dialog = page.getByRole("dialog")
         await expect(
           dialog.getByRole("heading", { name: "Impact of the withdrawal" }),
@@ -124,7 +131,9 @@ for (const device of ["desktop", "360 px phone"]) {
         // The history of changes is a row that stays closed until it is opened.
         await activate(page.getByRole("button", { name: /History of changes/ }))
         await expect(page.getByText(/Confirmed → Cancelled/).first()).toBeVisible()
-        await expect(page.getByRole("button", { name: "Withdraw", exact: true })).not.toBeVisible()
+        await activate(termMenu)
+        await expect(page.getByRole("menuitem", { name: "Restore term" })).toBeVisible()
+        await expect(page.getByRole("menuitem", { name: "Withdraw" })).toHaveCount(0)
       })
     }
   })

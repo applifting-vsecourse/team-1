@@ -689,6 +689,8 @@ describe("TransportList capacity", () => {
     renderList()
     const { dialog } = await openEdit("Own transport")
 
+    expect(screen.getByRole("dialog", { name: "Edit own transport" })).toBeVisible()
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Letní týden")
     expect(dialog.queryByRole("textbox", { name: "Transport capacity" })).not.toBeInTheDocument()
   })
 })
