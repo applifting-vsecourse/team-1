@@ -8211,3 +8211,44 @@ rozhodnuti:
   - D-318
   z_otazek: []
   dokumentace: []
+
+- id: D-404
+  nazev: 'Splatnost po odeslání přihlášky a v e-mailu o přijetí'
+  text: 'Nepotvrzená přihláška v ručním vyhodnocování splatnost na stránce po odeslání ani v e-mailu o přijetí neuvádí. U přihlášky vytvořené organizátorem ji e-mail uvádí stejně jako u veřejné. Při více potvrzených termínech s jednou částkou se ukazuje nejbližší splatnost.'
+  typ: produkt
+  oblast: platby
+  datum: '2027-01-02'
+  zdroj:
+  - popis: 'PM rutina 2. 1. 2027, #1547'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1547
+  us:
+  - label: '#1547'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1547
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-405
+  nazev: 'Auditní log zdravotních údajů organizačního týmu'
+  text: 'Záznamy zůstávají i po smazání člena týmu, se jménem člena a organizátora. Zobrazení se zapisuje při otevření editoru člena, který má nějaké omezení; seznam členů alergie při načtení nevrací. Souhrn pro kuchyni (zobrazení, tisk, export) se zapisuje u každého člena s omezením ve zvoleném termínu. Záznamy se otevírají ikonou Historie ve sloupci Akce, na mobilu z menu člena; prázdný stav je jako u záznamů přihlášky.'
+  typ: byznys
+  oblast: platforma
+  datum: '2027-01-02'
+  zdroj:
+  - popis: 'PM rutina 2. 1. 2027, #1396'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1396
+  us:
+  - label: '#1396'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1396
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: 'auditní log i pro organizační tým, uchování po smazání člena'
+    stav: ceka
+  - soubor: docs/LEGAL.md
+    popis: 'jméno smazaného člena týmu zůstává v auditním logu'
+    stav: ceka
