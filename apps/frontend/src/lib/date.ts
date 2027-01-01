@@ -73,6 +73,14 @@ export function formatDateRange(
   return `${dayMonth(a)} ${a.getFullYear()} – ${dayMonth(b)}${year}`
 }
 
+/** Day and month only, cs: `5. 7.`, en: `5 Jul`. */
+export function formatDayMonth(date: DateInput, language: Language = currentLanguage()) {
+  return new Intl.DateTimeFormat(INTL_LOCALES[language], {
+    day: "numeric",
+    month: language === "cs" ? "numeric" : "short",
+  }).format(toDate(date))
+}
+
 /** A short day label, cs: `So 3. 7.`, en: `Sat 3 Jul`. */
 export function formatWeekdayDate(date: DateInput, language: Language = currentLanguage()) {
   const label = new Intl.DateTimeFormat(INTL_LOCALES[language], {

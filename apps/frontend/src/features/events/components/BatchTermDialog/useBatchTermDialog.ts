@@ -1,8 +1,9 @@
 import { useState } from "react"
 
-import { todayIsoInAppZone } from "@/lib/date-input"
-
 import type { EventTerm, TermInput } from "@/features/events/api/terms"
+import { batchTermSteps } from "@/features/events/components/BatchTermDialog/lib/batch-term-step"
+import { launchTimeError, useLaunchReschedule } from "@/features/events/hooks/useLaunchReschedule"
+import { usePragueToday } from "@/features/events/hooks/usePragueToday"
 import { useBatchTermMutation } from "@/features/events/hooks/useTermMutations"
 import { planBatchTermDates, shiftTermPeriodByWeeks } from "@/features/events/lib/batch-term-dates"
 import {
@@ -42,17 +43,30 @@ export function useBatchTermDialog({
   const [countText, setCountText] = useState("1")
   const [shouldIncludeExtraBeds, setIncludeExtraBeds] = useState(false)
   const [hasSubmitted, setSubmitted] = useState(false)
-  const [isReviewing, setReviewing] = useState(false)
+  const [stepIndex, setStepIndex] = useState(0)
   const mutation = useBatchTermMutation(eventId)
   const isPending = mutation.isPending
+  const [isSentFromLaunch, setSentFromLaunch] = useState(false)
 
+  const today = usePragueToday()
   const { hasPeriod, count, isValidCount, termPeriods, firstPaymentPeriod } = planBatchTermDates({
     period,
     countText,
     isSeries,
     isFixedDateRequired: isPaymentDateFixed && !isPriceChange,
-    today: todayIsoInAppZone(),
+    today,
   })
+  const launch = useLaunchReschedule({
+    eventId,
+    newTerms: isSeries ? termPeriods : [period],
+    isEnabled: !isPriceChange && hasPeriod,
+  })
+  const steps = batchTermSteps(action.kind, launch.isNeeded)
+  const index = Math.min(stepIndex, steps.length - 1)
+  const step = steps[index]!
+  // A reload can take a step away; when it comes back, the organizer has to walk to it again.
+  if (index !== stepIndex) setStepIndex(index)
+  const isLaunchStep = step === "launch"
   const firstPaymentStart = firstPaymentPeriod?.startsOn
   const priceCzk = Number(price)
   const invalidPrice = termPriceError(price)
@@ -64,7 +78,16 @@ export function useBatchTermDialog({
 
   const submit = () => {
     setSubmitted(true)
-    if (isPending || invalidPrice || invalidPaymentDate || (!isPriceChange && !hasPeriod)) return
+    if (isPending || invalidPrice || (!isPriceChange && !hasPeriod)) return
+    if (invalidPaymentDate) {
+      // The day can pass over midnight on the launch step, which cannot say what is wrong.
+      if (isLaunchStep) {
+        launch.reset()
+        mutation.reset()
+        setStepIndex(index - 1)
+      }
+      return
+    }
     const termInput = (dates: typeof period): TermInput => ({
       ...dates,
       name,
@@ -72,6 +95,17 @@ export function useBatchTermDialog({
       ...(firstPaymentStart !== undefined &&
         dates.startsOn >= firstPaymentStart && { paymentDueOn }),
     })
+    if (isSeries && !isValidCount) return
+    if (index < steps.length - 1) {
+      if (steps[index + 1] === "launch") {
+        launch.reset()
+        mutation.reset()
+      }
+      return setStepIndex(index + 1)
+    }
+    const newLaunch = isLaunchStep ? launch.check() : launch.chosen
+    if (newLaunch === null) return
+    setSentFromLaunch(isLaunchStep)
     switch (action.kind) {
       case "price":
         if (action.termIds.length === 0) return
@@ -85,37 +119,34 @@ export function useBatchTermDialog({
           {
             kind: "duplicate",
             termId: action.term.id,
-            input: { ...termInput(period), includeExtraBeds: shouldIncludeExtraBeds },
+            input: {
+              ...termInput(period),
+              ...newLaunch,
+              includeExtraBeds: shouldIncludeExtraBeds,
+            },
           },
-          { onSuccess: (ids) => onSaved(ids, 1) },
+          { onSuccess: (ids) => onSaved(ids, 1), onError: (failure) => launch.reload(failure) },
         )
         break
       case "series":
-        if (!isValidCount) return
-        if (!isReviewing) {
-          setReviewing(true)
-          return
-        }
         mutation.mutate(
-          {
-            kind: "series",
-            terms: termPeriods.map(termInput),
-          },
-          { onSuccess: (ids) => onSaved(ids, count) },
+          { kind: "series", terms: termPeriods.map(termInput), ...newLaunch },
+          { onSuccess: (ids) => onSaved(ids, count), onError: (failure) => launch.reload(failure) },
         )
         break
     }
   }
 
   const goBack = () => {
-    if (isReviewing) {
-      mutation.reset()
-      setSubmitted(false)
-      setReviewing(false)
-    } else {
-      onClose()
-    }
+    if (index === 0) return onClose()
+    if (isLaunchStep) launch.reset()
+    else setSubmitted(false)
+    mutation.reset()
+    setStepIndex(index - 1)
   }
+
+  // A time rejected on the launch step belongs to its field, also once the step is gone.
+  const timeError = isSentFromLaunch ? launchTimeError(mutation.error) : null
 
   return {
     source,
@@ -140,7 +171,9 @@ export function useBatchTermDialog({
     seriesPeriods: termPeriods,
     shouldIncludeExtraBeds,
     setIncludeExtraBeds,
-    isReviewing,
+    step,
+    stepNumber: index + 1,
+    stepTotal: steps.length,
     isPending,
     isValidCount,
     hasCountError,
@@ -148,7 +181,15 @@ export function useBatchTermDialog({
     hasPeriodError,
     submit,
     goBack,
-    error: mutation.error,
+    launch: {
+      ...launch,
+      error: launch.error ?? timeError,
+      change: (field: "date" | "time", value: string) => {
+        launch.change(field, value)
+        mutation.reset()
+      },
+    },
+    error: timeError ? null : mutation.error,
   }
 }
 
