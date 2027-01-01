@@ -127,6 +127,7 @@ const candidatesSchema = z.object({
 })
 export type ApplicationCandidate = z.infer<typeof candidatesSchema>["candidates"][number]
 export type CandidateTerm = ApplicationCandidate["terms"][number]
+export type AfterPayment = NonNullable<CandidateTerm["afterPayment"]>
 
 /** `GET …/bank-transactions/application-candidates?q=` — at most ten applications of the event. */
 export const applicationCandidatesQueryOptions = (
