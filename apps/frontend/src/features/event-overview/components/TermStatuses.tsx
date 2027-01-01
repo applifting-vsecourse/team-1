@@ -1,6 +1,6 @@
-import { useState } from "react"
-import type { UseQueryResult } from "@tanstack/react-query"
-import { LogOut } from "lucide-react"
+import { useRef } from "react"
+import { useQuery, type UseQueryResult } from "@tanstack/react-query"
+import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
@@ -12,12 +12,12 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { useEventModules } from "@/lib/event-modules"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
+import { termChangeOptionsQueryOptions } from "@/features/event-overview/api/termChange"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
-import { OrganizerTermChange } from "@/features/event-overview/components/OrganizerTermChange/OrganizerTermChange"
-import { OrganizerWithdrawal } from "@/features/event-overview/components/OrganizerWithdrawal/OrganizerWithdrawal"
-import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor/PaymentEditor"
-import { TermStatusChange } from "@/features/event-overview/components/TermStatusChange/TermStatusChange"
+import { termChangeCandidates } from "@/features/event-overview/components/OrganizerTermChange/lib/term-change"
+import { TermDialogs } from "@/features/event-overview/components/TermDialogs"
 import { TermStatusRow } from "@/features/event-overview/components/TermStatusRow"
+import { useTermDialogs } from "@/features/event-overview/hooks/useTermDialogs"
 
 /** Leaving a term is a destructive action: solid red with a visibly darker hover. */
 const NEGATIVE = "transition-colors hover:bg-destructive/75"
@@ -35,14 +35,17 @@ export function TermStatuses({
 }) {
   const { t } = useTranslation("eventOverview")
   const { payments: hasPayments } = useEventModules(application?.eventId ?? "")
-  const [paymentTermId, setPaymentTermId] = useState<string | null>(null)
-  const paymentTerm = application?.terms.find((term) => term.termId === paymentTermId)
-  const [change, setChange] = useState<TermStatusDetail | null>(null)
-  // The term the withdrawal dialog opens on; `null` there means the whole application.
-  const [withdrawal, setWithdrawal] = useState<{ termId: string | null } | null>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const dialogs = useTermDialogs(cardRef)
+  const { dialog, open } = dialogs
+  const { data: options = [] } = useQuery(termChangeOptionsQueryOptions(applicationId))
   if (isPending) return <LoadingState />
+  const hasPaymentTerm =
+    dialog?.kind === "payment" && application?.terms.some((term) => term.termId === dialog.termId)
   // The editor can hold a refund whose outcome is still uncertain after a failed refresh.
-  if (error && !(data && paymentTerm)) {
+  if (error && !(data && hasPaymentTerm)) {
+    // The dialogs leave the page with the rows; kept open, they would come back after the retry.
+    if (dialog) dialogs.dismiss()
     return (
       <ErrorState
         title={t("termStatus.errorTitle")}
@@ -51,6 +54,12 @@ export function TermStatuses({
       />
     )
   }
+  const canAdd =
+    termChangeCandidates(
+      options,
+      null,
+      data.map((term) => term.termId),
+    ).length > 0
   const active = data.filter((term) => term.status !== "CANCELLED" && term.status !== "ARCHIVED")
   return (
     <>
@@ -59,27 +68,35 @@ export function TermStatuses({
         title={t(data.length === 0 ? "termStatus.emptyTitle" : "termStatus.title")}
         actions={
           <div className="flex flex-col gap-2 sm:flex-row">
-            <OrganizerTermChange
-              applicationId={applicationId}
-              application={application}
-              term={null}
-              existingTermIds={data.map((term) => term.termId)}
-              triggerClassName="w-full sm:w-auto"
-            />
+            {canAdd ? (
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full sm:w-auto"
+                onClick={(event) => open({ kind: "change", term: null }, event.currentTarget)}
+              >
+                <Plus aria-hidden />
+                {t("termChange.add.label")}
+              </Button>
+            ) : null}
             {active.length > 1 ? (
               <Button
                 variant="destructive"
+                size="lg"
                 className={NEGATIVE}
-                onClick={() => setWithdrawal({ termId: null })}
+                onClick={(event) => open({ kind: "withdraw", termId: null }, event.currentTarget)}
               >
-                <LogOut aria-hidden />
                 {t("withdrawal.triggerWhole")}
               </Button>
             ) : null}
           </div>
         }
       >
-        <Card className="gap-0 overflow-hidden py-0">
+        <Card
+          ref={cardRef}
+          tabIndex={-1}
+          className="gap-0 overflow-hidden py-0"
+        >
           {data.length === 0 ? (
             <p className="p-4 sm:px-6">{t("termStatus.emptyDescription")}</p>
           ) : null}
@@ -89,42 +106,30 @@ export function TermStatuses({
                 <TermStatusRow
                   key={term.termId}
                   term={term}
-                  applicationId={applicationId}
+                  options={options}
                   application={application}
                   hasPayments={hasPayments}
-                  onChangeStatus={() => setChange(term)}
-                  onWithdraw={() => setWithdrawal({ termId: term.termId })}
-                  onRecordPayment={() => setPaymentTermId(term.termId)}
+                  onChangeStatus={(trigger) => open({ kind: "status", term }, trigger)}
+                  onChangeTerm={(trigger) => open({ kind: "change", term }, trigger)}
+                  onWithdraw={(trigger) => open({ kind: "withdraw", termId: term.termId }, trigger)}
+                  onRecordPayment={(trigger) =>
+                    open({ kind: "payment", termId: term.termId }, trigger)
+                  }
                 />
               ))}
             </ul>
           </TooltipProvider>
         </Card>
       </PageSection>
-      {application && paymentTerm ? (
-        <PaymentEditor
-          application={application}
-          term={paymentTerm}
-          onClose={() => setPaymentTermId(null)}
-        />
-      ) : null}
-      {withdrawal ? (
-        <OrganizerWithdrawal
-          applicationId={applicationId}
-          application={application}
-          terms={active}
-          initialTermId={withdrawal.termId}
-          onClose={() => setWithdrawal(null)}
-        />
-      ) : null}
-      {change ? (
-        <TermStatusChange
-          applicationId={applicationId}
-          term={change}
-          hasPayments={hasPayments}
-          onClose={() => setChange(null)}
-        />
-      ) : null}
+      <TermDialogs
+        key={dialog?.id}
+        dialogs={dialogs}
+        applicationId={applicationId}
+        application={application}
+        terms={data}
+        activeTerms={active}
+        hasPayments={hasPayments}
+      />
     </>
   )
 }

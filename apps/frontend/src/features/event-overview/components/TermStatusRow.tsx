@@ -1,13 +1,15 @@
-import { Banknote, ListChecks, LogOut } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Badge } from "@/components/ui/badge"
-import { termLine } from "@/lib/term-label"
+import { Button } from "@/components/ui/button"
+import { termLine, termTitle } from "@/lib/term-label"
+import { cn } from "@/lib/utils"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
+import type { TermChangeOption } from "@/features/event-overview/api/termChange"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
-import { OrganizerTermChange } from "@/features/event-overview/components/OrganizerTermChange/OrganizerTermChange"
-import { TermActionButton } from "@/features/event-overview/components/TermActionButton"
+import { termChangeCandidates } from "@/features/event-overview/components/OrganizerTermChange/lib/term-change"
+import { RowActionsMenu } from "@/features/event-overview/components/RowActionsMenu"
 import { TermStatusDetails } from "@/features/event-overview/components/TermStatusDetails"
 
 const statusTone = {
@@ -18,33 +20,47 @@ const statusTone = {
   ARCHIVED: "inactive",
 } as const
 
+// Figma (Design system v2): #1207 Detail přihlášky · akce v menu ⋯ a tužka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-89464 (360 px: node-id=28384-89759)
 export function TermStatusRow({
   term,
-  applicationId,
+  options,
   application,
   hasPayments = true,
   onChangeStatus,
+  onChangeTerm,
   onWithdraw,
   onRecordPayment,
 }: {
   term: TermStatusDetail
-  applicationId: string
+  options: TermChangeOption[]
   application: PaymentApplication | undefined
   /** The event has the Platby module; without it there is no payment to record. */
   hasPayments?: boolean
-  onChangeStatus: () => void
-  onWithdraw: () => void
-  onRecordPayment: () => void
+  onChangeStatus: (trigger: HTMLElement) => void
+  /** Swaps an active term, restores a cancelled one. */
+  onChangeTerm: (trigger: HTMLElement) => void
+  onWithdraw: (trigger: HTMLElement) => void
+  onRecordPayment: (trigger: HTMLElement) => void
 }) {
   const { t } = useTranslation("eventOverview")
   const isCancelled = term.status === "CANCELLED"
   const isActive = !isCancelled && term.status !== "ARCHIVED"
   const isConfirmed = term.status === "CONFIRMED"
   const payment = application?.terms.find((row) => row.termId === term.termId)
+  const canRecordPayment = hasPayments && isConfirmed && payment?.status === "CONFIRMED"
+  const canChangeStatus =
+    isActive &&
+    term.allowedStatuses.some(
+      (status) => !isConfirmed || (status === "WAITLISTED" && term.owedCzk > 0),
+    )
+  const canChangeTerm = (isActive || isCancelled) && termChangeCandidates(options, term).length > 0
   return (
-    <li className="flex flex-col gap-3 border-t p-4 first:border-t-0 sm:px-6">
-      <div className="flex items-start gap-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+    <li
+      data-term-id={term.termId}
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-t p-4 first:border-t-0 sm:px-6 md:items-center"
+    >
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-semibold wrap-anywhere">{termLine(term)}</h3>
           <Badge variant={statusTone[term.status]}>
             <span aria-hidden={(isConfirmed && hasPayments) || undefined}>
@@ -57,49 +73,46 @@ export function TermStatusRow({
             ) : null}
           </Badge>
         </div>
-        <div className="flex shrink-0 gap-2 empty:hidden">
-          {isActive &&
-          term.allowedStatuses.some(
-            (status) => !isConfirmed || (status === "WAITLISTED" && term.owedCzk > 0),
-          ) ? (
-            <TermActionButton
-              label={t("termStatus.change")}
-              onClick={onChangeStatus}
-            >
-              <ListChecks aria-hidden />
-            </TermActionButton>
-          ) : null}
-          {isActive || isCancelled ? (
-            <OrganizerTermChange
-              applicationId={applicationId}
-              application={application}
-              term={term}
-              isIconTrigger
-            />
-          ) : null}
-          {isActive ? (
-            <TermActionButton
-              label={t("withdrawal.trigger")}
-              onClick={onWithdraw}
-            >
-              <LogOut aria-hidden />
-            </TermActionButton>
-          ) : null}
-          {hasPayments && isConfirmed && payment?.status === "CONFIRMED" ? (
-            <TermActionButton
-              label={t("payment.record")}
-              onClick={onRecordPayment}
-            >
-              <Banknote aria-hidden />
-            </TermActionButton>
-          ) : null}
-        </div>
+        <TermStatusDetails
+          term={term}
+          payment={payment}
+          hasPayments={hasPayments}
+        />
       </div>
-      <TermStatusDetails
-        term={term}
-        payment={payment}
-        hasPayments={hasPayments}
-      />
+      {/* On a phone the payment button and ⋯ move under the term: beside it they squeeze its name. */}
+      <div
+        className={cn("flex gap-2 empty:hidden", canRecordPayment && "col-span-2 md:col-span-1")}
+      >
+        {canRecordPayment ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="max-md:h-control max-md:flex-1"
+            onClick={(event) => onRecordPayment(event.currentTarget)}
+          >
+            {t("payment.record")}
+          </Button>
+        ) : null}
+        <RowActionsMenu
+          label={t("rowActions", { name: termTitle(term) })}
+          actions={[
+            ...(canChangeStatus
+              ? [{ label: t("termStatus.change"), onSelect: onChangeStatus }]
+              : []),
+            ...(canChangeTerm
+              ? [
+                  {
+                    label: t(isCancelled ? "termChange.restore.label" : "termChange.trigger"),
+                    onSelect: onChangeTerm,
+                  },
+                ]
+              : []),
+          ]}
+          destructive={
+            isActive ? { label: t("withdrawal.trigger"), onSelect: onWithdraw } : undefined
+          }
+        />
+      </div>
     </li>
   )
 }

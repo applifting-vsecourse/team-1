@@ -32,7 +32,10 @@ export function ApplicationParticipant({
       title={t("detail.sections.participant")}
     >
       <RowList>
-        <ParticipantDetails application={application} />
+        <ParticipantDetails
+          application={application}
+          hasIconEdit
+        />
         <ApplicationHistory query={history} />
         {healthAccess ? (
           <LinkRow
