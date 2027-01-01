@@ -110,6 +110,9 @@ export const correctionPreviewQueryOptions = (
   queryOptions({
     queryKey: overviewKeys.correctionPreview(applicationId, receiptId, amountCzk, termId),
     retry: false,
+    // Money is confirmed against it, so a cached answer is never good enough.
+    staleTime: 0,
+    gcTime: 0,
     queryFn: async ({ signal }) =>
       correctionPreviewSchema.parse(
         await api
@@ -257,17 +260,61 @@ export async function correctPayment(
   })
 }
 
+const refundPreviewSchema = z.object({
+  overpaymentCzk: z.number().int(),
+  retainedCzk: z.number().int(),
+  fromRetainedCzk: z.number().int(),
+  overpaymentAfterCzk: z.number().int(),
+  retainedAfterCzk: z.number().int(),
+})
+export type RefundPreview = z.infer<typeof refundPreviewSchema>
+
+/** How the server splits a refund between the overpayment and the kept amount (D-392). */
+export const refundPreviewQueryOptions = (
+  applicationId: string,
+  amountCzk: number,
+  termId: string,
+) =>
+  queryOptions({
+    queryKey: overviewKeys.refundPreview(applicationId, amountCzk, termId),
+    retry: false,
+    // Money is confirmed against it, so a cached answer is never good enough.
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async ({ signal }) =>
+      refundPreviewSchema.parse(
+        await api
+          .get(`${path(applicationId)}/refund-preview`, {
+            signal,
+            searchParams: { amountCzk, termId },
+          })
+          .json(),
+      ),
+  })
+
 /** A refund is always taken from one term, so `termId` is required. */
 export async function recordRefund(
   id: string,
   requestId: string,
   amountCzk: number,
   termId: string,
-  /** Takes the refund from the kept amount of a cancelled term instead of its overpayment. */
-  isFromRetained = false,
+  /**
+   * Lets the refund continue into the kept amount once the overpayment is used up. Carries the
+   * balances of the confirmed preview; the server refuses the write when they changed.
+   */
+  confirmed?: { overpaymentCzk: number; retainedCzk: number },
 ) {
   await api.post(`${path(id)}/refunds`, {
-    json: { requestId, amountCzk, termId, ...(isFromRetained ? { fromRetained: true } : {}) },
+    json: {
+      requestId,
+      amountCzk,
+      termId,
+      ...(confirmed && {
+        fromRetained: true,
+        expectedOverpaymentCzk: confirmed.overpaymentCzk,
+        expectedRetainedCzk: confirmed.retainedCzk,
+      }),
+    },
   })
 }
 

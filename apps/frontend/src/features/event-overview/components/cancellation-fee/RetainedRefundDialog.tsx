@@ -1,7 +1,7 @@
+import { useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
-import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -11,42 +11,61 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { currentLanguage } from "@/i18n"
-import { groupAmount } from "@/lib/amount"
-import { translatedErrorMessage } from "@/lib/api-client"
+import { Form } from "@/components/ui/form"
 import { formatCzk } from "@/lib/money"
 import { termLine } from "@/lib/term-label"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import { RefundAlert } from "@/features/event-overview/components/cancellation-fee/RefundAlert"
+import { RefundAmountField } from "@/features/event-overview/components/cancellation-fee/RefundAmountField"
+import { RefundSplitLine } from "@/features/event-overview/components/cancellation-fee/RefundSplitLine"
+import { RefreshAfterWrite } from "@/features/event-overview/components/RefreshAfterWrite"
 import { useRetainedRefundForm } from "@/features/event-overview/hooks/useRetainedRefundForm"
 
-/** A refund of the kept amount lowers the income; it is offered once the overpayment is used up. */
+/** One refund of a cancelled term: the overpayment goes first, the rest lowers the kept income. */
+// Figma (Design system v2): Dialog · Vratka z přeplatku i ponechané částky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-91512 (360 px: 28384-92064)
 // Figma (Design system v2): Dialog · Zapsat vratku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28125-29042 (chyba: 28132-31991)
 export function RetainedRefundDialog({
   application,
   term,
+  children,
+  isFromList,
   onClose,
+  onRecorded,
+  onCloseAutoFocus,
 }: {
   application: PaymentApplication
   term: PaymentTerm
+  children?: ReactNode
+  /** Opened from a list row, so the title has to say whose refund it is. */
+  isFromList?: boolean
   onClose: () => void
+  onRecorded?: () => void
+  onCloseAutoFocus?: (event: Event) => void
 }) {
-  const { t } = useTranslation("economics")
-  const language = currentLanguage()
-  const { form, submit, keptAfter, error, isPending } = useRetainedRefundForm({
+  const { t } = useTranslation(["economics", "eventOverview"])
+  const {
+    form,
+    submit,
+    split,
+    isAwaitingSplit,
+    limitMessage,
+    balances,
+    previewProblem,
+    error,
+    forgetError,
+    isUncertain,
+    isPending,
+  } = useRetainedRefundForm({
     application,
     term,
-    onSaved: onClose,
+    onSaved: () => {
+      onRecorded?.()
+      onClose()
+    },
   })
+
+  const [refreshError, setRefreshError] = useState<string>()
 
   return (
     <Dialog
@@ -55,13 +74,30 @@ export function RetainedRefundDialog({
         if (!isOpen && !isPending) onClose()
       }}
     >
-      <DialogContent className="gap-4 sm:max-w-160">
-        <DialogTitle className="text-2xl/8">{t("cancellationFee.refundTitle")}</DialogTitle>
+      <DialogContent
+        className="gap-4 sm:max-w-160"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
+        <DialogTitle className="text-2xl/8">
+          {isFromList
+            ? t("eventOverview:payment.refundFor", {
+                name: `${application.firstName} ${application.lastName}`,
+              })
+            : t("cancellationFee.refundTitle")}
+        </DialogTitle>
         <DialogDescription className="text-base text-foreground">
-          {t("cancellationFee.contextKept", {
-            term: termLine(term),
-            amount: formatCzk(term.retainedCzk),
-          })}
+          {!balances
+            ? termLine(term)
+            : balances.overpaymentCzk === 0
+              ? t("cancellationFee.contextKept", {
+                  term: termLine(term),
+                  amount: formatCzk(balances.retainedCzk),
+                })
+              : t("cancellationFee.contextBoth", {
+                  term: termLine(term),
+                  overpayment: formatCzk(balances.overpaymentCzk),
+                  kept: formatCzk(balances.retainedCzk),
+                })}
         </DialogDescription>
         <Form {...form}>
           <form
@@ -72,46 +108,25 @@ export function RetainedRefundDialog({
             }}
           >
             <fieldset
-              inert={isPending}
+              inert={isPending || isUncertain}
+              disabled={isPending || isUncertain}
               className="flex min-w-0 flex-col gap-4"
             >
-              <FormField
+              {children}
+              <RefundAmountField
                 control={form.control}
-                name="amount"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("cancellationFee.refundLabel")}</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        onBlur={() => {
-                          field.onChange(groupAmount(field.value, language))
-                          field.onBlur()
-                        }}
-                        aria-required
-                        autoComplete="off"
-                        inputMode="numeric"
-                        className="h-12 py-0"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                limitMessage={limitMessage}
+                onEdit={forgetError}
               />
             </fieldset>
-            {keptAfter !== null ? (
-              <p className="text-sm text-muted-foreground">
-                {t("cancellationFee.keptAfter", { amount: formatCzk(keptAfter) })}
-              </p>
-            ) : null}
-            {error ? (
-              <Alert variant="destructive">
-                <AlertTitle>
-                  {translatedErrorMessage(error) ?? t("cancellationFee.refundFailed")}
-                </AlertTitle>
-              </Alert>
-            ) : null}
-            <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-1 [&>button]:min-h-12">
+            {split ? <RefundSplitLine split={split} /> : null}
+            <RefundAlert
+              previewProblem={previewProblem}
+              isUncertain={isUncertain}
+              refreshError={refreshError}
+              error={error}
+            />
+            <DialogFooter className="[&>button]:min-h-12">
               <DialogClose asChild>
                 <Button
                   type="button"
@@ -123,14 +138,23 @@ export function RetainedRefundDialog({
                   {t("cancellationFee.back")}
                 </Button>
               </DialogClose>
-              <PendingButton
-                type="submit"
-                size="xl"
-                className="px-5"
-                isPending={isPending}
-              >
-                {t("cancellationFee.refundTitle")}
-              </PendingButton>
+              {isUncertain ? (
+                <RefreshAfterWrite
+                  label={t("eventOverview:payment.refreshOverview")}
+                  onRefreshed={onClose}
+                  onError={setRefreshError}
+                />
+              ) : (
+                <PendingButton
+                  type="submit"
+                  size="xl"
+                  className="px-5"
+                  isPending={isPending}
+                  disabled={isAwaitingSplit}
+                >
+                  {t("cancellationFee.refundTitle")}
+                </PendingButton>
+              )}
             </DialogFooter>
           </form>
         </Form>
