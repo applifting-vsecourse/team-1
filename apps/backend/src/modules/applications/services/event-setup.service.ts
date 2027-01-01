@@ -1,5 +1,6 @@
 import { Transaction } from "@/core/prisma/unit-of-work"
 import { isOpenForApplications } from "@/modules/applications/domain/public-event"
+import { LaunchChoice } from "@/modules/applications/domain/registration-launch"
 import { EventSetupRepository } from "@/modules/applications/repositories/event-setup.repository"
 import { Injectable } from "@nestjs/common"
 import { RegistrationLaunchService } from "./registration-launch.service"
@@ -13,6 +14,15 @@ export class EventSetupService {
 
   async launchDueRegistration(transaction: Transaction, eventId: string): Promise<void> {
     await this.registration.launchDueUnderLock(transaction, eventId)
+  }
+
+  async rescheduleForNewStarts(
+    transaction: Transaction,
+    eventId: string,
+    startsOn: string[],
+    choice?: LaunchChoice,
+  ): Promise<void> {
+    await this.registration.rescheduleForNewStarts(transaction, eventId, startsOn, choice)
   }
 
   /** Remember a complete setup before a write can undo it. The caller holds the event lock. */

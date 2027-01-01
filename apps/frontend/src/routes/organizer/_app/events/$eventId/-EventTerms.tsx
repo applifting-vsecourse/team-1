@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Card } from "@/components/ui/card"
+import { isForbidden } from "@/lib/api-client"
 
 import { eventQueryOptions } from "@/features/events/api/events"
 import { termsQueryOptions, type EventTerm } from "@/features/events/api/terms"
@@ -44,8 +45,13 @@ export function EventTerms({ eventId }: { eventId: string }) {
     recordCancellation,
   } = useTermActionResults()
 
-  const error = event.error ?? terms.error
-  if (error) {
+  const denied = [event.error, terms.error].find(isForbidden)
+  // Nor does the dialog open again by itself once the access is back.
+  if (denied && dialog) setDialog(null)
+  const error = denied ?? event.error ?? terms.error
+  // A failed reload keeps an open dialog, so what was typed into it is not lost. Without one,
+  // nothing more may be written from the stale list.
+  if (error && (denied || !dialog || !event.data || !terms.data)) {
     return (
       <ErrorState
         title={t("terms.errorTitle")}

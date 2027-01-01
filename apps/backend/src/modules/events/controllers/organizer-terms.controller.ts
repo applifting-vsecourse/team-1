@@ -2,8 +2,8 @@ import {
   BulkTermPriceDto,
   CancelTermDto,
   DuplicateTermDto,
-  NewTermDto,
   TermSeriesDto,
+  TermWithLaunchDto,
 } from "@/modules/events/controllers/dto/term.dto"
 import {
   CancelTermResponseDto,
@@ -59,7 +59,7 @@ export class OrganizerTermsController {
   async create(
     @User() user: Identity,
     @Param("eventId") eventId: string,
-    @Body() dto: NewTermDto,
+    @Body() dto: TermWithLaunchDto,
   ): Promise<TermResponseDto> {
     return TermResponseDto.fromDomain(await this.terms.create(user, eventId, dto))
   }
@@ -70,13 +70,14 @@ export class OrganizerTermsController {
   @ApiResponse({ status: 204 })
   @ApiResponse({ status: 400, description: "Invalid term input." })
   @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
-  @ApiResponse({ status: 409, description: "TERM_LIMIT_REACHED." })
+  @ApiResponse({ status: 409, description: "TERM_LIMIT_REACHED or REGISTRATION_SCHEDULE_CHANGED." })
   createSeries(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Body() dto: TermSeriesDto,
   ): Promise<void> {
-    return this.terms.createSeries(user, eventId, dto.terms)
+    const { terms, ...launch } = dto
+    return this.terms.createSeries(user, eventId, terms, launch)
   }
 
   @Post(":termId/duplicate")
@@ -84,7 +85,10 @@ export class OrganizerTermsController {
   @ApiResponse({ status: 201, type: TermResponseDto })
   @ApiResponse({ status: 400, description: "Invalid term input." })
   @ApiResponse({ status: 403, description: "Unknown term or of another organization." })
-  @ApiResponse({ status: 409, description: "TERM_CANCELLED or TERM_LIMIT_REACHED." })
+  @ApiResponse({
+    status: 409,
+    description: "TERM_CANCELLED, TERM_LIMIT_REACHED or REGISTRATION_SCHEDULE_CHANGED.",
+  })
   async duplicate(
     @User() user: Identity,
     @Param("eventId") eventId: string,
@@ -126,7 +130,7 @@ export class OrganizerTermsController {
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("termId") termId: string,
-    @Body() dto: NewTermDto,
+    @Body() dto: TermWithLaunchDto,
   ): Promise<TermResponseDto> {
     return TermResponseDto.fromDomain(await this.terms.update(user, eventId, termId, dto))
   }
