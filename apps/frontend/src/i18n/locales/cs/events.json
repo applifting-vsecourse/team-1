@@ -192,6 +192,7 @@
     },
     "billedNote": "Po vyúčtování už moduly akce nelze měnit.",
     "confirm": {
+      "canDisable": "Moduly zatím můžete vypnout.",
       "cancel": "Zrušit",
       "enableMultiple": "Zapnout moduly",
       "enableSingle": "Zapnout modul",
@@ -199,6 +200,7 @@
       "feeCalculation_many": "{{count}} účastníka × {{price}} · bez DPH",
       "feeCalculation_one": "{{count}} účastník × {{price}} · bez DPH",
       "feeCalculation_other": "{{count}} účastníků × {{price}} · bez DPH",
+      "lockAfterApplication": "Po první přihlášce už zapnuté moduly nepůjde vypnout.",
       "perParticipant": "za účastníka",
       "reason": "Akce už má přihlášku.",
       "titleMultiple_few": "Zapnout {{count}} moduly?",
@@ -293,6 +295,7 @@
     "openPage": "Otevřít stránku",
     "ready": {
       "pausedTitle": "Odkaz na přihlášku",
+      "scheduledHint": "Odkaz můžete rozeslat už teď. Do spuštění ukazuje datum a čas, přihlášku zatím podat nejde.",
       "title": "Přihláška je dostupná"
     },
     "setup": {
@@ -442,7 +445,6 @@
     "launchNow": "Spustit nyní",
     "launched": "Přihlášky se spustily",
     "launchedOn": "Spuštěno {{date}}",
-    "linkAtLaunch": "Veřejný odkaz vznikne při spuštění.",
     "linkUnavailable": "Odkaz na přihlášku nefunguje.",
     "linkWillRecover": "Odkaz se po doplnění obnoví sám.",
     "overviewScheduled": "Přihlášky se spustí {{dateTime}} (Praha).",
@@ -459,6 +461,7 @@
     "scheduleShort": "Naplánovat",
     "scheduled": "Naplánováno",
     "setupHint": "Spusťte přihlášky hned, nebo nastavte datum.",
+    "shareBeforeLaunch": "Veřejný odkaz najdete v Přehledu a můžete ho rozeslat už teď. Do spuštění ukazuje datum a čas.",
     "termMissingRoom": "{{term}} nemá pokoje.",
     "timeLabel": "Čas spuštění *",
     "timePassed": "Čas {{dateTime}} uplynul.",

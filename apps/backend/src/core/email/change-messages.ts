@@ -70,6 +70,12 @@ export const changeMessages = {
       heading: "Změny v přihlášce",
       body: "U vaší přihlášky se změnil stav v níže uvedených termínech.",
     },
+    DOCUMENT_RETURNED: {
+      subject: (event: string): string => `Dokument vrácen: ${event}`,
+      preview: "Organizátor vrátil nahraný dokument.",
+      heading: "Dokument je potřeba nahrát znovu",
+      body: "Organizátor vrátil dokument, který jste nahráli k přihlášce. Nahrajte ho prosím znovu na stránce přihlášky.",
+    },
   },
   en: {
     CONFIRMED: {
@@ -138,6 +144,12 @@ export const changeMessages = {
       preview: "A summary of application status changes for individual terms.",
       heading: "Changes to your application",
       body: "The status of your application has changed for the terms listed below.",
+    },
+    DOCUMENT_RETURNED: {
+      subject: (event: string): string => `Document returned: ${event}`,
+      preview: "The organiser has returned the uploaded document.",
+      heading: "The document needs to be uploaded again",
+      body: "The organiser has returned the document you uploaded with the application. Please upload it again on the application page.",
     },
   },
 } satisfies Record<

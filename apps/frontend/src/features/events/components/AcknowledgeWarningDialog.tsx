@@ -21,11 +21,8 @@ import {
   type AssignmentRoom,
   type RoomWarning,
 } from "@/features/events/api/room-assignments"
-import {
-  occupiedBeds,
-  roomWarningGenderCounts,
-  useAssignmentLabels,
-} from "@/features/events/components/room-assignment-labels"
+import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
+import { occupiedBeds, roomWarningGenderCounts } from "@/features/events/lib/room-assignment-labels"
 
 export const WARNING_NOTE_MAX_LENGTH = 500
 

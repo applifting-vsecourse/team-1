@@ -20,6 +20,7 @@ const term: EventTerm = {
   roomCount: 2,
   capacity: 60,
   confirmedCount: 18,
+  teamCount: 0,
   waitlistedCount: 1,
   toEvaluateCount: 0,
   cancelledAt: null,
@@ -480,5 +481,115 @@ describe("new launch time step", () => {
     ])
     await user.click(screen.getByRole("button", { name: "Add term" }))
     expect(screen.getByLabelText(/Launch time/)).toHaveAttribute("aria-invalid", "false")
+  })
+
+  /** A term from 12 Jul in fixed-date mode, its launch scheduled for the day before. */
+  const fixedTerm = {
+    ...term,
+    startsOn: "2027-07-12",
+    endsOn: "2027-07-18",
+    paymentDueOn: "2027-07-11",
+  }
+  const scheduledBeforeIt = "2027-07-11T07:00:00.000Z"
+  /** Fixed-date mode has no date inputs: the period is picked in the calendar. */
+  async function pickPeriod(user: ReturnType<typeof userEvent.setup>, from: string, to: string) {
+    await user.click(screen.getByRole("button", { name: /Term dates/ }))
+    const calendar = within(await screen.findByRole("grid"))
+    await user.click(calendar.getByText(from))
+    await user.click(calendar.getByText(to))
+  }
+  const pickDue = (user: ReturnType<typeof userEvent.setup>, day: string) =>
+    user.click(within(screen.getByRole("grid")).getByText(day))
+
+  it("takes the back promise away once the new launch time is required again", async () => {
+    vi.setSystemTime(new Date("2027-06-25T21:50:00Z"))
+    const { user } = renderLaunchDialog()
+    await fillNewTerm(user)
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    await user.click(within(screen.getByRole("grid")).getByText("25"))
+    vi.setSystemTime(new Date("2027-06-25T22:01:00Z"))
+    const promise = /The scheduled launch will not change/
+    expect(await screen.findByText(promise, {}, { timeout: 2000 })).toBeVisible()
+    await typeDate(user, /start date/i, "27/06/2027")
+    expect(screen.queryByText(promise)).not.toBeInTheDocument()
+  })
+
+  it("judges the payment date by the term as somebody else has changed it", async () => {
+    const current = {
+      ...termSummary,
+      startsOn: "2027-07-12",
+      endsOn: "2027-07-18",
+      paymentDueOn: "2027-07-11",
+    }
+    let isChanged = false
+    const { user } = renderLaunchDialog({
+      edited: { ...fixedTerm, paymentDueOn: "2027-07-08" },
+      scheduled: scheduledBeforeIt,
+      isPaymentDateFixed: true,
+      respond: (request) => {
+        if (request.method === "PATCH") {
+          isChanged = true
+          return rejection("PAYMENT_DATES_REQUIRED")
+        }
+        return Response.json({
+          ...eventDetail,
+          scheduledRegistrationAt: scheduledBeforeIt,
+          terms: [isChanged ? current : { ...current, paymentDueOn: "2027-07-08" }],
+        })
+      },
+    })
+    await pickPeriod(user, "10", "14")
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    await user.click(screen.getByText("9"))
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+    expect(await screen.findByText("Choose a new payment due date")).toBeVisible()
+  })
+
+  it("drops a picked due date that the next period no longer allows", async () => {
+    const { user } = renderLaunchDialog({
+      edited: fixedTerm,
+      scheduled: null,
+      isPaymentDateFixed: true,
+    })
+    await pickPeriod(user, "10", "14")
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    await pickDue(user, "9")
+    expect(document.querySelector('[aria-selected="true"]')).not.toBeNull()
+    await user.click(screen.getByRole("button", { name: "Back" }))
+    await pickPeriod(user, "8", "14")
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    expect(document.querySelector('[aria-selected="true"]')).toBeNull()
+  })
+
+  it("goes back only one step on a double click", async () => {
+    const { user } = renderLaunchDialog({
+      edited: fixedTerm,
+      scheduled: scheduledBeforeIt,
+      isPaymentDateFixed: true,
+    })
+    await pickPeriod(user, "10", "14")
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    await pickDue(user, "7")
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    expect(screen.getByText(launchTitle)).toBeVisible()
+    await user.dblClick(screen.getByRole("button", { name: "Back" }))
+    expect(screen.getByText("Choose a new payment due date")).toBeVisible()
+  })
+
+  it("drops the time error together with the step it belongs to", async () => {
+    const message = "Enter a time in the future."
+    const { user } = renderLaunchDialog({
+      respond: () => rejection("REGISTRATION_TIME_IN_PAST"),
+    })
+    await fillNewTerm(user)
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    await user.click(screen.getByText("18"))
+    await user.click(screen.getByRole("button", { name: "Add term" }))
+    expect(await screen.findByText(message)).toBeVisible()
+    vi.setSystemTime(new Date("2027-06-25T22:01:00Z"))
+    await waitFor(() => expect(screen.queryByText(launchTitle)).not.toBeInTheDocument(), {
+      timeout: 2000,
+    })
+    expect(screen.queryByText(message)).not.toBeInTheDocument()
   })
 })

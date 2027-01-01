@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { checkLaunchTime, currentLaunchError } from "./registration-launch"
+import { checkLaunchTime, currentLaunchError, isLaunchTooLate } from "./registration-launch"
 
 describe("checkLaunchTime", () => {
   // 23:30 on 5 July in Prague, still 21:30 in UTC.
@@ -37,5 +37,18 @@ describe("currentLaunchError", () => {
       "REGISTRATION_TIME_IN_PAST",
     )
     expect(currentLaunchError(shown, "2027-06-03", "2027-06-02", undefined)).toBeNull()
+  })
+})
+
+describe("isLaunchTooLate", () => {
+  // 19 July in Prague, still 18 July in UTC.
+  const event = {
+    scheduledRegistrationAt: "2027-07-18T22:00:00.000Z",
+    registrationLaunchedAt: null,
+  }
+
+  it("counts a term that begins on the launch day, not one that begins later", () => {
+    expect(isLaunchTooLate(event, ["2027-07-19"], "2027-07-01")).toBe(true)
+    expect(isLaunchTooLate(event, ["2027-07-20"], "2027-07-01")).toBe(false)
   })
 })

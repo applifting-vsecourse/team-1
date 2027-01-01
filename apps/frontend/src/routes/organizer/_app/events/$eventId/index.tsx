@@ -4,8 +4,8 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { Seo } from "@/components/atoms/Seo"
+import { EventOverview } from "@/routes/organizer/_app/events/$eventId/-EventOverview"
 
-import { EventOverview } from "@/features/event-overview/components/EventOverview"
 import { eventQueryOptions } from "@/features/events/api/events"
 import { rememberLastOpenedEvent } from "@/features/events/api/last-opened-event"
 import { EventSetup } from "@/features/events/components/EventSetup"

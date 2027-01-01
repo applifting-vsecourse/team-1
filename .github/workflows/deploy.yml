@@ -41,6 +41,12 @@ jobs:
             CI_COMMIT_SHA=${{ github.sha }}
             RESEND_API_KEY=${{ secrets.RESEND_API_KEY }}
             WAITLIST_EXPIRY_HEARTBEAT_URL=${{ secrets.WAITLIST_EXPIRY_HEARTBEAT_URL }}
+            BACKUP_PUBLIC_KEY=${{ secrets.BACKUP_PUBLIC_KEY }}
+            BACKUP_S3_ENDPOINT=${{ secrets.BACKUP_S3_ENDPOINT }}
+            BACKUP_S3_BUCKET=${{ secrets.BACKUP_S3_BUCKET }}
+            BACKUP_S3_ACCESS_KEY_ID=${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+            BACKUP_S3_SECRET_ACCESS_KEY=${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+            BACKUP_HEARTBEAT_URL=${{ secrets.BACKUP_HEARTBEAT_URL }}
             SENTRY_DSN=${{ secrets.SENTRY_DSN }}
             SENTRY_ENVIRONMENT=staging
             PAYMENT_SIMULATION_ENABLED=true

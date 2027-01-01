@@ -46,6 +46,7 @@ export function useBatchTermDialog({
   const [stepIndex, setStepIndex] = useState(0)
   const mutation = useBatchTermMutation(eventId)
   const isPending = mutation.isPending
+  const [isSentFromLaunch, setSentFromLaunch] = useState(false)
 
   const today = usePragueToday()
   const { hasPeriod, count, isValidCount, termPeriods, firstPaymentPeriod } = planBatchTermDates({
@@ -104,6 +105,7 @@ export function useBatchTermDialog({
     }
     const newLaunch = isLaunchStep ? launch.check() : launch.chosen
     if (newLaunch === null) return
+    setSentFromLaunch(isLaunchStep)
     switch (action.kind) {
       case "price":
         if (action.termIds.length === 0) return
@@ -143,7 +145,8 @@ export function useBatchTermDialog({
     setStepIndex(index - 1)
   }
 
-  const timeError = isLaunchStep ? launchTimeError(mutation.error) : null
+  // A time rejected on the launch step belongs to its field, also once the step is gone.
+  const timeError = isSentFromLaunch ? launchTimeError(mutation.error) : null
 
   return {
     source,

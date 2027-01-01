@@ -6,7 +6,7 @@ import { termLine } from "@/lib/term-label"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
-import { OrganizerTermChange } from "@/features/event-overview/components/OrganizerTermChange"
+import { OrganizerTermChange } from "@/features/event-overview/components/OrganizerTermChange/OrganizerTermChange"
 import { TermActionButton } from "@/features/event-overview/components/TermActionButton"
 import { TermStatusDetails } from "@/features/event-overview/components/TermStatusDetails"
 

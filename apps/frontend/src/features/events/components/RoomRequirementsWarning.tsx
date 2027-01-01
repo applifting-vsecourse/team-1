@@ -11,13 +11,7 @@ import {
   acknowledgeRoomRequirementsWarnings,
   type AssignmentRoom,
 } from "@/features/events/api/room-assignments"
-import { participantName } from "@/features/events/components/room-assignment-labels"
-
-export function hasRoomRequirementsWarning(room: AssignmentRoom): boolean {
-  return room.participants.some(
-    (participant) => participant.isLocked && participant.requirementsWarning,
-  )
-}
+import { participantName } from "@/features/events/lib/room-assignment-labels"
 
 // Figma: Rozřazování · změna požadavků zamčeného účastníka (Beru na vědomí) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28126-25702 (360 px: 28126-26289, po potvrzení: 28331-239383 / 28331-239843)
 // Figma: Pokoje · změna požadavků zamčeného účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28233-37637 (360 px: 28233-38386)

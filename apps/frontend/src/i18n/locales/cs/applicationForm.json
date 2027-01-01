@@ -111,6 +111,20 @@
     "terms": "Vyberte alespoň jeden termín *",
     "title": "Přihláška"
   },
+  "launch": {
+    "cancelled": {
+      "description": "Organizátor zatím nenastavil nový čas spuštění. Počkejte na jeho pokyny, nebo tento odkaz otevřete později.",
+      "title": "Plán spuštění přihlášek se změnil"
+    },
+    "moved": {
+      "description": "Organizátor změnil plán spuštění. Přihlášku pak podáte na této stránce, odkaz zůstává stejný. Čas platí pro Prahu.",
+      "title": "Spuštění přihlášek se přesunulo na {{dateTime}}"
+    },
+    "scheduled": {
+      "description": "Přihlášku pak podáte na této stránce, odkaz zůstává stejný. Čas platí pro Prahu.",
+      "title": "Přihlášky se spustí {{dateTime}}"
+    }
+  },
   "price": {
     "heading": "Cena vybraných termínů",
     "noTerms": "Bez termínu",

@@ -100,7 +100,7 @@ export function TermFormDialog({
                 key={startsOn}
                 startsOn={startsOn}
                 endsOn={endsOn}
-                previous={term.paymentDueOn}
+                previous={state.previousDue}
                 selected={due}
                 onChange={(date) => form.setValue("paymentDueOn", date)}
                 isPending={isPending}
@@ -119,7 +119,9 @@ export function TermFormDialog({
                 <AlertDescription>{t("terms.form.clearStayWarning")}</AlertDescription>
               </Alert>
             ) : null}
-            {step !== "launch" && state.launch.hasDayPassed ? <LaunchDayPassedAlert /> : null}
+            {step !== "launch" && state.launch.hasDayPassed && !state.launch.isNeeded ? (
+              <LaunchDayPassedAlert />
+            ) : null}
             {error ? (
               <Alert variant="destructive">
                 <CircleAlert />

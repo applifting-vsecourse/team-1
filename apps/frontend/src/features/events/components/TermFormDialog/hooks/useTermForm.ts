@@ -112,35 +112,49 @@ export function useTermForm({
     newTerms: [{ startsOn, endsOn }],
     movedTerm: term ?? undefined,
     isEnabled:
-      !term || (isIsoDate(startsOn) && (startsOn < term.startsOn || hasTermBegun(term.startsOn))),
+      !term ||
+      (isIsoDate(startsOn) &&
+        (startsOn < term.startsOn ||
+          hasTermBegun(term.startsOn) ||
+          (isPaymentDateFixed && startsOn !== term.startsOn))),
   })
-  const steps = termSteps(isPaymentDateFixed, term, startsOn, launch.isNeeded, launch.today)
+  // The dialog holds the term as it was opened; somebody else may have changed it since.
+  const current = launch.currentTerm ?? term
+  const steps = termSteps(isPaymentDateFixed, current, startsOn, launch.isNeeded, launch.today)
   const index = Math.min(stepIndex, steps.length - 1)
   const step = steps[index]!
   // A reload can take a step away; when it comes back, the organizer has to walk to it again.
   if (index !== stepIndex) setStepIndex(index)
   const shouldWarnAboutStays =
-    step !== "due" && step !== "launch" && haveDatesChanged(term, startsOn, endsOn)
+    step !== "due" && step !== "launch" && haveDatesChanged(current, startsOn, endsOn)
   const due = useWatch({ control: form.control, name: "paymentDueOn" })
   const create = useCreateTerm(eventId)
   const update = useUpdateTerm(eventId, term?.id ?? "")
   const mutation = term ? update : create
+  const [isSentFromLaunch, setSentFromLaunch] = useState(false)
 
   const onSubmit = (values: TermFormValues) => {
-    if (steps.includes("due") && paymentDateError(values.paymentDueOn, values.startsOn)) {
+    // A new period asks for the due date anew, so no earlier choice stays picked.
+    const isLeavingPeriod = step === "period" && Boolean(term)
+    if (isLeavingPeriod) form.setValue("paymentDueOn", "")
+    if (
+      !isLeavingPeriod &&
+      steps.includes("due") &&
+      paymentDateError(values.paymentDueOn, values.startsOn)
+    ) {
       // The day can pass over midnight while a later step is open.
       if (step === "launch") launch.reset()
       setStepIndex(steps.indexOf("due"))
       return
     }
     if (index < steps.length - 1) {
-      if (step === "period" && term) form.setValue("paymentDueOn", "")
       if (steps[index + 1] === "launch") launch.reset()
       setStepIndex(index + 1)
       return
     }
     const newLaunch = step === "launch" ? launch.check() : launch.chosen
     if (newLaunch === null) return
+    setSentFromLaunch(step === "launch")
     mutation.mutate(
       {
         name: values.name,
@@ -164,7 +178,8 @@ export function useTermForm({
     mutation.reset()
   }
 
-  const timeError = step === "launch" ? launchTimeError(mutation.error) : null
+  // A time rejected on the launch step belongs to its field, also once the step is gone.
+  const timeError = isSentFromLaunch ? launchTimeError(mutation.error) : null
 
   return {
     form,
@@ -172,6 +187,7 @@ export function useTermForm({
     startsOn,
     endsOn,
     due,
+    previousDue: current?.paymentDueOn,
     stepNumber: index + 1,
     stepTotal: steps.length,
     launch: {

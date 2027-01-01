@@ -1,8 +1,7 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
-import { CopyButton } from "@/components/atoms/CopyButton"
-import { MoneyAmount } from "@/components/atoms/MoneyAmount"
+import { TermPaymentDetail } from "@/components/molecules/TermPaymentDetail"
 import {
   Accordion,
   AccordionContent,
@@ -11,9 +10,10 @@ import {
 } from "@/components/ui/accordion"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
-import { formatDate } from "@/lib/date"
 import { paymentStatusBadge } from "@/lib/payment-status-badge"
-import { cn } from "@/lib/utils"
+
+// Importers outside this folder still take the list of cards from here.
+export { TermPaymentCards } from "@/components/molecules/TermPaymentCards"
 
 export type TermPaymentStatus =
   | "NOTHING_DUE"
@@ -25,7 +25,7 @@ export type TermPaymentStatus =
   | "TO_EVALUATE"
   | "CANCELLED"
 
-type TermPaymentCardProps = {
+export type TermPaymentCardProps = {
   /** The term: its dates, with the name when it has one. */
   title: string
   /** Show a non-payment status on its own line, as in the participant view. */
@@ -89,8 +89,6 @@ export function TermPaymentCard({
     )
   }
 
-  // The participant's cards (with a payment QR) stack label over value; the organizer's keep the rows.
-  const isStacked = qr !== undefined
   const statusBadge = (
     <Badge variant={paymentStatusBadge[status]}>{t(`termPayment.status.${status}`)}</Badge>
   )
@@ -105,74 +103,17 @@ export function TermPaymentCard({
     </span>
   )
   const detail = (
-    <>
-      <dl className="flex flex-col gap-2 text-sm">
-        <Row label={t("termPayment.due")}>
-          <MoneyAmount amountCzk={dueCzk} />
-        </Row>
-        <Row label={t("termPayment.paid")}>
-          <MoneyAmount amountCzk={paidCzk} />
-        </Row>
-        <Row
-          label={t(owedCzk < 0 ? "termPayment.overpaid" : "termPayment.owed")}
-          isLarge
-        >
-          <MoneyAmount amountCzk={Math.abs(owedCzk)} />
-        </Row>
-      </dl>
-      {status === "UNPAID" || status === "PARTIALLY_PAID" || status === "PAID" ? (
-        <div className="flex flex-col gap-2">
-          <h4 className="text-sm font-medium">{t("termPayment.paymentDetails")}</h4>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-            <dl
-              className={cn(
-                "flex flex-col text-sm sm:min-w-0 sm:flex-1",
-                isStacked ? "gap-3" : "gap-2",
-              )}
-            >
-              {owedCzk > 0 ? (
-                <CopyRow
-                  isStacked={isStacked}
-                  label={t("termPayment.owed")}
-                  value={String(owedCzk)}
-                  copyLabel={t("clipboard.copyAmount")}
-                >
-                  <MoneyAmount amountCzk={owedCzk} />
-                </CopyRow>
-              ) : null}
-              <CopyRow
-                isStacked={isStacked}
-                label={t("termPayment.account")}
-                value={bankAccount}
-                copyLabel={t("clipboard.copyAccount")}
-              >
-                <span className="break-all">{bankAccount}</span>
-              </CopyRow>
-              <CopyRow
-                isStacked={isStacked}
-                label={t("termPayment.variableSymbol")}
-                value={variableSymbol}
-                copyLabel={t("clipboard.copyVariableSymbol")}
-              >
-                <span className="break-all">{variableSymbol}</span>
-              </CopyRow>
-              {owedCzk > 0 && paymentDeadline ? (
-                <div
-                  className={
-                    isStacked ? "flex flex-col" : "flex items-center justify-between gap-4 py-2"
-                  }
-                >
-                  <dt className="text-muted-foreground">{t("termPayment.deadline")}</dt>
-                  <dd className="text-base">{formatDate(paymentDeadline)}</dd>
-                </div>
-              ) : null}
-            </dl>
-            {owedCzk > 0 && qr ? <div className="flex shrink-0 justify-center">{qr}</div> : null}
-          </div>
-        </div>
-      ) : null}
-      {note}
-    </>
+    <TermPaymentDetail
+      status={status}
+      dueCzk={dueCzk}
+      paidCzk={paidCzk}
+      owedCzk={owedCzk}
+      bankAccount={bankAccount}
+      variableSymbol={variableSymbol}
+      paymentDeadline={paymentDeadline}
+      qr={qr}
+      note={note}
+    />
   )
 
   // A paid term, or one with a payment QR, starts collapsed so the cards of a list read alike.
@@ -207,95 +148,5 @@ export function TermPaymentCard({
       {detail}
       {action}
     </Card>
-  )
-}
-
-/** The cards of one application, side by side on a desktop and one under another on a phone. */
-export function TermPaymentCards({
-  children,
-  isSingleColumn = false,
-  headingLevel: Heading = "h2",
-  shouldStretch = false,
-}: {
-  children: ReactNode
-  isSingleColumn?: boolean
-  /** Level of the hidden list heading; `h3` when the cards sit under a section heading. */
-  headingLevel?: "h2" | "h3"
-  shouldStretch?: boolean
-}) {
-  const { t } = useTranslation("common")
-
-  return (
-    <section className="flex flex-col gap-4">
-      <Heading className="sr-only">{t("termPayment.listTitle")}</Heading>
-      <div
-        className={cn(
-          "grid gap-3",
-          shouldStretch ? "auto-rows-fr" : "items-start",
-          !isSingleColumn && "md:grid-cols-2",
-        )}
-      >
-        {children}
-      </div>
-    </section>
-  )
-}
-
-function Row({
-  label,
-  isLarge = false,
-  children,
-}: {
-  label: string
-  isLarge?: boolean
-  children: ReactNode
-}) {
-  return (
-    <div className="flex min-h-6 items-center justify-between gap-3">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className={isLarge ? "text-base" : undefined}>{children}</dd>
-    </div>
-  )
-}
-
-/** A payment detail with its copy button; stacked: the label, and under it the value with the button. */
-function CopyRow({
-  label,
-  value,
-  copyLabel,
-  isStacked,
-  children,
-}: {
-  label: string
-  value: string
-  copyLabel: string
-  isStacked: boolean
-  children: ReactNode
-}) {
-  if (isStacked) {
-    return (
-      <div className="flex flex-col">
-        <dt className="text-muted-foreground">{label}</dt>
-        <dd className="flex min-w-0 items-center justify-between gap-2 text-base">
-          <span className="min-w-0">{children}</span>
-          <CopyButton
-            value={value}
-            label={copyLabel}
-          />
-        </dd>
-      </div>
-    )
-  }
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="flex min-w-0 items-center gap-3">
-        {children}
-        <CopyButton
-          value={value}
-          label={copyLabel}
-        />
-      </dd>
-    </div>
   )
 }

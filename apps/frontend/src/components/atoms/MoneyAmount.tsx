@@ -1,7 +1,10 @@
-import { formatCzk, formatTermPrice } from "@/lib/money"
+import { formatCzk } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
-type MoneyAmountProps = {
+// Importers outside this folder still take the term price from here.
+export { TermPrice } from "@/components/atoms/TermPrice"
+
+export type MoneyAmountProps = {
   amountCzk: number
   className?: string
 }
@@ -10,14 +13,5 @@ type MoneyAmountProps = {
 export function MoneyAmount({ amountCzk, className }: MoneyAmountProps) {
   return (
     <span className={cn("whitespace-nowrap tabular-nums", className)}>{formatCzk(amountCzk)}</span>
-  )
-}
-
-/** The price of a term on one line: `Zdarma` for 0, otherwise like `MoneyAmount`. */
-export function TermPrice({ amountCzk, className }: MoneyAmountProps) {
-  return (
-    <span className={cn("whitespace-nowrap tabular-nums", className)}>
-      {formatTermPrice(amountCzk)}
-    </span>
   )
 }

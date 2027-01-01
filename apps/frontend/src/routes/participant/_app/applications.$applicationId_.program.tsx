@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 
-import { ParticipantProgram } from "@/features/program/components/ParticipantProgram"
+import { ParticipantProgram } from "@/features/program/components/ParticipantProgram/ParticipantProgram"
 
 export const Route = createFileRoute("/participant/_app/applications/$applicationId_/program")({
   component: ParticipantProgramPage,

@@ -27,6 +27,7 @@ export function useRegistrationScheduleForm(event: OrganizerEvent, finishEditing
   )
   const [shownError, setError] = useState<LaunchTimeError | null>(null)
   const mutation = useRegistrationLaunch(event.id)
+  const [sentTerms, setSentTerms] = useState(event.terms)
   const today = usePragueToday()
   const upcoming = nearestUpcomingTerm(event.terms, today)
   const latest = upcoming && latestPaymentDate(upcoming.startsOn)
@@ -35,7 +36,9 @@ export function useRegistrationScheduleForm(event: OrganizerEvent, finishEditing
   if (isServerLate && !shownError && !isLaunchDayAllowed(values.date, today, upcoming)) {
     setError("REGISTRATION_AFTER_TERM_START")
   }
-  const serverError = isServerLate && shownError ? null : mutation.error
+  // After a reload with other terms the current limits decide, not the old rejection.
+  const serverError =
+    isServerLate && (shownError || event.terms !== sentTerms) ? null : mutation.error
   const error = currentLaunchError(shownError, values.date, today, upcoming)
 
   function rangeMessage() {
@@ -72,6 +75,7 @@ export function useRegistrationScheduleForm(event: OrganizerEvent, finishEditing
       return
     }
     setError(null)
+    setSentTerms(event.terms)
     mutation.mutate(checked, { onSuccess: finishEditing })
   }
 

@@ -1,11 +1,13 @@
+import { useEffect } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation } from "@tanstack/react-query"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
 import { currentLanguage } from "@/i18n"
 import { groupAmount, parseAmount } from "@/lib/amount"
+import { apiErrorCode, apiErrorParams } from "@/lib/api-client"
 import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
@@ -51,7 +53,18 @@ export function useCancellationFeeForm({
       amount: groupAmount(String(isEdit ? term.retainedCzk : term.refundableCzk), language),
     },
   })
+  // A background refresh can change a submitted field's error without an input event.
+  const {
+    trigger,
+    formState: { isSubmitted },
+  } = form
+  useEffect(() => {
+    if (isSubmitted) void trigger("amount")
+  }, [isSubmitted, maximum, trigger])
+
   const mutation = useMutation({
+    // The refetch after a successful write can return before the dialog closes.
+    onMutate: () => ({ isEdit }),
     mutationFn: (values: CancellationFeeValues) =>
       writeCancellationFee(application.id, term.termId, {
         date: values.date,
@@ -60,6 +73,14 @@ export function useCancellationFeeForm({
       }),
     onSettled: refresh,
   })
+  const rejectedMaximum =
+    apiErrorCode(mutation.error) === "CANCELLATION_FEE_EXCEEDS_OVERPAYMENT"
+      ? apiErrorParams(mutation.error)?.maximum
+      : undefined
+  const amount = useWatch({ control: form.control, name: "amount" })
+  const isStaleLimitError =
+    rejectedMaximum !== undefined &&
+    (Number(rejectedMaximum) !== maximum || amount !== mutation.variables?.amount)
   const submit = form.handleSubmit(async (values) => {
     try {
       await mutation.mutateAsync(values)
@@ -72,9 +93,9 @@ export function useCancellationFeeForm({
   return {
     form,
     submit,
-    isEdit,
+    isEdit: mutation.isPending ? (mutation.context?.isEdit ?? isEdit) : isEdit,
     maximum,
-    error: mutation.isError ? mutation.error : null,
+    error: isStaleLimitError ? null : mutation.error,
     isPending: mutation.isPending || form.formState.isSubmitting,
   }
 }

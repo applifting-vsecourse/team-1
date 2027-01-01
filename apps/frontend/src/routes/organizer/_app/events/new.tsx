@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next"
 
 import { Seo } from "@/components/atoms/Seo"
 
-import { EventList } from "@/features/events/components/EventList"
-import { NewEventPage } from "@/features/events/components/NewEventForm"
+import { EventList } from "@/features/events/components/EventList/EventList"
+
+import { NewEventPage } from "./-NewEventPage"
 
 export const Route = createFileRoute("/organizer/_app/events/new")({
   component: NewEventRoute,

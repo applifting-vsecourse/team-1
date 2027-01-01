@@ -3,7 +3,13 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { ApplicationTermStatus } from "@/generated/prisma/client"
 import type { Estimate } from "@/modules/economics/domain/estimate"
 import { EventResult } from "@/modules/economics/domain/event-result"
-import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
+import {
+  api,
+  connectTestPrisma,
+  resetAndSeed,
+  signIn,
+  waitForBlockedQuery,
+} from "@/test/integration/test-api"
 import { defaultCostCategories } from "./domain/cost-category"
 
 type Overview = {
@@ -111,6 +117,7 @@ describe("planned cost items (integration)", () => {
 
   beforeEach(async () => {
     await prisma.expense.deleteMany()
+    await prisma.eventReserve.deleteMany()
     await prisma.costItem.deleteMany()
   })
 
@@ -161,6 +168,49 @@ describe("planned cost items (integration)", () => {
     expect(result.total).toEqual({ plan: 57_000, paid: 0, forecast: 57_000 })
   })
 
+  it("reads the draw and its reserve from the same snapshot during a funding change", async () => {
+    const [{ organizationId }] = await eventsOf("organizator@example.com")
+    const reserve = await prisma.eventReserve.create({
+      data: { eventId, organizationId, amount: 100 },
+    })
+    const draw = await prisma.expense.create({
+      data: {
+        eventId,
+        organizationId,
+        amount: 80,
+        fromReserve: true,
+        date: new Date("2026-11-25"),
+      },
+    })
+
+    let reading!: Promise<Response>
+    await prisma.$transaction(
+      async (tx) => {
+        // Pause the overview between reads while the draw returns to ordinary expenses.
+        await tx.$executeRaw`LOCK TABLE expense IN ACCESS EXCLUSIVE MODE`
+        const [{ pid }] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`
+        reading = request(items(), olga)
+        await waitForBlockedQuery(prisma, pid, '"expense"')
+        await tx.expense.update({ where: { id: draw.id }, data: { fromReserve: false } })
+        await tx.eventReserve.delete({ where: { id: reserve.id } })
+      },
+      { timeout: 10_000 },
+    )
+
+    const response = await reading
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      reserve: { paid: 80 },
+      unassignedExpenses: { paid: 0 },
+      total: { paid: 80, forecast: 100 },
+    })
+    expect(await overview()).toMatchObject({
+      reserve: null,
+      unassignedExpenses: { paid: 80 },
+      total: { paid: 80, forecast: 80 },
+    })
+  })
+
   it("keeps items to their event", async () => {
     await request(items(), olga, {
       name: "Autobus",
@@ -176,6 +226,8 @@ describe("planned cost items (integration)", () => {
     expect(await overview(second.id)).toEqual({
       itemCount: 0,
       hasUnassignedExpenses: false,
+      reserve: null,
+      reserveSummary: null,
       participantCount: expect.any(Number),
       categories: [],
       categorySummaries: [],
@@ -515,6 +567,33 @@ describe("planned cost items (integration)", () => {
         },
       ])
       expect(result.total).toEqual({ plan: 6_270, paid: 0, forecast: 6_270 })
+    })
+
+    it("reports the closing change for current participations and only the item's own expenses", async () => {
+      const [first, second] = termIds
+      await apply([{ termId: first, status: "CONFIRMED" }])
+      const id = await create({ calculation: "PER_PARTICIPANT", amount: 100 })
+      expect((await listed()).total.forecast).toBe(100)
+
+      await apply([{ termId: second, status: "CONFIRMED" }])
+      const path = `${items(participationEventId)}/${id}`
+      const reserve = await prisma.eventReserve.create({
+        data: { eventId: participationEventId, organizationId, amount: 100 },
+      })
+      expect((await request(`${path}/expenses`, olga, { amount: 20 })).status).toBe(201)
+      const draw = { amount: 80, fromReserve: true, reserveId: reserve.id, reserveBalance: 100 }
+      expect((await request(`${path}/expenses`, olga, draw)).status).toBe(201)
+
+      for (const [action, forecastChange] of [
+        ["close", -180],
+        ["close", 0],
+        ["reopen", 180],
+        ["reopen", 0],
+      ] as const) {
+        const response = await request(`${path}/${action}`, olga, {})
+        expect(response.status).toBe(200)
+        expect(await response.json()).toEqual({ forecastChange })
+      }
     })
 
     it("gives the average price and the capacity the break-even point counts with (D-216)", async () => {

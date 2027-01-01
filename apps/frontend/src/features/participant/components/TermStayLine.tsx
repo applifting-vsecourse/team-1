@@ -2,12 +2,12 @@ import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
-import { formatDate, formatTime } from "@/lib/date"
 import { termLine } from "@/lib/term-label"
 
 import type { Stay } from "@/features/participant/api/applications"
+import { StayDialog } from "@/features/participant/components/StayDialog/StayDialog"
 import { TermDetailRow } from "@/features/participant/components/TermDetailRow"
-import { StayDialog, type StayTerm } from "@/features/participant/components/TermStay"
+import { formatWall, type StayMode, type StayTerm } from "@/features/participant/lib/stay"
 
 /**
  * „Pozdější příjezd nebo dřívější odjezd“ in an opened term row: the saved times, or the link that
@@ -16,13 +16,10 @@ import { StayDialog, type StayTerm } from "@/features/participant/components/Ter
 // Figma (Design system v2): #633 Moje přihláška · rozbalené řádky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28130-15493 (360 px: 28130-16023)
 export function TermStayLine({ applicationId, term }: { applicationId: string; term: StayTerm }) {
   const { t } = useTranslation("participant")
-  const [mode, setMode] = useState<"view" | "edit" | "confirmDelete">("view")
+  const [mode, setMode] = useState<StayMode>("view")
   const actionRef = useRef<HTMLButtonElement>(null)
   const saved: Stay = term.stay ?? { lateArrival: null, earlyDeparture: null }
   const hasSaved = saved.lateArrival !== null || saved.earlyDeparture !== null
-  const wall = (label: string, value: string) =>
-    `${label} ${formatDate(value)} ${t("stay.at")} ${formatTime(value)}`
-
   return (
     <TermDetailRow
       label={t("termDetail.stay")}
@@ -44,9 +41,11 @@ export function TermStayLine({ applicationId, term }: { applicationId: string; t
         {!hasSaved ? (
           <span className="text-muted-foreground">{t("termDetail.notEntered")}</span>
         ) : null}
-        {saved.lateArrival ? <span>{wall(t("stay.arrival"), saved.lateArrival)}</span> : null}
+        {saved.lateArrival ? (
+          <span>{formatWall(t("stay.arrival"), saved.lateArrival, t("stay.at"))}</span>
+        ) : null}
         {saved.earlyDeparture ? (
-          <span>{wall(t("stay.departure"), saved.earlyDeparture)}</span>
+          <span>{formatWall(t("stay.departure"), saved.earlyDeparture, t("stay.at"))}</span>
         ) : null}
       </div>
       {mode !== "view" ? (

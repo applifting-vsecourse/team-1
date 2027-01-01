@@ -6,6 +6,7 @@ import {
   LaunchChoice,
   RegistrationLaunchCommand,
   RegistrationLaunchRejection,
+  scheduleChanged,
 } from "@/modules/applications/domain/registration-launch"
 import {
   RegistrationLaunchRepository,
@@ -39,7 +40,12 @@ export class RegistrationLaunchService {
       const now = new Date()
       const decision = decideRegistrationLaunch(state, command, now)
       if (decision.kind === "schedule") {
-        await this.repository.setSchedule(tx, eventId, decision.scheduledAt)
+        await this.repository.setSchedule(
+          tx,
+          eventId,
+          decision.scheduledAt,
+          scheduleChanged(state, decision.scheduledAt),
+        )
         return
       }
       if (decision.kind === "launch") await this.repository.launch(tx, eventId, now)
@@ -66,7 +72,12 @@ export class RegistrationLaunchService {
     if (decision.kind === "reject") {
       throw new AppException(rejectionStatus[decision.rejection], decision.rejection)
     }
-    await this.repository.setSchedule(tx, eventId, decision.scheduledAt)
+    await this.repository.setSchedule(
+      tx,
+      eventId,
+      decision.scheduledAt,
+      scheduleChanged(state, decision.scheduledAt),
+    )
   }
 
   async launchDue(scope: ScheduledRegistrationScope = {}): Promise<void> {

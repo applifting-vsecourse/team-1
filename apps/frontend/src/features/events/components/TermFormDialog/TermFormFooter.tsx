@@ -53,8 +53,8 @@ export function TermFormFooter({
         size="lg"
         disabled={isPending}
         onClick={(event) => {
-          // A second click on Back must not discard the edit after returning to step one.
-          if (step === "period" && event.detail > 1) return
+          // The second click of a double click must not skip a step or close the dialog.
+          if (event.detail > 1) return
           if (isFirst) onClose()
           else goBack()
         }}

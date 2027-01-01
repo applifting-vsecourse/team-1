@@ -6,17 +6,13 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { translatedErrorMessage } from "@/lib/api-client"
 import { applicationsKeyOf } from "@/lib/queryKeys"
 
 import { saveRoomWishes } from "@/features/participant/api/applications"
 import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
-import type { WishesTerm } from "@/features/participant/components/RoomWishes"
-
-const MAX_WISHES = 3
-const MAX_NAME_LENGTH = 100
+import { WishNameFields } from "@/features/participant/components/WishNameFields"
+import { toNameFields, toWishes, type WishesTerm } from "@/features/participant/lib/room-wishes"
 
 export function RoomWishesForm({
   applicationId,
@@ -32,9 +28,7 @@ export function RoomWishesForm({
   const { t } = useTranslation(["participant", "common"])
   const client = useQueryClient()
   const saved = term.roomWishes ?? []
-  const [names, setNames] = useState(() =>
-    Array.from({ length: MAX_WISHES }, (_, index) => saved[index] ?? ""),
-  )
+  const [names, setNames] = useState(() => toNameFields(saved))
   const mutation = useMutation({
     mutationKey: participantApplicationKeys.roomWishes(applicationId, term.termId),
     mutationFn: (next: string[]) =>
@@ -51,32 +45,17 @@ export function RoomWishesForm({
       onSubmit={(event) => {
         event.preventDefault()
         if (!mutation.isPending) {
-          mutation.mutate(names.map((name) => name.trim()).filter((name) => name !== ""))
+          mutation.mutate(toWishes(names))
         }
       }}
     >
       <p className="text-sm text-muted-foreground">{t("roomWishes.hint")}</p>
-      {names.map((name, index) => {
-        const id = `wishes-${term.termId}-${index}`
-        return (
-          <div
-            key={id}
-            className="flex flex-col gap-2"
-          >
-            <Label htmlFor={id}>{t("roomWishes.nameLabel", { n: index + 1 })}</Label>
-            <Input
-              disabled={mutation.isPending}
-              id={id}
-              value={name}
-              maxLength={MAX_NAME_LENGTH}
-              placeholder={t("roomWishes.placeholder")}
-              onChange={(event) =>
-                setNames(names.map((item, i) => (i === index ? event.target.value : item)))
-              }
-            />
-          </div>
-        )
-      })}
+      <WishNameFields
+        idPrefix={`wishes-${term.termId}`}
+        names={names}
+        onChange={setNames}
+        isDisabled={mutation.isPending}
+      />
       {mutation.error ? (
         <Alert variant="destructive">
           <AlertDescription>

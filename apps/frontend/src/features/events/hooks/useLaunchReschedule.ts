@@ -59,9 +59,9 @@ export function useLaunchReschedule({
   // Once the organizer starts choosing, a background reload no longer changes what is sent.
   const time = values.time ?? values.shown?.time ?? planned
   const others = (event.data?.terms ?? []).filter(({ id }) => id !== movedTerm?.id)
-  // Somebody else may have moved the edited term since the dialog opened.
-  const previousStart =
-    event.data?.terms.find(({ id }) => id === movedTerm?.id)?.startsOn ?? movedTerm?.startsOn
+  // Somebody else may have changed the edited term since the dialog opened.
+  const currentTerm = event.data?.terms.find(({ id }) => id === movedTerm?.id)
+  const previousStart = currentTerm?.startsOn ?? movedTerm?.startsOn
   // Only a new term, a move to an earlier day or back from a begun one can overtake (D-400).
   const overtaking = newTerms.filter(
     ({ startsOn }) =>
@@ -80,6 +80,7 @@ export function useLaunchReschedule({
       today,
     ),
     today,
+    currentTerm,
     date: hasDayPassed ? "" : values.date,
     /** The chosen day is over; the organizer is told and picks a new one if it is still needed. */
     hasDayPassed,
@@ -131,6 +132,8 @@ export function useLaunchReschedule({
      */
     reload(failure: Error) {
       const code = apiErrorCode(failure)
+      // A due date changed meanwhile; the fresh one brings the step that asks for a new one.
+      if (code === "PAYMENT_DATES_REQUIRED") void event.refetch()
       if (!code?.startsWith("REGISTRATION_") || isTimeError(code)) return
       setValues((previous) => ({ ...previous, date: "", shown: null }))
       void event.refetch()

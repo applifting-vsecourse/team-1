@@ -12,7 +12,8 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 
 import { applicationEditQueryOptions } from "@/features/participant/api/applicationEdit"
 import { myApplicationQueryOptions } from "@/features/participant/api/applications"
-import { ApplicationEditHistory } from "@/features/participant/components/ApplicationEditHistory"
+import { documentsQueryOptions } from "@/features/participant/api/documents"
+import { ApplicationEditHistory } from "@/features/participant/components/ApplicationEditHistory/ApplicationEditHistory"
 import { ApplicationTodoCard } from "@/features/participant/components/ApplicationTodoCard"
 import { ArchivedApplicationCard } from "@/features/participant/components/ArchivedApplicationCard"
 import { LogisticsSection } from "@/features/participant/components/LogisticsSection"
@@ -48,6 +49,9 @@ export function ApplicationDetail({
   const [isSummaryQrOpen, setIsSummaryQrOpen] = useState(false)
   const { data, isPending, error, refetch } = useQuery(myApplicationQueryOptions(applicationId))
   const edit = useQuery({ ...applicationEditQueryOptions(applicationId), enabled: Boolean(data) })
+  const documents = useQuery(
+    documentsQueryOptions(applicationId, Boolean(data?.modules.documentsLogistics)),
+  )
 
   const back = <BackLink to={ROUTES.participant.applications}>{t("detail.back")}</BackLink>
 
@@ -110,6 +114,7 @@ export function ApplicationDetail({
         ) : (
           <ApplicationTodoCard
             application={data}
+            documents={documents.data}
             restrictionTasks={restrictionTasks}
             onShowPayment={() => {
               setIsSummaryOpen(true)
@@ -136,7 +141,10 @@ export function ApplicationDetail({
         />
         <SimulatedPaymentsLog application={data} />
         {isArchived || !data.modules.documentsLogistics ? null : (
-          <LogisticsSection application={data} />
+          <LogisticsSection
+            application={data}
+            documents={documents.data}
+          />
         )}
         {hasConfirmedTerm && !isArchived && data.modules.documentsLogistics ? (
           <OnSiteSection application={data} />

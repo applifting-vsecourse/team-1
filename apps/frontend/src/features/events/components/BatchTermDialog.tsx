@@ -126,7 +126,9 @@ export function BatchTermDialog(props: BatchTermDialogProps) {
               state={state}
             />
           )}
-          {!isLaunchStep && launch.hasDayPassed ? <LaunchDayPassedAlert /> : null}
+          {!isLaunchStep && launch.hasDayPassed && !launch.isNeeded ? (
+            <LaunchDayPassedAlert />
+          ) : null}
           {error || (isReviewing && state.paymentDateError) ? (
             <Alert variant="destructive">
               <CircleAlert />

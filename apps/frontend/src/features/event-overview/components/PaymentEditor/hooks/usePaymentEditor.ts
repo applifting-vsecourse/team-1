@@ -1,6 +1,8 @@
 import { useState } from "react"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import { usePaymentBankCandidates } from "@/features/event-overview/components/PaymentEditor/hooks/usePaymentBankCandidates"
+import { useRecordPayment } from "@/features/event-overview/components/PaymentEditor/hooks/useRecordPayment"
 import {
   paymentAmount,
   paymentScope,
@@ -8,8 +10,6 @@ import {
   type RecordType,
 } from "@/features/event-overview/components/PaymentEditor/lib/payment-editor"
 import { hasUncertainOutcome } from "@/features/event-overview/components/RefreshAfterWrite"
-import { usePaymentBankCandidates } from "@/features/event-overview/hooks/usePaymentBankCandidates"
-import { useRecordPayment } from "@/features/event-overview/hooks/useRecordPayment"
 
 export function usePaymentEditor({
   application,
