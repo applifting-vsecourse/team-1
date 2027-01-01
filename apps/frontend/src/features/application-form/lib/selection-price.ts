@@ -46,3 +46,25 @@ export function priceRows(
     }))
   })
 }
+
+/** The rows and the total of the price panel; a participant without a name is „Participant N“. */
+export function summarizeSelection(
+  terms: PublicTerm[],
+  participants: { firstName?: string; lastName?: string; termIds?: string[] }[],
+  unnamedLabel: (number: number) => string,
+) {
+  const totalCzk = totalPrice(
+    participants.map((participant) => priceOfSelection(terms, participant?.termIds ?? [])),
+  )
+  const rows = priceRows(
+    terms,
+    participants.map((participant, index) => {
+      const name = [participant?.firstName, participant?.lastName].filter(Boolean).join(" ").trim()
+      return {
+        label: name !== "" ? name : unnamedLabel(index + 1),
+        termIds: participant?.termIds ?? [],
+      }
+    }),
+  )
+  return { rows, totalCzk }
+}

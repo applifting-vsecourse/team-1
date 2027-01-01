@@ -32,6 +32,32 @@ const summer = costs(
   ["PER_PARTICIPANT", 10, 960],
 )
 
+// The reserve is one fixed amount inside the costs of the event (D-388), so only the point moves.
+describe("break-even with a budget reserve", () => {
+  const reserved = {
+    ...summer,
+    total: { forecast: summer.total.forecast + 20_000 },
+  } as typeof summer
+
+  it("keeps the reserve in the costs at any count", () => {
+    expect(costsAt(reserved, 96)).toBe(479_600)
+    expect(costsAt(reserved, 84)).toBe(454_400)
+  })
+
+  it("keeps the last safe crown when a reserve and a paid participant item fill the budget", () => {
+    const paid = costs(["PER_PARTICIPANT", 1, 1, 1_000_000])
+    const fixed = 900 * 100_000_000 * 100_000 + 71_992_537 * 100_000
+    const total = { ...paid.total, forecast: fixed + paid.total.forecast + 40_991 }
+    expect(total.forecast).toBe(Number.MAX_SAFE_INTEGER)
+    expect(costsAt({ ...paid, total }, 1)).toBe(total.forecast)
+  })
+
+  it("moves the break-even point from 84 to 90 participants", () => {
+    expect(breakEvenCount(summer, 5200)).toBe(84)
+    expect(breakEvenCount(reserved, 5200)).toBe(90)
+  })
+})
+
 describe("break-even", () => {
   it("recounts only the price × participants items", () => {
     expect(costsAt(summer, 96)).toBe(459_600)

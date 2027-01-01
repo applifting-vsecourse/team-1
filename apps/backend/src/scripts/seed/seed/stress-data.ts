@@ -1,5 +1,8 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { User } from "@/generated/prisma/client"
+import {
+  SeedAccountRepository,
+  SeedUser,
+} from "@/scripts/seed/repositories/seed-account.repository"
 import { AccountType } from "@/shared/auth/domain/identity"
 import { BetterAuth } from "@/shared/auth/providers/better-auth.provider"
 import { Config } from "@/shared/config/config.service"
@@ -50,11 +53,13 @@ export async function seedStressData(
     email: STRESS_ORGANIZER_EMAIL,
     name: "Stres Organizátor",
     accountType: "ORGANIZER",
+    password: STRESS_PASSWORD,
   })
   const participant = await ensureUser(prisma, betterAuth, {
     email: STRESS_PARTICIPANT_EMAIL,
     name: "Stres Účastník",
     accountType: "PARTICIPANT",
+    password: STRESS_PASSWORD,
   })
 
   // All or nothing: an interrupted start leaves no half of the data behind for the check above.
@@ -95,18 +100,21 @@ export async function seedStressData(
  * Creates the account, or reuses the one an unfinished run left. The step only adds data: an
  * account it cannot use is left as it is and the step fails.
  */
-async function ensureUser(
+export async function ensureUser(
   prisma: PrismaService,
   betterAuth: BetterAuth,
-  params: { email: string; name: string; accountType: AccountType },
-): Promise<User> {
-  const existing = await prisma.user.findUnique({
-    where: { email: params.email },
-    include: { accounts: { where: { providerId: "credential" } } },
-  })
-  if (!existing) return createUser(betterAuth, { ...params, password: STRESS_PASSWORD })
-  if (existing.accountType === params.accountType && existing.accounts.length > 0) return existing
+  params: { email: string; name: string; accountType: AccountType; password: string },
+): Promise<SeedUser> {
+  const existing = await new SeedAccountRepository(prisma).findByEmail(params.email)
+  if (!existing) return createUser(betterAuth, params)
+  const hash = existing.passwordHash
+  const canSignIn =
+    existing.accountType === params.accountType &&
+    existing.emailVerified &&
+    !!hash &&
+    (await (await betterAuth.$context).password.verify({ hash, password: params.password }))
+  if (canSignIn) return existing.user
   throw new Error(
-    `Stress data not created: account ${params.email} exists with another type or without a password.`,
+    `Seed data not created: account ${params.email} exists and cannot sign in as the seeded one (type, verified e-mail or password).`,
   )
 }

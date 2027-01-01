@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 
 import { applicationDetailSearch } from "@/features/event-overview/lib/application-detail-search"
-import { ApplicationTransport } from "@/features/transport/components/ApplicationTransport"
+import { ApplicationTransport } from "@/features/transport/components/ApplicationTransport/ApplicationTransport"
 
 import { ApplicationDetailPage } from "./-ApplicationDetailPage"
 

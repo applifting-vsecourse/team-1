@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { renderTestRoute } from "@/test/render-test-route"
 
-import { OrganizerMealRoster } from "./OrganizerMealDetails"
+import { OrganizerMealRoster } from "@/features/meals/components/OrganizerMealRoster"
+
 import { OrganizerMealEditor } from "./OrganizerMealEditor"
 
 const person = {

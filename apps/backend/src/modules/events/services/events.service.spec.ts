@@ -33,6 +33,7 @@ const stored: StoredEvent = {
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   setupCompleted: false,
+  registrationScheduleChanged: false,
   scheduledRegistrationAt: null,
   registrationLaunchedAt: null,
   registrationPausedAt: null,

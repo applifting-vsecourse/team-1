@@ -9,7 +9,7 @@ import { AuthLayout } from "@/components/templates/AuthLayout"
 import { Button } from "@/components/ui/button"
 
 import { authSessionQueryOptions } from "@/features/auth/api/authSessionQueryOptions"
-import { SignInWithRedirect } from "@/features/auth/components/SignInWithRedirect"
+import { SignInWithRedirect } from "@/features/auth/components/SignInWithRedirect/SignInWithRedirect"
 import { accountHome } from "@/features/auth/lib/account-home"
 
 const searchSchema = z.object({

@@ -63,7 +63,7 @@ const TEXT = {
   },
 } as const
 
-const fontPath = (file: string): string =>
+export const fontPath = (file: string): string =>
   join(dirname(require.resolve("dejavu-fonts-ttf/package.json")), "ttf", file)
 
 /** The platform fee invoice as a one-page PDF. Czech diacritics need an embedded font. */

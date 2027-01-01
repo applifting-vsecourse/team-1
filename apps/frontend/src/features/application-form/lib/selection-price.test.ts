@@ -4,6 +4,7 @@ import type { PublicTerm } from "@/features/application-form/api/publicEvent"
 import {
   priceOfSelection,
   priceRows,
+  summarizeSelection,
   totalPrice,
 } from "@/features/application-form/lib/selection-price"
 
@@ -48,5 +49,17 @@ describe("priceRows", () => {
 describe("totalPrice", () => {
   it("adds up all participants", () => {
     expect(totalPrice([{ priceCzk: 14100 }, { priceCzk: 7200 }])).toBe(21300)
+  })
+})
+
+describe("summarizeSelection", () => {
+  it("labels participants by name or number and totals their terms", () => {
+    const { rows, totalCzk } = summarizeSelection(
+      terms,
+      [{ firstName: "Adam", lastName: "", termIds: ["a"] }, { termIds: ["b"] }],
+      (number) => `Participant ${number}`,
+    )
+    expect(rows.map((row) => row.participant)).toEqual(["Adam", "Participant 2"])
+    expect(totalCzk).toBe(14100)
   })
 })

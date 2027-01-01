@@ -1,4 +1,4 @@
-// Runs db-backup.sh and db-restore.sh with a fake `docker` and the real gpg. Run: pnpm test:scripts
+// Runs db-backup.sh, db-restore.sh and db-restore-test.sh with a fake `docker` and the real gpg. Run: pnpm test:scripts
 // The round trip against a real Postgres is manual: docs/ZALOHY.md, „Zkouška obnovy“.
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
@@ -9,12 +9,15 @@ import { after, before, describe, it } from "node:test"
 
 const BACKUP = path.join(import.meta.dirname, "db-backup.sh")
 const RESTORE = path.join(import.meta.dirname, "db-restore.sh")
+const RESTORE_TEST = path.join(import.meta.dirname, "db-restore-test.sh")
 
 const FAKE_DOCKER = `#!/usr/bin/env bash
+echo "$*" >>"$FAKE_DIR/docker.log"
 case "$*" in
   *pg_dump*) [ -z "$FAKE_DUMP_FAILS" ] || { printf 'half a du'; exit 1; }
              printf 'CREATE TABLE application ();' ;;
   *pg_restore*) cat ;;
+  exec*psql*) echo "counts" ;;
   *psql*) cat >"$FAKE_DIR/applied.sql" ;;
 esac
 `
@@ -66,5 +69,20 @@ describe("database backup and restore scripts", { skip: !hasGpg && "gpg not inst
     const result = run(RESTORE, dump, { BACKUP_PASSPHRASE: "wrong" })
     assert.notEqual(result.status, 0)
     assert.equal(fs.existsSync(path.join(dir, "applied.sql")), false)
+  })
+
+  it("tries a backup out in a new database and removes it, also after a failure", () => {
+    for (const [passphrase, isRestored] of [
+      ["secret", true],
+      ["wrong", false],
+    ]) {
+      fs.rmSync(path.join(dir, "docker.log"), { force: true })
+      const result = run(RESTORE_TEST, dump, { BACKUP_PASSPHRASE: passphrase })
+      assert.equal(result.status === 0, isRestored, result.stderr)
+      assert.equal(result.stdout.includes("counts"), isRestored)
+      const calls = fs.readFileSync(path.join(dir, "docker.log"), "utf8").trim().split("\n")
+      const name = /^run -d --name (\S+)/.exec(calls[0])[1]
+      assert.equal(calls.at(-1), `rm -fv ${name}`)
+    }
   })
 })

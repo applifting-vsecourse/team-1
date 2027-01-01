@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod"
 
-import { TransportList } from "@/features/transport/components/TransportList"
+import { TransportList } from "@/features/transport/components/TransportList/TransportList"
 
 export const Route = createFileRoute("/organizer/_app/events/$eventId/transport")({
   validateSearch: z.object({ term: z.string().optional() }),

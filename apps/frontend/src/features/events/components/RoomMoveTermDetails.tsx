@@ -1,10 +1,7 @@
 import { Lock } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import {
-  singleLockedRoom,
-  type OtherTermOffer,
-} from "@/features/events/components/room-assignment-terms"
+import { singleLockedRoom, type OtherTermOffer } from "@/features/events/lib/room-assignment-terms"
 
 export function RoomMoveTermDetails({
   offer,

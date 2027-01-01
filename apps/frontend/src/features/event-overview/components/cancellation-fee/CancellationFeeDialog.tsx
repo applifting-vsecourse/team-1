@@ -55,7 +55,7 @@ export function CancellationFeeDialog({
         <DialogDescription className="text-base text-foreground">
           {t(isEdit ? "cancellationFee.contextMaximum" : "cancellationFee.contextOverpayment", {
             term: termLine(term),
-            amount: formatCzk(isEdit ? maximum : term.refundableCzk),
+            amount: formatCzk(maximum),
           })}
         </DialogDescription>
         <Form {...form}>
@@ -69,7 +69,7 @@ export function CancellationFeeDialog({
             <CancellationFeeFields
               form={form}
               isPending={isPending}
-              onDelete={onDelete}
+              onDelete={isEdit ? onDelete : undefined}
             />
             {error ? (
               <Alert variant="destructive">

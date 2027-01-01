@@ -20,7 +20,7 @@ import { ApplicationParticipant } from "@/features/event-overview/components/App
 import { ApplicationSubstituteRecords } from "@/features/event-overview/components/ApplicationSubstituteRecords"
 import { ApplicationSummary } from "@/features/event-overview/components/ApplicationSummary"
 import { AutoConfirmedNotice } from "@/features/event-overview/components/AutoConfirmedNotice"
-import { PaymentDetail } from "@/features/event-overview/components/PaymentDetail"
+import { PaymentDetail } from "@/features/event-overview/components/PaymentDetail/PaymentDetail"
 import { TermStatuses } from "@/features/event-overview/components/TermStatuses"
 import { organizerMealStateQueryOptions } from "@/features/meals/api/meals"
 import { applicationTransportQueryOptions } from "@/features/transport/api/transport"
