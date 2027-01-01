@@ -18,7 +18,8 @@ import {
   rowButton,
 } from "@/features/economics/components/CostRowParts/costRow"
 import { Saved } from "@/features/economics/components/CostRowParts/Saved"
-import { ExpenseButtons, line } from "@/features/economics/components/ExpenseRows"
+import { ExpenseButtons } from "@/features/economics/components/ExpenseRows/ExpenseButtons"
+import { expenseLine } from "@/features/economics/components/ExpenseRows/styles"
 
 import { Remaining } from "./Remaining"
 import { ReserveMenu } from "./ReserveMenu"
@@ -132,7 +133,9 @@ export function ReserveTableBody({
                   className="border-b-0 hover:bg-accent"
                 >
                   <TableCell className="p-0 whitespace-normal">
-                    <div className={`${line} ml-6 flex items-center gap-4 py-1.5 pr-2 pl-10`}>
+                    <div
+                      className={`${expenseLine} ml-6 flex items-center gap-4 py-1.5 pr-2 pl-10`}
+                    >
                       <DateTile date={draw.date} />
                       <span className="sr-only">{formatDate(draw.date)}</span>
                       {draw.description ? (
