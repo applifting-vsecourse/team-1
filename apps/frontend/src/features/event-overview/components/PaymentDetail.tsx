@@ -50,9 +50,9 @@ export function PaymentDetail({
   const { t } = useTranslation(["eventOverview", "common"])
   // The record dialog: for one term or the whole application, opened on a payment or a refund.
   const [editor, setEditor] = useState<{ term?: PaymentTerm; type: RecordType } | null>(null)
-  // The kept amount of a cancelled term: written or edited, deleted, or partly given back.
+  // Refunds and deletions must keep their starting balance while their own writes refresh the page.
   const [fee, setFee] = useState<{
-    termId: string
+    term: PaymentTerm
     action: "write" | "edit" | "refund" | "delete"
   } | null>(null)
   const [paymentToCancel, setPaymentToCancel] = useState<Payment | null>(null)
@@ -67,7 +67,10 @@ export function PaymentDetail({
       />
     )
   }
-  const feeTerm = data.terms.find((term) => term.termId === fee?.termId)
+  const editedTerm =
+    fee?.action === "write" || fee?.action === "edit"
+      ? data.terms.find((term) => term.termId === fee.term.termId)
+      : undefined
   const terms = data.terms.filter(isShown).sort((a, b) => cardRank(a) - cardRank(b))
   // A term the backend reports an overpayment for is refunded, not paid.
   const hasOverpayment = data.refundableTermId !== null
@@ -138,7 +141,7 @@ export function PaymentDetail({
             term={term}
             application={data}
             onRecord={(type) => setEditor({ term, type })}
-            onCancellationFee={(action) => setFee({ termId: term.termId, action })}
+            onCancellationFee={(action) => setFee({ term, action })}
           />
         ))}
       </TermPaymentCards>
@@ -192,29 +195,25 @@ export function PaymentDetail({
           onClose={() => setPaymentToCorrect(null)}
         />
       ) : null}
-      {feeTerm && fee && (fee.action === "write" || fee.action === "edit") ? (
+      {editedTerm ? (
         <CancellationFeeDialog
           application={data}
-          term={feeTerm}
-          onDelete={
-            fee.action === "edit"
-              ? () => setFee({ termId: fee.termId, action: "delete" })
-              : undefined
-          }
+          term={editedTerm}
+          onDelete={() => setFee({ term: editedTerm, action: "delete" })}
           onClose={() => setFee(null)}
         />
       ) : null}
-      {feeTerm && fee?.action === "delete" ? (
+      {fee?.action === "delete" ? (
         <DeleteCancellationFeeDialog
           application={data}
-          term={feeTerm}
+          term={fee.term}
           onClose={() => setFee(null)}
         />
       ) : null}
-      {feeTerm && fee?.action === "refund" ? (
+      {fee?.action === "refund" ? (
         <RetainedRefundDialog
           application={data}
-          term={feeTerm}
+          term={fee.term}
           onClose={() => setFee(null)}
         />
       ) : null}

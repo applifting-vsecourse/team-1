@@ -7,6 +7,7 @@ import { z } from "zod"
 
 import { currentLanguage } from "@/i18n"
 import { groupAmount, parseAmount } from "@/lib/amount"
+import { apiErrorCode, apiErrorParams } from "@/lib/api-client"
 import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
@@ -62,6 +63,8 @@ export function useCancellationFeeForm({
   }, [isSubmitted, maximum, trigger])
 
   const mutation = useMutation({
+    // The refetch after a successful write can return before the dialog closes.
+    onMutate: () => ({ isEdit }),
     mutationFn: (values: CancellationFeeValues) =>
       writeCancellationFee(application.id, term.termId, {
         date: values.date,
@@ -70,6 +73,10 @@ export function useCancellationFeeForm({
       }),
     onSettled: refresh,
   })
+  const rejectedMaximum =
+    apiErrorCode(mutation.error) === "CANCELLATION_FEE_EXCEEDS_OVERPAYMENT"
+      ? apiErrorParams(mutation.error)?.maximum
+      : undefined
   const submit = form.handleSubmit(async (values) => {
     try {
       await mutation.mutateAsync(values)
@@ -82,9 +89,10 @@ export function useCancellationFeeForm({
   return {
     form,
     submit,
-    isEdit,
+    isEdit: mutation.isPending ? (mutation.context?.isEdit ?? isEdit) : isEdit,
     maximum,
-    error: mutation.isError ? mutation.error : null,
+    error:
+      rejectedMaximum !== undefined && Number(rejectedMaximum) !== maximum ? null : mutation.error,
     isPending: mutation.isPending || form.formState.isSubmitting,
   }
 }
