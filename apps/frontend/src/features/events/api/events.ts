@@ -7,6 +7,7 @@ import { eventKeys } from "@/lib/queryKeys"
 
 import { photoUploadTransport } from "@/features/events/api/photo-upload"
 import { organizerEventKeys } from "@/features/events/api/queryKeys"
+import { readEventData } from "@/features/events/api/read-event-data"
 
 export const eventTermSummarySchema = z.object({
   id: z.string(),
@@ -112,11 +113,16 @@ export const eventsQueryOptions = () =>
 export const eventQueryOptions = (eventId: string) =>
   queryOptions({
     queryKey: eventKeys.detail(eventId),
-    refetchInterval: ({ state: { data } }) => (data?.scheduledRegistrationAt ? 5_000 : false),
-    queryFn: async (): Promise<OrganizerEvent> =>
+    queryFn: async (context): Promise<OrganizerEvent> =>
       organizerEventSchema.parse(
-        await api.get(`organizer/events/${encodeURIComponent(eventId)}`).json(),
+        await readEventData(
+          context,
+          api
+            .get(`organizer/events/${encodeURIComponent(eventId)}`, { signal: context.signal })
+            .json(),
+        ),
       ),
+    refetchInterval: ({ state: { data } }) => (data?.scheduledRegistrationAt ? 5_000 : false),
   })
 
 export async function markEventSectionRead(

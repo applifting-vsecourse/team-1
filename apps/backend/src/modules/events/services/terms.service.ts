@@ -1,5 +1,6 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { editorOf } from "@/modules/applications/domain/application-scope"
+import { LaunchChoice } from "@/modules/applications/domain/registration-launch"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { EventSetupService } from "@/modules/applications/services/event-setup.service"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
@@ -49,22 +50,35 @@ export class TermsService {
     ]
   }
 
-  async create(user: Identity, eventId: string, input: NewTermInput): Promise<EventTerm> {
+  async create(
+    user: Identity,
+    eventId: string,
+    { registrationAt, previousRegistrationAt, ...input }: NewTermInput & LaunchChoice,
+  ): Promise<EventTerm> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const term = this.validated(input)
+    const launch = { registrationAt, previousRegistrationAt }
     return this.unitOfWork.forEvent(eventId, async (tx) => {
       const [numberedTerm] = await this.newTerms(tx, organizationId, eventId, [term])
       await this.eventSetup.preserveCompletedSetup(tx, eventId, organizationId)
+      await this.eventSetup.rescheduleForNewStarts(tx, eventId, [term.startsOn], launch)
       return this.repository.create(tx, organizationId, eventId, numberedTerm)
     })
   }
 
-  async createSeries(user: Identity, eventId: string, inputs: NewTermInput[]): Promise<void> {
+  async createSeries(
+    user: Identity,
+    eventId: string,
+    inputs: NewTermInput[],
+    launch?: LaunchChoice,
+  ): Promise<void> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const terms = inputs.map((input) => this.validated(input))
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const numberedTerms = await this.newTerms(tx, organizationId, eventId, terms)
       await this.eventSetup.preserveCompletedSetup(tx, eventId, organizationId)
+      const starts = terms.map(({ startsOn }) => startsOn)
+      await this.eventSetup.rescheduleForNewStarts(tx, eventId, starts, launch)
       await this.repository.createSeries(tx, organizationId, eventId, numberedTerms)
     })
   }
@@ -73,7 +87,7 @@ export class TermsService {
     user: Identity,
     eventId: string,
     termId: string,
-    input: NewTermInput,
+    { registrationAt, previousRegistrationAt, ...input }: NewTermInput & LaunchChoice,
     includeExtraBeds: boolean,
   ): Promise<EventTerm> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
@@ -89,6 +103,10 @@ export class TermsService {
       if ("error" in plan) throw this.selectionException(plan.error)
 
       const [numberedTerm] = await this.newTerms(tx, organizationId, eventId, [term])
+      // An overdue schedule launches first; there is nothing left to move then.
+      await this.eventSetup.launchDueRegistration(tx, eventId)
+      const launch = { registrationAt, previousRegistrationAt }
+      await this.eventSetup.rescheduleForNewStarts(tx, eventId, [term.startsOn], launch)
       const created = await this.repository.create(
         tx,
         organizationId,
@@ -122,7 +140,7 @@ export class TermsService {
     user: Identity,
     eventId: string,
     termId: string,
-    input: NewTermInput,
+    { registrationAt, previousRegistrationAt, ...input }: NewTermInput & LaunchChoice,
   ): Promise<EventTerm> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     return this.unitOfWork.forEvent(eventId, async (tx) => {
@@ -152,10 +170,19 @@ export class TermsService {
       if (term.startsOn !== current.startsOn || term.endsOn !== current.endsOn) {
         await this.stays.clearOutsideTerm(tx, organizationId, termId, term, editorOf(user))
       }
-      if (term.startsOn === current.startsOn) {
+      const isStartChanged = term.startsOn !== current.startsOn
+      if (isStartChanged) await this.eventSetup.launchDueRegistration(tx, eventId)
+      // Only a move to an earlier day can overtake the schedule (D-400), or one that brings a
+      // term which had already begun, and so did not limit the launch, back into the future.
+      const canOvertake = term.startsOn < current.startsOn || current.startsOn <= today
+      const newStarts = canOvertake ? [term.startsOn] : []
+      await this.eventSetup.rescheduleForNewStarts(tx, eventId, newStarts, {
+        registrationAt,
+        previousRegistrationAt,
+      })
+      if (!isStartChanged) {
         return this.repository.update(tx, organizationId, eventId, termId, term)
       }
-      await this.eventSetup.launchDueRegistration(tx, eventId)
       const updated = await this.repository.update(
         tx,
         organizationId,
