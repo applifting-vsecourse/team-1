@@ -389,7 +389,9 @@ describe("CostsPage", () => {
       "BusCZK 12,000Plan: CZK 12,000 · Paid: CZK 0",
     ])
     expect(cards.getByText("Plan: CZK 57,000 · Paid: CZK 0")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Add item" }).parentElement).toHaveClass("flex-col")
+    expect(screen.getByRole("button", { name: "Add item" }).parentElement).toHaveClass(
+      "max-lg:*:w-full",
+    )
   })
 
   it("speaks Czech with the copy of the design", async () => {
@@ -407,7 +409,7 @@ describe("CostsPage", () => {
     renderPage({ overview: answering(empty) })
 
     await screen.findByRole("heading", { name: "No costs yet" })
-    expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1)
+    expect(screen.getByRole("button", { name: "Add item" }).querySelectorAll("svg")).toHaveLength(1)
     expect(screen.queryByRole("table")).not.toBeInTheDocument()
     expect(screen.queryByText(/Items:/)).not.toBeInTheDocument()
     expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument()
@@ -429,6 +431,10 @@ describe("CostsPage", () => {
 
       const record = await screen.findByRole("button", { name: "Record expense" })
       expect(record.querySelector("svg")).toBeNull()
+      const secondary = record.parentElement!
+      expect(secondary).toHaveClass("max-lg:flex-col")
+      expect(secondary).not.toHaveClass("max-lg:hidden")
+      expect(secondary.parentElement).toHaveClass("max-lg:flex-col", "print:hidden")
       expect(
         screen.getByRole("button", { name: "Manage categories" }).querySelector("svg"),
       ).toBeNull()

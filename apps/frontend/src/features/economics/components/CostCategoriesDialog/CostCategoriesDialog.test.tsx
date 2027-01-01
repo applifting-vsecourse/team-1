@@ -159,9 +159,7 @@ describe("cost categories dialog (US-823)", () => {
     await screen.findByRole("heading", { name: "No costs yet" })
 
     // The reserve menu is available even when Add item is in the empty state.
-    expect(screen.getByRole("button", { name: "More actions" })).toHaveAttribute(
-      "data-reserve-toolbar",
-    )
+    expect(screen.getByRole("button", { name: "More actions" })).toBeEnabled()
     expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1)
     const manage = screen.getByRole("button", { name: "Manage categories" })
     expect(manage.previousElementSibling).toBe(

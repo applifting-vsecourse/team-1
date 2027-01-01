@@ -6,10 +6,12 @@ import { useTranslation } from "react-i18next"
 import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ListSkeleton } from "@/components/molecules/ListSkeleton"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { currentLanguage } from "@/i18n"
 
@@ -19,7 +21,6 @@ import {
   type ListedCostItem,
   type OriginalReserve,
 } from "@/features/economics/api/costs"
-import { AddReserveMenu } from "@/features/economics/components/AddReserveMenu"
 import { CostCategoriesDialog } from "@/features/economics/components/CostCategoriesDialog/CostCategoriesDialog"
 import { CostItemDialog } from "@/features/economics/components/CostItemDialog"
 import { CostList } from "@/features/economics/components/CostList"
@@ -184,39 +185,54 @@ export function CostsPage({
           }}
         />
         {hasFailed ? null : (
-          <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:justify-end">
-            {overview ? (
-              <>
+          <SectionActions
+            shouldStackOnMobile
+            hasDesktopMenu={!reserve}
+            secondary={
+              overview ? (
+                <>
+                  <Button
+                    data-expense-toolbar
+                    variant="outline"
+                    size="lg"
+                    onClick={openExpense}
+                  >
+                    {t("expense.record")}
+                  </Button>
+                  <Button
+                    data-cost-categories
+                    variant="outline"
+                    size="lg"
+                    onClick={() => setIsManagingCategories(true)}
+                  >
+                    {t("categories.manage")}
+                  </Button>
+                </>
+              ) : null
+            }
+            primary={
+              isAddInEmptyState ? null : (
                 <Button
-                  data-expense-toolbar
-                  variant="outline"
+                  data-cost-add
                   size="lg"
-                  onClick={openExpense}
+                  onClick={open}
                 >
-                  {t("expense.record")}
+                  <Plus aria-hidden />
+                  {t("add")}
                 </Button>
-                <Button
-                  data-cost-categories
-                  variant="outline"
-                  size="lg"
-                  onClick={() => setIsManagingCategories(true)}
+              )
+            }
+            menu={
+              overview && !reserve ? (
+                <DropdownMenuItem
+                  className={sectionMenuItemClassName}
+                  onSelect={addReserve}
                 >
-                  {t("categories.manage")}
-                </Button>
-              </>
-            ) : null}
-            {isAddInEmptyState ? null : (
-              <Button
-                data-cost-add
-                size="lg"
-                onClick={open}
-              >
-                <Plus aria-hidden />
-                {t("add")}
-              </Button>
-            )}
-            {overview && !reserve ? <AddReserveMenu onAdd={addReserve} /> : null}
-          </div>
+                  {t("reserve.add")}
+                </DropdownMenuItem>
+              ) : null
+            }
+          />
         )}
       </div>
       {overview ? <EventResultSummary result={overview.result} /> : null}
