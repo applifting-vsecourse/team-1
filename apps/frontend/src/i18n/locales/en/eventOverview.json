@@ -494,6 +494,12 @@
     "title": "A bed was freed or added in the term {{range}}"
   },
   "healthAccess": {
+    "back": "Back to the application",
+    "column": {
+      "what": "What",
+      "when": "When",
+      "who": "Who"
+    },
     "count": "Entries: {{count}}",
     "empty": "Nobody has entered or viewed a health or meal restriction yet.",
     "entry": "{{kind}}: {{subject}}",
@@ -505,8 +511,6 @@
       "PRINTED": "Printed",
       "VIEWED": "Viewed"
     },
-    "more": "Show more",
-    "remaining": "({{count}} more)",
     "subject": {
       "DOCUMENT": "uploaded document",
       "HEALTH": "health restriction",

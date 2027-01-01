@@ -494,6 +494,12 @@
     "title": "Uvolnilo se nebo přibylo lůžko v termínu {{range}}"
   },
   "healthAccess": {
+    "back": "Zpět na přihlášku",
+    "column": {
+      "what": "Co",
+      "when": "Kdy",
+      "who": "Kdo"
+    },
     "count": "Záznamy: {{count}}",
     "empty": "Zdravotní ani stravovací omezení zatím nikdo nezadal ani nezobrazil.",
     "entry": "{{kind}}: {{subject}}",
@@ -505,8 +511,6 @@
       "PRINTED": "Tisk",
       "VIEWED": "Zobrazeno"
     },
-    "more": "Zobrazit další",
-    "remaining": "(zbývá {{count}})",
     "subject": {
       "DOCUMENT": "nahraný dokument",
       "HEALTH": "zdravotní omezení",

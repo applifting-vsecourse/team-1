@@ -10,8 +10,9 @@ import {
   HealthAccessRepository,
 } from "@/modules/health-access/repositories/health-access.repository"
 import { Identity } from "@/shared/auth/domain/identity"
+import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
-import { Injectable } from "@nestjs/common"
+import { HttpStatus, Injectable } from "@nestjs/common"
 
 export type AccessTarget = {
   organizationId: string
@@ -56,12 +57,15 @@ export class HealthAccessService {
   async list(
     user: Identity,
     applicationId: string,
-    cursor: string | undefined,
+    page: number,
+    upTo?: string,
   ): Promise<HealthAccessPage> {
     const { organizationId } = await this.organizationAccess.assertCanAccessApplication(
       user,
       applicationId,
     )
-    return this.log.page(organizationId, applicationId, cursor)
+    const log = await this.log.page(organizationId, applicationId, page, upTo)
+    if (!log) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    return log
   }
 }
