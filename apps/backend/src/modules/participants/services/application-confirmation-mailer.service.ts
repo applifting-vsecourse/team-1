@@ -23,6 +23,10 @@ import {
   changeRequestStatusSubject,
 } from "@/core/email/templates/change-request-status"
 import {
+  DocumentReturnedEmail,
+  documentReturnedSubject,
+} from "@/core/email/templates/document-returned"
+import {
   PaymentCorrectionEmail,
   paymentCorrectionSubject,
 } from "@/core/email/templates/payment-correction"
@@ -40,6 +44,7 @@ import {
   loginUrl,
 } from "@/modules/participants/domain/confirmation-email"
 import {
+  DocumentReturnedMessage,
   PaymentCorrectionMessage,
   PaymentOverdueMessage,
   PaymentReceivedMessage,
@@ -104,6 +109,8 @@ export class ApplicationConfirmationMailer {
         return this.renderPaymentCorrection(queued.data)
       case "PAYMENT_OVERDUE":
         return this.renderPaymentOverdue(queued.data)
+      case "DOCUMENT_RETURNED":
+        return this.renderDocumentReturned(queued.data)
     }
   }
 
@@ -152,6 +159,16 @@ export class ApplicationConfirmationMailer {
       html: await renderEmail(PaymentCorrectionEmail, {
         ...input,
         confirmationUrl: confirmationUrl(this.config.frontendUrl, input.accessToken),
+      }),
+    }
+  }
+
+  private async renderDocumentReturned(input: DocumentReturnedMessage): Promise<EmailContent> {
+    return {
+      subject: documentReturnedSubject(input.locale, input.eventName),
+      html: await renderEmail(DocumentReturnedEmail, {
+        ...input,
+        applicationUrl: confirmationUrl(this.config.frontendUrl, input.accessToken),
       }),
     }
   }

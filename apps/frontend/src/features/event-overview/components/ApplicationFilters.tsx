@@ -18,7 +18,7 @@ import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/toolti
 
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
-type FilterKey = "status" | "waitlist" | "payment" | "term" | "accommodation"
+type FilterKey = "status" | "waitlist" | "payment" | "term" | "accommodation" | "document"
 type FilterOption = {
   key: FilterKey
   label: string
@@ -35,8 +35,10 @@ export function ApplicationFilters({
   onChange,
   onClear,
   hasPayments,
+  hasDocuments,
 }: {
   hasPayments: boolean
+  hasDocuments: boolean
   filters: ApplicationsSearch
   terms: { id: string; name: string }[]
   onChange: (filters: ApplicationsSearch) => void
@@ -103,6 +105,17 @@ export function ApplicationFilters({
       all: t("applications.allAccommodation"),
       values: [{ id: "INDIVIDUAL", name: t("applications.accommodationIndividual") }],
     },
+    // Who still owes a required document (D-394).
+    ...(hasDocuments
+      ? [
+          {
+            key: "document" as const,
+            label: t("applications.documents"),
+            all: t("applications.allDocuments"),
+            values: [{ id: "MISSING", name: t("applications.documentMissing") }],
+          },
+        ]
+      : []),
   ]
   const active = options.flatMap((option) => {
     const value = filters[option.key]

@@ -5,6 +5,7 @@ import csAuth from "@/i18n/locales/cs/auth.json"
 import csBoard from "@/i18n/locales/cs/board.json"
 import csCatalog from "@/i18n/locales/cs/catalog.json"
 import csCommon from "@/i18n/locales/cs/common.json"
+import csDocuments from "@/i18n/locales/cs/documents.json"
 import csEconomics from "@/i18n/locales/cs/economics.json"
 import csErrors from "@/i18n/locales/cs/errors.json"
 import csEventOverview from "@/i18n/locales/cs/eventOverview.json"
@@ -28,6 +29,7 @@ import enAuth from "@/i18n/locales/en/auth.json"
 import enBoard from "@/i18n/locales/en/board.json"
 import enCatalog from "@/i18n/locales/en/catalog.json"
 import enCommon from "@/i18n/locales/en/common.json"
+import enDocuments from "@/i18n/locales/en/documents.json"
 import enEconomics from "@/i18n/locales/en/economics.json"
 import enErrors from "@/i18n/locales/en/errors.json"
 import enEventOverview from "@/i18n/locales/en/eventOverview.json"
@@ -53,6 +55,7 @@ export const resources = {
     board: enBoard,
     catalog: enCatalog,
     errors: enErrors,
+    documents: enDocuments,
     auth: enAuth,
     landing: enLanding,
     events: enEvents,
@@ -78,6 +81,7 @@ export const resources = {
     board: csBoard,
     catalog: csCatalog,
     errors: csErrors,
+    documents: csDocuments,
     auth: csAuth,
     landing: csLanding,
     events: csEvents,

@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ArrowRight, ListChecks, Plus, Search } from "lucide-react"
+import { ArrowRight, Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -345,7 +345,6 @@ export function PaymentsOverviewPage({
                 to={ROUTES.organizer.eventPaymentsImport}
                 params={{ eventId }}
               >
-                <Plus aria-hidden />
                 {t("paymentsOverview.uploadStatement")}
               </Link>
             </Button>
@@ -447,10 +446,10 @@ export function PaymentsOverviewPage({
             {allEntries.some((entry) => entry.reminderPending) ? (
               <Button
                 variant="outline"
+                size="lg"
                 aria-pressed={selection.isSelecting}
                 onClick={selection.toggleSelecting}
               >
-                <ListChecks aria-hidden />
                 {t(
                   selection.isSelecting
                     ? "paymentReminder.stopSelecting"
