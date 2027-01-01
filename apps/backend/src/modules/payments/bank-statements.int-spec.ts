@@ -400,6 +400,33 @@ describe("bank statement import (US-42)", () => {
     })
   })
 
+  it("dates the event only by a successful upload, not by a rejected one or a column preview", async () => {
+    const uploadedAt = async (): Promise<Date | null> =>
+      (await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).lastStatementUploadedAt
+    const overview = async (): Promise<unknown> =>
+      (
+        (await (
+          await fetch(api(`/organizer/events/${eventId}/payments`), { headers: { Cookie: cookie } })
+        ).json()) as { lastStatementUploadedAt: unknown }
+      ).lastStatementUploadedAt
+    await prisma.event.update({ where: { id: eventId }, data: { lastStatementUploadedAt: null } })
+    expect(await overview()).toBeNull()
+
+    expect((await upload("hello")).status).toBe(400)
+    const preview = await upload("Day;Money;Symbol\r\n05.05.2026;100;1")
+    expect(await preview.json()).toMatchObject({ needsMapping: true })
+    expect(await uploadedAt()).toBeNull()
+
+    const csv = statement(String(Date.now()), [[-50, "1"]])
+    expect((await upload(csv)).status).toBe(200)
+    const first = await uploadedAt()
+    expect(await overview()).toBe(first?.toISOString())
+
+    // The same file brings no new payment and still moves the date.
+    expect((await upload(csv)).status).toBe(200)
+    expect((await uploadedAt())!.getTime()).toBeGreaterThan(first!.getTime())
+  })
+
   it("rejects a file that is not a statement and a missing or foreign session", async () => {
     const invalid = await upload("hello")
     expect(invalid.status).toBe(400)

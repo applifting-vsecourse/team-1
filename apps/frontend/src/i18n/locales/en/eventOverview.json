@@ -842,6 +842,7 @@
     "dueOn": "Due",
     "empty": "No applications match the filters",
     "error": "Payments could not be loaded",
+    "lastStatement": "Last statement: {{date}}",
     "list": "Payments by application and term",
     "noApplications": "No confirmed applications yet",
     "overdueCount_few": "{{count}} applications in a term",
