@@ -15,6 +15,7 @@ import {
   parseMappedStatement,
   readStatement,
   StatementPreview,
+  termOverpaymentCzk,
   validateColumns,
 } from "@/modules/payments/domain/bank-statement"
 import { annotateStatement, RowOutcome } from "@/modules/payments/domain/statement-copy"
@@ -288,6 +289,6 @@ export class BankStatementsService {
     if (outcome === "CHANGED")
       throw new AppException(HttpStatus.CONFLICT, "BANK_TRANSACTION_CHANGED")
     this.emailQueue.kick()
-    return outcome
+    return { overpaidCzk: termOverpaymentCzk(amountCents / 100, outcome.termOwedBeforeCzk) }
   }
 }
