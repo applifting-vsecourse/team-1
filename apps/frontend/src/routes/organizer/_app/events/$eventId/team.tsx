@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button"
 import { teamQueryOptions, type TeamMember } from "@/features/team/api/team"
 import { RemoveTeamMemberDialog } from "@/features/team/components/RemoveTeamMemberDialog"
 import { TeamCards } from "@/features/team/components/TeamCards"
-import { TeamMemberDialog } from "@/features/team/components/TeamMemberDialog"
+import { TeamMemberDialog } from "@/features/team/components/TeamMemberDialog/TeamMemberDialog"
 import { TeamTable } from "@/features/team/components/TeamTable"
 import { useIsMobileTeamList } from "@/features/team/hooks/useIsMobileTeamList"
 

@@ -6,7 +6,7 @@ import { z } from "zod"
 import { Seo } from "@/components/atoms/Seo"
 
 import { eventQueryOptions } from "@/features/events/api/events"
-import { KitchenSummary } from "@/features/meals/components/KitchenSummary"
+import { KitchenSummary } from "@/features/meals/components/KitchenSummary/KitchenSummary"
 
 export const Route = createFileRoute("/organizer/_app/events/$eventId/meals")({
   validateSearch: z.object({
