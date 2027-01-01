@@ -2,10 +2,59 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { BetterAuth } from "@/shared/auth/providers/better-auth.provider"
 import { isEmail } from "class-validator"
 import { mockDeep } from "jest-mock-extended"
-import { seedStressData } from "./stress-data"
+import { ensureUser, seedStressData } from "./stress-data"
 import { BIG, bigTerms } from "./stress/big-event"
 import { buildEvent, StressPayment } from "./stress/builder"
 import { longEmail } from "./stress/texts"
+
+describe("ensureUser", () => {
+  const params = {
+    email: "organizer@example.com",
+    name: "Organizer",
+    accountType: "ORGANIZER",
+    password: "test-password",
+  } as const
+  const existing = {
+    id: "organizer",
+    accountType: params.accountType,
+    emailVerified: true,
+    accounts: [{ password: "hash" }],
+  }
+  const prisma = mockDeep<PrismaService>()
+  const context = mockDeep<Awaited<BetterAuth["$context"]>>()
+  const betterAuth: BetterAuth = mockDeep<BetterAuth>()
+  betterAuth.$context = Promise.resolve(context)
+
+  beforeEach(() => {
+    prisma.user.findUnique.mockResolvedValue(existing as never)
+    context.password.verify.mockReset().mockResolvedValue(true)
+  })
+
+  it.each([
+    ["another type", { accountType: "PARTICIPANT" }],
+    ["an unverified e-mail", { emailVerified: false }],
+    ["no credential", { accounts: [] }],
+    ["no password", { accounts: [{ password: null }] }],
+  ])("rejects an account with %s", async (_case, difference) => {
+    prisma.user.findUnique.mockResolvedValue({ ...existing, ...difference } as never)
+
+    await expect(ensureUser(prisma, betterAuth, params)).rejects.toThrow("Seed data not created")
+  })
+
+  it("rejects a verified organizer with a different password", async () => {
+    context.password.verify.mockResolvedValue(false)
+
+    await expect(ensureUser(prisma, betterAuth, params)).rejects.toThrow("Seed data not created")
+  })
+
+  it("reuses a verified organizer with the expected password", async () => {
+    await expect(ensureUser(prisma, betterAuth, params)).resolves.toBe(existing)
+    expect(context.password.verify).toHaveBeenCalledWith({
+      hash: "hash",
+      password: params.password,
+    })
+  })
+})
 
 describe("seedStressData", () => {
   const betterAuth = mockDeep<BetterAuth>()

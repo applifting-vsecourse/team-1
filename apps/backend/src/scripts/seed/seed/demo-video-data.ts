@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { Transaction } from "@/core/prisma/unit-of-work"
@@ -9,6 +8,9 @@ import { toInvoiceCustomer } from "@/modules/events/domain/billing-details"
 import { invoiceAmounts, invoiceDueOn, invoiceNumber } from "@/modules/events/domain/event-billing"
 import { EventBillingRepository } from "@/modules/events/repositories/event-billing.repository"
 import { fontPath } from "@/modules/events/services/invoice-pdf.service"
+import { canInviteAccount } from "@/modules/organizers/domain/invitation"
+import { OrganizersRepository } from "@/modules/organizers/repositories/organizers.repository"
+import { hashInvitationToken } from "@/modules/organizers/services/organizers.service"
 import { AccountType } from "@/shared/auth/domain/identity"
 import { BetterAuth } from "@/shared/auth/providers/better-auth.provider"
 import { Config } from "@/shared/config/config.service"
@@ -126,10 +128,31 @@ export async function seedDemoVideoData(
     async (tx) => {
       await tx.event.deleteMany({ where: { publicToken: { in: REPLACED_EVENT_TOKENS } } })
       await createDemo(tx, new EventBillingRepository(prisma), users, documents)
+      await seedDemoInvitation(
+        new OrganizersRepository(prisma),
+        tx as unknown as Transaction,
+        users.jana.id,
+      )
     },
     { timeout: 2 * 60_000, maxWait: 30_000 },
   )
   console.log("Demo data created (accounts in CONTRIBUTING.md).")
+}
+
+export async function seedDemoInvitation(
+  organizers: OrganizersRepository,
+  tx: Transaction,
+  invitedById: string,
+): Promise<void> {
+  // Resetting the demo removes the membership but keeps the organizer's account.
+  const account = await organizers.invitationAccount(INVITED_EMAIL, tx)
+  if (!canInviteAccount(account)) return
+  await organizers.createInvitation(tx, {
+    organizationId: ORGANIZATION_ID,
+    email: INVITED_EMAIL,
+    tokenHash: hashInvitationToken(INVITATION_TOKEN),
+    invitedById,
+  })
 }
 
 type Users = { jana: User; tomas: User; petra: User }
@@ -162,16 +185,6 @@ async function createDemo(
       billingPostalCode: details.postalCode,
       billingCity: details.city,
       members: { create: [{ userId: jana.id }, { userId: tomas.id }] },
-      // Only an address without an account can accept it; after a reset she may already have one.
-      invitations: (await tx.user.findUnique({ where: { email: INVITED_EMAIL } }))
-        ? undefined
-        : {
-            create: {
-              email: INVITED_EMAIL,
-              tokenHash: createHash("sha256").update(INVITATION_TOKEN).digest("hex"),
-              invitedById: jana.id,
-            },
-          },
     },
   })
 

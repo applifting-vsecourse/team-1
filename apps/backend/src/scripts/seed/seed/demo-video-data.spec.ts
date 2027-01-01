@@ -1,7 +1,9 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { Transaction } from "@/core/prisma/unit-of-work"
+import { OrganizersRepository } from "@/modules/organizers/repositories/organizers.repository"
 import { BetterAuth } from "@/shared/auth/providers/better-auth.provider"
-import { mockDeep } from "jest-mock-extended"
-import { seedDemoVideoData } from "./demo-video-data"
+import { mock, mockDeep } from "jest-mock-extended"
+import { seedDemoInvitation, seedDemoVideoData } from "./demo-video-data"
 
 // Jest cannot load the ES module pdfkit depends on, and no PDF is made here.
 jest.mock("pdfkit", () => jest.fn())
@@ -28,19 +30,13 @@ describe("seedDemoVideoData", () => {
     expect(prisma.$transaction).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ["another type", { accountType: "PARTICIPANT" }],
-    ["no password", { accounts: [] }],
-    ["an unverified e-mail", { emailVerified: false }],
-    ["another password", {}],
-  ])("deletes nothing when an account has %s", async (_case, difference) => {
+  it("deletes nothing when an existing account cannot sign in", async () => {
     const prisma = mockDeep<PrismaService>()
     prisma.organization.findUnique.mockResolvedValue(null)
     prisma.user.findUnique.mockResolvedValue({
       accountType: "ADMIN",
       emailVerified: true,
       accounts: [{ password: "hash" }],
-      ...difference,
     } as never)
     const verify = jest.fn().mockResolvedValue(false)
 
@@ -58,5 +54,41 @@ describe("seedDemoVideoData", () => {
     ).rejects.toThrow("Seed data not created")
 
     expect(prisma.$transaction).not.toHaveBeenCalled()
+  })
+})
+
+describe("seedDemoInvitation", () => {
+  const organizer = { id: "lucie", accountType: "ORGANIZER", hasMembership: false }
+
+  it.each([
+    ["a new address", null],
+    ["an organizer left without membership after a reset", organizer],
+  ] as const)("creates an invitation for %s", async (_case, account) => {
+    const repository = mock<OrganizersRepository>()
+    const tx = mock<Transaction>()
+    repository.invitationAccount.mockResolvedValue(account)
+
+    await seedDemoInvitation(repository, tx, "jana")
+
+    const email = "lucie.mala@example.com"
+    expect(repository.invitationAccount).toHaveBeenCalledWith(email, tx)
+    expect(repository.createInvitation).toHaveBeenCalledWith(tx, {
+      organizationId: "demo-tabory-modrin",
+      email,
+      invitedById: "jana",
+      tokenHash: expect.any(String),
+    })
+  })
+
+  it.each([
+    ["a participant", { ...organizer, accountType: "PARTICIPANT" }],
+    ["an organizer with a membership", { ...organizer, hasMembership: true }],
+  ] as const)("skips %s", async (_case, account) => {
+    const repository = mock<OrganizersRepository>()
+    repository.invitationAccount.mockResolvedValue(account)
+
+    await seedDemoInvitation(repository, mock<Transaction>(), "jana")
+
+    expect(repository.createInvitation).not.toHaveBeenCalled()
   })
 })
