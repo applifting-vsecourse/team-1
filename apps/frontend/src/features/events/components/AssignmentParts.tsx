@@ -403,11 +403,14 @@ function Occupancy({
           <OverCapacityTooltip excess={occupiedBeds(room) - room.beds} />
         ) : null}
       </div>
-      {kinds.includes("OVERCROWDED") ? null : (
-        <span className={cn("font-medium", isDropping ? "text-link" : "text-muted-foreground")}>
-          {isDropping ? t("roomAssignments.dropHere") : freeBedsLabel(room)}
-        </span>
-      )}
+      {/* Blank when over, so the row keeps its height. */}
+      <span className={cn("font-medium", isDropping ? "text-link" : "text-muted-foreground")}>
+        {kinds.includes("OVERCROWDED")
+          ? "\u00a0"
+          : isDropping
+            ? t("roomAssignments.dropHere")
+            : freeBedsLabel(room)}
+      </span>
     </div>
   )
 }
@@ -699,9 +702,13 @@ export function RoomCard({
               style={{ width: `${share}%` }}
             />
           </div>
-          {isOvercrowded ? null : (
-            <Badge variant={isFull ? "secondary" : "success"}>{freeBedsLabel(room)}</Badge>
-          )}
+          {/* Unseen and without width when over: it still holds the row as tall as with the label. */}
+          <Badge
+            variant={isFull ? "secondary" : "success"}
+            className={cn(isOvercrowded && "invisible -ml-3 w-0 border-x-0 px-0")}
+          >
+            {isOvercrowded ? "\u00a0" : freeBedsLabel(room)}
+          </Badge>
         </div>
       </div>
       {occupied > 0 ? (

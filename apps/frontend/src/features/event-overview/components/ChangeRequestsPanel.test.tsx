@@ -104,15 +104,12 @@ describe("ChangeRequestsPanel", () => {
       </QueryClientProvider>,
     )
     const row = await screen.findByRole("heading", { name: "Adam Test" })
-    const focus = vi.spyOn(HTMLElement.prototype, "focus")
     await userEvent.setup().click(row)
     expect(await screen.findByText(/0 free beds/)).toBeInTheDocument()
     expect(screen.queryByText(/-5/)).not.toBeInTheDocument()
     const dialog = screen.getByRole("dialog")
-    expect(within(dialog).getByRole("link", { name: "Application detail" })).toHaveFocus()
-    // The link stands at the end; scrolling to it would hide whose request this is.
-    expect(focus).toHaveBeenCalledWith({ preventScroll: true })
-    focus.mockRestore()
+    // The start of the request, which is in sight also when the dialog scrolls.
+    expect(within(dialog).getByRole("heading", { name: /Adam Test/ })).toHaveFocus()
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
     if (warning) {
       expect(within(dialog).getByRole("button", { name: warning })).toBeInTheDocument()

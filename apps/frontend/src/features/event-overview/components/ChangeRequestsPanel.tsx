@@ -69,7 +69,7 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
   // The decision is made on what is read: not while the notes are loading or failed to load.
   const isHealthUnread = selectedKind === "HEALTH" && !healthDetail.data
   const [isDeclining, setDeclining] = useState(false)
-  const detailRef = useRef<HTMLAnchorElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
   const [completed, setCompleted] = useState<EventChangeRequest | null>(null)
   const [reason, setReason] = useState("")
   const mutation = useMutation({
@@ -215,14 +215,18 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
             )}
             onOpenAutoFocus={(event) => {
               if (request.kind === "HEALTH") return
-              // The over-capacity triangle stands first and focusing it would open its tooltip.
+              // The over-capacity triangle stands first and focusing it would open its tooltip. The
+              // title is in sight however long the request is; the link at the end may not be.
               event.preventDefault()
-              // The link stands at the end: scrolling to it would hide whose request this is.
-              detailRef.current?.focus({ preventScroll: true })
+              titleRef.current?.focus()
             }}
           >
             <DialogHeader className="text-left">
-              <DialogTitle className="text-2xl">
+              <DialogTitle
+                ref={titleRef}
+                tabIndex={-1}
+                className="text-2xl"
+              >
                 {t("changeRequests.reviewTitle", { name: request.participantName })}
               </DialogTitle>
               <DialogDescription>{caption(request)}</DialogDescription>
@@ -322,7 +326,6 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
               </Alert>
             ) : null}
             <Link
-              ref={detailRef}
               {...detailLink(request.applicationId)}
               className="self-start text-link underline"
             >

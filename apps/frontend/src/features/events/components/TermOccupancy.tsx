@@ -18,7 +18,9 @@ export function TermOccupancy({ term, isMobile = false }: { term: EventTerm; isM
       : t("list.noCapacity")
 
   return (
-    <div className="flex w-full max-w-36 flex-col items-start gap-1 md:ml-auto">
+    // Never narrower than the ratio and its triangle: the dates beside it wrap instead of the price
+    // being covered.
+    <div className="flex w-full max-w-36 min-w-fit flex-col items-start gap-1 md:ml-auto">
       <div className="flex items-center gap-1 whitespace-nowrap">
         {isMobile ? (
           // Label grey and value emphasised, as the price under it.

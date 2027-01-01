@@ -605,6 +605,15 @@ describe("EventTerms", () => {
     )
   })
 
+  it("keeps the bar teal and without a triangle when a team bed fills the last one", async () => {
+    renderTerms([term({ capacity: 1, confirmedCount: 0, teamCount: 1 })])
+
+    const bar = await screen.findByRole("progressbar", { name: "Beds: 1 / 1" })
+    expect(bar.className).not.toContain("linear-gradient")
+    expect(bar).toHaveClass("text-primary")
+    expect(screen.queryByRole("button", { name: /^Over capacity/ })).not.toBeInTheDocument()
+  })
+
   it.each(["desktop", "mobile"])(
     "keeps the triangle on %s when the last room of confirmed participants is gone",
     async (layout) => {
