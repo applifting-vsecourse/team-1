@@ -138,7 +138,7 @@ test.describe("Application from a link", { tag: "@mobile" }, () => {
     await expect(page).toHaveURL(/\/apply\/confirmation\//)
     await expect(
       page.getByRole("heading", { level: 1, name: "We've received your application" }),
-    ).toBeVisible()
+    ).toBeFocused()
     expect(confirmationRequests).toBeGreaterThanOrEqual(2)
     await expect(page.locator("html")).toHaveAttribute("data-confirmation-error-shown", "false")
     // US-25: the term status and where to pay.
