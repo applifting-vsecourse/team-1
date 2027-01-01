@@ -367,7 +367,7 @@ describe("CostsPage · expense from the reserve", () => {
     expect(dialog.getByRole("checkbox", { name: "Pay from the budget reserve" })).toBeChecked()
     expect(dialog.getByText(/Counted only in the reserve, not in the item\./)).toBeVisible()
     expect(dialog.getByText(/Left in the reserve: CZK 14,000/)).toBeVisible()
-    expect(dialog.queryByText(/will be overdrawn/)).toBeNull()
+    expect(dialog.queryByText(/Reserve overdraft:/)).toBeNull()
   })
 
   it("warns that the reserve will be overdrawn, and still saves the expense", async () => {
@@ -378,7 +378,7 @@ describe("CostsPage · expense from the reserve", () => {
 
     await user.type(dialog.getByLabelText("Amount (CZK) *"), "16000")
 
-    expect(await dialog.findByText("The reserve will be overdrawn by CZK 2,000.")).toBeVisible()
+    expect(await dialog.findByText("Reserve overdraft: CZK 2,000")).toBeVisible()
     await user.click(dialog.getByRole("button", { name: "Record expense" }))
     await waitFor(() => expect(writes).toHaveLength(1))
     expect(writes[0]).toEqual([
@@ -507,7 +507,7 @@ describe("CostsPage · changing a draw", () => {
     await user.clear(amount)
     await user.type(amount, "120")
     expect(dialog.getByText(/Left in the reserve: CZK 100/)).toBeVisible()
-    expect(dialog.getByText("The reserve will be overdrawn by CZK 20.")).toBeVisible()
+    expect(dialog.getByText("Reserve overdraft: CZK 20")).toBeVisible()
   })
 
   it("counts the existing overdraft but replaces the draw being edited", async () => {
@@ -520,7 +520,7 @@ describe("CostsPage · changing a draw", () => {
     await user.clear(amount)
     await user.type(amount, "10")
     expect(dialog.getByText(/Left in the reserve: CZK 0/)).toBeVisible()
-    expect(dialog.getByText("The reserve will be overdrawn by CZK 35.")).toBeVisible()
+    expect(dialog.getByText("Reserve overdraft: CZK 35")).toBeVisible()
     await user.click(dialog.getByRole("button", { name: "Save" }))
     await waitFor(() =>
       expect(writes).toEqual([

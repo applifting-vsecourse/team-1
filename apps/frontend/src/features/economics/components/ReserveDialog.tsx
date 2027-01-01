@@ -1,8 +1,4 @@
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
-import { z } from "zod"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { Alert, AlertTitle } from "@/components/ui/alert"
@@ -22,14 +18,11 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import { currentLanguage } from "@/i18n"
-import { groupAmount, groupAmountInput, MAX_AMOUNT_CZK, parseAmount } from "@/lib/amount"
-import { notify } from "@/lib/notify"
+import { groupAmount, groupAmountInput } from "@/lib/amount"
 
-import { costKeys, saveReserve, type Reserve } from "@/features/economics/api/costs"
+import type { Reserve } from "@/features/economics/api/costs"
 import { AmountInput } from "@/features/economics/components/AmountInput"
-
-type Values = { amount: string }
+import { useReserveForm } from "@/features/economics/hooks/useReserveForm"
 
 // The budget reserve of the event, new or being changed (`reserve`): one amount, the rest of the
 // dialog is that of an item.
@@ -47,38 +40,10 @@ export function ReserveDialog({
   onCloseAutoFocus: (event: Event) => void
 }) {
   const { t } = useTranslation("economics")
-  const language = currentLanguage()
-  const client = useQueryClient()
-  const schema = z.object({
-    amount: z
-      .string()
-      .refine((text) => parseAmount(text, language) !== null, t("reserve.amountInvalid"))
-      .refine(
-        (text) => (parseAmount(text, language) ?? 0) <= MAX_AMOUNT_CZK,
-        t("reserve.amountTooHigh"),
-      ),
-  })
-  const form = useForm<Values>({
-    resolver: zodResolver(schema),
-    defaultValues: { amount: reserve ? groupAmount(String(reserve.amount), language) : "" },
-  })
-  const mutation = useMutation({
-    mutationFn: (amount: number) => saveReserve(eventId, amount),
-    // The dialog stays pending until the list is current, also after a refused change.
-    onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
-  })
-  const submit = form.handleSubmit(async (values) => {
-    try {
-      // The schema let only a readable number through.
-      await mutation.mutateAsync(parseAmount(values.amount, language)!)
-    } catch {
-      return
-    }
-    notify.success(t("reserve.saved"))
+  const { form, language, submit, isPending, error } = useReserveForm(eventId, reserve, () => {
     onSaved()
     onClose()
   })
-  const isPending = mutation.isPending || form.formState.isSubmitting
 
   return (
     <Dialog
@@ -139,9 +104,9 @@ export function ReserveDialog({
               />
             </fieldset>
             <p className="text-sm text-muted-foreground">{t("dialog.requiredNote")}</p>
-            {mutation.isError ? (
+            {error ? (
               <Alert variant="destructive">
-                <AlertTitle>{mutation.error.message}</AlertTitle>
+                <AlertTitle>{error.message}</AlertTitle>
               </Alert>
             ) : null}
             <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-none">

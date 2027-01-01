@@ -187,7 +187,7 @@
     "recorded": "Výdaj zapsán · Náklady akce beze změny",
     "recordedChanged": "Výdaj zapsán · Náklady akce {{change}}",
     "reserveLeft": "Zbývá v rezervě: {{amount}}",
-    "reserveOverdraw": "Rezerva se přečerpá o {{amount}}.",
+    "reserveOverdraw": "Přečerpání rezervy: {{amount}}",
     "saved": "Výdaj uložen",
     "unassigned": "Výdaje bez položky"
   },

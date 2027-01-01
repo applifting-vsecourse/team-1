@@ -187,7 +187,7 @@
     "recorded": "Expense recorded · Event costs unchanged",
     "recordedChanged": "Expense recorded · Event costs {{change}}",
     "reserveLeft": "Left in the reserve: {{amount}}",
-    "reserveOverdraw": "The reserve will be overdrawn by {{amount}}.",
+    "reserveOverdraw": "Reserve overdraft: {{amount}}",
     "saved": "Expense saved",
     "unassigned": "Expenses without a cost item"
   },
