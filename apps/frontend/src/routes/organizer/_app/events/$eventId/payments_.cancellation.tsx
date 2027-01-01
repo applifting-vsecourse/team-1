@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 
 import { Seo } from "@/components/atoms/Seo"
 
-import { CancellationTermsPage } from "@/features/events/components/CancellationTermsPage"
+import { CancellationTermsPage } from "./-CancellationTermsPage"
 
 // A sub-page of Payments (the Finance section): the escaped `payments_` keeps the payments
 // overview from becoming its layout, the URL still sits under /payments.

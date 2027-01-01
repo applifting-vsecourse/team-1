@@ -1,7 +1,7 @@
 import { useDraggable } from "@dnd-kit/core"
 
 import type { AssignmentTeamMember } from "@/features/events/api/room-assignments"
-import type { DragData } from "@/features/events/components/AssignmentParts"
+import type { DragData } from "@/features/events/lib/room-drag"
 
 export function useTeamDrag(
   member: AssignmentTeamMember,

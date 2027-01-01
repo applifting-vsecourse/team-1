@@ -180,6 +180,20 @@ describe("CapacityPage", () => {
     expect(screen.queryByText(/places left in total/)).not.toBeInTheDocument()
   })
 
+  it.each([
+    [100, "@[13rem]:text-4xl"],
+    [1000, "@[17rem]:text-4xl"],
+  ])("grows the figures only where %i beds and the triangle fit", async (capacity, size) => {
+    const term = { ...shared.terms[0], capacity, confirmed: capacity + 15, free: -15 }
+    renderPage({ ...shared, terms: [term] }, 200, { termId: "t1" })
+
+    expect(await screen.findByText(`${capacity + 15} / ${capacity}`)).toHaveClass(
+      size,
+      "leading-8",
+      "@[13rem]:leading-10",
+    )
+  })
+
   it("warns when more are confirmed than there are beds", async () => {
     const over = structuredClone(gendered)
     over.terms[0]!.byGender.FEMALE = figures({ capacity: 5, confirmed: 5 })
@@ -203,6 +217,9 @@ describe("CapacityPage", () => {
     const triangle = await screen.findByRole("button", { name: "Over capacity: 2" })
     expect(triangle.closest("a")).toBeNull()
     expect(screen.getByText("102 / 100")).not.toHaveClass("text-destructive")
+    // The free places column stops at zero; the triangle carries the excess.
+    expect(screen.queryByText("-2")).not.toBeInTheDocument()
+    expect(screen.getByText("0")).toBeVisible()
     expect(screen.getByRole("link", { name: /Letní turnus 1/ })).toHaveAttribute(
       "href",
       expect.stringContaining("termId=t1"),

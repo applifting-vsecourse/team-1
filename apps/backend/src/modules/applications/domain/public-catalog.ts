@@ -1,5 +1,6 @@
 import { PublicTerm } from "@/modules/applications/domain/public-event"
 import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
+import type { RegistrationLaunch } from "./registration-launch"
 
 /** One card of the catalog: only what the Figma card shows (US-123). */
 export type CatalogEvent = {
@@ -39,8 +40,10 @@ export type Catalog = {
   events: CatalogEvent[]
 }
 
+export type CatalogPhoto = { contentType: string; data: Uint8Array; updatedAt: Date }
+
 /** The shared event page at its permanent address (US-22); also opened from the catalog. */
-export type CatalogEventDetail = {
+export type CatalogEventDetail = RegistrationLaunch & {
   registrationPaused: boolean
   publicToken: string
   name: string

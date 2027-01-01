@@ -2,8 +2,25 @@ import { isOpenForTerms } from "./public-event"
 import { EXPIRY_TIME_ZONE, todayInPrague } from "./waitlist-expiry"
 
 export type RegistrationLaunch = {
+  registrationScheduleChanged: boolean
   scheduledRegistrationAt: Date | null
   registrationLaunchedAt: Date | null
+}
+
+export function hasPublicRegistrationLink(state: RegistrationLaunch): boolean {
+  return (
+    state.registrationLaunchedAt !== null ||
+    state.scheduledRegistrationAt !== null ||
+    state.registrationScheduleChanged
+  )
+}
+
+export function scheduleChanged(state: RegistrationLaunch, next: Date | null): boolean {
+  return (
+    state.registrationScheduleChanged ||
+    (state.scheduledRegistrationAt !== null &&
+      state.scheduledRegistrationAt.getTime() !== next?.getTime())
+  )
 }
 
 type LaunchTerm = Parameters<typeof isOpenForTerms>[0][number]

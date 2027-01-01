@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button"
 import type { PublicEvent } from "@/features/application-form/api/publicEvent"
 import { ContactCard } from "@/features/application-form/components/ApplicationForm/ContactCard"
 import { ErrorSummary } from "@/features/application-form/components/ApplicationForm/ErrorSummary"
-import { EventSummary } from "@/features/application-form/components/ApplicationForm/EventSummary"
 import type { useParticipantList } from "@/features/application-form/components/ApplicationForm/hooks/useParticipantList"
 import { RemovedParticipantNotice } from "@/features/application-form/components/ApplicationForm/RemovedParticipantNotice"
+import { EventSummary } from "@/features/application-form/components/EventSummary"
 import { ParticipantFields } from "@/features/application-form/components/ParticipantFields/ParticipantFields"
 
 /** The first step: the event, the participants and the contact. */

@@ -94,6 +94,15 @@ export class CatalogEventDetailResponseDto {
   @ApiProperty()
   registrationPaused!: boolean
 
+  @ApiProperty()
+  registrationScheduleChanged!: boolean
+
+  @ApiProperty({ type: String, nullable: true, format: "date-time" })
+  scheduledRegistrationAt!: string | null
+
+  @ApiProperty({ type: String, nullable: true, format: "date-time" })
+  registrationLaunchedAt!: string | null
+
   @ApiProperty({ description: "Token of the application link." })
   publicToken!: string
 
@@ -131,6 +140,9 @@ export class CatalogEventDetailResponseDto {
       contactEmail: event.contactEmail,
       contactPhone: event.contactPhone,
       registrationPaused: event.registrationPaused,
+      registrationScheduleChanged: event.registrationScheduleChanged,
+      scheduledRegistrationAt: event.scheduledRegistrationAt?.toISOString() ?? null,
+      registrationLaunchedAt: event.registrationLaunchedAt?.toISOString() ?? null,
       terms: event.terms.map((term) => PublicTermDto.fromDomain(term)),
       hasPhoto: event.hasPhoto,
     }

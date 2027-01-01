@@ -4,8 +4,8 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 
-import { termLine, type OtherTermOffer } from "@/features/events/components/room-assignment-terms"
 import { RoomMoveTermDetails } from "@/features/events/components/RoomMoveTermDetails"
+import { termLine, type OtherTermOffer } from "@/features/events/lib/room-assignment-terms"
 
 // Figma: Přesunout účastníka · další termíny · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-242684 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-242958
 // Figma: Přesunout účastníka · zaškrtnutý zamčený termín · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-243252 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-243526

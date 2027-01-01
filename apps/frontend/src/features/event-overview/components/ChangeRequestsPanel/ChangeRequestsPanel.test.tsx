@@ -81,6 +81,45 @@ beforeEach(() => {
 })
 
 describe("ChangeRequestsPanel", () => {
+  it.each([
+    [-5, "Over capacity: 5"],
+    [0, null],
+  ])("offers no free bed, not a negative count, for %i free", async (free, warning) => {
+    const answer = get.getMockImplementation() as (path: string) => { json: () => Promise<unknown> }
+    get.mockImplementation((path: string) => ({
+      json: async () => {
+        const body = await answer(path).json()
+        if (path.endsWith("occupancy")) {
+          ;(
+            body as { terms: { byGender: { MALE: { free: number } } }[] }
+          ).terms[0]!.byGender.MALE.free = free
+        }
+        return body
+      },
+    }))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    renderTestRoute(
+      <QueryClientProvider client={client}>
+        <ChangeRequestsPanel eventId="e1" />
+      </QueryClientProvider>,
+    )
+    const row = await screen.findByRole("heading", { name: "Adam Test" })
+    await userEvent.setup().click(row)
+    expect(await screen.findByText(/0 free beds/)).toBeInTheDocument()
+    expect(screen.queryByText(/-5/)).not.toBeInTheDocument()
+    const dialog = screen.getByRole("dialog")
+    // The start of the request, which is in sight also when the dialog scrolls.
+    expect(within(dialog).getByRole("heading", { name: /Adam Test/ })).toHaveFocus()
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+    if (warning) {
+      expect(within(dialog).getByRole("button", { name: warning })).toBeInTheDocument()
+    } else {
+      expect(
+        within(dialog).queryByRole("button", { name: /Over capacity/ }),
+      ).not.toBeInTheDocument()
+    }
+  })
+
   it("opens the review dialog and approves the request", async () => {
     patch.mockResolvedValue(undefined)
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })

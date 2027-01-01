@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next"
 
+import { OverCapacityTooltip } from "@/components/molecules/OverCapacityTooltip"
 import { formatCzk } from "@/lib/money"
 
 import type { EventChangeRequest } from "@/features/event-overview/api/changeRequests"
@@ -41,10 +42,19 @@ export function ChangeRequestTerms({
           <p className="text-sm text-muted-foreground">
             {t("changeRequests.capacity", { term: termLabels(request, [id]) })}
           </p>
-          <p>
-            {free === undefined
-              ? t("changeRequests.checkAtApproval")
-              : `${t("changeRequests.freeBeds", { count: free })} · ${t("changeRequests.checkAtApproval")}`}
+          <p className="flex items-center gap-1">
+            {free === undefined ? (
+              t("changeRequests.checkAtApproval")
+            ) : (
+              <>
+                {`${t("changeRequests.freeBeds", { count: Math.max(0, free) })} · ${t("changeRequests.checkAtApproval")}`}
+                {/* Held also without the triangle, so the line wraps the same in both states.
+                    A term over its capacity counts its free beds below zero. */}
+                <span className="flex w-8 shrink-0">
+                  <OverCapacityTooltip excess={-free} />
+                </span>
+              </>
+            )}
           </p>
         </div>
       ))}

@@ -221,6 +221,12 @@ describe("EventOverview", () => {
     expect(screen.getByText("52 / 50")).toBeVisible()
     expect(screen.getAllByRole("button", { name: /^Over capacity/ })).toHaveLength(1)
     expect(screen.getByRole("button", { name: "Over capacity: 2" })).toBeVisible()
+    // The team must not paint its segment over the full red bar (D-358).
+    const over = screen
+      .getAllByRole("progressbar")
+      .filter((bar) => bar.getAttribute("aria-valuetext") === "52 / 50")
+    expect(over).toHaveLength(1)
+    expect(over[0]!.className).not.toContain("linear-gradient")
     expect(screen.queryByText("-2")).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "View applications" })).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "View waitlist" })).not.toBeInTheDocument()
