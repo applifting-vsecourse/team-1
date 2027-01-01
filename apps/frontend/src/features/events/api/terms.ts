@@ -19,6 +19,8 @@ export const termSchema = z.object({
   /** All beds of the term's own rooms. */
   capacity: z.number().int(),
   confirmedCount: z.number().int(),
+  /** Beds taken by the organizing team (D-372). */
+  teamCount: z.number().int(),
   waitlistedCount: z.number().int(),
   /** Applications waiting for the organizer's decision (manual evaluation mode). */
   toEvaluateCount: z.number().int(),

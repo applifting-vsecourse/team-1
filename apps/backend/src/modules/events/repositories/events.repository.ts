@@ -89,6 +89,7 @@ function toStored(row: EventRow, backfill: MigrationWindow | undefined = undefin
     evaluationMode: row.evaluationMode,
     evaluationModePending: row.evaluationModePending,
     setupCompleted: row.setupCompleted,
+    registrationScheduleChanged: row.registrationScheduleChanged,
     scheduledRegistrationAt: row.scheduledRegistrationAt,
     registrationLaunchedAt: launchedAt,
     registrationLaunchBackfilled,

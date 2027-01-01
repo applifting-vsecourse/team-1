@@ -5,7 +5,7 @@ import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/atoms/BackLink"
 import { Seo } from "@/components/atoms/Seo"
 
-import { MealOptionsEditor } from "@/features/meals/components/MealOptionsEditor"
+import { MealOptionsEditor } from "@/features/meals/components/MealOptionsEditor/MealOptionsEditor"
 
 export const Route = createFileRoute("/organizer/_app/events/$eventId/meals_/options")({
   component: EventMealOptionsPage,

@@ -10,7 +10,10 @@ import {
   paymentQueryOptions,
   type PaymentApplication,
 } from "@/features/event-overview/api/payments"
-import { PaymentEditor, type RecordType } from "@/features/event-overview/components/PaymentEditor"
+import {
+  PaymentEditor,
+  type RecordType,
+} from "@/features/event-overview/components/PaymentEditor/PaymentEditor"
 
 /**
  * The record dialog opened from a list row: a payment on the whole application, or a refund of the
