@@ -12,7 +12,10 @@ export function useRefreshAfterCancellationFee(eventId: string) {
   const client = useQueryClient()
   return () =>
     Promise.all([
-      client.invalidateQueries({ queryKey: overviewKeys.all() }),
+      client.invalidateQueries({
+        queryKey: overviewKeys.all(),
+        predicate: (query) => query.queryKey[1] !== overviewKeys.refundPreviewSegment,
+      }),
       client.invalidateQueries({ queryKey: participantKeys.applications() }),
       client.invalidateQueries({ queryKey: eventKeys.detail(eventId) }),
     ])

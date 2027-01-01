@@ -431,6 +431,7 @@ describe("organizer changes the terms of an application (integration)", () => {
       false,
       true,
       skipFilling,
+      async () => {},
     )
     if (!message || message.kind !== "TERMS_CHANGED") throw new Error("Missing change email")
     const balances = await new ApplicationChangeEmailRepository(prisma).balances(
@@ -575,6 +576,7 @@ describe("organizer changes the terms of an application (integration)", () => {
         false,
         false,
         skipFilling,
+        async () => {},
       )
       if (!message || message.kind !== "TERMS_CHANGED") throw new Error("Missing change email")
       const balances = await new ApplicationChangeEmailRepository(prisma).balances(

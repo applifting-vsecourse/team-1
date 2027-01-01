@@ -58,7 +58,7 @@ export function PaymentTermChoice({
               key={candidate.termId}
               value={candidate.termId}
             >
-              {isRefund
+              {isRefund && candidate.retainedCzk === 0
                 ? `${termTitle(candidate)} · ${formatCzk(candidate.refundableCzk)}`
                 : termLine(candidate)}
             </SelectItem>
