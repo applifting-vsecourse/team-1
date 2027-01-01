@@ -131,6 +131,10 @@ export function ExpenseDialog({
         description: values.description.trim() || null,
         // A refresh may have closed or removed the reserve since the user ticked it.
         ...((values.fromReserve || reserve) && { fromReserve: values.fromReserve }),
+        ...(expense &&
+          (reserve ?? expense.fromReserve) && {
+            originalFromReserve: Boolean(expense.fromReserve),
+          }),
         ...(values.fromReserve && preview),
         ...receiptDraft.input,
       })

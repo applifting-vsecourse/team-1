@@ -1,11 +1,12 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
-import { isClosed } from "@/modules/economics/domain/cost-item"
+import { hasExactTotals, isClosed } from "@/modules/economics/domain/cost-item"
 import {
   checkReserve,
   reserveClosingChange,
   reserveDeletionError,
   reserveSaveError,
 } from "@/modules/economics/domain/reserve"
+import { CostItemsRepository } from "@/modules/economics/repositories/cost-items.repository"
 import { ReserveRepository } from "@/modules/economics/repositories/reserve.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
@@ -16,6 +17,7 @@ import { HttpStatus, Injectable } from "@nestjs/common"
 export class ReserveService {
   constructor(
     private readonly reserves: ReserveRepository,
+    private readonly items: CostItemsRepository,
     private readonly access: OrganizationAccessService,
     private readonly unitOfWork: UnitOfWork,
   ) {}
@@ -33,6 +35,9 @@ export class ReserveService {
       const error = reserveSaveError(current, input.reserveId)
       if (error === "FORBIDDEN") throw this.forbidden()
       if (error) throw new AppException(HttpStatus.CONFLICT, error)
+      const items = await this.items.findByEvent(eventId, organizationId, tx)
+      if (!hasExactTotals(items, checked))
+        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
       return current
         ? this.reserves.update(tx, eventId, organizationId, current.id, checked.amount)
         : this.reserves.create(tx, eventId, organizationId, checked.amount)

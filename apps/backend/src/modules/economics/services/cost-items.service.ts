@@ -163,8 +163,8 @@ export class CostItemsService {
     others: CostItemInput[],
     tx: Transaction,
   ): Promise<void> {
-    // Only reachable with dozens of items at their technical maximum, so no message of its own.
-    if (!hasExactTotals([...others, item]))
+    const reserve = await this.reserves.findByEvent(eventId, organizationId, tx)
+    if (!hasExactTotals([...others, item], reserve))
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
     if (!(await this.items.holdCategory(item.categoryId, eventId, organizationId, tx)))
       throw new AppException(HttpStatus.CONFLICT, "COST_CATEGORY_REMOVED")

@@ -306,7 +306,12 @@ export function CostList({
               ) : null}
             </TableBody>
           ) : null}
-          {reserve ? <ReserveTableBody {...reserve} /> : null}
+          {reserve ? (
+            <ReserveTableBody
+              key={reserve.reserve.id}
+              {...reserve}
+            />
+          ) : null}
           <TableFooter className="border-border-strong bg-wash">
             <TableRow className="h-13 hover:bg-wash">
               <TableCell
@@ -381,7 +386,12 @@ export function CostList({
             </CollapsibleContent>
           </Collapsible>
         ) : null}
-        {reserve ? <ReserveCard {...reserve} /> : null}
+        {reserve ? (
+          <ReserveCard
+            key={reserve.reserve.id}
+            {...reserve}
+          />
+        ) : null}
         <div className="flex flex-col gap-1 border-t border-border-strong bg-wash px-4 py-3">
           <div className="flex items-center gap-2">
             <span className="flex-1 text-base font-semibold">{totalLabel}</span>

@@ -145,6 +145,39 @@ describe("budget reserve (integration)", () => {
       expect((await overview()).reserve?.amount).toBe(25_000)
     })
 
+    it("keeps the plan exact when adding or editing either the reserve or an item", async () => {
+      const { organizationId } = await prisma.costItem.findUniqueOrThrow({
+        where: { id: bus },
+        select: { organizationId: true },
+      })
+      // Together with the bus these items leave exactly 10 991 CZK below MAX_SAFE_INTEGER.
+      await prisma.costItem.createMany({
+        data: Array.from({ length: 901 }, (_, index) => ({
+          eventId,
+          organizationId,
+          categoryId: transport,
+          name: "Maximum",
+          calculation: "PER_COUNT" as const,
+          amount: index === 900 ? 71_992_547 : 100_000_000,
+          quantity: 100_000,
+        })),
+      })
+      const expectRejected = async (response: Response): Promise<void> => {
+        expect(response.status).toBe(400)
+        expect(await code(response)).toBe("VALIDATION_FAILED")
+      }
+      await expectRejected(await putReserve(10_992))
+      const id = await createReserve(10_990)
+      expect((await putReserve(10_991, id)).status).toBe(200)
+      await expectRejected(await putReserve(10_992, id))
+
+      const items = `${event()}/cost-items`
+      const item = { name: "Autobus", categoryId: transport, calculation: "FIXED" }
+      await expectRejected(await send("POST", items, olga, { ...item, amount: 1 }))
+      await expectRejected(await send("PUT", `${items}/${bus}`, olga, { ...item, amount: 30_001 }))
+      expect((await overview()).total.plan).toBe(Number.MAX_SAFE_INTEGER)
+    })
+
     it("keeps the first successful creation when two add dialogs submit together", async () => {
       const responses = await Promise.all([putReserve(100), putReserve(250)])
       expect(responses.map(({ status }) => status).sort()).toEqual([200, 409])
@@ -335,10 +368,13 @@ describe("budget reserve (integration)", () => {
       const { id } = (await (await draw(4750, bus)).json()) as { id: string }
       const path = `${event()}/cost-items/${bus}/expenses/${id}`
 
-      expect(
-        (await send("PUT", path, olga, { amount: 4750, date: "2026-11-25", fromReserve: false }))
-          .status,
-      ).toBe(200)
+      const ordinary = await send("PUT", path, olga, {
+        amount: 4750,
+        date: "2026-11-25",
+        originalFromReserve: true,
+        fromReserve: false,
+      })
+      expect(ordinary.status).toBe(200)
       expect((await overview()).reserve?.paid).toBe(0)
 
       expect(
@@ -346,6 +382,7 @@ describe("budget reserve (integration)", () => {
           await send("PUT", path, olga, {
             amount: 5000,
             date: "2026-11-25",
+            originalFromReserve: false,
             fromReserve: true,
             reserveId,
             reserveBalance: 20_000,
@@ -360,6 +397,7 @@ describe("budget reserve (integration)", () => {
       const result = await send("PUT", `${event()}/expenses/${id}`, olga, {
         amount: 4750,
         date: "2026-11-25",
+        originalFromReserve: true,
         fromReserve: false,
       })
       expect(result.status).toBe(200)
@@ -378,6 +416,7 @@ describe("budget reserve (integration)", () => {
       const edit = {
         amount: 100,
         date: "2026-11-25",
+        originalFromReserve: true,
         fromReserve: true,
         reserveId,
         reserveBalance: 20_000,
@@ -474,11 +513,13 @@ describe("budget reserve (integration)", () => {
         await send("PUT", `${event()}/expenses/${id}`, olga, {
           amount: 1,
           date: "2026-11-25",
+          originalFromReserve: true,
           fromReserve: true,
         }),
         await send("PUT", `${event()}/expenses/${id}`, olga, {
           amount: 1,
           date: "2026-11-25",
+          originalFromReserve: true,
           fromReserve: false,
         }),
         await send("DELETE", `${event()}/expenses/${id}`, olga),

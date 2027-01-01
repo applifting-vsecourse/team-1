@@ -42,6 +42,7 @@
   "COST_EXPENSE_AMOUNT_TOO_HIGH": "Enter an amount of at most 100,000,000 CZK.",
   "COST_EXPENSE_DATE_INVALID": "Enter the date as DD/MM/YYYY, e.g. 04/05/2011.",
   "COST_EXPENSE_RESERVE_MISSING": "There is no budget reserve. Add it first.",
+  "COST_EXPENSE_SOURCE_CHANGED": "The funding source for this expense has changed. Close the dialog and reopen the expense.",
   "COST_ITEM_AMOUNT_INVALID": "Enter the amount in whole crowns, 0 or more.",
   "COST_ITEM_AMOUNT_TOO_HIGH": "Enter an amount of at most 100,000,000 CZK.",
   "COST_ITEM_CATEGORY_REQUIRED": "Choose a category.",

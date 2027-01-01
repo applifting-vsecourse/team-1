@@ -4,6 +4,7 @@ import {
   checkExpense,
   drawPreviewError,
   Expense,
+  expenseSourceError,
   matchesDraft,
   MAX_EXPENSE_DESCRIPTION_LENGTH,
 } from "./expense"
@@ -27,6 +28,28 @@ const expense = (costItemId: string, amount: number): Expense => ({
   description: null,
   receipts: [],
   fromReserve: false,
+})
+
+describe("expenseSourceError", () => {
+  it.each([true, false])(
+    "guards a source change from reserve=%s in either direction",
+    (current) => {
+      const change = { fromReserve: !current, originalFromReserve: current }
+      expect(expenseSourceError(current, change)).toBeNull()
+      expect(expenseSourceError(!current, change)).toBeNull()
+      expect(expenseSourceError(current, { fromReserve: !current })).toBe(
+        "COST_EXPENSE_SOURCE_CHANGED",
+      )
+      expect(expenseSourceError(current, { ...change, originalFromReserve: !current })).toBe(
+        "COST_EXPENSE_SOURCE_CHANGED",
+      )
+    },
+  )
+
+  it("keeps ordinary edits compatible without letting them remove a new draw", () => {
+    expect(expenseSourceError(false, {})).toBeNull()
+    expect(expenseSourceError(true, {})).toBe("COST_EXPENSE_SOURCE_CHANGED")
+  })
 })
 
 describe("drawPreviewError", () => {

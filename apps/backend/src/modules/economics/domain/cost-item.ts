@@ -226,14 +226,18 @@ const countReserve = (reserve: Reserve, draws: Expense[]): CountedReserve => {
 }
 
 /**
- * Whether the totals of an event with these items can be added up exactly, however many
- * participations it gets (up to the technical maximum).
+ * The plan still includes closed items and the full reserve. It must stay exact even at
+ * the technical maximum number of participations.
  */
 export const hasExactTotals = (
   items: Pick<CostItem, "calculation" | "amount" | "quantity">[],
+  reserve: Pick<Reserve, "amount"> | null,
 ): boolean =>
   Number.isSafeInteger(
-    items.reduce((total, item) => total + plannedAmount(item, MAX_EXACT_PARTICIPATIONS), 0),
+    items.reduce(
+      (total, item) => total + plannedAmount(item, MAX_EXACT_PARTICIPATIONS),
+      reserve?.amount ?? 0,
+    ),
   )
 
 const isWholeNumber = (value: unknown): value is number =>

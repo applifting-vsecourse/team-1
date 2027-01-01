@@ -380,8 +380,19 @@ describe("exact totals of an event", () => {
   ])("allows %i of the largest items and not one more", (count, largest) => {
     const items = Array.from({ length: count }, () => largest)
 
-    expect(hasExactTotals(items)).toBe(true)
-    expect(hasExactTotals([...items, largest])).toBe(false)
+    expect(hasExactTotals(items, null)).toBe(true)
+    expect(hasExactTotals([...items, largest], null)).toBe(false)
+  })
+
+  it("counts the reserve up to the last safe crown of the plan", () => {
+    const largest = perCount("max", "people", MAX_COST_AMOUNT_CZK, 100_000)
+    const items = [
+      ...Array.from({ length: 900 }, () => largest),
+      perCount("last", "people", 71_992_547, 100_000),
+    ]
+
+    expect(hasExactTotals(items, { amount: 40_991 })).toBe(true)
+    expect(hasExactTotals(items, { amount: 40_992 })).toBe(false)
   })
 })
 

@@ -6,6 +6,7 @@ import {
   DrawPreview,
   drawPreviewError,
   ExpenseInput,
+  expenseSourceError,
   matchesDraft,
 } from "@/modules/economics/domain/expense"
 import {
@@ -29,6 +30,7 @@ import { HttpStatus, Injectable } from "@nestjs/common"
 
 type Input = Parameters<typeof checkExpense>[0] &
   DrawPreview & {
+    originalFromReserve?: boolean
     draftKey?: string
     receiptKeys?: string[]
     removeReceiptKeys?: string[]
@@ -122,7 +124,7 @@ export class ExpensesService {
     const receipts = identifyUploads(changes, input.receiptKeys, id)
     const expense = this.checked(input)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
-      await this.assertEditable(tx, key, expense.fromReserve ? input : undefined)
+      await this.assertEditable(tx, key, input)
       const pending =
         receipts.removeIds.length || input.receiptKeys?.length || input.removeReceiptKeys?.length
           ? pendingReceiptChanges(
@@ -167,16 +169,14 @@ export class ExpensesService {
     })
   }
 
-  private async assertEditable(
-    tx: Transaction,
-    key: ExpenseKey,
-    preview?: DrawPreview,
-  ): Promise<void> {
+  private async assertEditable(tx: Transaction, key: ExpenseKey, edit?: Input): Promise<void> {
     const current = await this.expenses.findForChange(tx, key)
     if (!current) throw this.forbidden()
     if (current.costItem?.closedAt) throw this.closed()
-    if (preview) await this.verifyDraw(tx, key.eventId, key.organizationId, preview, current)
+    if (edit?.fromReserve) await this.verifyDraw(tx, key.eventId, key.organizationId, edit, current)
     else if (current.fromReserve) await this.reserveForDraw(tx, key.eventId, key.organizationId)
+    const error = edit && expenseSourceError(current.fromReserve, edit)
+    if (error) throw new AppException(HttpStatus.CONFLICT, error)
   }
 
   private async verifyDraw(

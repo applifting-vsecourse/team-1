@@ -179,6 +179,7 @@ export type Reserve = z.infer<typeof reserveSchema>
 export type ReserveExpense = Reserve["expenses"][number]
 /** What the organizer enters, for a new expense and for a change of one. */
 export type ExpenseInput = Omit<Expense, "id" | "receipts"> & {
+  originalFromReserve?: boolean
   reserveId?: string
   reserveBalance?: number
   receipts?: File[]

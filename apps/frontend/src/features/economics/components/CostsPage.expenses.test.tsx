@@ -430,7 +430,12 @@ describe("CostsPage · expenses of an item", () => {
         [
           "POST",
           "cost-items/rent/expenses",
-          { amount: 120, date: todayIsoInAppZone(), description: null },
+          {
+            amount: 120,
+            date: todayIsoInAppZone(),
+            description: null,
+            draftKey: expect.any(String) as string,
+          },
         ],
       ]),
     )
@@ -762,7 +767,12 @@ describe("CostsPage · expenses of an item", () => {
           [
             "POST",
             "cost-items/rent/expenses",
-            { amount: 6_000, date: todayIsoInAppZone(), description: null },
+            {
+              amount: 6_000,
+              date: todayIsoInAppZone(),
+              description: null,
+              draftKey: expect.any(String) as string,
+            },
           ],
         ]),
       )
@@ -1252,6 +1262,7 @@ describe("CostsPage · unassigned expenses", () => {
           amount: 1_250,
           date: todayIsoInAppZone(),
           description: "First aid kit",
+          draftKey: expect.any(String) as string,
         },
       ],
     ])
@@ -1282,6 +1293,7 @@ describe("CostsPage · unassigned expenses", () => {
           amount: 1_250,
           date: todayIsoInAppZone(),
           description: null,
+          draftKey: expect.any(String) as string,
         },
       ],
     ])

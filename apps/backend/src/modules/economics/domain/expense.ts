@@ -27,6 +27,15 @@ export type ExpenseInput = Pick<Expense, "amount" | "date" | "description" | "fr
 
 export type DrawPreview = { reserveId?: string; reserveBalance?: number }
 
+export function expenseSourceError(
+  current: boolean,
+  edit: { originalFromReserve?: boolean; fromReserve?: boolean },
+): ErrorCode | null {
+  // A retry after a lost response may already have the requested source.
+  if (current === (edit.fromReserve ?? false)) return null
+  return current === edit.originalFromReserve ? null : "COST_EXPENSE_SOURCE_CHANGED"
+}
+
 export function drawPreviewError(
   preview: DrawPreview,
   reserve: Pick<Reserve, "id" | "amount">,

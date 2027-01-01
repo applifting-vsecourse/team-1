@@ -42,6 +42,7 @@
   "COST_EXPENSE_AMOUNT_TOO_HIGH": "Zadejte částku nejvýše 100 000 000 Kč.",
   "COST_EXPENSE_DATE_INVALID": "Zadejte datum ve formátu dd. mm. rrrr, např. 4. 5. 2011.",
   "COST_EXPENSE_RESERVE_MISSING": "Rozpočtová rezerva neexistuje. Nejdřív ji přidejte.",
+  "COST_EXPENSE_SOURCE_CHANGED": "Způsob úhrady výdaje se mezitím změnil. Zavřete dialog a znovu otevřete výdaj.",
   "COST_ITEM_AMOUNT_INVALID": "Zadejte částku v celých korunách, 0 nebo vyšší.",
   "COST_ITEM_AMOUNT_TOO_HIGH": "Zadejte částku nejvýše 100 000 000 Kč.",
   "COST_ITEM_CATEGORY_REQUIRED": "Vyberte kategorii.",

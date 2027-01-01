@@ -357,6 +357,29 @@ describe("CostsPage · budget reserve", () => {
     expect(writes).toEqual([])
   })
 
+  it.each(["desktop", "phone"])(
+    "dismisses the open %s menu when a refresh replaces the reserve",
+    async (layout) => {
+      const user = userEvent.setup()
+      const list = overview(reserveOf(100))
+      const writes = renderPage(list)
+      const costs =
+        layout === "phone"
+          ? await screen.findByRole("group", { name: "Costs" })
+          : await screen.findByRole("table")
+      await user.click(within(costs).getByRole("button", { name: "More actions: Budget reserve" }))
+      const close = await screen.findByRole("menuitem", { name: "Close reserve" })
+
+      Object.assign(list, overview({ ...reserveOf(1500), id: "replacement" }))
+      window.dispatchEvent(new Event("visibilitychange"))
+
+      await waitFor(() => expect(text(costs)).toContain("Left: CZK 1,500"))
+      expect(close).not.toBeInTheDocument()
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+      expect(writes).toEqual([])
+    },
+  )
+
   it("closes the displayed reserve and reports the server change after another draw", async () => {
     const user = userEvent.setup()
     const success = vi.spyOn(notify, "success")
@@ -483,7 +506,7 @@ describe("CostsPage · expense from the reserve", () => {
     ])
   })
 
-  it("has no choice without a reserve and sends the request as before", async () => {
+  it("has no choice without a reserve and omits the reserve flag", async () => {
     const { user, writes, dialog } = await open(overview(null), "Record expense: Bus")
 
     expect(dialog.queryByRole("checkbox", { name: "Pay from the budget reserve" })).toBeNull()
@@ -543,23 +566,30 @@ describe("CostsPage · expense from the reserve", () => {
     },
   )
 
-  it("keeps the same draft when the user switches to the reserve after a lost response", async () => {
-    const user = userEvent.setup()
-    const writes = renderPage(overview(reserveOf(100)), () => json({}, 502))
-    const table = within(await screen.findByRole("table"))
-    await user.click(table.getByRole("button", { name: "Record expense: Bus" }))
-    const dialog = within(await screen.findByRole("dialog"))
-    await user.type(dialog.getByLabelText("Amount (CZK) *"), "80")
-    const submit = dialog.getByRole("button", { name: "Record expense" })
-    await user.click(submit)
-    await dialog.findByRole("alert")
-    const first = writes[0]![2] as { draftKey: string }
-    expect(first.draftKey).toEqual(expect.any(String))
-    await user.click(dialog.getByRole("checkbox", { name: "Pay from the budget reserve" }))
-    await user.click(submit)
-    await waitFor(() => expect(writes).toHaveLength(2))
-    expect(writes[1]![2]).toMatchObject({ draftKey: first.draftKey, fromReserve: true })
-  })
+  it.each([true, false])(
+    "keeps the same draft when switching to the reserve after a lost response (reserve existed: %s)",
+    async (hasInitialReserve) => {
+      const user = userEvent.setup()
+      const list = overview(hasInitialReserve ? reserveOf(100) : null)
+      const writes = renderPage(list, () => {
+        list.reserve = reserveOf(100)
+        return json({}, 502)
+      })
+      const table = within(await screen.findByRole("table"))
+      await user.click(table.getByRole("button", { name: "Record expense: Bus" }))
+      const dialog = within(await screen.findByRole("dialog"))
+      await user.type(dialog.getByLabelText("Amount (CZK) *"), "80")
+      const submit = dialog.getByRole("button", { name: "Record expense" })
+      await user.click(submit)
+      await dialog.findByRole("alert")
+      const first = writes[0]![2] as { draftKey: string }
+      expect(first.draftKey).toEqual(expect.any(String))
+      await user.click(dialog.getByRole("checkbox", { name: "Pay from the budget reserve" }))
+      await user.click(submit)
+      await waitFor(() => expect(writes).toHaveLength(2))
+      expect(writes[1]![2]).toMatchObject({ draftKey: first.draftKey, fromReserve: true })
+    },
+  )
 
   it("warns about a possible overdraft if the draft lookup also fails", async () => {
     const user = userEvent.setup()
@@ -678,6 +708,41 @@ describe("CostsPage · changing a draw", () => {
     return { user, writes, table }
   }
 
+  it("keeps the original source when another organizer moves an expense to the reserve", async () => {
+    const user = userEvent.setup()
+    const list = overview(reserveOf(100))
+    const expense = draw("d1", 80, "Fuel", "bus")
+    list.categories[0]!.items[0]!.expenses = [{ ...expense, fromReserve: false }]
+    const writes = renderPage(list, () => {
+      Object.assign(list, overview(reserveOf(100, [expense])))
+      return json({ code: "COST_EXPENSE_SOURCE_CHANGED" }, 409)
+    })
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "Show expenses: Bus" }))
+    await user.click(table.getByRole("button", { name: "Edit expense: Fuel" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
+    await user.type(dialog.getByLabelText("Description"), " receipt")
+    const save = dialog.getByRole("button", { name: "Save" })
+    await user.click(save)
+
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "The funding source for this expense has changed. Close the dialog and reopen the expense.",
+    )
+    expect(writes).toEqual([
+      [
+        "PUT",
+        "cost-items/bus/expenses/d1",
+        expect.objectContaining({
+          description: "Fuel receipt",
+          originalFromReserve: false,
+          fromReserve: false,
+        }),
+      ],
+    ])
+    await user.click(save)
+    await waitFor(() => expect(writes).toEqual([writes[0], writes[0]]))
+  })
+
   it.each([
     ["bus", "cost-items/bus/expenses/d1"],
     [null, "expenses/d1"],
@@ -694,7 +759,11 @@ describe("CostsPage · changing a draw", () => {
     await user.click(dialog.getByRole("button", { name: "Save" }))
     await waitFor(() =>
       expect(writes).toEqual([
-        ["PUT", path, expect.objectContaining({ amount: 4750, fromReserve: false })],
+        [
+          "PUT",
+          path,
+          expect.objectContaining({ amount: 4750, fromReserve: false, originalFromReserve: true }),
+        ],
       ]),
     )
   })
@@ -756,6 +825,7 @@ describe("CostsPage · changing a draw", () => {
           expect.objectContaining({
             amount: 10,
             fromReserve: true,
+            originalFromReserve: true,
             reserveId: "reserve",
             reserveBalance: -25,
           }),

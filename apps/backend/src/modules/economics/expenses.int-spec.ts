@@ -361,6 +361,63 @@ describe("expenses of cost items (integration)", () => {
     expect((await listed(bus)).expenses).toHaveLength(2)
   })
 
+  it("keeps a single ordinary expense when a reserve appears after its response is lost", async () => {
+    const input = { amount: 80, draftKey: crypto.randomUUID() }
+    const first = await send("POST", unassigned(), olga, input)
+    expect(first.status).toBe(201)
+    const { id } = (await first.json()) as { id: string }
+    const reserveId = await addReserve(100)
+    const retry = await send("POST", unassigned(), olga, {
+      ...input,
+      fromReserve: true,
+      reserveId,
+      reserveBalance: 100,
+    })
+    expect(retry.status).toBe(409)
+    expect(await code(retry)).toBe("COST_EXPENSE_ALREADY_RECORDED")
+    expect(await overview()).toMatchObject({
+      unassignedExpenses: { expenses: [{ id }] },
+      reserve: { expenses: [] },
+      total: { paid: 80 },
+    })
+  })
+
+  it.each([true, false])(
+    "keeps a concurrent change of funding source when editing a description (item=%s)",
+    async (assigned) => {
+      const reserveId = await addReserve(100)
+      const path = assigned ? expenses(bus) : unassigned()
+      const input = { amount: 80, date: "2026-11-20", description: "Fuel" }
+      const created = await send("POST", path, olga, input)
+      expect(created.status).toBe(201)
+      const { id } = (await created.json()) as { id: string }
+      const edit = (body: object) => send("PUT", `${path}/${id}`, olga, { ...input, ...body })
+      const draw = { fromReserve: true, reserveId, reserveBalance: 100 }
+      const move = { ...draw, originalFromReserve: false }
+      expect((await edit(move)).status).toBe(200)
+      expect((await edit(move)).status).toBe(200)
+      const before = await overview()
+      expect(before.reserve?.expenses).toMatchObject([{ id, amount: 80 }])
+      const stale = await edit({
+        description: "New",
+        fromReserve: false,
+        originalFromReserve: false,
+      })
+      expect(stale.status).toBe(409)
+      expect(await code(stale)).toBe("COST_EXPENSE_SOURCE_CHANGED")
+      expect((await edit({ description: "Old client" })).status).toBe(409)
+      expect(await overview()).toEqual(before)
+
+      const undo = { fromReserve: false, originalFromReserve: true }
+      expect((await edit(undo)).status).toBe(200)
+      expect((await edit(undo)).status).toBe(200)
+      const reverse = await edit({ ...draw, description: "New", originalFromReserve: true })
+      expect(reverse.status).toBe(409)
+      expect(await code(reverse)).toBe("COST_EXPENSE_SOURCE_CHANGED")
+      expect((await overview()).reserve?.expenses).toEqual([])
+    },
+  )
+
   it("rejects draws with missing or stale previews and allows a confirmed overdraft", async () => {
     const reserveId = await addReserve(100)
     const draw = { amount: 80, fromReserve: true, reserveId, reserveBalance: 100 }
@@ -463,7 +520,12 @@ describe("expenses of cost items (integration)", () => {
     const [{ receipts }] = draws
     expect(receipts.map(({ fileName }) => fileName)).toEqual(["one.png", "two.png"])
     const edit = `${expenses()}/${created.id}`
-    const change = { amount: 120, date: payload.date, fromReserve: false }
+    const change = {
+      amount: 120,
+      date: payload.date,
+      fromReserve: false,
+      originalFromReserve: true,
+    }
     const blocked = await attachBatch("PUT", edit, [{ name: "third.png" }], {
       ...change,
       removeReceiptIds: [receipts[0].id],

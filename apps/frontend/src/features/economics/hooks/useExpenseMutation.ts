@@ -36,10 +36,8 @@ export function useExpenseMutation(
         await updateExpense(eventId, itemId, expenseId, input)
         return null
       }
-      // The first attempt may have committed before the user switched the source or removed a file.
-      if (input.fromReserve !== undefined || input.receipts?.length) {
-        draftKey.current ??= crypto.randomUUID()
-      }
+      // Even a receipt-free expense can be retried after another organizer adds a reserve.
+      draftKey.current ??= crypto.randomUUID()
       return createExpense(eventId, itemId, {
         ...input,
         removeReceiptKeys: undefined,

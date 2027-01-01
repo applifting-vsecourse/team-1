@@ -52,6 +52,14 @@ export class ExpenseRequestDto {
   @IsBoolean()
   fromReserve?: boolean
 
+  @ApiProperty({
+    required: false,
+    description: "Source when the edit dialog opened. Required to switch the funding source.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  originalFromReserve?: boolean
+
   @ApiProperty({ required: false, description: "Reserve shown when previewing a draw." })
   @IsOptional()
   @IsString()
