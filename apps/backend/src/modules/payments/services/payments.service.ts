@@ -12,6 +12,7 @@ import { RefundSource } from "@/modules/economics/domain/cancellation-fee"
 import { CancellationFeeService } from "@/modules/economics/services/cancellation-fee.service"
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { paymentSummary, PaymentSummary } from "@/modules/payments/domain/payment"
+import { matchesPaymentDueDates } from "@/modules/payments/domain/payment-due-dates"
 import {
   canReopenReconciliation,
   isManualReceiptId,
@@ -101,6 +102,8 @@ export class PaymentsService {
     if (original.cancelledAt !== null)
       throw new AppException(HttpStatus.CONFLICT, "PAYMENT_RECEIPT_ALREADY_CANCELLED")
     const result = computePaymentCorrectionPreview({
+      paymentPeriod: application.paymentPeriod,
+      previewedAt: new Date(),
       terms: application.terms.map((term) => ({
         ...term,
         payments: term.payments.filter((row) => row.cancelledAt === null),
@@ -319,6 +322,7 @@ export class PaymentsService {
     requestId: string,
     amountCzk: number,
     termId?: string,
+    expectedDueDates?: { termId: string; dueAt: string }[],
   ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
     const application = await this.repository.find(applicationId, organizationId)
@@ -342,6 +346,12 @@ export class PaymentsService {
         isRefund: original.amountCzk < 0,
       })
       if (!result) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if (
+        expectedDueDates &&
+        !result.replayed &&
+        !matchesPaymentDueDates(expectedDueDates, result.debt?.terms ?? [])
+      )
+        throw new AppException(HttpStatus.CONFLICT, "PAYMENT_DUE_DATE_CHANGED")
       await this.cancellationFees.assertPaymentsCoverFees(tx, applicationId)
     })
     this.emailQueue.kick()
