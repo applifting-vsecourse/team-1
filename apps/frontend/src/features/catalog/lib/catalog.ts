@@ -1,6 +1,11 @@
 import { formatDateRange, formatMonthRange } from "@/lib/date"
+import { isAwaitingLaunch } from "@/lib/public-registration"
 
-import type { Catalog, CatalogEvent } from "@/features/catalog/api/catalog"
+import type { Catalog, CatalogEvent, CatalogEventDetail } from "@/features/catalog/api/catalog"
+
+export function canApply(event: CatalogEventDetail): boolean {
+  return !event.registrationPaused && !isAwaitingLaunch(event)
+}
 
 /** The events of the chosen organization; without one, all of them. */
 export function eventsOf(catalog: Catalog, organizationId: string | undefined): CatalogEvent[] {

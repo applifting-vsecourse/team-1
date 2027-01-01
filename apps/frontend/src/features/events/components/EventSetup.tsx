@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { TaskCard } from "@/components/molecules/TaskCard"
 import { Button } from "@/components/ui/button"
+import { isAwaitingLaunch } from "@/lib/public-registration"
 import { cn } from "@/lib/utils"
 
 import { eventQueryOptions, type OrganizerEvent } from "@/features/events/api/events"
@@ -15,7 +16,6 @@ import { EventSetupStep } from "@/features/events/components/EventSetupStep"
 import { RegistrationOverviewStatus } from "@/features/events/components/RegistrationOverviewStatus"
 import { RegistrationSetupActions } from "@/features/events/components/RegistrationSetupActions"
 import { RegistrationShareLink } from "@/features/events/components/RegistrationShareLink"
-import { applicationLink } from "@/features/events/lib/application-link"
 import {
   canLaunchNow,
   registrationDate,
@@ -46,14 +46,15 @@ export function EventSetup({ eventId }: { eventId: string }) {
     !(event.registrationLaunchedAt && event.allTermsStarted) &&
     !(event.scheduledRegistrationAt && canLaunchNow(event))
 
+  const canShareBeforeLaunch = isAwaitingLaunch(event) && canLaunchNow(event)
+
   return (
     <div className={cn("flex flex-col gap-6", event.registrationPaused && "max-sm:gap-4")}>
       <RegistrationOverviewStatus event={event} />
-      {event.applicationsOpen ? (
+      {event.applicationsOpen || canShareBeforeLaunch ? (
         <RegistrationShareLink
           key={event.id}
-          link={applicationLink(event.publicToken)}
-          isPaused={event.registrationPaused}
+          event={event}
         />
       ) : null}
       {shouldShowChecklist ? <MissingSteps event={event} /> : null}

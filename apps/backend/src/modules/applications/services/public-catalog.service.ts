@@ -1,9 +1,11 @@
 import {
   Catalog,
   CatalogEventDetail,
+  CatalogPhoto,
   organizationsOf,
   toCatalogEvent,
 } from "@/modules/applications/domain/public-catalog"
+import { hasPublicRegistrationLink } from "@/modules/applications/domain/registration-launch"
 import { PublicCatalogRepository } from "@/modules/applications/repositories/public-catalog.repository"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
@@ -30,17 +32,19 @@ export class PublicCatalogService {
    */
   async getEvent(publicToken: string): Promise<CatalogEventDetail> {
     await this.registration.launchDue({ publicToken })
-    const event = await this.repository.findAccessible(publicToken)
-    if (!event) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+    const event = await this.repository.findDetailByToken(publicToken)
+    if (!event || !hasPublicRegistrationLink(event)) {
+      throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+    }
     return event
   }
 
-  async getPhoto(
-    publicToken: string,
-  ): Promise<{ contentType: string; data: Uint8Array; updatedAt: Date }> {
+  async getPhoto(publicToken: string): Promise<CatalogPhoto> {
     await this.registration.launchDue({ publicToken })
-    const photo = await this.repository.findAccessiblePhoto(publicToken)
-    if (!photo) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
-    return photo
+    const event = await this.repository.findPhotoByToken(publicToken)
+    if (!event || !hasPublicRegistrationLink(event)) {
+      throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+    }
+    return event.photo
   }
 }
