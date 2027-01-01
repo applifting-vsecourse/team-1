@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { currentLanguage } from "@/i18n"
 import { groupAmount } from "@/lib/amount"
 
-import type { IncomeValues } from "@/features/economics/components/IncomeCard/IncomeDialog/lib/income-form"
+import type { IncomeValues } from "@/features/economics/components/IncomeDialog/lib/income-form"
 
 export function IncomeFields({ control }: { control: Control<IncomeValues> }) {
   const { t } = useTranslation("economics")

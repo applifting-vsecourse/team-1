@@ -18,7 +18,7 @@ import {
   incomeDefaults,
   incomeSchema,
   type IncomeValues,
-} from "@/features/economics/components/IncomeCard/IncomeDialog/lib/income-form"
+} from "@/features/economics/components/IncomeDialog/lib/income-form"
 
 /** The form of a new or edited income and its saving. */
 export function useIncomeForm({

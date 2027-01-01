@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button"
 
 import type { Income } from "@/features/economics/api/costs"
 import { DeleteIncomeDialog } from "@/features/economics/components/IncomeCard/DeleteIncomeDialog"
-import { IncomeDialog } from "@/features/economics/components/IncomeCard/IncomeDialog/IncomeDialog"
 import { IncomeTable } from "@/features/economics/components/IncomeCard/IncomeTable"
+import { IncomeDialog } from "@/features/economics/components/IncomeDialog/IncomeDialog"
 import { returnFocus } from "@/features/economics/lib/focus"
 
 type OpenDialog = { type: "add" } | { type: "edit" | "delete"; income: Income }
