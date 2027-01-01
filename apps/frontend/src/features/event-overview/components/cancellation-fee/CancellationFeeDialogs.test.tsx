@@ -117,6 +117,61 @@ describe("CancellationFeeDialog", () => {
     expect(requests).toHaveLength(0)
   })
 
+  const submitRejected = async (response: Response) => {
+    const user = userEvent.setup()
+    const client = new QueryClient()
+    const dialog = (refundableCzk: number) => (
+      <QueryClientProvider client={client}>
+        <CancellationFeeDialog
+          application={application}
+          term={{ ...term, paidCzk: refundableCzk, owedCzk: -refundableCzk, refundableCzk }}
+          onClose={vi.fn()}
+        />
+      </QueryClientProvider>
+    )
+    const request = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(response)
+    const { rerender } = render(dialog(2000))
+    await user.click(screen.getByRole("button", { name: "Record amount" }))
+    await waitFor(() => expect(request).toHaveBeenCalledOnce())
+    await waitFor(() => expect(client.isMutating()).toBe(0))
+    return (limit: number) => rerender(dialog(limit))
+  }
+
+  it("drops the old server error when the limit changes and the amount is corrected", async () => {
+    const user = userEvent.setup()
+    const refresh = await submitRejected(
+      Response.json(
+        {
+          code: "CANCELLATION_FEE_EXCEEDS_OVERPAYMENT",
+          params: { maximum: "1500", context: "limit" },
+        },
+        { status: 409 },
+      ),
+    )
+    refresh(1500)
+    expect(await screen.findByRole("alert")).toHaveTextContent("You can keep at most CZK 1500.")
+
+    refresh(3000)
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument())
+    expect(screen.getByRole("dialog")).toHaveTextContent(`Overpayment: ${formatCzk(3000)}`)
+    const amount = screen.getByLabelText("Kept amount *")
+    expect(amount).toHaveValue("2,000")
+
+    await user.clear(amount)
+    await user.type(amount, "1000")
+    refresh(1500)
+    expect(screen.getByRole("dialog")).toHaveTextContent(`Overpayment: ${formatCzk(1500)}`)
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
+  it("keeps an unrelated server error when the limit changes", async () => {
+    const refresh = await submitRejected(Response.json({ code: "FORBIDDEN" }, { status: 403 }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("You don't have access to this.")
+
+    refresh(3000)
+    expect(screen.getByRole("alert")).toHaveTextContent("You don't have access to this.")
+  })
+
   it("edits an existing amount up to what the term holds and offers to delete it", async () => {
     const user = userEvent.setup()
     const onDelete = vi.fn()
