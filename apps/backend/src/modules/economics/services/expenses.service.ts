@@ -58,11 +58,11 @@ export class ExpensesService {
     user: Identity,
     eventId: string,
     draftKey: string,
-  ): Promise<{ id: string | null }> {
+  ): Promise<{ expectedId: string; id: string | null }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const id = expenseDraftId(organizationId, eventId, draftKey)
-    const saved = await this.expenses.findDraft(organizationId, eventId, id)
-    return { id: saved?.id ?? null }
+    const expectedId = expenseDraftId(organizationId, eventId, draftKey)
+    const saved = await this.expenses.findDraft(organizationId, eventId, expectedId)
+    return { expectedId, id: saved?.id ?? null }
   }
 
   /** Records an expense; without a date it is today's in Prague. */

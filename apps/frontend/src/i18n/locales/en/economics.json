@@ -98,6 +98,7 @@
     "label": "Category",
     "total": "Total in selection"
   },
+  "changeUnconfirmed": "We couldn't confirm the change. Check the costs overview.",
   "closed": {
     "badge": "Closed",
     "closed": "Item closed · Event costs {{change}}",
@@ -189,6 +190,7 @@
     "recordedChanged": "Expense recorded · Event costs {{change}}",
     "reserveLeft": "Left in the reserve: {{amount}}",
     "reserveOverdraw": "Reserve overdraft: {{amount}}",
+    "saveUnconfirmed": "We couldn't confirm whether the expense was saved. Check the costs overview before recording it again.",
     "saved": "Expense saved",
     "unassigned": "Expenses without a cost item"
   },
@@ -261,7 +263,6 @@
     "add": "Add reserve",
     "addConflict": "A reserve has already been added. Close this dialog and check the latest costs.",
     "addTitle": "Add reserve",
-    "addUnconfirmed": "We couldn't confirm whether the reserve was saved. Close this dialog and check the costs overview.",
     "amountInvalid": "Enter a whole amount in CZK.",
     "amountLabel": "Reserve amount (CZK) *",
     "amountTooHigh": "The amount can be at most CZK 100,000,000.",
@@ -285,6 +286,7 @@
     "overdrawn": "Overdrawn: {{amount}}",
     "remaining": "Left: {{amount}}",
     "reopen": "Reopen reserve",
+    "saveUnconfirmed": "We couldn't confirm whether the reserve was saved. Close this dialog and check the costs overview.",
     "saved": "Reserve saved",
     "submit": "Save",
     "title": "Budget reserve"

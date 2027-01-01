@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
+import { translatedErrorMessage } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 
 import {
@@ -33,7 +34,7 @@ export function useCostClosing(eventId: string) {
       )
     },
     onError: (error) => {
-      notify.error(error.message)
+      notify.error(translatedErrorMessage(error) ?? t("changeUnconfirmed"))
     },
     // A concurrent edit can also make a rejected change leave the list out of date.
     onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),

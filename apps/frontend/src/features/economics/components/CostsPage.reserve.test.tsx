@@ -65,17 +65,22 @@ const overview = (reserve: Reserve | null): CostOverview => {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
 
+type DraftLookup = { id: string | null; expectedId: string }
+
 function renderPage(
-  list: CostOverview,
+  list: CostOverview | (() => Promise<CostOverview>),
   onWrite?: (request: Request) => Response,
-  findDraft?: (key: string) => string | null | Promise<string | null>,
+  findDraft?: (key: string) => DraftLookup | Promise<DraftLookup>,
 ) {
   const writes: [string, string, unknown][] = []
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
     const key = request.url.split("/expense-drafts/")[1]
-    if (key) return json({ id: (await findDraft?.(key)) ?? null })
-    if (request.method === "GET") return json(request.url.endsWith("/cost-categories") ? [] : list)
+    if (key) return json((await findDraft?.(key)) ?? { id: null, expectedId: "unrecorded" })
+    if (request.method === "GET") {
+      if (request.url.endsWith("/cost-categories")) return json([])
+      return json(typeof list === "function" ? await list() : list)
+    }
     const body: unknown =
       request.body === null
         ? undefined
@@ -304,6 +309,20 @@ describe("CostsPage · budget reserve", () => {
     )
   })
 
+  it("keeps gateway errors out of the Czech reserve form", async () => {
+    await i18n.changeLanguage("cs")
+    const user = userEvent.setup()
+    renderPage(overview(reserveOf(100)), () => new Response("Bad Gateway", { status: 502 }))
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "Další akce: Rozpočtová rezerva" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Upravit rezervu" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Upravit rezervu" }))
+    await user.click(dialog.getByRole("button", { name: "Uložit" }))
+    const alert = await dialog.findByRole("alert")
+    expect(alert).toHaveTextContent("Nepodařilo se ověřit, zda se rezerva uložila.")
+    expect(alert).not.toHaveTextContent(/Bad Gateway|Request failed|\/economics\/reserve/)
+  })
+
   it("keeps the original edit target after the list refreshes with a replacement", async () => {
     const user = userEvent.setup()
     const list = overview({ ...reserveOf(100), id: "original" })
@@ -373,6 +392,16 @@ describe("CostsPage · budget reserve", () => {
       expect(screen.getByRole("button", { name: "More actions" })).toHaveFocus()
     },
   )
+
+  it("shows a translated fallback when the deletion response has no known code", async () => {
+    const user = userEvent.setup()
+    renderPage(overview(reserveOf(100)), () => json({ message: "Bad Gateway" }, 502))
+    const dialog = await openDelete(user)
+    await user.click(dialog.getByRole("button", { name: "Delete" }))
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "We couldn't confirm the change. Check the costs overview.",
+    )
+  })
 
   it("keeps the confirmed reserve ID and amount when a failed deletion refreshes the list", async () => {
     const user = userEvent.setup()
@@ -531,6 +560,22 @@ describe("CostsPage · budget reserve", () => {
     )
   })
 
+  it("translates a network failure while closing the reserve", async () => {
+    const user = userEvent.setup()
+    const error = vi.spyOn(notify, "error")
+    renderPage(overview(reserveOf(100)), () => {
+      throw new TypeError("Failed to fetch")
+    })
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "More actions: Budget reserve" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Close reserve" }))
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith(
+        "We couldn't confirm the change. Check the costs overview.",
+      ),
+    )
+  })
+
   it("does not claim a cost increase when another organizer already reopened the reserve", async () => {
     const user = userEvent.setup()
     const success = vi.spyOn(notify, "success")
@@ -650,7 +695,7 @@ describe("CostsPage · expense from the reserve", () => {
       const user = userEvent.setup()
       const success = vi.spyOn(notify, "success")
       const list = overview(reserveOf(100))
-      const lookup = Promise.withResolvers<string | null>()
+      const lookup = Promise.withResolvers<DraftLookup>()
       const findDraft = vi.fn(() => lookup.promise)
       const writes = renderPage(
         list,
@@ -682,7 +727,7 @@ describe("CostsPage · expense from the reserve", () => {
       expect(await table.findByText("Left: CZK 20")).toBeInTheDocument()
       expect(dialog.queryByText(/Reserve overdraft:/)).toBeNull()
       expect(submit).toBeDisabled()
-      lookup.resolve("saved")
+      lookup.resolve({ id: "saved", expectedId: "saved" })
       expect(await dialog.findByText(/Left in the reserve: CZK 100/)).toBeVisible()
       expect(submit).toBeEnabled()
       expect(dialog.queryByText(/Reserve overdraft:/)).toBeNull()
@@ -690,6 +735,49 @@ describe("CostsPage · expense from the reserve", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
       expect(writes).toEqual([writes[0], writes[0]])
       expect(success).toHaveBeenCalledWith("Expense saved")
+    },
+  )
+
+  it.each([504, 408])(
+    "counts a draw once when it commits between the draft lookup and the overview after HTTP %i",
+    async (status) => {
+      const user = userEvent.setup()
+      const checked = Promise.withResolvers<void>()
+      const findDraft = vi.fn(() => {
+        checked.resolve()
+        return { id: null, expectedId: "saved" }
+      })
+      const readOverview = vi
+        .fn(async () => {
+          await checked.promise
+          return overview(reserveOf(100, [draw("saved", 80, "Fuel", null)]))
+        })
+        .mockResolvedValueOnce(overview(reserveOf(100)))
+      const writes = renderPage(
+        readOverview,
+        () =>
+          writes.length === 1
+            ? json({}, status)
+            : json({ id: "saved", replayed: true, forecastChange: 0 }, 201),
+        findDraft,
+      )
+      const table = within(await screen.findByRole("table"))
+      await user.click(table.getByRole("button", { name: "Record expense: Budget reserve" }))
+      const dialog = within(await screen.findByRole("dialog"))
+      await user.type(dialog.getByLabelText("Amount (CZK) *"), "80")
+      await user.type(dialog.getByLabelText("Description"), "Fuel")
+      const submit = dialog.getByRole("button", { name: "Record expense" })
+      await user.click(submit)
+      expect(await dialog.findByRole("alert")).toHaveTextContent(
+        "We couldn't confirm whether the expense was saved.",
+      )
+      expect(findDraft).toHaveBeenCalledWith((writes[0]![2] as { draftKey: string }).draftKey)
+      expect(await table.findByText("Left: CZK 20")).toBeInTheDocument()
+      expect(await dialog.findByText(/Left in the reserve: CZK 100/)).toBeVisible()
+      expect(dialog.queryByText(/overdraft/i)).toBeNull()
+      await user.click(submit)
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+      expect(writes).toEqual([writes[0], writes[0]])
     },
   )
 

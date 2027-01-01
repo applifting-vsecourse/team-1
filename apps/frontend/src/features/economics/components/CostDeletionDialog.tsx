@@ -10,6 +10,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { translatedErrorMessage } from "@/lib/api-client"
 
 // Figma (Design system v2): #815 Dialog · Smazat položku? · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-49148 (360 px: node-id=27774-49238)
 export function CostDeletionDialog({
@@ -51,7 +52,7 @@ export function CostDeletionDialog({
         </DialogDescription>
         {error && !isBlocked ? (
           <Alert variant="destructive">
-            <AlertTitle>{error.message}</AlertTitle>
+            <AlertTitle>{translatedErrorMessage(error) ?? t("changeUnconfirmed")}</AlertTitle>
           </Alert>
         ) : null}
         <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-none [&>button]:min-h-12">

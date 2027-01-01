@@ -681,21 +681,23 @@ describe("expenses of cost items (integration)", () => {
         draftKey: crypto.randomUUID(),
         receiptKeys: withReceipt ? [crypto.randomUUID()] : undefined,
       }
-      const save = (draftKey = input.draftKey) =>
+      const save = (draftKey = input.draftKey): Promise<Response> =>
         withReceipt
           ? attachBatch("POST", path, [{ name: "fuel.png" }], { ...input, draftKey })
           : send("POST", path, olga, { ...input, draftKey })
-      const lookup = () =>
+      const lookup = (): Promise<Response> =>
         send("GET", `/organizer/events/${eventId}/expense-drafts/${input.draftKey}`, olga)
+      const beforeSave = await (await lookup()).json()
       const first = await save()
       expect(first.status).toBe(201)
       const { id } = (await first.json()) as { id: string }
-      expect(await (await lookup()).json()).toEqual({ id })
+      expect(beforeSave).toEqual({ id: null, expectedId: id })
+      expect(await (await lookup()).json()).toEqual({ id, expectedId: id })
       expect(await (await save()).json()).toEqual({ id, replayed: true, forecastChange: 0 })
       const [{ version, receipts }] = (await overview()).reserve!.expenses
       expect(receipts).toHaveLength(withReceipt ? 1 : 0)
       expect((await deleteExpense(`${path}/${id}`, version)).status).toBe(204)
-      expect(await (await lookup()).json()).toEqual({ id: null })
+      expect(await (await lookup()).json()).toEqual({ id: null, expectedId: id })
       for (const retry of [
         await save(),
         await send("POST", unassigned(), olga, {
@@ -727,13 +729,16 @@ describe("expenses of cost items (integration)", () => {
       receiptKeys: [crypto.randomUUID(), crypto.randomUUID()],
     }
     const create = (): Promise<Response> => attachBatch("POST", expenses(), files, payload)
-    const lookup = (key = payload.draftKey) =>
+    const lookup = (key = payload.draftKey): Promise<Response> =>
       send("GET", `/organizer/events/${eventId}/expense-drafts/${key}`, olga)
-    expect(await (await lookup()).json()).toEqual({ id: null })
+    const beforeSave = await (await lookup()).json()
     const created = (await (await create()).json()) as { id: string; forecastChange: number }
     expect(created.forecastChange).toBe(20)
-    expect(await (await lookup()).json()).toEqual({ id: created.id })
-    expect(await (await lookup(crypto.randomUUID())).json()).toEqual({ id: null })
+    expect(beforeSave).toEqual({ id: null, expectedId: created.id })
+    expect(await (await lookup()).json()).toEqual({ id: created.id, expectedId: created.id })
+    const other = (await (await lookup(crypto.randomUUID())).json()) as { expectedId: string }
+    expect(other).toEqual({ id: null, expectedId: expect.any(String) })
+    expect(other.expectedId).not.toBe(created.id)
     const changed = await attachBatch("POST", expenses(), files, { ...payload, fromReserve: false })
     expect(changed.status).toBe(409)
     expect(await code(changed)).toBe("COST_EXPENSE_ALREADY_RECORDED")

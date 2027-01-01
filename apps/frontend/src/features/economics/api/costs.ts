@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { env } from "@/config/env"
 import type { Language } from "@/i18n"
-import { api, apiErrorCode } from "@/lib/api-client"
+import { api, apiErrorCode, HTTPError } from "@/lib/api-client"
 import { eventKeys } from "@/lib/queryKeys"
 
 export const COST_CALCULATIONS = ["FIXED", "PER_PARTICIPANT", "PER_COUNT"] as const
@@ -151,7 +151,7 @@ const categoriesSchema = z.array(
 )
 const savedSchema = z.object({ id: z.string() })
 const closingSchema = z.object({ forecastChange: z.number().int() })
-const draftSchema = z.object({ id: z.string().nullable() })
+const draftSchema = z.object({ expectedId: z.string().min(1) })
 const recordedSchema = savedSchema.extend({
   /** How much the new expense added to the costs of the event (D-211). */
   forecastChange: z.number().int(),
@@ -198,6 +198,10 @@ type ExpenseUpdate = ExpenseInput & {
 
 export type Income = z.infer<typeof incomeSchema>
 export type IncomeInput = Pick<Income, "name" | "amount" | "date">
+
+// Timeouts and lost responses can reach the form before the server commits the write.
+export const isUnconfirmedWrite = (error: Error) =>
+  !(error instanceof HTTPError) || error.response.status >= 500 || error.response.status === 408
 
 export const costKeys = {
   items: (eventId: string) => [...eventKeys.detail(eventId), "cost-items"] as const,

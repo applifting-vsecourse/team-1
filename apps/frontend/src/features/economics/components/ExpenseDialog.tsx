@@ -36,6 +36,7 @@ import {
 import { useBlockStrayFileDrop } from "@/hooks/useBlockStrayFileDrop"
 import { currentLanguage } from "@/i18n"
 import { groupAmount, groupAmountInput, MAX_AMOUNT_CZK, parseAmount } from "@/lib/amount"
+import { translatedErrorMessage } from "@/lib/api-client"
 import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
@@ -316,7 +317,9 @@ export function ExpenseDialog({
             <p className="text-sm text-muted-foreground">{t("dialog.requiredNote")}</p>
             {mutation.isError && !receiptError ? (
               <Alert variant="destructive">
-                <AlertTitle>{mutation.error.message}</AlertTitle>
+                <AlertTitle>
+                  {translatedErrorMessage(mutation.error) ?? t("expense.saveUnconfirmed")}
+                </AlertTitle>
               </Alert>
             ) : null}
             <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-none [&>button]:min-h-12">

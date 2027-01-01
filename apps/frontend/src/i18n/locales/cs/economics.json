@@ -98,6 +98,7 @@
     "label": "Kategorie",
     "total": "Celkem ve výběru"
   },
+  "changeUnconfirmed": "Nepodařilo se ověřit, zda se změna provedla. Zkontrolujte přehled nákladů.",
   "closed": {
     "badge": "Uzavřeno",
     "closed": "Položka uzavřena · Náklady akce {{change}}",
@@ -189,6 +190,7 @@
     "recordedChanged": "Výdaj zapsán · Náklady akce {{change}}",
     "reserveLeft": "Zbývá v rezervě: {{amount}}",
     "reserveOverdraw": "Přečerpání rezervy: {{amount}}",
+    "saveUnconfirmed": "Nepodařilo se ověřit, zda se výdaj uložil. Před novým zápisem zkontrolujte přehled nákladů.",
     "saved": "Výdaj uložen",
     "unassigned": "Výdaje bez položky"
   },
@@ -261,7 +263,6 @@
     "add": "Přidat rezervu",
     "addConflict": "Rezerva už byla přidána. Zavřete dialog a zkontrolujte aktuální přehled nákladů.",
     "addTitle": "Přidat rezervu",
-    "addUnconfirmed": "Nepodařilo se ověřit, zda se rezerva uložila. Zavřete dialog a zkontrolujte přehled nákladů.",
     "amountInvalid": "Zadejte celou částku v Kč.",
     "amountLabel": "Výše rezervy (Kč) *",
     "amountTooHigh": "Částka může být nejvýše 100 000 000 Kč.",
@@ -285,6 +286,7 @@
     "overdrawn": "Přečerpáno: {{amount}}",
     "remaining": "Zbývá: {{amount}}",
     "reopen": "Znovu otevřít rezervu",
+    "saveUnconfirmed": "Nepodařilo se ověřit, zda se rezerva uložila. Zavřete dialog a zkontrolujte přehled nákladů.",
     "saved": "Rezerva uložena",
     "submit": "Uložit",
     "title": "Rozpočtová rezerva"

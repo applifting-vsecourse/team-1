@@ -146,6 +146,9 @@ export class ExpenseIdResponseDto {
 }
 
 export class ExpenseDraftResponseDto {
+  @ApiProperty({ description: "Stable expense ID for this draft, even before the write commits." })
+  expectedId!: string
+
   @ApiProperty({
     type: String,
     nullable: true,

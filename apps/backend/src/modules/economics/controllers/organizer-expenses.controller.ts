@@ -50,7 +50,7 @@ export class OrganizerExpensesController {
 
   @Get("expense-drafts/:draftKey")
   @Header("Cache-Control", "private, no-store")
-  @ApiOperation({ summary: "Find the expense saved by a draft after a lost response" })
+  @ApiOperation({ summary: "Identify a draft in the costs overview after a lost response" })
   @ApiResponse({ status: 200, type: ExpenseDraftResponseDto })
   findDraft(
     @User() user: Identity,

@@ -7,10 +7,15 @@ import { z } from "zod"
 
 import { currentLanguage } from "@/i18n"
 import { groupAmount, MAX_AMOUNT_CZK, parseAmount } from "@/lib/amount"
-import { apiErrorCode, HTTPError } from "@/lib/api-client"
+import { apiErrorCode, translatedErrorMessage } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 
-import { costKeys, saveReserve, type OriginalReserve } from "@/features/economics/api/costs"
+import {
+  costKeys,
+  isUnconfirmedWrite,
+  saveReserve,
+  type OriginalReserve,
+} from "@/features/economics/api/costs"
 
 type Values = { amount: string }
 
@@ -47,9 +52,7 @@ export function useReserveForm(
   const { error } = mutation
   const hasConflict = hasSeenReserve || apiErrorCode(error) === "COST_RESERVE_CHANGED"
   // Even an empty overview cannot distinguish a failed write from a lost reply followed by deletion.
-  const isUnconfirmed =
-    error !== null &&
-    (!(error instanceof HTTPError) || error.response.status >= 500 || error.response.status === 408)
+  const isUnconfirmed = error !== null && isUnconfirmedWrite(error)
   const isBlocked =
     !original && (mutation.isIdle || mutation.isError) && (hasConflict || isUnconfirmed)
   const submit = form.handleSubmit(async (values) => {
@@ -66,7 +69,7 @@ export function useReserveForm(
   const isPending = mutation.isPending || form.formState.isSubmitting
 
   const errorMessage = isBlocked
-    ? t(hasConflict ? "reserve.addConflict" : "reserve.addUnconfirmed")
-    : error?.message
+    ? t(hasConflict ? "reserve.addConflict" : "reserve.saveUnconfirmed")
+    : error && (translatedErrorMessage(error) ?? t("reserve.saveUnconfirmed"))
   return { form, language, submit, isPending, isBlocked, errorMessage }
 }

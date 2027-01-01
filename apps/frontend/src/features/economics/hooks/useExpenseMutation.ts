@@ -2,13 +2,14 @@ import { useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { currentLanguage } from "@/i18n"
-import { apiErrorCode, HTTPError } from "@/lib/api-client"
+import { apiErrorCode } from "@/lib/api-client"
 
 import {
   costKeys,
   costOverviewQueryOptions,
   createExpense,
   expenseDraftQueryOptions,
+  isUnconfirmedWrite,
   updateExpense,
   type Expense,
   type ExpenseInput,
@@ -29,9 +30,10 @@ export function useExpenseMutation(
   const draftKey = useRef<string | undefined>(undefined)
   const [unconfirmedKey, setUnconfirmedKey] = useState<string | null>(null)
   const draft = useQuery(expenseDraftQueryOptions(eventId, unconfirmedKey))
-  const drawId = expense?.id ?? draft.data?.id
+  // The write can commit between the draft lookup and the overview. Only the overview decides
+  // whether this draft's amount is already included in the paid total.
+  const drawId = expense?.id ?? draft.data?.expectedId
   const drawn = reserve?.expenses.find(({ id }) => id === drawId)?.amount ?? 0
-  // Editing or retrying replaces the draw already included in the paid total.
   const reserveBalance = reserve ? reserve.amount - reserve.paid + drawn : 0
   const mutation = useMutation({
     mutationFn: async (input: ExpenseInput) => {
@@ -55,8 +57,7 @@ export function useExpenseMutation(
       })
     },
     onError: (error, input) => {
-      if (!input.fromReserve || !draftKey.current) return
-      if (error instanceof HTTPError && error.response.status < 500) return
+      if (!input.fromReserve || !draftKey.current || !isUnconfirmedWrite(error)) return
       // Identical amounts, dates and receipts can belong to different drafts.
       setUnconfirmedKey(draftKey.current)
     },
@@ -73,7 +74,7 @@ export function useExpenseMutation(
     mutation,
     preview: { reserveId, reserveBalance },
     selectReserve: () => setReserveId(reserve?.id),
-    isCheckingDraw: unconfirmedKey !== null && !draft.data?.id && draft.isFetching,
-    isDrawUnknown: draft.isError && !draft.data?.id,
+    isCheckingDraw: unconfirmedKey !== null && !drawId && draft.isFetching,
+    isDrawUnknown: draft.isError && !drawId,
   }
 }
