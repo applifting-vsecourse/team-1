@@ -212,7 +212,6 @@ export function CostsPage({
                 onClick={open}
               >
                 <Plus aria-hidden />
-                <Plus aria-hidden />
                 {t("add")}
               </Button>
             )}

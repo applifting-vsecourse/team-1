@@ -432,7 +432,9 @@ describe("CostsPage", () => {
       expect(
         screen.getByRole("button", { name: "Manage categories" }).querySelector("svg"),
       ).toBeNull()
-      expect(screen.getByRole("button", { name: "Add item" }).querySelector("svg")).toBeTruthy()
+      expect(screen.getByRole("button", { name: "Add item" }).querySelectorAll("svg")).toHaveLength(
+        1,
+      )
       if (hasReserve) {
         expect(screen.queryByRole("button", { name: "More actions" })).toBeNull()
       } else {
