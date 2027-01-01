@@ -95,7 +95,7 @@ export function PaymentsOverviewPage({
           spreadsheet={spreadsheet}
         />
         {data.lastStatementUploadedAt ? (
-          <p className="text-right text-muted-foreground lg:w-full">
+          <p className="text-right text-sm text-muted-foreground lg:w-full">
             {t("paymentsOverview.lastStatement", {
               date: formatDate(data.lastStatementUploadedAt),
             })}
