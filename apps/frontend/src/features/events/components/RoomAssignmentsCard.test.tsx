@@ -1199,6 +1199,25 @@ describe("room assignment", () => {
     await waitFor(() => expect(put).toHaveBeenCalledWith(bedPath, { json: { roomId: "r1" } }))
   })
 
+  it("keeps the team identity together between the drag handle and menu", async () => {
+    data.rooms[0]!.team = [member]
+    const user = renderCard()
+    const [toggle] = await screen.findAllByRole("button", {
+      name: /Participants · Participants: 1 · Team: 1/,
+    })
+    await user.click(toggle!)
+    const [handle] = await screen.findAllByRole("button", { name: "Drag team member Marie Veselá" })
+    const identity = handle!.nextElementSibling!
+    expect(identity).toHaveTextContent(member.name)
+    expect(identity).toHaveTextContent(member.function)
+    expect(identity).toHaveTextContent("Team")
+    expect(
+      within(identity.nextElementSibling as HTMLElement).getByRole("button", {
+        name: "Actions for team member Marie Veselá",
+      }),
+    ).toBeEnabled()
+  })
+
   it("confirms locks once and requires explicit approval after a team capacity warning", async () => {
     data.rooms[0]!.team = [member]
     data.rooms[0]!.isLocked = true
