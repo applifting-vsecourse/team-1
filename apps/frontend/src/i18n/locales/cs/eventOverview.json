@@ -847,6 +847,7 @@
     "dueOn": "Splatnost",
     "empty": "Žádné přihlášky neodpovídají filtru",
     "error": "Platby se nepodařilo načíst",
+    "lastStatement": "Poslední výpis: {{date}}",
     "list": "Platby podle přihlášky a termínu",
     "noApplications": "Zatím nejsou potvrzené přihlášky",
     "overdueCount_few": "{{count}} přihlášky v termínu",

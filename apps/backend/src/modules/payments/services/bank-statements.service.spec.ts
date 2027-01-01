@@ -148,6 +148,7 @@ describe("BankStatementsService.import e-mails (#737)", () => {
           terms: [{ termId: "term1", termNumber: 1, status: "CONFIRMED", owedCzk: 300 }],
         }),
         saveMatched,
+        markStatementUploaded: jest.fn(),
       },
       kick,
     )
@@ -158,5 +159,16 @@ describe("BankStatementsService.import e-mails (#737)", () => {
     })
     expect(saveMatched).toHaveBeenCalledTimes(2)
     expect(kick).toHaveBeenCalledTimes(1)
+  })
+
+  it("keeps the earlier upload date when the import fails on a row", async () => {
+    const markStatementUploaded = jest.fn()
+    const service = build(
+      { find: jest.fn().mockRejectedValue(new Error("down")), markStatementUploaded },
+      jest.fn(),
+    )
+
+    await expect(service.import(user, "e1", statement, "cs")).rejects.toThrow("down")
+    expect(markStatementUploaded).not.toHaveBeenCalled()
   })
 })
