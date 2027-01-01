@@ -1,5 +1,5 @@
 import type { ListedCostItem, Reserve, ReserveExpense } from "@/features/economics/api/costs"
-import type { ExpenseActions } from "@/features/economics/components/ExpenseRows"
+import type { ExpenseActions } from "@/features/economics/components/ExpenseRows/types"
 
 export type ReserveActions = ExpenseActions & {
   /** Opens „Zapsat výdaj“ without an item and with the reserve ticked. */
