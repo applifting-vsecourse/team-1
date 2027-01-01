@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { RefreshCw } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -43,7 +42,6 @@ export function ScenarioView({ overview }: { overview: CostOverview }) {
               setChanges({})
             }}
           >
-            <RefreshCw aria-hidden />
             {t("scenarios.reset")}
           </Button>
         </div>

@@ -1,4 +1,4 @@
-import { Ellipsis, Lock, Pencil, Plus, Trash2, Undo2 } from "lucide-react"
+import { Ellipsis } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import {
@@ -40,7 +40,7 @@ export function ItemMenu({
         <Button
           data-cost-item={item.id}
           variant="ghost"
-          size="icon"
+          size="icon-sm"
           className={className}
           aria-label={t("actions.menu", { name: item.name })}
         >
@@ -59,7 +59,6 @@ export function ItemMenu({
               actions.onSetClosed(item, false)
             }}
           >
-            <Undo2 aria-hidden />
             {t("actions.reopen")}
           </DropdownMenuItem>
         ) : (
@@ -72,7 +71,6 @@ export function ItemMenu({
                   actions.onRecord(item)
                 }}
               >
-                <Plus aria-hidden />
                 {t("expense.record")}
               </DropdownMenuItem>
             ) : null}
@@ -82,7 +80,6 @@ export function ItemMenu({
                 actions.onEdit(item)
               }}
             >
-              <Pencil aria-hidden />
               {t("actions.edit")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -92,7 +89,6 @@ export function ItemMenu({
                 actions.onSetClosed(item, true)
               }}
             >
-              <Lock aria-hidden />
               {t("actions.close")}
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -102,7 +98,6 @@ export function ItemMenu({
                 actions.onDelete(item)
               }}
             >
-              <Trash2 aria-hidden />
               {t("actions.delete")}
             </DropdownMenuItem>
           </>
