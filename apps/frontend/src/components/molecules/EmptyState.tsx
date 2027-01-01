@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { LogoSymbol } from "@/components/atoms/Logo"
+import { LogoSymbol } from "@/components/atoms/LogoSymbol"
 import { cn } from "@/lib/utils"
 
 type EmptyStateProps = {

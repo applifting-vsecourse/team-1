@@ -5,9 +5,9 @@ import { ROUTES } from "@/app/routes"
 import { Button } from "@/components/ui/button"
 
 import { CardFooterLinks } from "@/features/auth/components/CardFooterLinks"
-import { LinkSent } from "@/features/auth/components/LinkSent"
+import { LinkSent } from "@/features/auth/components/LinkSent/LinkSent"
 import { RequestMagicLinkForm } from "@/features/auth/components/RequestMagicLinkForm"
-import { SignInWithRedirect } from "@/features/auth/components/SignInWithRedirect"
+import { SignInWithRedirect } from "@/features/auth/components/SignInWithRedirect/SignInWithRedirect"
 
 type Mode = {
   kind: "password" | "link" | "sent"
