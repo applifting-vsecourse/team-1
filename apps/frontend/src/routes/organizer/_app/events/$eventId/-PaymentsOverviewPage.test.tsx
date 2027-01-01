@@ -131,6 +131,7 @@ const paymentApplication = (applicationId: string, owedCzk: number) => ({
   email: "participant@example.com",
   phone: null,
   isEditable: false,
+  hasPendingReminders: false,
   paymentReminderDisabledAt: null,
   paymentReminderDisabledByName: null,
   bankAccount: "123456789/0000",
@@ -190,6 +191,7 @@ function renderPage(
         },
         debtorCount: 2,
         overdueCount: 1,
+        hasPendingReminders: false,
         entries: visibleEntries,
       }),
       {

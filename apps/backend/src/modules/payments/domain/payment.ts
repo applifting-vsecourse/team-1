@@ -60,6 +60,7 @@ export type PaymentTerm = {
 }
 
 export type PaymentApplication = {
+  hasPendingReminders: boolean
   id: string
   eventId: string
   eventName: string

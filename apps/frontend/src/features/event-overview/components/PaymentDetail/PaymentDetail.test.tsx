@@ -133,6 +133,7 @@ const application = (
     phone: "+420777123456",
     pronouns: null,
     isEditable: true,
+    hasPendingReminders: false,
     paymentReminderDisabledAt: null,
     paymentReminderDisabledByName: null,
     bankAccount: "123456789/0000",

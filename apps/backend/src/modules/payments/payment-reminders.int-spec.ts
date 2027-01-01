@@ -119,6 +119,40 @@ describe("payment reminders", () => {
     await prisma?.$disconnect()
   })
 
+  it("reports active reminder jobs even when a terminal job retains its reservation", async () => {
+    const { applicationId, applicationTermId, email } = await overdueApplication()
+    await prisma.applicationTerm.update({
+      where: { id: applicationTermId },
+      data: { paymentReminderSentAt: new Date() },
+    })
+    const job = await prisma.emailJob.create({
+      data: {
+        organizationId,
+        eventId,
+        applicationId,
+        recipient: email,
+        locale: "cs",
+        template: "PAYMENT_OVERDUE",
+        dedupeKey: randomUUID(),
+        nextAttemptAt: new Date(Date.now() + DAY),
+      },
+    })
+    for (const status of ["PENDING", "SENDING", "UNCERTAIN", "SENT"] as const) {
+      await prisma.emailJob.update({
+        where: { id: job.id },
+        data: { status, lockedAt: new Date() },
+      })
+      const hasPendingReminders = status === "PENDING" || status === "SENDING"
+      for (const path of [
+        `/events/${eventId}/payments`,
+        `/applications/${applicationId}/payments`,
+      ]) {
+        const response = await call("GET", path)
+        expect(await response.json()).toMatchObject({ hasPendingReminders })
+      }
+    }
+  })
+
   it("sends the reminder by hand and lets the organizer repeat it on purpose", async () => {
     const { email, applicationTermId } = await overdueApplication()
     const response = await call("POST", `/events/${eventId}/payment-reminders`, {

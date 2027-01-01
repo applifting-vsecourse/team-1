@@ -90,6 +90,7 @@ const paymentApplication = (refundableCzk: number): PaymentApplication => ({
   email: "adam@example.com",
   phone: null,
   isEditable: false,
+  hasPendingReminders: false,
   paymentReminderDisabledAt: null,
   paymentReminderDisabledByName: null,
   bankAccount: "123456789/0000",

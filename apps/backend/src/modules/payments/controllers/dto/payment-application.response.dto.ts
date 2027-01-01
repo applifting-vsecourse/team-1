@@ -128,6 +128,7 @@ export class PaymentApplicationResponseDto {
     description: "Term a refund is offered for first (the most overpaid); null = refund disabled.",
   })
   refundableTermId!: string | null
+  @ApiProperty() hasPendingReminders!: boolean
   @ApiProperty({ type: [PaymentTermResponseDto] }) terms!: PaymentTermResponseDto[]
   @ApiProperty({ type: [PaymentResponseDto], description: "Receipts, oldest first." })
   payments!: PaymentResponseDto[]
@@ -157,6 +158,7 @@ export class PaymentApplicationResponseDto {
       amountOwedCzk: application.amountOwedCzk,
       payableCzk: application.payableCzk,
       refundableTermId: application.refundableTermId,
+      hasPendingReminders: application.hasPendingReminders,
       terms: application.terms.map((term) => ({
         termId: term.termId,
         termNumber: term.termNumber,

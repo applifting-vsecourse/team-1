@@ -22,9 +22,15 @@ export class PaymentOverviewService {
     )
   }
 
-  async get(user: Identity, eventId: string): Promise<PaymentOverview> {
+  async get(
+    user: Identity,
+    eventId: string,
+  ): Promise<PaymentOverview & { hasPendingReminders: boolean }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const data = await this.repository.find(eventId, organizationId)
-    return paymentOverview(data.terms, data.paymentPeriod, new Date())
+    return {
+      ...paymentOverview(data.terms, data.paymentPeriod, new Date()),
+      hasPendingReminders: data.hasPendingReminders,
+    }
   }
 }

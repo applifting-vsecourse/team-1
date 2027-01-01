@@ -67,6 +67,7 @@ const application: PaymentApplication = {
   phone: null,
   pronouns: null,
   isEditable: true,
+  hasPendingReminders: false,
   paymentReminderDisabledAt: null,
   paymentReminderDisabledByName: null,
   bankAccount: "123456789/0000",

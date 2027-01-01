@@ -42,6 +42,7 @@ const application = (terms: PaymentTerm[]): PaymentApplication => ({
   lastName: "Test",
   individualAccommodation: false,
   accommodationRequest: null,
+  hasPendingReminders: false,
   paymentReminderDisabledAt: null,
   paymentReminderDisabledByName: null,
   birthDate: new Date("2011-05-04"),

@@ -10,6 +10,7 @@ import {
   OutstandingOverpaymentTerm,
   PaymentOverviewTerm,
 } from "@/modules/overview/domain/payment-overview"
+import { PENDING_REMINDER_SELECT } from "@/modules/payments/repositories/pending-reminder.select"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
@@ -57,13 +58,17 @@ export class PaymentOverviewRepository {
   async find(
     eventId: string,
     organizationId: string,
-  ): Promise<{ paymentPeriod: PaymentPeriod; terms: PaymentOverviewTerm[] }> {
+  ): Promise<{
+    hasPendingReminders: boolean
+    paymentPeriod: PaymentPeriod
+    terms: PaymentOverviewTerm[]
+  }> {
     // One snapshot: a period read before a change would misdate a confirmation read after it.
     const [event, rows] = await this.prisma.$transaction(
       [
         this.prisma.event.findFirst({
           where: { id: eventId, organizationId },
-          select: PAYMENT_PERIOD_SELECT,
+          select: { ...PAYMENT_PERIOD_SELECT, emailJobs: PENDING_REMINDER_SELECT },
         }),
         this.prisma.applicationTerm.findMany({
           where: { organizationId, status: "CONFIRMED", application: { eventId } },
@@ -104,6 +109,7 @@ export class PaymentOverviewRepository {
     )
     if (!event) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     return {
+      hasPendingReminders: event.emailJobs.length > 0,
       paymentPeriod: toPaymentPeriod(event),
       terms: rows.map((row) => ({
         applicationTermId: row.id,

@@ -54,15 +54,19 @@ export class PaymentOverviewResponseDto {
   @ApiProperty() totalDebtCzk!: number
   @ApiProperty() debtorCount!: number
   @ApiProperty() overdueCount!: number
+  @ApiProperty() hasPendingReminders!: boolean
   @ApiProperty({ type: [PaymentOverviewEntryDto] }) entries!: PaymentOverviewEntryDto[]
 
-  static fromDomain(data: PaymentOverview): PaymentOverviewResponseDto {
+  static fromDomain(
+    data: PaymentOverview & { hasPendingReminders: boolean },
+  ): PaymentOverviewResponseDto {
     return {
       totalDebtCzk: data.totalDebtCzk,
       debtByFilter: data.debtByFilter,
       remindedDebtorCount: data.remindedDebtorCount,
       debtorCount: data.debtorCount,
       overdueCount: data.overdueCount,
+      hasPendingReminders: data.hasPendingReminders,
       entries: data.entries.map((entry) => ({
         ...entry,
         startsOn: entry.startsOn.toISOString().slice(0, 10),

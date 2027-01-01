@@ -71,6 +71,7 @@ const paymentOf = (count: number) => {
     email: "eva.mala@example.cz",
     phone: null,
     isEditable: true,
+    hasPendingReminders: false,
     paymentReminderDisabledAt: null,
     paymentReminderDisabledByName: null,
     bankAccount: "123456789/0100",

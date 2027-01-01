@@ -36,10 +36,12 @@ import {
   paymentReceivedMessage,
   planPaymentConfirmations,
 } from "@/modules/payments/domain/payment-confirmation"
+import { PENDING_REMINDER_SELECT } from "@/modules/payments/repositories/pending-reminder.select"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
 const include = {
+  emailJobs: PENDING_REMINDER_SELECT,
   event: { select: { name: true, ...PAYMENT_PERIOD_SELECT } },
   organization: { select: { bankAccount: true } },
   paymentReminderDisabledBy: { select: { name: true } },
@@ -79,6 +81,7 @@ const toDomain = (row: Row): PaymentApplication => ({
   pronouns: row.pronouns,
   individualAccommodation: row.individualAccommodation,
   accommodationRequest: row.accommodationRequest,
+  hasPendingReminders: row.emailJobs.length > 0,
   paymentReminderDisabledAt: row.paymentReminderDisabledAt,
   paymentReminderDisabledByName: row.paymentReminderDisabledBy?.name ?? null,
   birthDate: row.birthDate,

@@ -5,7 +5,10 @@ import { api } from "@/lib/api-client"
 
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
+import { reminderRefetchInterval } from "./reminderDelivery"
+
 export const paymentApplicationSchema = z.object({
+  hasPendingReminders: z.boolean(),
   id: z.string(),
   eventId: z.string(),
   eventName: z.string(),
@@ -124,10 +127,7 @@ export const correctionPreviewQueryOptions = (
 export const paymentQueryOptions = (id: string) =>
   queryOptions({
     queryKey: overviewKeys.paymentsOf(id),
-    refetchInterval: ({ state: { data } }) =>
-      data?.terms.some((term) => term.paymentReminderSentAt && !term.paymentReminderDeliveredAt)
-        ? 5_000
-        : false,
+    refetchInterval: reminderRefetchInterval,
     queryFn: async () => paymentApplicationSchema.parse(await api.get(path(id)).json()),
   })
 
