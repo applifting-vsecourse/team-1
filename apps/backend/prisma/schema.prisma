@@ -225,6 +225,7 @@ model Organization {
   costCategories   CostCategory[]
   costItems        CostItem[]
   expenses         Expense[]
+  recordedExpenseDrafts RecordedExpenseDraft[]
   eventReserves    EventReserve[]
   incomeItems     IncomeItem[]
   cancellationFeeEntries CancellationFeeEntry[]
@@ -323,6 +324,19 @@ model EventReserve {
   updatedAt      DateTime     @default(now()) @updatedAt
 
   @@map("event_reserve")
+}
+
+/// A lost response can be retried even after the expense and its receipts have been deleted.
+/// Only the event-scoped digest of the draft key needs to survive that deletion.
+model RecordedExpenseDraft {
+  id             String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  event          Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId        String
+
+  @@index([eventId])
+  @@map("recorded_expense_draft")
 }
 
 /// A real expense of an event, recorded by hand (US-818).
@@ -549,6 +563,7 @@ model Event {
   costCategories CostCategory[]
   costItems    CostItem[]
   expenses     Expense[]
+  recordedExpenseDrafts RecordedExpenseDraft[]
   reserve      EventReserve?
   incomeItems IncomeItem[]
 

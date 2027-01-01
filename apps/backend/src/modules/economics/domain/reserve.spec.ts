@@ -218,10 +218,21 @@ describe("changing a reserve and its draws (D-396)", () => {
     },
   )
 
-  it("allows deletion only before any draws or after all of them have been removed", () => {
-    expect(reserveDeletionError(0)).toBeNull()
-    expect(reserveDeletionError(1)).toBe("COST_RESERVE_HAS_EXPENSES")
+  it("only deletes an unused reserve at the confirmed amount, even when closed", () => {
+    expect(reserveDeletionError(reserve(0), 0, 0)).toBeNull()
+    expect(reserveDeletionError(reserve(100, new Date()), 0, 100)).toBeNull()
+    expect(reserveDeletionError(reserve(25_000), 0, 100)).toBe("COST_RESERVE_CHANGED")
+    expect(reserveDeletionError(reserve(0), 0, 100)).toBe("COST_RESERVE_CHANGED")
+    expect(reserveDeletionError(reserve(100), 0, 0)).toBe("COST_RESERVE_CHANGED")
+    expect(reserveDeletionError(reserve(100), 1, 0)).toBe("COST_RESERVE_HAS_EXPENSES")
   })
+
+  it.each([undefined, 0.5, -1, MAX_RESERVE_AMOUNT_CZK + 1])(
+    "rejects deletion with original amount %p",
+    (originalAmount) => {
+      expect(reserveDeletionError(reserve(0), 0, originalAmount)).toBe("VALIDATION_FAILED")
+    },
+  )
 
   it("requires an open reserve to write a draw", () => {
     const open = reserve(0)

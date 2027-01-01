@@ -4,10 +4,10 @@ import {
   checkExpense,
   drawPreviewError,
   Expense,
+  expenseDraftReplayError,
   expenseEditError,
   expenseUpdate,
   expenseVersionError,
-  matchesDraft,
   MAX_EXPENSE_DESCRIPTION_LENGTH,
 } from "./expense"
 
@@ -223,7 +223,7 @@ describe("drawPreviewError", () => {
   })
 })
 
-describe("matchesDraft", () => {
+describe("expenseDraftReplayError", () => {
   const existing = {
     ...expense("item", 120),
     receipts: [
@@ -236,27 +236,41 @@ describe("matchesDraft", () => {
     legacy: undefined,
     removeIds: [],
   }
+  it("rejects a used draft whose expense is gone", () => {
+    expect(expenseDraftReplayError(null, "item", existing, changes)).toBe("COST_EXPENSE_DELETED")
+  })
   it("recognizes an exact replay including the receipt order", () => {
     expect(
-      matchesDraft(existing, "item", { ...existing, date: new Date(existing.date) }, changes),
-    ).toBe(true)
+      expenseDraftReplayError(
+        existing,
+        "item",
+        { ...existing, date: new Date(existing.date) },
+        changes,
+      ),
+    ).toBeNull()
     expect(
-      matchesDraft(existing, "item", existing, {
+      expenseDraftReplayError(existing, "item", existing, {
         ...changes,
         additions: [...changes.additions].reverse(),
       }),
-    ).toBe(false)
-    expect(matchesDraft(existing, "item", existing, { ...changes, additions: [] })).toBe(false)
+    ).toBe("COST_EXPENSE_ALREADY_RECORDED")
+    expect(expenseDraftReplayError(existing, "item", existing, { ...changes, additions: [] })).toBe(
+      "COST_EXPENSE_ALREADY_RECORDED",
+    )
   })
   it("rejects a changed item, amount, funding source, description or day", () => {
-    expect(matchesDraft(existing, null, existing, changes)).toBe(false)
+    expect(expenseDraftReplayError(existing, null, existing, changes)).toBe(
+      "COST_EXPENSE_ALREADY_RECORDED",
+    )
     for (const edit of [
       { amount: 200 },
       { fromReserve: true },
       { description: "other" },
       { date: day("2026-11-21") },
     ]) {
-      expect(matchesDraft(existing, "item", { ...existing, ...edit }, changes)).toBe(false)
+      expect(expenseDraftReplayError(existing, "item", { ...existing, ...edit }, changes)).toBe(
+        "COST_EXPENSE_ALREADY_RECORDED",
+      )
     }
   })
 })

@@ -19,6 +19,7 @@ import {
   costOverviewQueryOptions,
   type Expense,
   type ListedCostItem,
+  type OriginalReserve,
   type Reserve,
 } from "@/features/economics/api/costs"
 import { AddReserveMenu } from "@/features/economics/components/AddReserveMenu"
@@ -50,7 +51,7 @@ type OpenDialog =
       isFromReserve?: boolean
     }
   | { kind: "reserve"; reserve?: Reserve }
-  | { kind: "deleteReserve"; reserveId: string }
+  | { kind: "deleteReserve"; reserve: OriginalReserve }
   | { kind: "editExpense" | "deleteExpense"; item: ListedCostItem | null; expense: Expense }
 
 /** The controls the focus goes back to after a dialog, the first one that is still there. */
@@ -373,7 +374,10 @@ export function CostsPage({
                         setDialog({ kind: "reserve", reserve })
                       },
                       onDelete: () => {
-                        setDialog({ kind: "deleteReserve", reserveId: reserve.id })
+                        setDialog({
+                          kind: "deleteReserve",
+                          reserve: { id: reserve.id, amount: reserve.amount },
+                        })
                       },
                       onSetClosed: (isClosed) => {
                         closing.mutate({ reserve, isClosed })
@@ -461,8 +465,8 @@ export function CostsPage({
       ) : dialog?.kind === "deleteReserve" ? (
         <DeleteReserveDialog
           eventId={eventId}
-          reserveId={dialog.reserveId}
-          hasDraws={reserve?.id === dialog.reserveId && reserve.expenses.length > 0}
+          reserve={dialog.reserve}
+          hasDraws={reserve?.id === dialog.reserve.id && reserve.expenses.length > 0}
           onClose={close}
           onCloseAutoFocus={focusBack}
         />

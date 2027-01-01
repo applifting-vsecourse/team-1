@@ -131,19 +131,21 @@ export function drawPreviewError(
     : "COST_RESERVE_CHANGED"
 }
 
-/** An upload ID includes the selected bytes, so order and IDs suffice to compare attachments. */
-export function matchesDraft(
-  existing: Expense,
+/** A previously recorded draft can only confirm the original write, even after deletion. */
+export function expenseDraftReplayError(
+  existing: Expense | null,
   costItemId: string | null,
   expense: ExpenseInput,
   receipts: ReceiptChanges,
-): boolean {
-  return (
+): ErrorCode | null {
+  if (!existing) return "COST_EXPENSE_DELETED"
+  // An upload ID includes the selected bytes, so order and IDs suffice to compare attachments.
+  const matches =
     existing.costItemId === costItemId &&
     sameExpense(existing, expense) &&
     existing.receipts.length === receipts.additions.length &&
     existing.receipts.every((file, index) => file.id === receipts.additions[index]?.id)
-  )
+  return matches ? null : "COST_EXPENSE_ALREADY_RECORDED"
 }
 
 /** The calendar day written as `yyyy-MM-dd`, or null when it is not a real one. */

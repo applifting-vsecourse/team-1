@@ -146,7 +146,11 @@ export class ExpenseIdResponseDto {
 }
 
 export class ExpenseDraftResponseDto {
-  @ApiProperty({ type: String, nullable: true, description: "Null until the draft is saved." })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: "Null if never saved or since deleted.",
+  })
   id!: string | null
 }
 

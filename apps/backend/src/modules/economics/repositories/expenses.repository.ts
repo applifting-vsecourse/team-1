@@ -108,6 +108,20 @@ export class ExpensesRepository {
     })
   }
 
+  /** The claim commits with the expense, but survives deletion of the expense or its item. */
+  async claimDraft(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    id: string,
+  ): Promise<boolean> {
+    const { count } = await prismaTransaction(tx).recordedExpenseDraft.createMany({
+      data: { id, organizationId, eventId },
+      skipDuplicates: true,
+    })
+    return count === 1
+  }
+
   async insert(
     scope: ExpenseKeyScope,
     expense: ExpenseInput,

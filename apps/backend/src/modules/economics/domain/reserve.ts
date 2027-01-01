@@ -24,8 +24,15 @@ export const checkReserve = (input: {
 }
 
 /** Every draw is strictly positive, including draws without an item (D-396). */
-export const reserveDeletionError = (drawn: number): ErrorCode | null =>
-  drawn > 0 ? "COST_RESERVE_HAS_EXPENSES" : null
+export function reserveDeletionError(
+  current: Reserve,
+  drawn: number,
+  originalAmount: number | undefined,
+): ErrorCode | null {
+  if (drawn > 0) return "COST_RESERVE_HAS_EXPENSES"
+  if ("error" in checkReserve({ amount: originalAmount })) return "VALIDATION_FAILED"
+  return current.amount === originalAmount ? null : "COST_RESERVE_CHANGED"
+}
 
 export type OriginalReserve = { reserveId?: string; originalAmount?: unknown }
 

@@ -47,14 +47,21 @@ export class ReserveService {
     })
   }
 
-  async delete(user: Identity, eventId: string, reserveId: string): Promise<void> {
+  async delete(
+    user: Identity,
+    eventId: string,
+    reserveId: string,
+    originalAmount: number | undefined,
+  ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     // A draw takes the same lock, so it cannot appear between the check and deletion.
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const current = await this.reserves.findByEvent(eventId, organizationId, tx)
       // Another organizer may have replaced the reserve since the confirmation opened.
       if (!current || current.id !== reserveId) throw this.forbidden()
-      const error = reserveDeletionError(await this.reserves.drawn(tx, eventId, organizationId))
+      const drawn = await this.reserves.drawn(tx, eventId, organizationId)
+      const error = reserveDeletionError(current, drawn, originalAmount)
+      if (error === "VALIDATION_FAILED") throw new AppException(HttpStatus.BAD_REQUEST, error)
       if (error) throw new AppException(HttpStatus.CONFLICT, error)
       await this.reserves.delete(tx, eventId, organizationId, reserveId)
     })

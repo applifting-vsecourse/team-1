@@ -5,11 +5,11 @@ import {
   checkExpense,
   DrawPreview,
   drawPreviewError,
+  expenseDraftReplayError,
   expenseEditError,
   ExpenseInput,
   expenseUpdate,
   expenseVersionError,
-  matchesDraft,
   OriginalExpense,
   StoredExpense,
 } from "@/modules/economics/domain/expense"
@@ -89,12 +89,14 @@ export class ExpensesService {
     if (receipts.removeIds.length)
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
     return this.unitOfWork.forEvent(eventId, async (tx) => {
-      const existing = draftId
-        ? await this.expenses.findDraft(organizationId, eventId, draftId, tx)
-        : null
-      if (existing && !matchesDraft(existing, itemId, expense, receipts)) throw this.changed()
-      // Other expenses may have changed the forecast since the original write.
-      if (existing) return { id: existing.id, replayed: true, forecastChange: 0 }
+      // The event may have disappeared while the draft was waiting for its lock.
+      if (!(await this.reserves.eventExists(tx, eventId, organizationId))) throw this.forbidden()
+      if (draftId && !(await this.expenses.claimDraft(tx, organizationId, eventId, draftId))) {
+        const existing = await this.expenses.findDraft(organizationId, eventId, draftId, tx)
+        this.assertCurrent(expenseDraftReplayError(existing, itemId, expense, receipts))
+        // Other expenses may have changed the forecast since the original write.
+        return { id: draftId, replayed: true, forecastChange: 0 }
+      }
       const scope = { eventId, organizationId, costItemId: itemId }
       let forecast = expense.amount
       if (itemId !== null) {
@@ -245,10 +247,6 @@ export class ExpensesService {
     const checked = checkExpense(input, defaultDate)
     if ("error" in checked) throw new AppException(HttpStatus.BAD_REQUEST, checked.error)
     return checked.expense
-  }
-
-  private changed(): AppException {
-    return new AppException(HttpStatus.CONFLICT, "COST_EXPENSE_ALREADY_RECORDED")
   }
 
   /** The item has to be reopened before its expenses change (D-212). */

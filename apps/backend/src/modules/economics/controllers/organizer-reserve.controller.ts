@@ -20,7 +20,7 @@ import {
   UsePipes,
   ValidationPipe,
 } from "@nestjs/common"
-import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
+import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("economics")
 @Controller("organizer/events/:eventId/economics/reserve")
@@ -54,14 +54,23 @@ export class OrganizerReserveController {
   @Delete()
   @HttpCode(204)
   @ApiOperation({ summary: "Delete the budget reserve when nothing has been drawn (D-396)" })
+  @ApiQuery({
+    name: "originalAmount",
+    type: Number,
+    description: "Whole CZK when the confirmation opened.",
+  })
   @ApiResponse({ status: 204 })
-  @ApiResponse({ status: 409, description: "COST_RESERVE_HAS_EXPENSES" })
+  @ApiResponse({ status: 400, description: "VALIDATION_FAILED" })
+  @ApiResponse({ status: 409, description: "COST_RESERVE_HAS_EXPENSES or COST_RESERVE_CHANGED" })
   delete(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Query("reserveId") reserveId: string,
+    @Query("originalAmount") originalAmount: string,
   ): Promise<void> {
-    return this.reserve.delete(user, eventId, reserveId)
+    // Number alone would treat an empty query parameter as confirmation of a zero reserve.
+    const amount = /^(0|[1-9]\d*)$/.test(originalAmount) ? Number(originalAmount) : undefined
+    return this.reserve.delete(user, eventId, reserveId, amount)
   }
 
   @Post("close")

@@ -177,6 +177,7 @@ export type ListedCostItem = CostOverview["categories"][number]["items"][number]
 export type ExpenseReceipt = z.infer<typeof receiptSchema>
 export type Expense = z.infer<typeof expenseSchema>
 export type Reserve = z.infer<typeof reserveSchema>
+export type OriginalReserve = Pick<Reserve, "id" | "amount">
 export type ReserveExpense = Reserve["expenses"][number]
 /** What the organizer enters, for a new expense and for a change of one. */
 export type ExpenseInput = Omit<Expense, "id" | "version" | "receipts"> & {
@@ -260,11 +261,7 @@ export const setCostItemClosed = async (eventId: string, itemId: string, isClose
 
 const reservePath = (eventId: string) => `organizer/events/${eventId}/economics/reserve`
 
-export const saveReserve = async (
-  eventId: string,
-  amount: number,
-  original?: Pick<Reserve, "id" | "amount">,
-) => {
+export const saveReserve = async (eventId: string, amount: number, original?: OriginalReserve) => {
   const json = { amount, reserveId: original?.id, originalAmount: original?.amount }
   return savedSchema.parse(await api.put(reservePath(eventId), { json }).json())
 }
@@ -275,8 +272,10 @@ export const setReserveClosed = async (eventId: string, reserveId: string, isClo
     .forecastChange
 }
 
-export const deleteReserve = async (eventId: string, reserveId: string) => {
-  await api.delete(reservePath(eventId), { searchParams: { reserveId } })
+export const deleteReserve = async (eventId: string, original: OriginalReserve) => {
+  await api.delete(reservePath(eventId), {
+    searchParams: { reserveId: original.id, originalAmount: original.amount },
+  })
 }
 
 const expensesPath = (eventId: string, itemId: string | null) => {

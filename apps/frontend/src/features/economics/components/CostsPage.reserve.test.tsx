@@ -300,12 +300,12 @@ describe("CostsPage · budget reserve", () => {
     },
   )
 
-  it("keeps the confirmed reserve ID when a failed deletion refreshes the list", async () => {
+  it("keeps the confirmed reserve ID and amount when a failed deletion refreshes the list", async () => {
     const user = userEvent.setup()
     const list = overview({ ...reserveOf(20_000), id: "original" })
-    const targets: (string | null)[] = []
+    const targets: Record<string, string>[] = []
     renderPage(list, (request) => {
-      targets.push(new URL(request.url).searchParams.get("reserveId"))
+      targets.push(Object.fromEntries(new URL(request.url).searchParams))
       Object.assign(list, overview({ ...reserveOf(25_000), id: "replacement" }))
       return json({ code: "FORBIDDEN" }, 403)
     })
@@ -313,7 +313,36 @@ describe("CostsPage · budget reserve", () => {
     await user.click(dialog.getByRole("button", { name: "Delete" }))
     expect(await dialog.findByRole("alert")).toBeVisible()
     await user.click(dialog.getByRole("button", { name: "Delete" }))
-    await waitFor(() => expect(targets).toEqual(["original", "original"]))
+    const confirmed = { reserveId: "original", originalAmount: "20000" }
+    await waitFor(() => expect(targets).toEqual([confirmed, confirmed]))
+  })
+
+  it("requires a fresh confirmation to delete the same reserve after its amount changes", async () => {
+    const user = userEvent.setup()
+    const list = overview(reserveOf(0))
+    const amounts: (string | null)[] = []
+    renderPage(list, (request) => {
+      amounts.push(new URL(request.url).searchParams.get("originalAmount"))
+      if (amounts.length === 1) return json({ code: "COST_RESERVE_CHANGED" }, 409)
+      Object.assign(list, overview(null))
+      return new Response(null, { status: 204 })
+    })
+    const table = within(await screen.findByRole("table"))
+    const row = table.getByRole("row", { name: /^Budget reserve/ })
+    const dialog = await openDelete(user)
+    Object.assign(list, overview(reserveOf(25_000)))
+    window.dispatchEvent(new Event("visibilitychange"))
+    await waitFor(() => expect(text(row)).toContain("CZK 25,000"))
+
+    await user.click(dialog.getByRole("button", { name: "Delete" }))
+    expect(await dialog.findByText(/The reserve has changed/)).toBeVisible()
+    expect(dialog.queryByRole("button", { name: "Delete" })).toBeNull()
+    expect(amounts).toEqual(["0"])
+    await user.click(dialog.getByText("Close"))
+    const fresh = await openDelete(user)
+    await user.click(fresh.getByRole("button", { name: "Delete" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(amounts).toEqual(["0", "25000"])
   })
 
   it("explains why a phone user cannot delete a reserve with draws", async () => {

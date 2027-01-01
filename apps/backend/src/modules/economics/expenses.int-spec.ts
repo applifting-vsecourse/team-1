@@ -556,7 +556,8 @@ describe("expenses of cost items (integration)", () => {
       fromReserve: false,
     }
     expect((await send("PUT", path, olga, undo)).status).toBe(200)
-    expect((await send("DELETE", `${reservePath()}?reserveId=${first}`, olga)).status).toBe(204)
+    const remove = `${reservePath()}?reserveId=${first}&originalAmount=100`
+    expect((await send("DELETE", remove, olga)).status).toBe(204)
     const second = await addReserve(100)
     const move = {
       ...input,
@@ -659,6 +660,57 @@ describe("expenses of cost items (integration)", () => {
       const current = (await overview()).reserve
       expect(current).toMatchObject({ paid: 25_000, overdrawn: 5000 })
       expect(current?.expenses).toHaveLength(2)
+    },
+  )
+
+  it.each([
+    { withReceipt: false, assigned: false },
+    { withReceipt: true, assigned: false },
+    { withReceipt: false, assigned: true },
+    { withReceipt: true, assigned: true },
+  ])(
+    "never restores a deleted draw (receipt=$withReceipt, item=$assigned)",
+    async ({ withReceipt, assigned }) => {
+      const path = assigned ? expenses() : unassigned()
+      const input = {
+        amount: 80,
+        date: "2026-11-20",
+        fromReserve: true,
+        reserveId: await addReserve(100),
+        reserveBalance: 100,
+        draftKey: crypto.randomUUID(),
+        receiptKeys: withReceipt ? [crypto.randomUUID()] : undefined,
+      }
+      const save = (draftKey = input.draftKey) =>
+        withReceipt
+          ? attachBatch("POST", path, [{ name: "fuel.png" }], { ...input, draftKey })
+          : send("POST", path, olga, { ...input, draftKey })
+      const lookup = () =>
+        send("GET", `/organizer/events/${eventId}/expense-drafts/${input.draftKey}`, olga)
+      const first = await save()
+      expect(first.status).toBe(201)
+      const { id } = (await first.json()) as { id: string }
+      expect(await (await lookup()).json()).toEqual({ id })
+      expect(await (await save()).json()).toEqual({ id, replayed: true, forecastChange: 0 })
+      const [{ version, receipts }] = (await overview()).reserve!.expenses
+      expect(receipts).toHaveLength(withReceipt ? 1 : 0)
+      expect((await deleteExpense(`${path}/${id}`, version)).status).toBe(204)
+      expect(await (await lookup()).json()).toEqual({ id: null })
+      for (const retry of [
+        await save(),
+        await send("POST", unassigned(), olga, {
+          ...input,
+          receiptKeys: undefined,
+          fromReserve: false,
+        }),
+      ]) {
+        expect(retry.status).toBe(409)
+        expect(await code(retry)).toBe("COST_EXPENSE_DELETED")
+      }
+      expect((await overview()).reserve).toMatchObject({ paid: 0, expenses: [] })
+      expect(await prisma.expenseReceipt.count({ where: { expenseId: id } })).toBe(0)
+      expect((await save(crypto.randomUUID())).status).toBe(201)
+      expect((await overview()).reserve).toMatchObject({ paid: 80 })
     },
   )
 

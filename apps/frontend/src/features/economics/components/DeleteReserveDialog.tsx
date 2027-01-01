@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import { apiErrorCode } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 
-import { costKeys, deleteReserve } from "@/features/economics/api/costs"
+import { costKeys, deleteReserve, type OriginalReserve } from "@/features/economics/api/costs"
 
 import { CostDeletionDialog } from "./CostDeletionDialog"
 
@@ -12,13 +12,13 @@ import { CostDeletionDialog } from "./CostDeletionDialog"
 // Figma (Design system v2): #815 Dialog · Smazat položku? · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-49148 (360 px: node-id=27774-49238)
 export function DeleteReserveDialog({
   eventId,
-  reserveId,
+  reserve,
   hasDraws,
   onClose,
   onCloseAutoFocus,
 }: {
   eventId: string
-  reserveId: string
+  reserve: OriginalReserve
   hasDraws: boolean
   onClose: () => void
   onCloseAutoFocus: (event: Event) => void
@@ -26,23 +26,28 @@ export function DeleteReserveDialog({
   const { t } = useTranslation(["economics", "errors"])
   const client = useQueryClient()
   const mutation = useMutation({
-    mutationFn: () => deleteReserve(eventId, reserveId),
+    mutationFn: () => deleteReserve(eventId, reserve),
     onSuccess: () => {
       notify.success(t("reserve.deleted"))
     },
     onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })
-  // Another organizer may have drawn from the reserve since the list was loaded.
-  const isBlocked = hasDraws || apiErrorCode(mutation.error) === "COST_RESERVE_HAS_EXPENSES"
+  const error = apiErrorCode(mutation.error)
+  const hasExpenses = hasDraws || error === "COST_RESERVE_HAS_EXPENSES"
+  const hasChanged = error === "COST_RESERVE_CHANGED"
 
   return (
     <CostDeletionDialog
       title={t("reserve.deleteTitle")}
       description={
-        isBlocked ? t("errors:COST_RESERVE_HAS_EXPENSES") : t("reserve.deleteDescription")
+        hasExpenses
+          ? t("errors:COST_RESERVE_HAS_EXPENSES")
+          : hasChanged
+            ? t("errors:COST_RESERVE_CHANGED")
+            : t("reserve.deleteDescription")
       }
       confirmLabel={t("delete.confirm")}
-      isBlocked={isBlocked}
+      isBlocked={hasExpenses || hasChanged}
       isPending={mutation.isPending}
       error={mutation.error}
       onConfirm={() => mutation.mutate(undefined, { onSuccess: onClose })}
