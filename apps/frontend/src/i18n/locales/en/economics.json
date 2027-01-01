@@ -69,7 +69,6 @@
     "refundTitle": "Record refund",
     "refundTooHigh": "The refunded amount cannot be higher than the kept amount of {{amount}}.",
     "refundTooHighTotal": "The refunded amount cannot be higher than the overpayment and the kept amount together: {{amount}}.",
-    "refunded": "Refund recorded",
     "save": "Save",
     "saveFailed": "The kept amount could not be saved.",
     "saved": "Kept amount saved",

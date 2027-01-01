@@ -15,6 +15,8 @@ describe("contextBalances", () => {
     ["the kept amount of a split without an overpayment", { split: opened }, opened],
     ["nothing next to a split line that has both", { split: moved }, null],
     ["nothing after a failure", { limit: moved, hasProblem: true }, null],
+    ["nothing next to a limit that is the kept amount alone", { limit: opened }, null],
+    ["the split read after a refused write", { split: opened, hasProblem: true }, opened],
   ])("shows %s", (_, state, expected) => {
     expect(contextBalances({ ...base, ...state })).toEqual(expected)
   })

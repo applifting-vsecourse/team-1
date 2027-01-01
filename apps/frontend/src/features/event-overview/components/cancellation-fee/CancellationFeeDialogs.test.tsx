@@ -267,8 +267,8 @@ describe("RetainedRefundDialog", () => {
       ),
     ).toBeInTheDocument()
     expect(screen.getByLabelText("Refund *")).toHaveAttribute("aria-invalid", "true")
-    // The limit agrees with the amounts read on opening, so they stay as drawn.
-    expect(screen.getByRole("dialog")).toHaveTextContent("Kept:")
+    // Without an overpayment the term's line does not repeat the limit.
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Kept:")
     // The limit is said once, under the field.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Record refund" })).toBeDisabled()
@@ -589,6 +589,82 @@ describe("RetainedRefundDialog", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent(
       `Overpayment: ${formatCzk(500)} · Kept: ${formatCzk(1500)}`,
     )
+  })
+
+  /** 1,500 previewed with an overpayment of 1,000; another organizer then returns all of it. */
+  const before = {
+    overpaymentCzk: 1000,
+    retainedCzk: 2000,
+    fromRetainedCzk: 500,
+    overpaymentAfterCzk: 0,
+    retainedAfterCzk: 1500,
+  }
+  const emptied = {
+    ...before,
+    overpaymentCzk: 0,
+    fromRetainedCzk: 1500,
+    retainedAfterCzk: 500,
+  }
+
+  it("names the verified kept amount next to the new split after a refusal", async () => {
+    const user = userEvent.setup()
+    let isRefused = false
+    serve({
+      preview: () => Response.json(isRefused ? emptied : before),
+      write: () => {
+        isRefused = true
+        return refusal("REFUND_SPLIT_CHANGED")
+      },
+    })
+    open()
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+    await screen.findByText(/Overpayment: .* → /)
+    await user.click(submit())
+
+    await screen.findByText(`Kept afterwards: ${formatCzk(500)}.`)
+    expect(screen.getByRole("alert")).toHaveTextContent("confirm again")
+    expect(screen.getByRole("dialog")).toHaveTextContent(`Kept: ${formatCzk(2000)}`)
+    expect(submit()).toBeEnabled()
+
+    // A new amount above what is left: the limit once, and no stale balances next to the term.
+    serve({ preview: () => refusal("CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE", emptied) })
+    await user.clear(screen.getByLabelText("Refund *"))
+    await user.type(screen.getByLabelText("Refund *"), "2500")
+    await screen.findByText(new RegExp(`kept amount of ${formatCzk(2000)}`))
+    expect(screen.getByRole("dialog").textContent?.split("2,000")).toHaveLength(2)
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
+  it("reads the new split once after a refusal, even with a slow refresh", async () => {
+    const user = userEvent.setup()
+    const client = new QueryClient()
+    const probe = holdRefresh(client)
+    // Typing previews every prefix; only the reads after the refusal count.
+    let reads = 0
+    const sent = serve({
+      // Only the first read of the new split succeeds.
+      preview: () => {
+        if (sent.writes === 0) return Response.json(before)
+        reads += 1
+        return reads === 1 ? Response.json(emptied) : new Response(null, { status: 503 })
+      },
+      write: () => refusal("REFUND_SPLIT_CHANGED"),
+    })
+    open(client)
+    await user.type(screen.getByLabelText("Refund *"), "1500")
+    await screen.findByText(/Overpayment: .* → /)
+    probe.hold()
+    await user.click(submit())
+    await waitFor(() => expect(sent.writes).toBe(1))
+    // Time for a read that does not wait for the refresh.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    probe.release()
+
+    await screen.findByText(`Kept afterwards: ${formatCzk(500)}.`)
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+    expect(reads).toBe(1)
+    expect(submit()).toBeEnabled()
+    probe.unsubscribe()
   })
 
   /** Another query of the overview that the refresh waits for, until it is released. */

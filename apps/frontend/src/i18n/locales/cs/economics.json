@@ -69,7 +69,6 @@
     "refundTitle": "Zapsat vratku",
     "refundTooHigh": "Vrácená částka nesmí být vyšší než ponechaná částka {{amount}}.",
     "refundTooHighTotal": "Vrácená částka nesmí být vyšší než přeplatek a ponechaná částka dohromady: {{amount}}.",
-    "refunded": "Vratka zapsána",
     "save": "Uložit",
     "saveFailed": "Ponechanou částku se nepodařilo uložit.",
     "saved": "Ponechaná částka uložena",

@@ -1,6 +1,7 @@
 import { apiErrorParams } from "@/lib/api-client"
 
-/** The two balances of a cancelled term that a refund is taken from. */
+// Both are compared with the confirmed preview: the sum can stay while the part a refund takes
+// from the kept amount changes.
 export type RefundSource = { overpaymentCzk: number; retainedCzk: number }
 
 /** The balances behind a refusal of an amount above both of them together; null for another error. */
@@ -30,11 +31,14 @@ export function contextBalances({
   limit: RefundSource | null
   /** Something contradicted the balances read on opening; they never come back. */
   isOutdated: boolean
-  /** The preview or the write failed, so nothing on screen is verified. */
+  /** The preview or the write failed; only a split read since then is still verified. */
   hasProblem: boolean
 }): RefundSource | null {
-  if (hasProblem) return null
-  // The line with the split repeats both balances.
+  // Ahead of a refused write: this one was read after it. The line with the split repeats both
+  // balances, except without an overpayment.
   if (split) return split.overpaymentCzk > 0 ? null : split
-  return limit ?? (isOutdated ? null : opened)
+  if (hasProblem) return null
+  // Without an overpayment the limit under the field is the kept amount: said once.
+  if (limit) return limit.overpaymentCzk > 0 ? limit : null
+  return isOutdated ? null : opened
 }

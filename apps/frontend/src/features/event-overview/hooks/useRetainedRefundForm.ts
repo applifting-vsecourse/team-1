@@ -38,7 +38,7 @@ export function useRetainedRefundForm({
   term: PaymentTerm
   onSaved: () => void
 }) {
-  const { t } = useTranslation("economics")
+  const { t } = useTranslation(["economics", "eventOverview"])
   const language = currentLanguage()
   const refresh = useRefreshAfterCancellationFee(application.eventId)
   // One id per dialog: a retry of the same refund must not be recorded twice.
@@ -84,11 +84,21 @@ export function useRetainedRefundForm({
         term.termId,
         confirmed,
       ),
-    // A refused write means the preview is out of date; the organizer confirms the new one.
-    onError: (error) => {
-      if (!hasUncertainOutcome(error)) void preview.refetch()
+    onSettled: async (_, error, { amount }) => {
+      await refresh()
+      // A refused write means the preview is out of date; the organizer confirms the new one.
+      // Reset after the refresh, not refetched before it: enabling the query again would read it
+      // twice, and a failed second read would drop the split already shown.
+      if (error && !hasUncertainOutcome(error))
+        {void client.resetQueries({
+          queryKey: refundPreviewQueryOptions(
+            application.id,
+            parseAmount(amount, language)!,
+            term.termId,
+          ).queryKey,
+          exact: true,
+        })}
     },
-    onSettled: refresh,
   })
   // A lost response can follow a recorded refund: no new split may be offered to confirm.
   const isUncertain = hasUncertainOutcome(mutation.error)
@@ -134,7 +144,11 @@ export function useRetainedRefundForm({
     } catch {
       return
     }
-    notify.success(t("cancellationFee.refunded"))
+    notify.success(
+      t("eventOverview:payment.refundRecordedToast", {
+        amount: formatCzk(parseAmount(values.amount, language)!),
+      }),
+    )
     onSaved()
   })
   const previewProblem =

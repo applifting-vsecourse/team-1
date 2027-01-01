@@ -100,7 +100,7 @@ export class CancellationFeeService {
     })
   }
 
-  /** What a refund would take from where, without saving it. */
+  // Shared by the preview and the write, so what was confirmed is what gets stored.
   previewRefund(overpaymentCzk: number, retainedCzk: number, amountCzk: number): RefundSplit {
     const split = splitRefund(overpaymentCzk, retainedCzk, amountCzk)
     this.assertOk(split)

@@ -16,7 +16,8 @@ export type CancellationFeeTerm = {
 export const termOverpayment = (term: CancellationFeeTerm): number =>
   computeRefundableAmount(computeTermDue(term), term.paidCzk, term.retainedCzk)
 
-/** The two balances a refund is taken from. */
+// Both are compared with the confirmed preview: the sum can stay while the part a refund takes
+// from the kept amount changes.
 export type RefundSource = { overpaymentCzk: number; retainedCzk: number }
 
 export type FeeCheck =

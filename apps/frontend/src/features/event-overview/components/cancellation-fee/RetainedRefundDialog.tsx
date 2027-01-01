@@ -29,11 +29,18 @@ import { useRetainedRefundForm } from "@/features/event-overview/hooks/useRetain
 export function RetainedRefundDialog({
   application,
   term,
+  isFromList,
   onClose,
+  onRecorded,
+  onCloseAutoFocus,
 }: {
   application: PaymentApplication
   term: PaymentTerm
+  /** Opened from a list row, so the title has to say whose refund it is. */
+  isFromList?: boolean
   onClose: () => void
+  onRecorded?: () => void
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   const { t } = useTranslation(["economics", "eventOverview", "common"])
   const {
@@ -51,7 +58,10 @@ export function RetainedRefundDialog({
   } = useRetainedRefundForm({
     application,
     term,
-    onSaved: onClose,
+    onSaved: () => {
+      onRecorded?.()
+      onClose()
+    },
   })
 
   const [refreshError, setRefreshError] = useState<string>()
@@ -63,8 +73,17 @@ export function RetainedRefundDialog({
         if (!isOpen && !isPending) onClose()
       }}
     >
-      <DialogContent className="gap-4 sm:max-w-160">
-        <DialogTitle className="text-2xl/8">{t("cancellationFee.refundTitle")}</DialogTitle>
+      <DialogContent
+        className="gap-4 sm:max-w-160"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
+        <DialogTitle className="text-2xl/8">
+          {isFromList
+            ? t("eventOverview:payment.refundFor", {
+                name: `${application.firstName} ${application.lastName}`,
+              })
+            : t("cancellationFee.refundTitle")}
+        </DialogTitle>
         <DialogDescription className="text-base text-foreground">
           {!balances
             ? termLine(term)
