@@ -1,4 +1,4 @@
-http://localhost:3290/organizer/events/cmybwur0i004ma7ohpv50tjsb/payments
+http://localhost:3290/organizer/events/cmyc3si6o004mgmoh4dhwdwip/payments
 - banner:
   - link "togena":
     - /url: /organizer/events
@@ -17,7 +17,7 @@ http://localhost:3290/organizer/events/cmybwur0i004ma7ohpv50tjsb/payments
     - radio "Platby" [checked]
     - radio "Přeplatky"
   - link "Nahrát výpis":
-    - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/payments/import
+    - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/payments/import
   - button "Další akce"
   - group "Přehled dluhů":
     - text: Dluhy celé akce 31 600 Kč 7 účastníků s dluhem · všechny termíny Po lhůtě 15 600 Kč 4 přihlášky v termínu
@@ -33,7 +33,7 @@ http://localhost:3290/organizer/events/cmybwur0i004ma7ohpv50tjsb/payments
   - list "Platby podle přihlášky a termínu":
     - listitem:
       - link "Ferdinand Fotr":
-        - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/applications/cmybwurhp008ha7ohpfeeku1v?from=payments#payments
+        - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications/cmyc3sieo008hgmoh60jxwp3v?from=payments#payments
       - text: "1. týden · 4.–10. 7. 2027 · VS 58001 Splatnost 1. 12. 2026 Nezaplaceno Po lhůtě Dluh: 3 800 Kč"
       - button "Zapsat platbu Ferdinand Fotr": Zapsat platbu
 - region "Notifications alt+T"

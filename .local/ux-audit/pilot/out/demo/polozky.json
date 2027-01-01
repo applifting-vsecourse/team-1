@@ -1,0 +1,324 @@
+[
+  {
+    "id": "N08",
+    "t": "Seznam dlužníků neukazuje, kolik dluží",
+    "z": "Brzdí",
+    "typ": "oprava",
+    "dnes": "Z Přehledu vede „Účastníci s dluhem“ do seznamu, kde je jen štítek „Nezaplaceno“. Obě organizátorky musely pro částky do Plateb.",
+    "navrh": "Vrátit do seznamu „Dluh: X Kč“, na mobilu i desktopu.",
+    "pozn": "Dluh v seznamu už schválený je. Nejspíš zmizel omylem při přestavbě seznamu.",
+    "odk": [
+      [
+        "D-154",
+        "https://github.com/applifting-vsecourse/team-1/blob/main/docs/rozhodnuti/README.md#d-154"
+      ],
+      [
+        "D-318",
+        "https://github.com/applifting-vsecourse/team-1/blob/main/docs/rozhodnuti/README.md#d-318"
+      ],
+      ["PR #1334", "https://github.com/applifting-vsecourse/team-1/pull/1334"],
+      ["PR #1335", "https://github.com/applifting-vsecourse/team-1/pull/1335"]
+    ],
+    "mobil": true,
+    "zm": [
+      [0.0917, 0.6012, 0.2786, 0.0262],
+      [0.0917, 0.8063, 0.2786, 0.0262],
+      [0.0917, 1.0362, 0.2795, 0.0262]
+    ],
+    "img": true,
+    "body": []
+  },
+  {
+    "id": "N02",
+    "t": "Po odeslání přihlášky není vidět, do kdy zaplatit",
+    "z": "Brzdí",
+    "typ": "rozhodnutí",
+    "dnes": "Stránka vyzve k platbě, ale datum neukáže. Není ani v potvrzovacím e-mailu, objeví se až po přihlášení k účtu. Oba zájemci odpověděli „nevím“.",
+    "navrh": "Přidat ke každé platbě řádek „Splatnost“ a stejné datum doplnit do potvrzovacího e-mailu.",
+    "pozn": "E-mail na snímku není, jeho text by se schvaloval zvlášť.",
+    "odk": [],
+    "mobil": true,
+    "zm": [[0.0917, 0.375, 0.8167, 0.0912]],
+    "img": true,
+    "body": []
+  },
+  {
+    "id": "N01",
+    "t": "„Zapsat platbu“ u jednoho termínu předvyplní celou přihlášku",
+    "z": "Brzdí",
+    "typ": "rozhodnutí",
+    "dnes": "Řádek 2. týdne ukazuje dluh 4 200 Kč, dialog z něj otevřený nabídne 8 000 Kč za oba termíny. Omyl v průchodech nenastal, úloha ale měla jen jeden termín.",
+    "navrh": "Předvyplnit termín a dluh řádku. „Celá přihláška“ zůstane jako volba.",
+    "pozn": "Mění schválené kritérium: předvolenou celou přihlášku chtěl ticket #1022.",
+    "odk": [
+      ["#1022", "https://github.com/applifting-vsecourse/team-1/issues/1022"],
+      ["PR #1234", "https://github.com/applifting-vsecourse/team-1/pull/1234"]
+    ],
+    "mobil": false,
+    "zm": [[0.27, 0.33, 0.45, 0.32]],
+    "img": true,
+    "body": []
+  },
+  {
+    "id": "N04",
+    "t": "U dvou dětí chybí celková částka a počet plateb",
+    "z": "Brzdí",
+    "typ": "oprava",
+    "dnes": "Rodič po odeslání vidí dvě dlouhé karty a větu o jedné „částce k úhradě“. Že má poslat dvě platby, si oba domysleli.",
+    "navrh": "Nahoru dát součet a počet plateb. Pro čtečku rozlišit QR kódy jménem dítěte.",
+    "pozn": "Součet nahoře už schválený je. E-mail píše, že se přihlášky platí zvlášť, součet také nemá.",
+    "odk": [
+      [
+        "D-044",
+        "https://github.com/applifting-vsecourse/team-1/blob/main/docs/rozhodnuti/README.md#d-044"
+      ]
+    ],
+    "mobil": true,
+    "zm": [
+      [0.0889, 0.5363, 0.8222, 0.03],
+      [0.0889, 0.5713, 0.8222, 0.06]
+    ],
+    "img": true,
+    "body": []
+  },
+  {
+    "id": "N07",
+    "t": "Odeslaná výzva dál svítí jako „Čeká na odeslání“",
+    "z": "Brzdí",
+    "typ": "oprava",
+    "dnes": "E-maily odešly a hláška to potvrdila, ale řádky se nezměnily ani po minutě. Oba organizátoři museli stránku obnovit. Hrozí, že výzvu pošlou znovu.",
+    "navrh": "Stav se po odeslání změní sám.",
+    "pozn": "",
+    "odk": [],
+    "mobil": false,
+    "zm": [
+      [0.3818, 0.5938, 0.2132, 0.025],
+      [0.3818, 0.7225, 0.2132, 0.025],
+      [0.3818, 0.8512, 0.2132, 0.025],
+      [0.382, 0.98, 0.2132, 0.025],
+      [0.382, 1.1087, 0.2132, 0.025]
+    ],
+    "img": true,
+    "body": []
+  },
+  {
+    "id": "N05",
+    "t": "Po přiřazení poslední platby dál svítí „Nespárováno 1 900 Kč“",
+    "z": "Brzdí",
+    "typ": "oprava",
+    "dnes": "Pod souhrnem přitom stojí „Žádné nespárované platby“. Organizátorka neví, jestli je výpis dořešený.",
+    "navrh": "Souhrn po ručním přiřazení přepočítat.",
+    "pozn": "",
+    "odk": [],
+    "mobil": false,
+    "zm": [
+      [0.3761, 0.4888, 0.0689, 0.035],
+      [0.2258, 0.5337, 0.2193, 0.03],
+      [0.669, 0.4888, 0.0344, 0.035],
+      [0.4841, 0.5337, 0.2193, 0.03]
+    ],
+    "img": true,
+    "body": []
+  },
+  {
+    "id": "N06",
+    "t": "Výpis neřekne, kdo zaplatil víc a kdo míň",
+    "z": "Brzdí",
+    "typ": "rozhodnutí",
+    "dnes": "Přeplatek je bez jména a nedoplatek se nehlásí vůbec. Obě organizátorky ho našly jen porovnáním souboru se seznamem 30 přihlášek.",
+    "navrh": "Přidat „Nedoplatky“ a k oběma částkám jména. U více lidí „Jméno +N“ s odkazem na seznam.",
+    "pozn": "Výpis se kvůli tomu nemusí ukládat, to rozhodnutí zakazuje.",
+    "odk": [
+      [
+        "D-181",
+        "https://github.com/applifting-vsecourse/team-1/blob/main/docs/rozhodnuti/README.md#d-181"
+      ],
+      [
+        "D-198",
+        "https://github.com/applifting-vsecourse/team-1/blob/main/docs/rozhodnuti/README.md#d-198"
+      ]
+    ],
+    "mobil": false,
+    "zm": [
+      [0.6133, 0.585, 0.1547, 0.03],
+      [0.807, 0.5437, 0.0675, 0.03],
+      [0.9071, 0.54, 0.0546, 0.035],
+      [0.807, 0.585, 0.1547, 0.03]
+    ],
+    "img": true,
+    "body": []
+  },
+  {
+    "id": "N11",
+    "t": "Není vidět, k jakému dni jsou platby z banky",
+    "z": "Brzdí",
+    "typ": "rozhodnutí",
+    "dnes": "Účastník tvrdí, že zaplatil. Organizátorka vidí „Nezaplaceno“, ale neví, jestli jen není nahraný nový výpis.",
+    "navrh": "Ukázat v Platbách datum posledního nahraného výpisu.",
+    "pozn": "Rozhodnutí zakazuje ukládat výpis, o datu nahrání mlčí. Časem to vyřeší načítání z banky.",
+    "odk": [
+      [
+        "D-181",
+        "https://github.com/applifting-vsecourse/team-1/blob/main/docs/rozhodnuti/README.md#d-181"
+      ],
+      ["#43", "https://github.com/applifting-vsecourse/team-1/issues/43"]
+    ],
+    "mobil": false,
+    "zm": [[0.8302, 0.2725, 0.1448, 0.0262]],
+    "img": true,
+    "body": []
+  },
+  {
+    "id": "N12",
+    "t": "S klávesnicí se na čtyřech místech ztratí pozice",
+    "z": "Brzdí",
+    "typ": "oprava",
+    "dnes": "Přepínač jazyka, přepínač vzhledu, kalendář a „i“ u pohlaví nemají rámeček. Po odeslání přihlášky a po zavření „Začít znovu?“ skočí klávesnice na začátek stránky (N15).",
+    "navrh": "Vrátit rámeček a po obou krocích nechat pozici na správném místě.",
+    "pozn": "Rámeček vyžaduje DESIGN.md i norma přístupnosti. Automatická kontrola to nezachytí.",
+    "odk": [],
+    "mobil": false,
+    "zm": [[0.7194, 0.0175, 0.0875, 0.055]],
+    "img": true,
+    "body": []
+  },
+  {
+    "id": "N10",
+    "t": "Oprava platby potichu posune splatnost",
+    "z": "Drobnost",
+    "typ": "rozhodnutí",
+    "dnes": "Po opravě z 2 100 na 1 000 Kč se splatnost změnila z 29. 11. na 10. 1. a dluh přestal být po lhůtě. Dialog to neřekl.",
+    "navrh": "Místo zopakované částky ukázat „Nová splatnost“.",
+    "pozn": "Nová lhůta po opravě je schválená. Pokud nemá běžet znovu při opravě překlepu, zvolte „Chci jinak“.",
+    "odk": [
+      [
+        "D-101",
+        "https://github.com/applifting-vsecourse/team-1/blob/main/docs/rozhodnuti/README.md#d-101"
+      ],
+      [
+        "D-380",
+        "https://github.com/applifting-vsecourse/team-1/blob/main/docs/rozhodnuti/README.md#d-380"
+      ]
+    ],
+    "mobil": false,
+    "zm": [[0.2695, 0.7075, 0.4609, 0.03]],
+    "img": true,
+    "body": []
+  },
+  {
+    "id": "N09",
+    "t": "Při opravě není poznat, kterou platbu opravujete",
+    "z": "Drobnost",
+    "typ": "rozhodnutí",
+    "dnes": "Dvě stejné platby 2 100 Kč se v historii liší jen časem a dialog čas neukazuje. Oprava té špatné dá stejný součet, takže si jí nikdo nevšimne.",
+    "navrh": "Doplnit do dialogu datum a čas zápisu.",
+    "pozn": "Obě organizátorky také hledaly, kam zapsat „hotově“. Způsob platby nenavrhuji, nikde se nepožaduje.",
+    "odk": [],
+    "mobil": false,
+    "zm": [[0.2695, 0.3575, 0.4609, 0.03]],
+    "img": true,
+    "body": []
+  },
+  {
+    "id": "N03",
+    "t": "O náhradnictví se zájemce dozví až po odeslání",
+    "z": "Drobnost",
+    "typ": "rozhodnutí",
+    "dnes": "Plný termín jde vybrat bez upozornění a cena se počítá do součtu. Oba zájemci to zjistili až na potvrzení.",
+    "navrh": "Na kontrolu přidat obecnou větu, která obsazenost neprozradí.",
+    "pozn": "Obsazenost se veřejně neukazuje. U ručního vyhodnocování by věta musela znít jinak.",
+    "odk": [
+      [
+        "D-094",
+        "https://github.com/applifting-vsecourse/team-1/blob/main/docs/rozhodnuti/README.md#d-094"
+      ]
+    ],
+    "mobil": true,
+    "zm": [[0.0444, 0.7137, 0.9111, 0.09]],
+    "img": true,
+    "body": []
+  },
+  {
+    "id": "N13",
+    "t": "„Po lhůtě“ znamená jednou 3, jindy 4",
+    "z": "Drobnost",
+    "typ": "rozhodnutí",
+    "dnes": "Přehled počítá účastníky, Platby přihlášky v termínu. Všichni si to vysvětlili, ale museli počítat.",
+    "navrh": "V Platbách uvést obě čísla.",
+    "pozn": "",
+    "odk": [],
+    "mobil": false,
+    "zm": [[0.4825, 0.3837, 0.182, 0.025]],
+    "img": true,
+    "body": []
+  },
+  {
+    "id": "N14",
+    "t": "Štítek „Zdarma“ vypadá jako cena akce",
+    "z": "Drobnost",
+    "typ": "rozhodnutí",
+    "dnes": "Znamená, že organizace neplatí poplatek Togeně. Akce s dluhy 4,9 mil. Kč tak působí jako bezplatná. Zaváhal jeden organizátor ze dvou.",
+    "navrh": "Přejmenovat na „Bez poplatku“.",
+    "pozn": "Mění rozhodnutí, které štítek „Zdarma“ jmenuje.",
+    "odk": [
+      [
+        "D-365",
+        "https://github.com/applifting-vsecourse/team-1/blob/main/docs/rozhodnuti/README.md#d-365"
+      ],
+      [
+        "D-322",
+        "https://github.com/applifting-vsecourse/team-1/blob/main/docs/rozhodnuti/README.md#d-322"
+      ]
+    ],
+    "mobil": false,
+    "zm": [[0.2758, 0.4537, 0.0821, 0.0375]],
+    "img": true,
+    "body": []
+  },
+  {
+    "id": "N16",
+    "t": "Čtyři drobnosti najednou",
+    "z": "Drobnost",
+    "typ": "rozhodnutí",
+    "dnes": "Snímky k nim nejsou, řeší se hromadně jedním ticketem.",
+    "navrh": "",
+    "pozn": "",
+    "odk": [
+      [
+        "D-154",
+        "https://github.com/applifting-vsecourse/team-1/blob/main/docs/rozhodnuti/README.md#d-154"
+      ],
+      [
+        "D-353",
+        "https://github.com/applifting-vsecourse/team-1/blob/main/docs/rozhodnuti/README.md#d-353"
+      ]
+    ],
+    "mobil": false,
+    "zm": [],
+    "img": false,
+    "body": [
+      "Filtr „Úhrada“ v Přihláškách přejmenovat na „Stav platby“ jako v Platbách.",
+      "Ve formuláři na mobilu neopakovat název akce a termíny s cenou nad prvním polem.",
+      "Zvětšit na mobilu klikací plochu u „i“ a u voleb částky, dnes 24 px místo 44 px.",
+      "Při chybě zápisu napsat, co dělat: „Nevíme, jestli se platba zapsala. Obnovte přehled a zkontrolujte ji.“"
+    ]
+  },
+  {
+    "id": "CILE",
+    "t": "Úprava cílů auditu",
+    "z": "Metoda",
+    "typ": "rozhodnutí",
+    "dnes": "Pilot ukázal, že dva cíle měří špatně.",
+    "navrh": "",
+    "pozn": "",
+    "odk": [],
+    "mobil": false,
+    "zm": [],
+    "img": false,
+    "body": [
+      "Kroky navíc: místo „nejvýš 1,2násobek“ používat „1,2násobek, nebo nejvýš 2 kroky navíc“. U úlohy o 3 krocích dnes neprojde ani jeden krok navíc.",
+      "Bloudění: počítat obrazovky, které k odpovědi nepomohly, ne stisk „zpět“. Ten nikdo nepoužil.",
+      "Dokončení úlohy: ponechat, ale do úloh přidat přihlášku se dvěma termíny."
+    ]
+  }
+]

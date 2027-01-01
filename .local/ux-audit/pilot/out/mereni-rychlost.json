@@ -1,18 +1,18 @@
 {
-  "cas": "2026-12-31T18:50:05.028Z",
+  "cas": "2026-12-31T21:57:28.469Z",
   "rychlost": [
     {
       "obrazovka": "formular",
       "velikost": "mobil",
-      "lcpMs": 536,
+      "lcpMs": 520,
       "inpMs": 64,
-      "cls": 0.003
+      "cls": 0
     },
     {
       "obrazovka": "formular-100-terminu",
       "velikost": "mobil",
-      "lcpMs": 604,
-      "inpMs": 72,
+      "lcpMs": 532,
+      "inpMs": 64,
       "cls": 0.003
     },
     {

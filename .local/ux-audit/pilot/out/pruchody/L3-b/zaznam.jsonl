@@ -1,0 +1,13 @@
+{"cas":1112,"prikaz":"vidim","args":[],"adresa":"/organizer/events"}
+{"cas":5342,"prikaz":"klik","args":["e128"],"prvek":"čvn\n20\nTábor Pod Hájem 2027\n\nTermíny: 2 · červen–červenec 2027 · Chata Pod Hájem","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj"}
+{"cas":7413,"prikaz":"klik","args":["e198"],"prvek":"Platby","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments"}
+{"cas":10785,"prikaz":"klik","args":["e391"],"prvek":"Nahrát výpis","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments/import"}
+{"cas":13345,"prikaz":"soubor","args":["e761","vypis.csv"],"adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments/import"}
+{"cas":16009,"prikaz":"klik","args":["e809"],"prvek":"Přiřadit Xylofonová Xenie","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments/import"}
+{"cas":18603,"prikaz":"pis","args":["e828","Xylofonová"],"prvek":"INPUT","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments/import"}
+{"cas":22017,"prikaz":"klik","args":["e831"],"prvek":"Přiřadit platbu","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments/import"}
+{"cas":24989,"prikaz":"mysl","args":["Po přiřazení čekám, že souhrn ukáže Nespárováno 0, ale pořád vidím 'Nespárováno 1 900 Kč, 1 platba', zatímco dole 'Žádné nespárované platby'. Taky u přeplatku 600 Kč nevidím, kdo to je."],"adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments/import"}
+{"cas":27214,"prikaz":"klik","args":["e749"],"prvek":"Zpět na platby","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments"}
+{"cas":31749,"prikaz":"klik","args":["e870"],"prvek":"Přeplatky","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments/overpayments"}
+{"cas":35450,"prikaz":"mysl","args":["Zbývá přeplatek 600 Kč (Urban Utěšitel). Nabízí se 'Zapsat vratku', ale peníze jsem zatím neposlala, takže vratku nezapisuji. Nevím, jestli se to považuje za nedořešené; domýšlím si, že vrácení je další krok v bance. Stejně tak Tereza Táborová dluží 900 Kč, to výpis nevyřeší."],"adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments/overpayments"}
+{"cas":38325,"prikaz":"konec","args":["Samy se zapsaly 4 platby (7 300 Kč), ručně 1 platba (Xylofonová Xenie, 1 900 Kč, chyběl VS), nespárované nezbývá. Víc zaplatil Urban Utěšitel: přeplatek 600 Kč (vratku jsem nezapsala, peníze zatím nešly zpět). Míň zaplatila Tereza Táborová: poslala 1 000 Kč, zbývá dluh 900 Kč."],"adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments/overpayments"}

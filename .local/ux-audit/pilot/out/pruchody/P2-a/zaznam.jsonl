@@ -1,0 +1,26 @@
+{"cas":1466,"prikaz":"vidim","args":[],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":5650,"prikaz":"pis","args":["e63","Ema"],"prvek":"participants.0.firstName","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":7601,"prikaz":"pis","args":["e66","Pilotní"],"prvek":"participants.0.lastName","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":10101,"prikaz":"pis","args":["e70","3. 4. 2014"],"prvek":"participants.0.birthDate","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":10861,"prikaz":"klik","args":["e76"],"prvek":"Vyberte pohlaví","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":12684,"prikaz":"klik","args":["e135"],"prvek":"Žena","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":15285,"prikaz":"klik","args":["e86"],"prvek":"BUTTON","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":16002,"prikaz":"klik","args":["e107"],"prvek":"Přidat dalšího účastníka","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":21039,"prikaz":"pis","args":["e150","Jonáš"],"prvek":"participants.1.firstName","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":21718,"prikaz":"pis","args":["e153","Pilotní"],"prvek":"participants.1.lastName","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":22389,"prikaz":"pis","args":["e157","8. 9. 2015"],"prvek":"participants.1.birthDate","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":23077,"prikaz":"klik","args":["e163"],"prvek":"Vyberte pohlaví","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":27615,"prikaz":"klik","args":["e200"],"prvek":"Muž","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":28281,"prikaz":"klik","args":["e181"],"prvek":"BUTTON","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":28962,"prikaz":"pis","args":["e112","rodic.pilotni@example.com"],"prvek":"email","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":29655,"prikaz":"klik","args":["e115"],"prvek":"BUTTON","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":30332,"prikaz":"klik","args":["e125"],"prvek":"Pokračovat na kontrolu","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":34168,"prikaz":"klik","args":["e261"],"prvek":"Upravit údaje","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":37366,"prikaz":"pis","args":["e400","8. 9. 2016"],"prvek":"participants.1.birthDate","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":39415,"prikaz":"klik","args":["e450"],"prvek":"Pokračovat na kontrolu","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":41250,"prikaz":"klik","args":["e546"],"prvek":"Odeslat přihlášku","adresa":"/apply/confirmation/b0GU9EzAnc4iFQz41tjZVQ"}
+{"cas":43564,"prikaz":"posun","args":["700"],"adresa":"/apply/confirmation/b0GU9EzAnc4iFQz41tjZVQ"}
+{"cas":46417,"prikaz":"posun","args":["600"],"adresa":"/apply/confirmation/b0GU9EzAnc4iFQz41tjZVQ"}
+{"cas":48886,"prikaz":"posun","args":["700"],"adresa":"/apply/confirmation/b0GU9EzAnc4iFQz41tjZVQ"}
+{"cas":54526,"prikaz":"mysl","args":["Na potvrzení nevidím celkovou částku 8 000 Kč ani větu, že platby jsou dvě; dopočítávám to ze dvou karet s vlastním VS a QR. Nevidím ani termín splatnosti."],"adresa":"/apply/confirmation/b0GU9EzAnc4iFQz41tjZVQ"}
+{"cas":55089,"prikaz":"konec","args":["Ano, obě děti mají místo (Ema 4.-10. 7., Jonáš 11.-17. 7., obě Potvrzeno). Celkem 8 000 Kč (3 800 + 4 200), dvěma platbami, každá se svým variabilním symbolem (2183000, 2184000) na účet 2900123456/2010."],"adresa":"/apply/confirmation/b0GU9EzAnc4iFQz41tjZVQ"}

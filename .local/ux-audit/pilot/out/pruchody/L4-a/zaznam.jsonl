@@ -1,0 +1,15 @@
+{"cas":1591,"prikaz":"vidim","args":[],"adresa":"/organizer/events"}
+{"cas":4989,"prikaz":"pis","args":["e59","Mezinárodní letní"],"prvek":"Hledat název akce","adresa":"/organizer/events"}
+{"cas":9387,"prikaz":"mysl","args":["Akce je v seznamu označená 'Zdarma', ale mám upomínat neplatiče. Nevím, jestli je to správná akce nebo jestli platby vůbec existují."],"adresa":"/organizer/events"}
+{"cas":10058,"prikaz":"klik","args":["e443"],"prvek":"bře\n1\nMezinárodní letní tábor mladých přátel přírody a dobrodružství Mezinárodní","adresa":"/organizer/events/cmyc3sjc800iygmoh1elfjp1a"}
+{"cas":12094,"prikaz":"klik","args":["e495"],"prvek":"Platby","adresa":"/organizer/events/cmyc3sjc800iygmoh1elfjp1a/payments"}
+{"cas":16464,"prikaz":"mysl","args":["Celkový dluh 4 871 054 Kč (534 lidí), ale 'Po lhůtě' jen 7 500 Kč (5 přihlášek). 'Nezaplatili včas' chápu jako Po lhůtě."],"adresa":"/organizer/events/cmyc3sjc800iygmoh1elfjp1a/payments"}
+{"cas":17130,"prikaz":"klik","args":["e607"],"prvek":"Zobrazit v tabulce: Po lhůtě","adresa":"/organizer/events/cmyc3sjc800iygmoh1elfjp1a/payments"}
+{"cas":19196,"prikaz":"klik","args":["e640"],"prvek":"Vybrat k výzvě","adresa":"/organizer/events/cmyc3sjc800iygmoh1elfjp1a/payments"}
+{"cas":21233,"prikaz":"klik","args":["e954"],"prvek":"BUTTON","adresa":"/organizer/events/cmyc3sjc800iygmoh1elfjp1a/payments"}
+{"cas":24354,"prikaz":"klik","args":["e972"],"prvek":"Poslat výzvu k zaplacení","adresa":"/organizer/events/cmyc3sjc800iygmoh1elfjp1a/payments"}
+{"cas":28300,"prikaz":"klik","args":["e1006"],"prvek":"Poslat výzvu","adresa":"/organizer/events/cmyc3sjc800iygmoh1elfjp1a/payments"}
+{"cas":31845,"prikaz":"mysl","args":["Hláška říká 'Výzva k zaplacení odeslána', ale u řádků je 'Čeká na odeslání'. Nevím, jestli e-mail odešel. Zkusím obnovit a podívat se na sekci Po odeslané výzvě / filtr Výzva k zaplacení."],"adresa":"/organizer/events/cmyc3sjc800iygmoh1elfjp1a/payments"}
+{"cas":33299,"prikaz":"obnov","args":[],"adresa":"/organizer/events/cmyc3sjc800iygmoh1elfjp1a/payments"}
+{"cas":36308,"prikaz":"klik","args":["f1e183"],"prvek":"Výzva k zaplacení\nVše","adresa":"/organizer/events/cmyc3sjc800iygmoh1elfjp1a/payments"}
+{"cas":39717,"prikaz":"konec","args":["Psal jsem 5 lidem (5 přihlášek v termínu): Jan Novák, Tomáš Čermáková, Ondřej Novák, Tomáš Němec, Ludmila Procházková; všichni termín 1.-7. 3. 2026. Dohromady dluží 7 500 Kč (po 1 500 Kč). Viděno v Platbách: karta Po lhůtě, dialog výzvy, hláška po odeslání, u řádků Odeslána 31. 12. 2026. Kdo nezareagoval poznám v Platbách: karta Po odeslané výzvě (počet a částka, kdo stále dluží) / filtr Výzva k zaplacení = Výzva odeslána, dluh trvá. Lhůtu na reakci jsem v aplikaci neviděl."],"adresa":"/organizer/events/cmyc3sjc800iygmoh1elfjp1a/payments"}

@@ -1,4 +1,4 @@
-http://localhost:3290/apply/confirmation/bbV7rYc5b6CRWNZ6UnwFqg
+http://localhost:3290/apply/confirmation/P6JSkcNUHjqaS96qkpJHng
 - banner:
   - link "togena":
     - /url: /
@@ -19,14 +19,14 @@ http://localhost:3290/apply/confirmation/bbV7rYc5b6CRWNZ6UnwFqg
   - heading "Účast je potvrzená" [level=2]
   - paragraph: Zaplaťte částku k úhradě podle platebních údajů níže.
   - term: Účastník
-  - definition: Petr Pilotní · přihláška č. LTUR-2183
+  - definition: Petr Pilotní · přihláška č. LTUR-2181
   - term: Termín
   - definition: 4.–10. 7. 2027 · 1. týden Potvrzeno
   - term: Částka k úhradě
   - definition: 3 800 Kč
   - term: Variabilní symbol
   - definition:
-    - text: "2183000"
+    - text: "2181000"
     - button "Zkopírovat variabilní symbol"
   - term: Bankovní účet
   - definition:

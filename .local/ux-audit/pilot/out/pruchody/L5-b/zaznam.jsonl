@@ -1,0 +1,13 @@
+{"cas":1103,"prikaz":"vidim","args":[],"adresa":"/organizer/events"}
+{"cas":4431,"prikaz":"klik","args":["e75"],"prvek":"čvc\n4\nLetní tábor U Rybníka 2027\n\nTermíny: 2 · červenec 2027 · Tábořiště U Rybní","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip"}
+{"cas":9618,"prikaz":"klik","args":["e138"],"prvek":"Přehled","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip"}
+{"cas":12967,"prikaz":"klik","args":["e263"],"prvek":"Přihlášky","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications"}
+{"cas":17111,"prikaz":"pis","args":["e360","Fotr"],"prvek":"q","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications?q=Fotr"}
+{"cas":19612,"prikaz":"klik","args":["e445"],"prvek":"Detail přihlášky · Ferdinand Fotr","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications/cmyc3sieo008hgmoh60jxwp3v"}
+{"cas":23963,"prikaz":"klik","args":["e655"],"prvek":"Platby","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications/cmyc3sieo008hgmoh60jxwp3v#payments"}
+{"cas":28372,"prikaz":"mysl","args":["Detail říká nezaplaceno, ale nevím, jestli to znamená, že peníze nepřišly, nebo je jen nikdo nezapsal. Zkontroluju ještě Platby celé akce (nespárované platby z banky)."],"adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications/cmyc3sieo008hgmoh60jxwp3v#payments"}
+{"cas":29068,"prikaz":"klik","args":["e339"],"prvek":"Přihlášky","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications/cmyc3sieo008hgmoh60jxwp3v#payments"}
+{"cas":31075,"prikaz":"klik","args":["e837"],"prvek":"Platby","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/payments"}
+{"cas":35751,"prikaz":"klik","args":["e911"],"prvek":"Nahrát výpis","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/payments/import"}
+{"cas":41653,"prikaz":"mysl","args":["Čekala jsem, že uvidím, kdy byl naposledy nahrán výpis z banky a co v něm bylo. Vidím jen nahrání nového a 'Žádné nespárované platby', takže nevím, jestli čerstvá platba jen ještě není nahraná."],"adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/payments/import"}
+{"cas":42216,"prikaz":"konec","args":["Podle aplikace Ferdinand Fotr nemá pravdu: přihláška LTUR-0058, 1. týden 4.-10. 7. 2027, cena 3 800 Kč, zaplaceno 0 Kč, dluh 3 800 Kč, splatnost 1. 12. 2026, historie plateb prázdná, v nahrání výpisu žádné nespárované platby. Variabilní symbol 58001, účet 2900123456/2010. Výhrada: platbu, která je v bance, ale výpis s ní ještě nikdo nenahrál, z aplikace ověřit nejde."],"adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/payments/import"}

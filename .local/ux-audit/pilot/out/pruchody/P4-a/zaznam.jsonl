@@ -1,0 +1,43 @@
+{"cas":1144,"prikaz":"vidim","args":[],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":4540,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":9943,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":12174,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":14506,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":16890,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":19225,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":22279,"prikaz":"mysl","args":["Snímek 006: po 5. Tabu (po Ceníku) nevidím fokus nikde; čekal jsem rámeček na přepínači jazyka CS."],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":24957,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":27238,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":31258,"prikaz":"text","args":["Petr"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":31901,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":35473,"prikaz":"text","args":["Pilotní"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":36128,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":39919,"prikaz":"text","args":["20. 11. 1998"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":40576,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":44707,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":45002,"prikaz":"mysl","args":["Snímek 015: u ikony kalendáře jen tooltip, rámeček fokusu nevidím."],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":48791,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":52991,"prikaz":"klavesa","args":["Enter"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":56623,"prikaz":"klavesa","args":["ArrowDown"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":61859,"prikaz":"klavesa","args":["Enter"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":67390,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":69140,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":73040,"prikaz":"klavesa","args":["Space"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":80186,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":81889,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":83641,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":88087,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":92557,"prikaz":"text","args":["petr.pilotni@example.com"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":93188,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":97088,"prikaz":"klavesa","args":["Space"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":104005,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":105722,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":107472,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":111416,"prikaz":"klavesa","args":["Enter"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":116310,"prikaz":"mysl","args":["Snímek 034: po Enter jsem na kontrole, ale fokus nevidím nikde; nevím, odkud bude pokračovat Tab."],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":116928,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":122544,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":124286,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":128217,"prikaz":"klavesa","args":["Tab"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":132147,"prikaz":"klavesa","args":["Enter"],"adresa":"/apply/confirmation/cZJuu36QqgROMj9MhTN91Q"}
+{"cas":137441,"prikaz":"konec","args":["Přihláška na 4.–10. 7. 2027 odeslána a potvrzena (LTUR-2185, 3 800 Kč). Fokus jsem ve formuláři většinou viděl. Neviděl jsem ho: na přepínači jazyka (006), přepínači vzhledu (007, jen tooltip), ikoně kalendáře (015, jen tooltip), ikoně i u pohlaví (016, jen tooltip), po přechodu na kontrolu (034) a po odeslání (039)."],"adresa":"/apply/confirmation/cZJuu36QqgROMj9MhTN91Q"}

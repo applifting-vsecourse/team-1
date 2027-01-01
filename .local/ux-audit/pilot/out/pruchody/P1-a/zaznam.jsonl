@@ -1,0 +1,22 @@
+{"cas":1148,"prikaz":"vidim","args":[],"adresa":"/events/ekonomika-c-zisk"}
+{"cas":7540,"prikaz":"klik","args":["e62"],"prvek":"Podat přihlášku","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":12855,"prikaz":"mysl","args":["Nahoře je box s termíny, vypadá jako výběr, ale asi je to jen přehled; čekala bych, že si týden vyberu klepnutím tady."],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":13435,"prikaz":"posun","args":["700"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":17102,"prikaz":"pis","args":["e151","Klára"],"prvek":"participants.0.firstName","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":17690,"prikaz":"pis","args":["e154","Pilotní"],"prvek":"participants.0.lastName","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":18272,"prikaz":"pis","args":["e158","12. 5. 2001"],"prvek":"participants.0.birthDate","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":18855,"prikaz":"klik","args":["e164"],"prvek":"Vyberte pohlaví","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":22309,"prikaz":"klik","args":["e223"],"prvek":"Žena","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":22884,"prikaz":"klik","args":["e182"],"prvek":"BUTTON","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":25156,"prikaz":"posun","args":["600"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":28762,"prikaz":"mysl","args":["Popis akce sliboval, že dopravu si můžu přiobjednat, ale ve formuláři žádnou volbu dopravy nevidím."],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":29325,"prikaz":"pis","args":["e200","klara.pilotni@example.com"],"prvek":"email","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":29906,"prikaz":"klik","args":["e203"],"prvek":"BUTTON","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":30503,"prikaz":"klik","args":["e213"],"prvek":"Pokračovat na kontrolu","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":33606,"prikaz":"posun","args":["700"],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":36540,"prikaz":"mysl","args":["Kontrola neříká nic o tom, zda je místo, kdy a jak se bude platit – nevím to před odesláním."],"adresa":"/apply/ekonomika-c-zisk"}
+{"cas":37110,"prikaz":"klik","args":["e289"],"prvek":"Odeslat přihlášku","adresa":"/apply/confirmation/g6ZsghFmixIQYtuuzFBYVg"}
+{"cas":39468,"prikaz":"posun","args":["700"],"adresa":"/apply/confirmation/g6ZsghFmixIQYtuuzFBYVg"}
+{"cas":41874,"prikaz":"posun","args":["800"],"adresa":"/apply/confirmation/g6ZsghFmixIQYtuuzFBYVg"}
+{"cas":45144,"prikaz":"mysl","args":["Na potvrzení chybí jakýkoli termín splatnosti – nevím, do kdy zaplatit."],"adresa":"/apply/confirmation/g6ZsghFmixIQYtuuzFBYVg"}
+{"cas":45641,"prikaz":"konec","args":["1) Místo mám jisté: ano (snímek 015: Účast je potvrzená, štítek Potvrzeno). 2) 4200 Kč na účet 2900123456/2010, VS 2181000 (snímky 016, 017; QR tamtéž). 3) Do kdy: nevím, splatnost jsem v aplikaci neviděla. 4) Návrat: vytvořený účet, odkaz pro první přihlášení v e-mailu (platí 7 dní), tlačítko Přejít na přihlášení (snímek 017)."],"adresa":"/apply/confirmation/g6ZsghFmixIQYtuuzFBYVg"}

@@ -1,4 +1,4 @@
-http://localhost:3290/apply/confirmation/ZRHLp1CpFfreNFXmGcVcMw
+http://localhost:3290/apply/confirmation/iq_yTIow_S3UQi2vDKK_pQ
 - banner:
   - link "togena":
     - /url: /

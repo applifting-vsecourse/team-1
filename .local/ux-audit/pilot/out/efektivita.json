@@ -1,0 +1,200 @@
+[
+  {
+    "pruchod": "L1-a",
+    "kroky": 4,
+    "reference": 3,
+    "pomer": 1.33,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 2,
+    "konec": true,
+    "minuty": 0.4
+  },
+  {
+    "pruchod": "L1-b",
+    "kroky": 4,
+    "reference": 3,
+    "pomer": 1.33,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 2,
+    "konec": true,
+    "minuty": 0.4
+  },
+  {
+    "pruchod": "L2-a",
+    "kroky": 9,
+    "reference": 9,
+    "pomer": 1.0,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 2,
+    "konec": true,
+    "minuty": 0.7
+  },
+  {
+    "pruchod": "L2-b",
+    "kroky": 9,
+    "reference": 9,
+    "pomer": 1.0,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 3,
+    "konec": true,
+    "minuty": 0.7
+  },
+  {
+    "pruchod": "L3-a",
+    "kroky": 11,
+    "reference": 7,
+    "pomer": 1.57,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 2,
+    "konec": true,
+    "minuty": 0.6
+  },
+  {
+    "pruchod": "L3-b",
+    "kroky": 9,
+    "reference": 7,
+    "pomer": 1.29,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 2,
+    "konec": true,
+    "minuty": 0.6
+  },
+  {
+    "pruchod": "L4-a",
+    "kroky": 9,
+    "reference": 8,
+    "pomer": 1.12,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 3,
+    "konec": true,
+    "minuty": 0.7
+  },
+  {
+    "pruchod": "L4-b",
+    "kroky": 12,
+    "reference": 8,
+    "pomer": 1.5,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 1,
+    "konec": true,
+    "minuty": 0.8
+  },
+  {
+    "pruchod": "L5-a",
+    "kroky": 7,
+    "reference": 4,
+    "pomer": 1.75,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 1,
+    "konec": true,
+    "minuty": 0.6
+  },
+  {
+    "pruchod": "L5-b",
+    "kroky": 9,
+    "reference": 4,
+    "pomer": 2.25,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 2,
+    "konec": true,
+    "minuty": 0.7
+  },
+  {
+    "pruchod": "P1-a",
+    "kroky": 11,
+    "reference": 11,
+    "pomer": 1.0,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 4,
+    "konec": true,
+    "minuty": 0.8
+  },
+  {
+    "pruchod": "P1-b",
+    "kroky": 12,
+    "reference": 11,
+    "pomer": 1.09,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 1,
+    "konec": true,
+    "minuty": 0.6
+  },
+  {
+    "pruchod": "P2-a",
+    "kroky": 20,
+    "reference": 20,
+    "pomer": 1.0,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 1,
+    "konec": true,
+    "minuty": 0.9
+  },
+  {
+    "pruchod": "P2-b",
+    "kroky": 20,
+    "reference": 20,
+    "pomer": 1.0,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 1,
+    "konec": true,
+    "minuty": 0.8
+  },
+  {
+    "pruchod": "P3-a",
+    "kroky": 10,
+    "reference": 10,
+    "pomer": 1.0,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 3,
+    "konec": true,
+    "minuty": 0.8
+  },
+  {
+    "pruchod": "P3-b",
+    "kroky": 10,
+    "reference": 10,
+    "pomer": 1.0,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 3,
+    "konec": true,
+    "minuty": 0.7
+  },
+  {
+    "pruchod": "P4-a",
+    "kroky": 38,
+    "reference": 40,
+    "pomer": 0.95,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 3,
+    "konec": true,
+    "minuty": 2.3
+  },
+  {
+    "pruchod": "P4-b",
+    "kroky": 44,
+    "reference": 40,
+    "pomer": 1.1,
+    "chyby": 0,
+    "zpet": 0,
+    "mysl": 2,
+    "konec": true,
+    "minuty": 2.5
+  }
+]

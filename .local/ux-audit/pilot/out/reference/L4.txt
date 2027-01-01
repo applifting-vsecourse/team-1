@@ -1,4 +1,4 @@
-http://localhost:3290/organizer/events/cmybwuuu400iya7ohdawmog6e/payments
+http://localhost:3290/organizer/events/cmyc3sjc800iygmoh1elfjp1a/payments
 - complementary "Hlavní navigace":
   - link "togena":
     - /url: /organizer/events
@@ -12,46 +12,46 @@ http://localhost:3290/organizer/events/cmybwuuu400iya7ohdawmog6e/payments
       - list:
         - listitem:
           - link "Přehled":
-            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e
+            - /url: /organizer/events/cmyc3sjc800iygmoh1elfjp1a
         - listitem:
           - link "Přihlášky":
-            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/applications
+            - /url: /organizer/events/cmyc3sjc800iygmoh1elfjp1a/applications
         - listitem:
           - link "Organizační tým":
-            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/team
+            - /url: /organizer/events/cmyc3sjc800iygmoh1elfjp1a/team
         - listitem:
           - link "Platby":
-            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/payments
+            - /url: /organizer/events/cmyc3sjc800iygmoh1elfjp1a/payments
         - listitem:
           - link "Ekonomika":
-            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/economics
+            - /url: /organizer/events/cmyc3sjc800iygmoh1elfjp1a/economics
       - list:
         - listitem:
           - link "Kapacita":
-            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/capacity
+            - /url: /organizer/events/cmyc3sjc800iygmoh1elfjp1a/capacity
         - listitem:
           - link "Stravování":
-            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/meals
+            - /url: /organizer/events/cmyc3sjc800iygmoh1elfjp1a/meals
         - listitem:
           - link "Ubytování":
-            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/rooms
+            - /url: /organizer/events/cmyc3sjc800iygmoh1elfjp1a/rooms
         - listitem:
           - link "Termíny":
-            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/terms
+            - /url: /organizer/events/cmyc3sjc800iygmoh1elfjp1a/terms
         - listitem:
           - link "Doprava":
-            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/transport
+            - /url: /organizer/events/cmyc3sjc800iygmoh1elfjp1a/transport
       - list:
         - listitem:
           - link "Program":
-            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/program
+            - /url: /organizer/events/cmyc3sjc800iygmoh1elfjp1a/program
         - listitem:
           - link "Nástěnka":
-            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/board
+            - /url: /organizer/events/cmyc3sjc800iygmoh1elfjp1a/board
       - list:
         - listitem:
           - link "Nastavení":
-            - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/settings
+            - /url: /organizer/events/cmyc3sjc800iygmoh1elfjp1a/settings
   - button "SO Stres Organizátor Organizátor stress-organizator@example.com"
 - main:
   - heading "Mezinárodní letní tábor mladých přátel přírody a dobrodružství Mezinárodní letní tábor mladých přátel přírody a dobrodružství Mezinárodní letní tábor mladých přátel přírody a dobrodružství Mezinárodní" [level=1]
@@ -63,9 +63,9 @@ http://localhost:3290/organizer/events/cmybwuuu400iya7ohdawmog6e/payments
     - radio "Přeplatky"
   - button "Exportovat"
   - link "Storno podmínky":
-    - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/payments/cancellation
+    - /url: /organizer/events/cmyc3sjc800iygmoh1elfjp1a/payments/cancellation
   - link "Nahrát výpis":
-    - /url: /organizer/events/cmybwuuu400iya7ohdawmog6e/payments/import
+    - /url: /organizer/events/cmyc3sjc800iygmoh1elfjp1a/payments/import
   - group "Přehled dluhů":
     - text: Dluhy celé akce 4 871 054 Kč 534 účastníků s dluhem · všechny termíny Po lhůtě 7 500 Kč 5 přihlášek v termínu
     - 'button "Zobrazit v tabulce: Po lhůtě"': Zobrazit v tabulce
@@ -86,7 +86,7 @@ http://localhost:3290/organizer/events/cmybwuuu400iya7ohdawmog6e/payments
       - button "Zapsat platbu Jan Novák": Zapsat platbu
     - listitem:
       - checkbox "Vybrat Tomáš Čermáková pro výzvu k zaplacení"
-      - text: "Tomáš Čermáková #229 Termín v minulosti · 1.–7. 3. 2026 · VS 229001 Splatnost 28. 12. 2026 Výzva k zaplacení: Čeká na odeslání Nezaplaceno Po lhůtě Dluh: 1 500 Kč"
+      - text: "Tomáš Čermáková #229 Termín v minulosti · 1.–7. 3. 2026 · VS 229001 Splatnost 29. 12. 2026 Výzva k zaplacení: Čeká na odeslání Nezaplaceno Po lhůtě Dluh: 1 500 Kč"
       - button "Zapsat platbu Tomáš Čermáková": Zapsat platbu
     - listitem:
       - checkbox "Vybrat Ondřej Novák pro výzvu k zaplacení"

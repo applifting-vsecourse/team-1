@@ -1,0 +1,10 @@
+{"cas":1071,"prikaz":"vidim","args":[],"adresa":"/organizer/events"}
+{"cas":4207,"prikaz":"klik","args":["e75"],"prvek":"čvc\n4\nLetní tábor U Rybníka 2027\n\nTermíny: 2 · červenec 2027 · Tábořiště U Rybní","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip"}
+{"cas":8274,"prikaz":"klik","args":["e171"],"prvek":"Účastníci s dluhem: 6\n\nPo lhůtě: 3 · Dluh celkem: 27 800 Kč","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications?payment=DEBT"}
+{"cas":11711,"prikaz":"klik","args":["e329"],"prvek":"Detail přihlášky · Ferdinand Fotr","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications/cmyc3sieo008hgmoh60jxwp3v"}
+{"cas":17101,"prikaz":"klik","args":["e375"],"prvek":"Platby","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications/cmyc3sieo008hgmoh60jxwp3v#payments"}
+{"cas":21490,"prikaz":"mysl","args":["V detailu vidím Nezaplaceno, 0 Kč a prázdnou historii plateb. Nevím, jestli to znamená, že peníze nedorazily na účet, nebo je jen nikdo nezapsal (nevidím nic o bankovním výpisu ani o tom, k jakému datu je stav). Ověřím ještě, jestli nemá druhou přihlášku."],"adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications/cmyc3sieo008hgmoh60jxwp3v#payments"}
+{"cas":23488,"prikaz":"klik","args":["e358"],"prvek":"Zpět na přihlášky","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications?payment=DEBT"}
+{"cas":25930,"prikaz":"klik","args":["e550"],"prvek":"Odebrat filtr: S dluhem","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications"}
+{"cas":28938,"prikaz":"pis","args":["e545","Fotr"],"prvek":"q","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications?q=Fotr"}
+{"cas":34327,"prikaz":"konec","args":["Podle aplikace pravdu nemá: přihláška LTUR-0058, 1. týden, zaplaceno 0 Kč z 3 800 Kč, historie plateb prázdná. Dluh 3 800 Kč (splatnost 1. 12. 2026). Variabilní symbol 58001, účet 2900123456/2010. Výhrada: aplikace ukazuje jen zapsané platby; zda peníze nedorazily na účet, z ní nezjistím."],"adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications?q=Fotr"}

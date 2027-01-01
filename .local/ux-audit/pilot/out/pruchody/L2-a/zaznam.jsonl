@@ -1,0 +1,14 @@
+{"cas":1315,"prikaz":"vidim","args":[],"adresa":"/organizer/events"}
+{"cas":4188,"prikaz":"klik","args":["e128"],"prvek":"čvn\n20\nTábor Pod Hájem 2027\n\nTermíny: 2 · červen–červenec 2027 · Chata Pod Hájem","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj"}
+{"cas":7091,"prikaz":"klik","args":["e198"],"prvek":"Platby","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments"}
+{"cas":10338,"prikaz":"pis","args":["e409","Dobrodružná"],"prvek":"Hledat jméno nebo VS","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments"}
+{"cas":13205,"prikaz":"klik","args":["e763"],"prvek":"Zapsat platbu Dominika Dobrodružná","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments"}
+{"cas":17157,"prikaz":"mysl","args":["Dialog otevřený z řádku 2. týdne má Termín: 'Celá přihláška (souhrn)' - nevím, jestli mám vybrat týden. Nevidím, kam zapsat, že to bylo v hotovosti, ani datum či poznámku."],"adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments"}
+{"cas":17814,"prikaz":"klik","args":["e792"],"prvek":"Zapsat platbu","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/payments"}
+{"cas":21024,"prikaz":"klik","args":["e753"],"prvek":"Dominika Dobrodružná","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/applications/cmyc3si2p003wgmohdrkcepiy?from=payments#payments"}
+{"cas":27290,"prikaz":"posun","args":["300"],"adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/applications/cmyc3si2p003wgmohdrkcepiy?from=payments#payments"}
+{"cas":31220,"prikaz":"mysl","args":["Dva stejné zápisy 'Platba 2 100 Kč', oba Olga, stejný termín. Který je ten dnešní z obálky poznám jen podle času (23:01 je pozdější). Nikde není hotovost/způsob platby."],"adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/applications/cmyc3si2p003wgmohdrkcepiy?from=payments#payments"}
+{"cas":31891,"prikaz":"klik","args":["e909"],"prvek":"Upravit","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/applications/cmyc3si2p003wgmohdrkcepiy?from=payments#payments"}
+{"cas":34054,"prikaz":"pis","args":["e999","1000"],"prvek":"INPUT","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/applications/cmyc3si2p003wgmohdrkcepiy?from=payments#payments"}
+{"cas":36304,"prikaz":"klik","args":["e1010"],"prvek":"Uložit opravu","adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/applications/cmyc3si2p003wgmohdrkcepiy?from=payments#payments"}
+{"cas":40694,"prikaz":"konec","args":["Dominika dluží 1 100 Kč (K úhradě 4 200, zaplaceno 3 100). Záznam je podle mě správně: Historie plateb ukazuje původní zápis 2 100 Kč jako 'Opraveno · původní zápis' a nový 'Oprava' 1 000 Kč, stejná čísla jsou v 'Celá přihláška' i u termínu (Dluh 1 100 Kč). Domýšlím si, že dřívější zápis 2 100 Kč z 22:56 je starší, skutečná platba, a že hotovost se nikde nezaznamenává."],"adresa":"/organizer/events/cmyc3sht30017gmohadtx4cxj/applications/cmyc3si2p003wgmohdrkcepiy?from=payments#payments"}

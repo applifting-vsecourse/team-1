@@ -1,0 +1,17 @@
+{"cas":1340,"prikaz":"vidim","args":[],"adresa":"/events/ekonomika-c-zisk"}
+{"cas":4607,"prikaz":"klik","args":["e62"],"prvek":"Podat přihlášku","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":7742,"prikaz":"pis","args":["e151","Klára"],"prvek":"participants.0.firstName","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":10822,"prikaz":"pis","args":["e154","Pilotní"],"prvek":"participants.0.lastName","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":11455,"prikaz":"pis","args":["e158","12. 5. 2001"],"prvek":"participants.0.birthDate","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":12172,"prikaz":"klik","args":["e164"],"prvek":"Vyberte pohlaví","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":14006,"prikaz":"klik","args":["e223"],"prvek":"Žena","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":17973,"prikaz":"klik","args":["e182"],"prvek":"BUTTON","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":18648,"prikaz":"pis","args":["e200","klara.pilotni@example.com"],"prvek":"email","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":19313,"prikaz":"klik","args":["e203"],"prvek":"BUTTON","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":22419,"prikaz":"klik","args":["e213"],"prvek":"Pokračovat na kontrolu","adresa":"/apply/ekonomika-c-zisk"}
+{"cas":25340,"prikaz":"klik","args":["e289"],"prvek":"Odeslat přihlášku","adresa":"/apply/confirmation/-7cXn_NvAOa-tT9RerJOqA"}
+{"cas":27753,"prikaz":"posun","args":["700"],"adresa":"/apply/confirmation/-7cXn_NvAOa-tT9RerJOqA"}
+{"cas":30567,"prikaz":"posun","args":["700"],"adresa":"/apply/confirmation/-7cXn_NvAOa-tT9RerJOqA"}
+{"cas":34071,"prikaz":"mysl","args":["Čekal jsem datum splatnosti u platebních údajů, na potvrzovací stránce žádné Do kdy není. Zkusím ještě přihlášení, jak se k přihlášce vrátit."],"adresa":"/apply/confirmation/-7cXn_NvAOa-tT9RerJOqA"}
+{"cas":34731,"prikaz":"klik","args":["e369"],"prvek":"Přejít na přihlášení","adresa":"/participant/login"}
+{"cas":38675,"prikaz":"konec","args":["Místo jisté: ano (Účast je potvrzená, Potvrzeno), 11.-17. 7. 2027. Zaplatit 4 200 Kč na účet 2900123456/2010, VS 2181000. Do kdy: aplikace neuvádí (potvrzovací stránka), domýšlím si, že to může být v e-mailu. Návrat: odkaz pro první přihlášení v e-mailu (platí 7 dní), pak přihlášení přihlašovatele."],"adresa":"/participant/login"}

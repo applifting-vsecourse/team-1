@@ -1,4 +1,4 @@
-http://localhost:3290/organizer/events/cmybwur0i004ma7ohpv50tjsb/payments
+http://localhost:3290/organizer/events/cmyc3si6o004mgmoh4dhwdwip/payments
 - complementary "Hlavní navigace":
   - link "togena":
     - /url: /organizer/events
@@ -12,46 +12,46 @@ http://localhost:3290/organizer/events/cmybwur0i004ma7ohpv50tjsb/payments
       - list:
         - listitem:
           - link "Přehled":
-            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb
+            - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip
         - listitem:
           - link "Přihlášky":
-            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/applications
+            - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications
         - listitem:
           - link "Organizační tým":
-            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/team
+            - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/team
         - listitem:
           - link "Platby":
-            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/payments
+            - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/payments
         - listitem:
           - link "Ekonomika":
-            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/economics
+            - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/economics
       - list:
         - listitem:
           - link "Kapacita":
-            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/capacity
+            - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/capacity
         - listitem:
           - link "Stravování":
-            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/meals
+            - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/meals
         - listitem:
           - link "Ubytování":
-            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/rooms
+            - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/rooms
         - listitem:
           - link "Termíny":
-            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/terms
+            - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/terms
         - listitem:
           - link "Doprava":
-            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/transport
+            - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/transport
       - list:
         - listitem:
           - link "Program":
-            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/program
+            - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/program
         - listitem:
           - link "Nástěnka":
-            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/board
+            - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/board
       - list:
         - listitem:
           - link "Nastavení":
-            - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/settings
+            - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/settings
   - button "OO Olga Organizátorová Organizátor organizator@example.com"
 - main:
   - heading "Letní tábor U Rybníka 2027" [level=1]
@@ -63,11 +63,11 @@ http://localhost:3290/organizer/events/cmybwur0i004ma7ohpv50tjsb/payments
     - radio "Přeplatky"
   - button "Exportovat"
   - link "Storno podmínky":
-    - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/payments/cancellation
+    - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/payments/cancellation
   - link "Nahrát výpis":
-    - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/payments/import
+    - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/payments/import
   - group "Přehled dluhů":
-    - text: Dluhy celé akce 31 600 Kč 7 účastníků s dluhem · všechny termíny Po lhůtě 15 600 Kč 4 přihlášky v termínu
+    - text: Dluhy celé akce 23 600 Kč 5 účastníků s dluhem · všechny termíny Po lhůtě 15 600 Kč 4 přihlášky v termínu
     - 'button "Zobrazit v tabulce: Po lhůtě"': Zobrazit v tabulce
     - text: Po odeslané výzvě 0 Kč 0 přihlášek v termínu stále dluží
     - 'button "Zobrazit v tabulce: Po odeslané výzvě"': Zobrazit v tabulce
@@ -82,22 +82,22 @@ http://localhost:3290/organizer/events/cmybwur0i004ma7ohpv50tjsb/payments
   - list "Platby podle přihlášky a termínu":
     - listitem:
       - link "Tadeáš Táborník":
-        - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/applications/cmybwur5t006aa7ohdlygm95f?from=payments#payments
+        - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications/cmyc3si9f006agmohc8thh300?from=payments#payments
       - text: "#38 1. týden · 4.–10. 7. 2027 · VS 38001 Splatnost 17. 11. 2026 Nezaplaceno Po lhůtě Dluh: 3 800 Kč"
       - button "Zapsat platbu Tadeáš Táborník": Zapsat platbu
     - listitem:
       - link "Tadeáš Táborník":
-        - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/applications/cmybwur5t006aa7ohdlygm95f?from=payments#payments
+        - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications/cmyc3si9f006agmohc8thh300?from=payments#payments
       - text: "#38 2. týden · 11.–17. 7. 2027 · VS 38002 Splatnost 17. 11. 2026 Nezaplaceno Po lhůtě Dluh: 4 200 Kč"
       - button "Zapsat platbu Tadeáš Táborník": Zapsat platbu
     - listitem:
       - link "Cyrila Cedulková":
-        - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/applications/cmybwurdb0083a7ohujmogg8m?from=payments#payments
+        - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications/cmyc3sidr0083gmohi3eavuyp?from=payments#payments
       - text: "#53 1. týden · 4.–10. 7. 2027 · VS 53001 Splatnost 28. 11. 2026 Nezaplaceno Po lhůtě Dluh: 3 800 Kč"
       - button "Zapsat platbu Cyrila Cedulková": Zapsat platbu
     - listitem:
       - link "Ferdinand Fotr":
-        - /url: /organizer/events/cmybwur0i004ma7ohpv50tjsb/applications/cmybwurhp008ha7ohpfeeku1v?from=payments#payments
+        - /url: /organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications/cmyc3sieo008hgmoh60jxwp3v?from=payments#payments
       - text: "#58 1. týden · 4.–10. 7. 2027 · VS 58001 Splatnost 1. 12. 2026 Nezaplaceno Po lhůtě Dluh: 3 800 Kč"
       - button "Zapsat platbu Ferdinand Fotr": Zapsat platbu
 - region "Notifications alt+T"

@@ -1,0 +1,9 @@
+{"cas":1522,"prikaz":"vidim","args":[],"adresa":"/organizer/events"}
+{"cas":6891,"prikaz":"klik","args":["e110"],"prvek":"čvc\n4\nLetní tábor U Rybníka 2027\n\nTermíny: 2 · červenec 2027 · Tábořiště U Rybní","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip"}
+{"cas":9574,"prikaz":"klik","args":["e302"],"prvek":"Účastníci s dluhem: 3\n\nPo lhůtě: 3 · Dluh celkem: 15 600 Kč","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications?payment=DEBT"}
+{"cas":12946,"prikaz":"mysl","args":["čekal jsem u seznamu dlužníků částky a data splatnosti, vidím jen jméno a 'Nezaplaceno'. Zkusím Platby."],"adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/applications?payment=DEBT"}
+{"cas":13517,"prikaz":"klik","args":["e198"],"prvek":"Platby","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/payments"}
+{"cas":15707,"prikaz":"klik","args":["e502"],"prvek":"Zobrazit v tabulce: Po lhůtě","adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/payments"}
+{"cas":15938,"prikaz":"vidim","args":[],"adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/payments"}
+{"cas":21282,"prikaz":"mysl","args":["součet za Tadeáše (2 řádky) si musím sečíst sám; 'od kdy po splatnosti' domýšlím ze sloupce Splatnost (po splatnosti od následujícího dne)"],"adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/payments"}
+{"cas":21777,"prikaz":"konec","args":["Tadeáš Táborník 8 000 Kč (3 800 + 4 200), splatnost 17. 11. 2026, po splatnosti od 18. 11. 2026; Cyrila Cedulková 3 800 Kč, splatnost 28. 11. 2026, po splatnosti od 29. 11. 2026; Ferdinand Fotr 3 800 Kč, splatnost 1. 12. 2026, po splatnosti od 2. 12. 2026. Celkem 15 600 Kč."],"adresa":"/organizer/events/cmyc3si6o004mgmoh4dhwdwip/payments"}

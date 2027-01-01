@@ -103,5 +103,6 @@ async function hold(session, dir) {
       await browser.close()
     }
   })
+  await settle() // první snímek až po načtení, jinak je prázdný
   server.listen(0, "127.0.0.1", () => fs.writeFileSync(path.join(dir, "port"), String(server.address().port)))
 }

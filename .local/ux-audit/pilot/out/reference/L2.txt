@@ -1,4 +1,4 @@
-http://localhost:3290/organizer/events/cmybwuqgf0017a7oh4iwvfdwy/applications/cmybwuqvj003wa7oha4csl6vg?from=payments#payments
+http://localhost:3290/organizer/events/cmyc3sht30017gmohadtx4cxj/applications/cmyc3si2p003wgmohdrkcepiy?from=payments#payments
 - complementary "Hlavní navigace":
   - link "togena":
     - /url: /organizer/events
@@ -12,53 +12,53 @@ http://localhost:3290/organizer/events/cmybwuqgf0017a7oh4iwvfdwy/applications/cm
       - list:
         - listitem:
           - link "Přehled":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj
         - listitem:
           - link "Přihlášky":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/applications
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/applications
         - listitem:
           - link "Organizační tým":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/team
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/team
         - listitem:
           - link "Platby":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/payments
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/payments
         - listitem:
           - link "Ekonomika":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/economics
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/economics
       - list:
         - listitem:
           - link "Kapacita":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/capacity
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/capacity
         - listitem:
           - link "Stravování":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/meals
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/meals
         - listitem:
           - link "Ubytování":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/rooms
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/rooms
         - listitem:
           - link "Termíny":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/terms
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/terms
         - listitem:
           - link "Doprava":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/transport
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/transport
       - list:
         - listitem:
           - link "Program":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/program
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/program
         - listitem:
           - link "Nástěnka":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/board
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/board
       - list:
         - listitem:
           - link "Nastavení":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/settings
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/settings
   - button "OO Olga Organizátorová Organizátor organizator@example.com"
 - main:
   - heading "Tábor Pod Hájem 2027" [level=1]
   - text: Přihláška otevřená
   - paragraph: "Letní kemp z. s. · Termíny: 2 · červen–červenec 2027"
   - link "Zpět na platby":
-    - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/payments
+    - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/payments
   - heading "Dominika Dobrodružná" [level=2]
   - paragraph: přihláška TPH-0025
   - button "Zapsat platbu"
@@ -123,17 +123,17 @@ http://localhost:3290/organizer/events/cmybwuqgf0017a7oh4iwvfdwy/applications/cm
       - listitem:
         - paragraph: Platba · 2 100 Kč
         - paragraph: 2. týden · 27. 6. – 3. 7. 2027
-        - paragraph: Zapsal(a) Olga Organizátorová · 31. 12. 2026 19:41
+        - paragraph: Zapsal(a) Olga Organizátorová · 31. 12. 2026 22:56
         - button "Upravit"
         - button "Zrušit zápis"
       - listitem:
         - paragraph: Platba · 2 100 KčOpraveno · původní zápis
         - paragraph: 2. týden · 27. 6. – 3. 7. 2027
-        - paragraph: Zapsal(a) Olga Organizátorová · 31. 12. 2026 19:51
+        - paragraph: Zapsal(a) Olga Organizátorová · 31. 12. 2026 22:56
       - listitem:
         - paragraph: Platba · 1 000 KčOprava
         - paragraph: 2. týden · 27. 6. – 3. 7. 2027
-        - paragraph: Zapsal(a) Olga Organizátorová · 31. 12. 2026 19:51
+        - paragraph: Zapsal(a) Olga Organizátorová · 31. 12. 2026 22:56
         - button "Upravit"
         - button "Zrušit zápis"
   - region "Logistika":
@@ -141,15 +141,15 @@ http://localhost:3290/organizer/events/cmybwuqgf0017a7oh4iwvfdwy/applications/cm
     - button "Stravování Nevyplněno"
     - button "Upravit stravování · Dominika Dobrodružná"
     - link "Zdravotní omezení":
-      - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/applications/cmybwuqvj003wa7oha4csl6vg/health?from=payments
+      - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/applications/cmyc3si2p003wgmohdrkcepiy/health?from=payments
     - heading "2. týden · 27. 6. – 3. 7. 2027" [level=3]
     - term: Pokoj
     - definition: Pokoj nepřiřazen
     - navigation "Zápis za účastníka":
       - link "Doprava účastníka":
-        - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/applications/cmybwuqvj003wa7oha4csl6vg/transport?from=payments
+        - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/applications/cmyc3si2p003wgmohdrkcepiy/transport?from=payments
       - link "Přání spolubydlení a pobyt":
-        - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/applications/cmybwuqvj003wa7oha4csl6vg/arrangements?from=payments
+        - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/applications/cmyc3si2p003wgmohdrkcepiy/arrangements?from=payments
   - region "Údaje účastníka":
     - heading "Údaje účastníka" [level=2]
     - text: Dominika Dobrodružná 7. 7. 2011 · Žena

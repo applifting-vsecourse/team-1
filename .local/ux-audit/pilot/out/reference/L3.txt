@@ -1,4 +1,4 @@
-http://localhost:3290/organizer/events/cmybwuqgf0017a7oh4iwvfdwy/payments/import
+http://localhost:3290/organizer/events/cmyc3sht30017gmohadtx4cxj/payments/import
 - complementary "Hlavní navigace":
   - link "togena":
     - /url: /organizer/events
@@ -12,53 +12,53 @@ http://localhost:3290/organizer/events/cmybwuqgf0017a7oh4iwvfdwy/payments/import
       - list:
         - listitem:
           - link "Přehled":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj
         - listitem:
           - link "Přihlášky":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/applications
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/applications
         - listitem:
           - link "Organizační tým":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/team
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/team
         - listitem:
           - link "Platby":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/payments
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/payments
         - listitem:
           - link "Ekonomika":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/economics
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/economics
       - list:
         - listitem:
           - link "Kapacita":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/capacity
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/capacity
         - listitem:
           - link "Stravování":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/meals
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/meals
         - listitem:
           - link "Ubytování":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/rooms
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/rooms
         - listitem:
           - link "Termíny":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/terms
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/terms
         - listitem:
           - link "Doprava":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/transport
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/transport
       - list:
         - listitem:
           - link "Program":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/program
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/program
         - listitem:
           - link "Nástěnka":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/board
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/board
       - list:
         - listitem:
           - link "Nastavení":
-            - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/settings
+            - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/settings
   - button "OO Olga Organizátorová Organizátor organizator@example.com"
 - main:
   - heading "Tábor Pod Hájem 2027" [level=1]
   - text: Přihláška otevřená
   - paragraph: "Letní kemp z. s. · Termíny: 2 · červen–červenec 2027"
   - link "Zpět na platby":
-    - /url: /organizer/events/cmybwuqgf0017a7oh4iwvfdwy/payments
+    - /url: /organizer/events/cmyc3sht30017gmohadtx4cxj/payments
   - heading "Nahrání výpisu" [level=2]
   - paragraph: Platby se spárují podle variabilního symbolu.
   - paragraph: Vyberte výpis z banky

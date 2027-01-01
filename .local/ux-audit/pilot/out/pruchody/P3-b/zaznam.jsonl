@@ -1,0 +1,17 @@
+{"cas":1318,"prikaz":"vidim","args":[],"adresa":"/apply/stress-velka-akce"}
+{"cas":5209,"prikaz":"mysl","args":["Název tábora se opakuje několikrát, dvakrát za sebou (nadpis i karta), zabírá celý první displej. Formulář není vidět, musím posouvat."],"adresa":"/apply/stress-velka-akce"}
+{"cas":5849,"prikaz":"posun","args":["1400"],"adresa":"/apply/stress-velka-akce"}
+{"cas":10495,"prikaz":"pis","args":["e74","Marek"],"prvek":"participants.0.firstName","adresa":"/apply/stress-velka-akce"}
+{"cas":11141,"prikaz":"pis","args":["e77","Pilotní"],"prvek":"participants.0.lastName","adresa":"/apply/stress-velka-akce"}
+{"cas":11793,"prikaz":"pis","args":["e81","1. 2. 1999"],"prvek":"participants.0.birthDate","adresa":"/apply/stress-velka-akce"}
+{"cas":12491,"prikaz":"klik","args":["e87"],"prvek":"Vyberte pohlaví","adresa":"/apply/stress-velka-akce"}
+{"cas":14439,"prikaz":"klik","args":["e198"],"prvek":"Muž","adresa":"/apply/stress-velka-akce"}
+{"cas":17126,"prikaz":"klik","args":["e145"],"prvek":"BUTTON","adresa":"/apply/stress-velka-akce"}
+{"cas":19571,"prikaz":"pis","args":["e172","marek.pilotni@example.com"],"prvek":"email","adresa":"/apply/stress-velka-akce"}
+{"cas":24265,"prikaz":"mysl","args":["U termínu 3.-9. 4. stojí popisek 'Úplně plný' - nevím, jestli je to název termínu, nebo že je plno. Jde zaškrtnout bez upozornění na čekací listinu a cena 4 500 Kč se přičte."],"adresa":"/apply/stress-velka-akce"}
+{"cas":24909,"prikaz":"klik","args":["e175"],"prvek":"BUTTON","adresa":"/apply/stress-velka-akce"}
+{"cas":25613,"prikaz":"klik","args":["e185"],"prvek":"Pokračovat na kontrolu","adresa":"/apply/stress-velka-akce"}
+{"cas":30762,"prikaz":"mysl","args":["Kontrola: žádná zmínka, jestli je v termínu místo, jestli budu náhradník, ani kdy a jak budu platit."],"adresa":"/apply/stress-velka-akce"}
+{"cas":31405,"prikaz":"klik","args":["e261"],"prvek":"Odeslat přihlášku","adresa":"/apply/confirmation/1oSPVB7b0yHYAgR6NXCBaw"}
+{"cas":35450,"prikaz":"posun","args":["900"],"adresa":"/apply/confirmation/1oSPVB7b0yHYAgR6NXCBaw"}
+{"cas":40233,"prikaz":"konec","args":["Pojedete? Zatím nevím - přihláška přijata, ale jsem náhradník (Zařazeno mezi náhradníky). Platit teď nic (do potvrzení za ni neplaťte). Dál: pokud účast potvrdí, přijde e-mail na marek.pilotni@example.com; v e-mailu je i odkaz pro první přihlášení k účtu (platí 7 dní). Kdy se to rozhodne a co když ne, jsem nikde neviděl."],"adresa":"/apply/confirmation/1oSPVB7b0yHYAgR6NXCBaw"}

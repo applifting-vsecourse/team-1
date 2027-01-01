@@ -60,7 +60,7 @@
   },
   {
     "id": "P4",
-    "kroky": 38,
+    "kroky": 40,
     "steps": [
       "klávesa Tab",
       "klávesa Tab",
@@ -79,6 +79,8 @@
       "klávesa Tab",
       "klávesa Tab",
       "klávesa Enter",
+      "klávesa ArrowDown",
+      "klávesa ArrowDown",
       "klávesa ArrowDown",
       "klávesa Enter",
       "klávesa Tab",

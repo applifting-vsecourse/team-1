@@ -1,0 +1,24 @@
+{"cas":1149,"prikaz":"vidim","args":[],"adresa":"/apply/stress-velka-akce"}
+{"cas":8451,"prikaz":"mysl","args":["001: čekal jsem, že hned uvidím termíny; místo toho dlouhý název tábora vyplní celý displej a hned pod tím se opakuje znovu."],"adresa":"/apply/stress-velka-akce"}
+{"cas":9007,"prikaz":"posun","args":["1100"],"adresa":"/apply/stress-velka-akce"}
+{"cas":12390,"prikaz":"pis","args":["e74","Marek"],"prvek":"participants.0.firstName","adresa":"/apply/stress-velka-akce"}
+{"cas":12656,"prikaz":"vidim","args":[],"adresa":"/apply/stress-velka-akce"}
+{"cas":14786,"prikaz":"pis","args":["e77","Pilotní"],"prvek":"participants.0.lastName","adresa":"/apply/stress-velka-akce"}
+{"cas":15359,"prikaz":"pis","args":["e81","1. 2. 1999"],"prvek":"participants.0.birthDate","adresa":"/apply/stress-velka-akce"}
+{"cas":15939,"prikaz":"klik","args":["e87"],"prvek":"Vyberte pohlaví","adresa":"/apply/stress-velka-akce"}
+{"cas":18670,"prikaz":"vidim","args":[],"adresa":"/apply/stress-velka-akce"}
+{"cas":20981,"prikaz":"klik","args":["e198"],"prvek":"Muž","adresa":"/apply/stress-velka-akce"}
+{"cas":21549,"prikaz":"posun","args":["900"],"adresa":"/apply/stress-velka-akce"}
+{"cas":25230,"prikaz":"mysl","args":["010: u 3.–9. 4. je šedý text 'Úplně plný' – nevím, jestli je to název termínu, nebo že není místo. Zaškrtnout jde. Nevidím nikde počet volných míst."],"adresa":"/apply/stress-velka-akce"}
+{"cas":25865,"prikaz":"klik","args":["e145"],"prvek":"BUTTON","adresa":"/apply/stress-velka-akce"}
+{"cas":26439,"prikaz":"posun","args":["500"],"adresa":"/apply/stress-velka-akce"}
+{"cas":29208,"prikaz":"vidim","args":[],"adresa":"/apply/stress-velka-akce"}
+{"cas":31574,"prikaz":"pis","args":["e172","marek.pilotni@example.com"],"prvek":"email","adresa":"/apply/stress-velka-akce"}
+{"cas":32177,"prikaz":"klik","args":["e175"],"prvek":"BUTTON","adresa":"/apply/stress-velka-akce"}
+{"cas":32442,"prikaz":"vidim","args":[],"adresa":"/apply/stress-velka-akce"}
+{"cas":34305,"prikaz":"klik","args":["e185"],"prvek":"Pokračovat na kontrolu","adresa":"/apply/stress-velka-akce"}
+{"cas":37334,"prikaz":"posun","args":["900"],"adresa":"/apply/stress-velka-akce"}
+{"cas":40284,"prikaz":"mysl","args":["018: na kontrole nikde nestojí, kdy a jak platit, ani že místo není jisté; u termínu pořád 'Úplně plný'."],"adresa":"/apply/stress-velka-akce"}
+{"cas":40891,"prikaz":"klik","args":["e261"],"prvek":"Odeslat přihlášku","adresa":"/apply/confirmation/-Bw9U1HR7-An-hqvKly_Vg"}
+{"cas":43914,"prikaz":"posun","args":["900"],"adresa":"/apply/confirmation/-Bw9U1HR7-An-hqvKly_Vg"}
+{"cas":47539,"prikaz":"konec","args":["Pojedete? Zatím nejisté - jsem náhradník na 3.-9. 4. 2028 (019, 020). Platit teď? Nic, dokud účast nepotvrdí (019). Dál? Pokud účast potvrdí, přijde e-mail na marek.pilotni@example.com; k přihlášce se dostanu přes účet, odkaz v e-mailu platí 7 dní (019, 020)."],"adresa":"/apply/confirmation/-Bw9U1HR7-An-hqvKly_Vg"}

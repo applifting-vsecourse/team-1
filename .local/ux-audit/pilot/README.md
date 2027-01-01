@@ -1,26 +1,37 @@
 # Pilot UX auditu: podání přihlášky a platby
 
-Stav: připraveno, neprovedeno. Nic v aplikaci ani v repu se nemění, audit jen vytváří nálezy.
+Stav: pilot proběhl 31. 12. 2026 na 76379fcfd, čeká se na rozhodnutí PM. Nic v aplikaci se nemění, audit jen vytváří nálezy. Přehled a stav je v ticketu #1543.
+
+## Výsledky
+
+- `out/nalezy.json`: 19 nálezů s ověřením a konečnou závažností, `out/nalezy-posouzeni.json` je stav před ověřením.
+- `out/tabulka.md`: úlohy × hlediska, splnění cílů a návrh jejich úprav.
+- `out/demo/`: snímky dnes × návrh a stránka pro rozhodnutí PM (`index.html`, otevřít ze staženého repa).
+- `out/overeni/`: snímek ověřovatele ke každému nálezu.
+- `out/odpovedi/`, `out/pruchody/*/zaznam.jsonl`, `out/efektivita.json`: odpovědi, kroky a poměr k referenci u 18 průchodů.
+- `out/mereni-*.json`: rychlost, obrazovky a odolnost.
+
+Ve větvi chybí snímky z jednotlivých kroků (75 MB) a pracovní záznamy posuzovatele a ověřovatele. Odkazy na ně v nálezech a tabulce proto vedou do prázdna.
 
 ## Rozsah
 
-| Úloha | Role a displej | Co prověřuje |
-|---|---|---|
-| P1 | zájemce, 360 px | běžná přihláška z odkazu, místo a platební údaje |
-| P2 | rodič, 360 px | dvě děti, různé termíny, oprava před odesláním |
-| P3 | zájemce, 360 px | 100 termínů, plný termín, náhradník |
-| P4 | zájemce, desktop | celá přihláška jen klávesnicí |
-| L1 | organizátorka, desktop | kdo je po splatnosti a kolik dluží |
-| L2 | organizátorka, desktop | zápis hotovosti a oprava chybné částky |
-| L3 | organizátorka, desktop | výpis z banky, ruční přiřazení, nedoplatek a přeplatek |
-| L4 | organizátor, desktop | výzva dlužníkům u akce s 1 500 přihláškami |
-| L5 | organizátorka, 360 px | rychlé ověření jedné platby |
+| Úloha | Role a displej         | Co prověřuje                                           |
+| ----- | ---------------------- | ------------------------------------------------------ |
+| P1    | zájemce, 360 px        | běžná přihláška z odkazu, místo a platební údaje       |
+| P2    | rodič, 360 px          | dvě děti, různé termíny, oprava před odesláním         |
+| P3    | zájemce, 360 px        | 100 termínů, plný termín, náhradník                    |
+| P4    | zájemce, desktop       | celá přihláška jen klávesnicí                          |
+| L1    | organizátorka, desktop | kdo je po splatnosti a kolik dluží                     |
+| L2    | organizátorka, desktop | zápis hotovosti a oprava chybné částky                 |
+| L3    | organizátorka, desktop | výpis z banky, ruční přiřazení, nedoplatek a přeplatek |
+| L4    | organizátor, desktop   | výzva dlužníkům u akce s 1 500 přihláškami             |
+| L5    | organizátorka, 360 px  | rychlé ověření jedné platby                            |
 
 Zpráva o výsledku nepokrývá: výběr akce v katalogu, Moje přihláška, e-maily, vratky a přeplatky.
 
-## Kdy spustit
+## Opakování
 
-Až bude v `main` PR #1502 (tlačítka detailu přihlášky) a ticket #1481 (tlačítka Přihlášky a Platby). PR #1508 a #1512 už sloučené jsou. Jinak audit nahlásí, co se už opravuje.
+Pilot běžel bez PR #1502 a ticketu #1481, jejich tlačítka jsou proto vedená jako známá věc (`zname.md`). Opakované měření pusťte až po jejich sloučení a po opravách přijatých nálezů.
 
 ## Návrat k práci
 
@@ -29,9 +40,9 @@ Soubory leží ve větvi `chore/ux-audit-pilot`, která se neslučuje do `main`.
     git fetch origin main chore/ux-audit-pilot
     git restore --source origin/chore/ux-audit-pilot --worktree -- .local/ux-audit/pilot
 
-Musí běžet lokální Postgres projektu a být nainstalované závislosti (`pnpm install`). Ve větvi nejsou snímky, logy ani sestavení, vytvoří je kroky 1–4. Skripty byly ověřené na verzi z `out/verze.json`; když se obrazovky mezitím změnily, nejdřív opravte `reference.mjs` a `klic.md`.
+Musí běžet lokální Postgres projektu a být nainstalované závislosti (`pnpm install`). Logy, sestavení a snímky z měření vytvoří kroky 1–4. Nový běh přepíše výsledky v `out/`. Skripty byly ověřené na verzi z `out/verze.json`; když se obrazovky mezitím změnily, nejdřív opravte `reference.mjs` a `klic.md`.
 
-Dosud nevyzkoušené: `server.mjs --build` po úpravě na souběžné sestavení, příkazy `soubor`, `text`, `pis`, `posun`, `zpet` a `obnov` v `pruchod.mjs` a zadání agentů v `role/`.
+Skripty, všechny příkazy `pruchod.mjs` i zadání agentů jsou pilotem vyzkoušené. Snímky N05 v `demo.mjs` pouštějte zvlášť po obnovení dat.
 
 ## Postup
 
