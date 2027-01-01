@@ -26,7 +26,7 @@ export function TermListRow({
 }) {
   const { t } = useTranslation("eventOverview")
   return (
-    // The term's link stretches over the row (its ::after); the over-capacity triangle sits above it.
+    // The term's link stretches over the row (its ::after): above the bar and arrow, under the triangle.
     <div
       className={cn(
         "relative -mx-3 grid grid-cols-1 gap-x-4 gap-y-2 rounded-md px-3 py-3 hover:bg-muted/50 lg:mx-0 lg:grid-cols-none lg:items-center lg:py-2.5",
@@ -37,7 +37,7 @@ export function TermListRow({
         to={ROUTES.organizer.eventCapacity}
         params={{ eventId }}
         search={{ termId: term.id }}
-        className="pr-8 outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring lg:pr-0"
+        className="pr-8 outline-none after:absolute after:inset-0 after:z-[1] after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring lg:pr-0"
       >
         <TermLabel term={term} />
       </Link>
@@ -81,7 +81,7 @@ export function TermListRow({
             label={t("capacity.freeColumn")}
             className="lg:justify-end"
           >
-            <span className="text-sm font-medium tabular-nums">{term.free}</span>
+            <span className="text-sm font-medium tabular-nums">{Math.max(0, term.free)}</span>
           </TermListCell>
         </>
       )}

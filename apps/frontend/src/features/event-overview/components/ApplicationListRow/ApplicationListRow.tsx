@@ -71,7 +71,7 @@ export function ApplicationListRow({
       {/* Widen the pointer target while keeping the name link and row actions separate. */}
       <div
         role="presentation"
-        className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-2 px-4 py-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center"
+        className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-2 px-4 py-3 md:grid-cols-[minmax(12rem,1fr)_minmax(0,auto)_auto] md:items-center"
         onClick={(event) => {
           if (!details.current?.contains(event.target as Node) && opensDetail(event)) {
             void navigate({ to: ROUTES.organizer.application, params })
@@ -110,7 +110,13 @@ export function ApplicationListRow({
               </Button>
             </div>
             {application.individualAccommodation && (
-              <Badge variant="secondary">{t("applications.individualAccommodation")}</Badge>
+              // Beside a checkbox the column can be narrower than this text.
+              <Badge
+                variant="secondary"
+                className="max-w-full whitespace-normal"
+              >
+                {t("applications.individualAccommodation")}
+              </Badge>
             )}
             {hasManyTerms && (
               <ApplicationTerms

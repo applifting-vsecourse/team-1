@@ -35,11 +35,14 @@ export function RoomOccupancy({
           <OverCapacityTooltip excess={occupiedBeds(room) - room.beds} />
         ) : null}
       </div>
-      {kinds.includes("OVERCROWDED") ? null : (
-        <span className={cn("font-medium", isDropping ? "text-link" : "text-muted-foreground")}>
-          {isDropping ? t("roomAssignments.dropHere") : freeBedsLabel(room)}
-        </span>
-      )}
+      {/* Blank when over, so the row keeps its height. */}
+      <span className={cn("font-medium", isDropping ? "text-link" : "text-muted-foreground")}>
+        {kinds.includes("OVERCROWDED")
+          ? "\u00a0"
+          : isDropping
+            ? t("roomAssignments.dropHere")
+            : freeBedsLabel(room)}
+      </span>
     </div>
   )
 }

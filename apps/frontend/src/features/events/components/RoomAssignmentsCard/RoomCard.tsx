@@ -85,9 +85,13 @@ export function RoomCard({
               style={{ width: `${share}%` }}
             />
           </div>
-          {isOvercrowded ? null : (
-            <Badge variant={isFull ? "secondary" : "success"}>{freeBedsLabel(room)}</Badge>
-          )}
+          {/* Unseen and without width when over: it still holds the row as tall as with the label. */}
+          <Badge
+            variant={isFull ? "secondary" : "success"}
+            className={cn(isOvercrowded && "invisible -ml-3 w-0 border-x-0 px-0")}
+          >
+            {isOvercrowded ? "\u00a0" : freeBedsLabel(room)}
+          </Badge>
         </div>
       </div>
       {occupied > 0 ? (

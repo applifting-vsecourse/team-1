@@ -18,6 +18,7 @@ const term = {
   roomCount: 2,
   capacity: 60,
   confirmedCount: 18,
+  teamCount: 0,
   waitlistedCount: 1,
   toEvaluateCount: 0,
   cancelledAt: null,
