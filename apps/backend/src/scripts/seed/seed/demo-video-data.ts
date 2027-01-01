@@ -33,20 +33,10 @@ const INVITATION_TOKEN = "demo-pozvanka-lucie"
 const DAY_MS = 86_400_000
 
 /**
- * The earlier seed data of staging, replaced by this one. By id, so no other database and no
- * organization of the same name can ever be hit.
+ * The events of the earlier demo („Spolek Sluníčko“), replaced by this one. Only the events go: every
+ * account and its organization stay, so the team can keep signing in.
  */
-const REPLACED_ORGANIZATION_IDS = [
-  "cmxdb3srz00002xnvahjsoxhh", // Letní kemp z. s.
-  "cmxdb3ssc00072xnvu9qmnx5m", // Horský spolek Sněžka
-  "cmxos7via00002ynzdkt13iov", // Spolek Sluníčko
-]
-const REPLACED_ACCOUNTS = [
-  "organizator@example.com",
-  "organizator2@example.com",
-  "organizator3@example.com",
-  "demo@example.com",
-]
+const REPLACED_EVENT_TOKENS = ["demo-video-zdarma", "demo-video-tabor"]
 
 const WOMEN = ["Adéla", "Barbora", "Dominika", "Ema", "Gabriela", "Hana", "Ivana", "Julie"]
 const MEN = ["Adam", "Daniel", "Filip", "Jakub", "Lukáš", "Marek", "Ondřej", "Vojtěch"]
@@ -133,10 +123,7 @@ export async function seedDemoVideoData(
   // All or nothing: the old data goes only together with the new data arriving.
   await prisma.$transaction(
     async (tx) => {
-      await tx.organization.deleteMany({ where: { id: { in: REPLACED_ORGANIZATION_IDS } } })
-      await tx.user.deleteMany({
-        where: { email: { in: REPLACED_ACCOUNTS }, memberships: { none: {} } },
-      })
+      await tx.event.deleteMany({ where: { publicToken: { in: REPLACED_EVENT_TOKENS } } })
       await createDemo(tx, new EventBillingRepository(prisma), users, documents)
     },
     { timeout: 2 * 60_000, maxWait: 30_000 },

@@ -130,7 +130,7 @@ pnpm format                         # Prettier na celý repozitář
 
 > Seed má dvě sady dat. S `NODE_ENV=test` (integrační a E2E testy) se vytvoří všechny fixtures, na kterých testy stojí („Letní kemp 2027“, „Horský víkend 2027“, „Rodinný víkend 2027“, „Zimní výjezd 2028“, `ucastnik2@example.com` apod.). Lokálně (`pnpm dev`) vznikají účty, organizace a pět akcí pro ukázku ekonomiky pod `organizator@example.com` (`apps/backend/src/scripts/seed/seed/economics-data.ts`). Tabulky níže popisují sadu pro testy.
 >
-> **Na stagingu** jsou jen ukázková data (níže) a stress data. Účty `organizator@example.com`, `organizator2@example.com` a `organizator3@example.com` tam nejsou.
+> **Na stagingu** jsou účty a data jako lokálně, navíc ukázková data (níže) a stress data.
 
 Registrace je vypnutá (ve sprintu 1 se nikdo neregistruje), takže se přihlašuj účty ze seedu:
 
@@ -213,8 +213,8 @@ E-maily se lokálně vypisují do terminálu backendu.
 - Logy: https://logs.vsepractical.applifting.dev, databáze: https://db.vsepractical.applifting.dev (přístupy má tech lead).
 - Env proměnné stagingu spravuje kurz (Coolify), my k nim přístup nemáme.
 - Zálohy databáze (dělá je backend každých 30 minut) a obnova: [`docs/ZALOHY.md`](docs/ZALOHY.md).
-- Při každém startu backend aplikuje migrace a spustí seed. Seed se přeskočí, když v DB už je organizace, takže data z dema zůstanou. Účty jsou v části „Ukázková data na stagingu“.
-- **Reset ukázkových dat na stagingu:** v [Admineru](https://db.vsepractical.applifting.dev) spusť `DELETE FROM organization WHERE name = 'Tábory Modřín';` a pak v GitHub Actions ručně spusť workflow **Build & Deploy** (Run workflow). Seed po startu data vytvoří znovu. Nepoužívej `TRUNCATE organization CASCADE`, vrátila by se i lokální sada pod `organizator@example.com`.
+- Při každém startu backend aplikuje migrace a spustí seed. Seed se přeskočí, když v DB už je organizace, takže data z dema zůstanou. Účty jsou v částech „Účty ze seedu“ a „Ukázková data na stagingu“.
+- **Reset ukázkových dat na stagingu:** v [Admineru](https://db.vsepractical.applifting.dev) spusť `DELETE FROM organization WHERE name = 'Tábory Modřín';` a pak v GitHub Actions ručně spusť workflow **Build & Deploy** (Run workflow). Seed po startu data vytvoří znovu. Nepoužívej `TRUNCATE organization CASCADE`, smazala by i ostatní data.
 - Frontend má URL API zapečenou při buildu (`VITE_*` jsou build args).
 
 ## Checklist produkčního nasazení
