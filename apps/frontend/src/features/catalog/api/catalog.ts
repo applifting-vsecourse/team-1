@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import { env } from "@/config/env"
 import { api } from "@/lib/api-client"
+import { publicRegistrationSchema } from "@/lib/public-registration"
 
 /** Keys of the public catalog; `all()` is also the key of the list. */
 export const catalogKeys = {
@@ -44,6 +45,7 @@ export const catalogEventDetailSchema = z.object({
   location: z.string().nullable(),
   contactEmail: z.string().nullable(),
   contactPhone: z.string().nullable(),
+  ...publicRegistrationSchema.shape,
   registrationPaused: z.boolean().default(false),
   terms: z.array(
     z.object({

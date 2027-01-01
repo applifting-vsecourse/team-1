@@ -17,6 +17,7 @@ import { RegistrationPauseDialog } from "@/features/events/components/Registrati
 import { RegistrationScheduleForm } from "@/features/events/components/RegistrationScheduleForm/RegistrationScheduleForm"
 import { useRegistrationLaunch } from "@/features/events/hooks/useRegistrationLaunch"
 import {
+  canLaunchNow,
   REGISTRATION_SCHEDULE_ANCHOR,
   registrationDateTime,
 } from "@/features/events/lib/registration-launch"
@@ -28,6 +29,7 @@ import {
 // https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28039-15400
 // Figma: Nastavení · přihlášky spuštěné / pozastaveno / obnoveno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-233008
 // Desktop 28331-233008, 28331-240588, 28331-242300 / mobile 28331-233050, 28331-240797, 28331-242354.
+// Figma: Nastavení · naplánováno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28422-65535 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28422-66044
 export function RegistrationSettings({
   event,
   shouldStartInEditor,
@@ -86,7 +88,7 @@ export function RegistrationSettings({
                 <p className="text-sm text-muted-foreground">
                   {event.registrationOverdue
                     ? t("registration.timePassed", { dateTime: registrationDateTime(scheduled) })
-                    : t("registration.linkAtLaunch")}
+                    : canLaunchNow(event) && t("registration.shareBeforeLaunch")}
                 </p>
                 {mutation.error && (
                   <Alert variant="destructive">

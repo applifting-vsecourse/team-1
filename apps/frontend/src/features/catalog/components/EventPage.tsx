@@ -7,12 +7,14 @@ import { ROUTES } from "@/app/routes"
 import { CopyButton } from "@/components/atoms/CopyButton"
 import { DateTile } from "@/components/atoms/DateTile"
 import { BackLink } from "@/components/molecules/BackLink"
+import { RegistrationNotice } from "@/components/molecules/RegistrationNotice"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { COMPACT_LIMITS, compactList } from "@/lib/compact-list"
 import { formatTermPrice } from "@/lib/money"
+import { isAwaitingLaunch } from "@/lib/public-registration"
 import { termDates, termName } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
@@ -39,6 +41,7 @@ export function EventPage({ event }: { event: CatalogEventDetail }) {
   const shownTerms = isTermsExpanded ? event.terms : foldedTerms
   // A long card would stick with its end, and the button, below the fold; only a short one sticks.
   const isSticky = event.terms.length <= STICKY_TERMS
+  const isScheduled = isAwaitingLaunch(event)
   const apply = (
     <Link
       to={ROUTES.applicationForm}
@@ -186,7 +189,9 @@ export function EventPage({ event }: { event: CatalogEventDetail }) {
                 : t("event.showMoreTerms", { count: hiddenCount })}
             </Button>
           ) : null}
-          {event.registrationPaused ? (
+          {isScheduled ? (
+            <RegistrationNotice event={event} />
+          ) : event.registrationPaused ? (
             <Alert
               variant="warning"
               className="border-status-warning/30"
@@ -210,7 +215,7 @@ export function EventPage({ event }: { event: CatalogEventDetail }) {
           )}
         </Card>
       </div>
-      {event.registrationPaused ? null : (
+      {isScheduled || event.registrationPaused ? null : (
         <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-border bg-card px-4 py-3 md:hidden">
           {price !== null ? (
             <p className="text-base font-semibold whitespace-nowrap text-foreground">
