@@ -41,7 +41,8 @@ export function TermStatuses({
   // The term the withdrawal dialog opens on; `null` there means the whole application.
   const [withdrawal, setWithdrawal] = useState<{ termId: string | null } | null>(null)
   if (isPending) return <LoadingState />
-  if (error) {
+  // The editor can hold a refund whose outcome is still uncertain after a failed refresh.
+  if (error && !(data && paymentTerm)) {
     return (
       <ErrorState
         title={t("termStatus.errorTitle")}
