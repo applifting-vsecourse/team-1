@@ -11,6 +11,7 @@ import { ContactCard } from "@/features/participant/components/EditApplicationFo
 import { DiscardChangesDialog } from "@/features/participant/components/EditApplicationForm/DiscardChangesDialog"
 import { FormActions } from "@/features/participant/components/EditApplicationForm/FormActions"
 import { useEditApplicationForm } from "@/features/participant/components/EditApplicationForm/hooks/useEditApplicationForm"
+import { useEditFields } from "@/features/participant/components/EditApplicationForm/hooks/useEditFields"
 import { PersonalCard } from "@/features/participant/components/EditApplicationForm/PersonalCard"
 
 // Figma (Design system v2): US-34 / Upravit údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=20491-16159 (360 px: 20491-16398); Chyba uložení 20491-17377 (360 px: 20491-17622)
@@ -25,43 +26,12 @@ export function EditApplicationForm({
   initial: EditableApplication
 }) {
   const { t } = useTranslation("participant")
-  const {
-    detail,
-    form,
-    save,
-    mutation,
-    blocker,
-    isChanged,
-    hasAccommodation,
-    noteLength,
-    visibleFields,
-  } = useEditApplicationForm(applicationId, initial)
+  const edit = useEditApplicationForm(applicationId, initial)
+  const { detail, form, save, mutation, blocker, isChanged, hasAccommodation, noteLength } = edit
+  const { isShown, phone, registrations, note } = useEditFields(edit)
   const { errors } = form.formState
-  const isShown = {
-    firstName: !mutation.isError || visibleFields.firstName,
-    lastName: !mutation.isError || visibleFields.lastName,
-    birthDate: !mutation.isError || visibleFields.birthDate,
-    pronouns: !mutation.isError || visibleFields.pronouns,
-    phone: !mutation.isError || visibleFields.phone,
-    accommodation: !mutation.isError || visibleFields.accommodationRequest,
-  }
   const shouldShowPersonalCard =
     isShown.firstName || isShown.lastName || isShown.birthDate || isShown.pronouns
-  // Registered here, in this order: after a refused save the focus goes to the first invalid field
-  // in the order of registration. The phone is registered even while its card is hidden.
-  const phone = form.register("phone")
-  const registrations = {
-    firstName: isShown.firstName ? form.register("firstName") : undefined,
-    lastName: isShown.lastName ? form.register("lastName") : undefined,
-    pronouns: isShown.pronouns ? form.register("pronouns") : undefined,
-  }
-  const note =
-    isShown.accommodation && hasAccommodation
-      ? form.register("accommodationRequest", {
-          // The limit shows while typing, not only after a save.
-          onChange: () => void form.trigger("accommodationRequest"),
-        })
-      : undefined
 
   return (
     <form
