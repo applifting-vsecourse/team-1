@@ -21,6 +21,7 @@ export function ProgramCalendarOverflow({
   endTime,
   onSelect,
   onAction,
+  movingBlockId,
   isHighlighted,
 }: {
   hidden: ProgramBlock[]
@@ -30,6 +31,7 @@ export function ProgramCalendarOverflow({
   endTime: string
   onSelect: SelectProgramBlock
   onAction?: OnBlockAction
+  movingBlockId?: string
   isHighlighted: boolean
 }) {
   const { t } = useTranslation("program")
@@ -98,6 +100,7 @@ export function ProgramCalendarOverflow({
               >
                 <Button
                   variant="ghost"
+                  disabled={movingBlockId === block.id}
                   className="h-auto min-w-0 flex-1 flex-col items-start gap-0 px-1 text-left whitespace-normal"
                   onClick={() => runFromPopover((button) => onSelect(block, button))}
                 >
@@ -110,6 +113,7 @@ export function ProgramCalendarOverflow({
                 {onAction && (
                   <ProgramBlockMenu
                     block={block}
+                    isDisabled={movingBlockId === block.id}
                     size="icon-sm"
                     onAction={(action) =>
                       runFromPopover((button) => onAction(action, block, button))

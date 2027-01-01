@@ -23,7 +23,7 @@ export function ProgramCalendarBlock({
   onSelect,
   onMoveKeyDown,
   onAction,
-  isSaving,
+  movingBlockId,
   isHighlighted,
   isSource,
 }: {
@@ -32,13 +32,15 @@ export function ProgramCalendarBlock({
   columns: number
   onAction?: OnBlockAction
   onMoveKeyDown?: (event: KeyboardEvent<HTMLButtonElement>, block: ProgramBlock) => void
-  isSaving: boolean
+  movingBlockId?: string
   isHighlighted: boolean
   isSource: boolean
   gridRow: string
   onSelect: SelectProgramBlock
 }) {
   const { t } = useTranslation("program")
+  const isSaving = movingBlockId !== undefined
+  const isMoving = movingBlockId === block.id
   const { attributes, listeners, setNodeRef, setActivatorNodeRef } = useDraggable({
     id: block.id,
     disabled: !onMoveKeyDown || isSaving,
@@ -68,6 +70,7 @@ export function ProgramCalendarBlock({
           <Button
             type="button"
             variant="ghost"
+            disabled={isMoving}
             onPointerDown={(event) => {
               if (event.pointerType === "mouse") listeners?.onPointerDown?.(event)
             }}
@@ -132,6 +135,7 @@ export function ProgramCalendarBlock({
         <div className="absolute right-0 bottom-0 z-10 rounded-checkbox bg-wash group-focus-within/block:opacity-100 group-hover/block:opacity-100 has-[[data-state=open]]:opacity-100 [@media(hover:hover)]:opacity-0">
           <ProgramBlockMenu
             block={block}
+            isDisabled={isMoving}
             onAction={onAction}
             size="icon-xs"
           />

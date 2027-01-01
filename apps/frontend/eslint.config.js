@@ -209,10 +209,10 @@ export default [
       ...pluginReactHooks.configs.recommended.rules,
       "react/react-in-jsx-scope": "off",
       "react/prop-types": "off",
-      // Signs, not gates (.claude/rules/frontend.md, "Component size and structure"): warnings
-      // show in the editor and in `lint:check` without failing CI, until the big files are split.
+      // .claude/rules/frontend.md, "Component size and structure": the length is a sign, not a gate,
+      // so it only warns; one component per file is enforced.
       "max-lines-per-function": ["warn", { max: 150, skipBlankLines: true, skipComments: true }],
-      "react/no-multi-comp": "warn",
+      "react/no-multi-comp": "error",
       ...typescriptRules,
       ...commonRules,
       ...importRules,
