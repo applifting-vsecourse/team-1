@@ -9,10 +9,9 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 
-import { BackLink as OrganizerBackLink } from "@/components/atoms/BackLink"
-import { BackLink as PublicBackLink } from "@/components/molecules/BackLink"
+import { BackLink } from "@/components/atoms/BackLink"
 
-describe.each([OrganizerBackLink, PublicBackLink])("BackLink", (BackLink) => {
+describe("BackLink", () => {
   it.each(["keyboard", "touch"])("is a visible text link back, accessible by %s", async (input) => {
     const root = createRootRoute()
     const source = createRoute({

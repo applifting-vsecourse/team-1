@@ -2,7 +2,7 @@ import type { Ref } from "react"
 import { Check } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { BackButton } from "@/components/atoms/BackLink"
+import { BackButton } from "@/components/atoms/BackButton"
 
 import { ApplicationSteps } from "@/features/application-form/components/ApplicationForm/ApplicationSteps"
 

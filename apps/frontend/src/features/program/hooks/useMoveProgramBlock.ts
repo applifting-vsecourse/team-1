@@ -13,7 +13,10 @@ import {
 import { useMovedBlockFocus } from "@/features/program/hooks/useMovedBlockFocus"
 import type { CopyHighlight } from "@/features/program/hooks/useProgramCopyResult"
 
-/** Saves a block dragged or keyboard-moved to another time and keeps focus and highlight with it. */
+/**
+ * Saves a block dragged or keyboard-moved to another time and keeps focus and highlight with it.
+ * `movingBlock` is the block in its new place until the saved program is loaded.
+ */
 export function useMoveProgramBlock({
   eventId,
   terms,
@@ -68,8 +71,17 @@ export function useMoveProgramBlock({
         if (isKeyboardMove) focusMovedBlock(block)
         else if (copyHighlight?.id === block.id) focusMovedBlock(block, false)
       },
+      onError: () => {
+        // The block goes back to where it was, and the focus with it.
+        const original = terms?.flatMap(({ blocks }) => blocks).find(({ id }) => id === block.id)
+        if (isKeyboardMove && original) focusMovedBlock(original)
+      },
     })
   }
 
-  return { move, isSaving: mutation.isPending }
+  return {
+    move,
+    isSaving: mutation.isPending,
+    movingBlock: mutation.isPending ? mutation.variables : undefined,
+  }
 }

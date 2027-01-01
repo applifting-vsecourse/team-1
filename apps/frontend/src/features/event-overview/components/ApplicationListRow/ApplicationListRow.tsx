@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils"
 
 import type { ListedApplication } from "@/features/event-overview/api/applications"
 import type { TermStatus } from "@/features/event-overview/api/termStatus"
+import { ApplicationContact } from "@/features/event-overview/components/ApplicationListRow/ApplicationContact"
 import { ApplicationListRowActions } from "@/features/event-overview/components/ApplicationListRow/ApplicationListRowActions"
 import {
   ApplicationTerms,
@@ -134,19 +135,7 @@ export function ApplicationListRow({
               hidden={!isExpanded}
               className="mt-1 text-sm wrap-anywhere text-muted-foreground"
             >
-              <p>
-                {formatDate(application.birthDate)} ·{" "}
-                {t(application.gender === "FEMALE" ? "applications.female" : "applications.male")}
-              </p>
-              <p>{application.email}</p>
-              {application.phone && (
-                <a
-                  className="text-link underline"
-                  href={`tel:${application.phone.replace(/\s/g, "")}`}
-                >
-                  {application.phone}
-                </a>
-              )}
+              <ApplicationContact application={application} />
             </div>
           </div>
         </div>

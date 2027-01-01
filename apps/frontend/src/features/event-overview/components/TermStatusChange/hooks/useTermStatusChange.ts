@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
+import { apiErrorCode } from "@/lib/api-client"
 import { applicationKeys, participantKeys } from "@/lib/queryKeys"
 
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
@@ -41,14 +42,13 @@ export function useTermStatusChange({
       onClose()
     },
     onError: (error) => {
-      if ((error as { code?: string }).code === "CAPACITY_EXCEEDED") {
+      if (apiErrorCode(error) === "CAPACITY_EXCEEDED") {
         setIsOverCapacity(true)
         setIsOverCapacityConfirmed(false)
       }
     },
   })
-  const hasError =
-    mutation.error && (mutation.error as { code?: string }).code !== "CAPACITY_EXCEEDED"
+  const hasError = mutation.isError && apiErrorCode(mutation.error) !== "CAPACITY_EXCEEDED"
   return {
     allowed,
     to,
@@ -63,6 +63,6 @@ export function useTermStatusChange({
     setIsOverCapacityConfirmed,
     submit: () => mutation.mutate(),
     isPending: mutation.isPending,
-    hasError: Boolean(hasError),
+    hasError,
   }
 }

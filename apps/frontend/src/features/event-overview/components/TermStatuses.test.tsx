@@ -7,6 +7,7 @@ import { i18n } from "@/i18n"
 import { NO_OPTIONAL_MODULES } from "@/lib/event-modules"
 import { notify } from "@/lib/notify"
 import { applicationKeys, eventKeys } from "@/lib/queryKeys"
+import { apiError } from "@/test/api-error"
 import { footerButtonNames } from "@/test/dialog-footer"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
@@ -20,7 +21,10 @@ const { get, patch, post, put } = vi.hoisted(() => ({
   post: vi.fn(),
   put: vi.fn(),
 }))
-vi.mock("@/lib/api-client", () => ({ api: { get, patch, post, put } }))
+vi.mock("@/lib/api-client", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  api: { get, patch, post, put },
+}))
 
 const term = (overrides: object = {}) => ({
   termId: "t1",
@@ -398,7 +402,7 @@ describe("TermStatuses", () => {
 
   it("warns when the capacity would be exceeded and confirms knowingly on the second click", async () => {
     get.mockReturnValue({ json: () => Promise.resolve([term()]) })
-    patch.mockRejectedValueOnce(Object.assign(new Error("full"), { code: "CAPACITY_EXCEEDED" }))
+    patch.mockRejectedValueOnce(apiError("CAPACITY_EXCEEDED"))
     patch.mockResolvedValueOnce(undefined)
     setup()
     const user = userEvent.setup()

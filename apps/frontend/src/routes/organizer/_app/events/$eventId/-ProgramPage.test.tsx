@@ -455,6 +455,44 @@ describe("ProgramPage", () => {
     )
   })
 
+  it("draws a moved block in its new place while it saves", async () => {
+    const data = program([term])
+    let release!: () => void
+    renderPage(data, { gatePut: new Promise<void>((resolve) => (release = resolve)) })
+    const handle = await screen.findByRole("button", { name: "Move block Dílny" })
+    const calendar = screen.getByRole("region", { name: "Program calendar" })
+    const dayOfBlock = () =>
+      calendar.querySelector("article")?.closest<HTMLElement>("[data-program-day]")?.dataset
+        .programDay
+    expect(dayOfBlock()).toBe("2027-07-13")
+    handle.focus()
+    await userEvent.keyboard("[Space]{ArrowRight}[Space]")
+    await waitFor(() => expect(dayOfBlock()).toBe("2027-07-14"))
+    data.terms = [{ ...term, blocks: [{ ...term.blocks[0]!, date: "2027-07-14" }] }]
+    release()
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Move block Dílny" })).toHaveFocus(),
+    )
+    expect(dayOfBlock()).toBe("2027-07-14")
+  })
+
+  it("returns a block whose move failed, with the focus", async () => {
+    let fail!: (error: Error) => void
+    renderPage(program([term]), { gatePut: new Promise((_, reject) => (fail = reject)) })
+    const handle = await screen.findByRole("button", { name: "Move block Dílny" })
+    const calendar = screen.getByRole("region", { name: "Program calendar" })
+    const blockOn = (day: string) => calendar.querySelector(`[data-program-day="${day}"] article`)
+    handle.focus()
+    await userEvent.keyboard("[Space]{ArrowRight}[Space]")
+    await waitFor(() => expect(blockOn("2027-07-14")).not.toBeNull())
+    fail(new Error("offline"))
+    await waitFor(() => expect(blockOn("2027-07-13")).not.toBeNull())
+    expect(blockOn("2027-07-14")).toBeNull()
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Move block Dílny" })).toHaveFocus(),
+    )
+  })
+
   it("moves the focus to the +N tile when a keyboard move hides the block behind it", async () => {
     const moved = term.blocks[0]!
     const earlier = ["a", "b"].map((id) => ({

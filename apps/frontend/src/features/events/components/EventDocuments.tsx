@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { documentKeys } from "@/lib/queryKeys"
 
 import { eventDocumentsQueryOptions, type EventDocument } from "@/features/events/api/documents"
-import { DocumentDialog } from "@/features/events/components/DocumentDialog"
+import { DocumentDialog } from "@/features/events/components/DocumentDialog/DocumentDialog"
 import { DocumentSettingsRow } from "@/features/events/components/DocumentSettingsRow"
 
 /**

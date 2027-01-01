@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
+import { apiErrorCode } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 import { termTitle } from "@/lib/term-label"
 
@@ -70,7 +71,7 @@ export function useTransactionAssignment({
       matchTransaction(eventId, transaction, sent.candidate.id, sent.term.termId),
     // The row and its preview are out of date: load them again, the panel stays open.
     onError: async (error) => {
-      if ((error as { code?: string }).code === "BANK_TRANSACTION_CHANGED") {
+      if (apiErrorCode(error) === "BANK_TRANSACTION_CHANGED") {
         await queryClient.invalidateQueries({ queryKey: overviewKeys.all() })
       }
     },
