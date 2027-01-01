@@ -89,15 +89,16 @@ export function useRetainedRefundForm({
       // A refused write means the preview is out of date; the organizer confirms the new one.
       // Reset after the refresh, not refetched before it: enabling the query again would read it
       // twice, and a failed second read would drop the split already shown.
-      if (error && !hasUncertainOutcome(error))
-        {void client.resetQueries({
+      if (error && !hasUncertainOutcome(error)) {
+        void client.resetQueries({
           queryKey: refundPreviewQueryOptions(
             application.id,
             parseAmount(amount, language)!,
             term.termId,
           ).queryKey,
           exact: true,
-        })}
+        })
+      }
     },
   })
   // A lost response can follow a recorded refund: no new split may be offered to confirm.
