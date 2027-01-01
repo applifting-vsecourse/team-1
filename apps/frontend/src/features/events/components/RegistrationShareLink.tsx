@@ -28,7 +28,7 @@ export function RegistrationShareLink({ event }: { event: OrganizerEvent }) {
   return (
     <Card className="gap-3 p-4">
       {event.scheduledRegistrationAt && (
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-semibold">
             {t("registration.overviewScheduled", {
               dateTime: registrationDateTime(event.scheduledRegistrationAt),

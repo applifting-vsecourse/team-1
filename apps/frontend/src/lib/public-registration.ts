@@ -14,3 +14,10 @@ export function isAwaitingLaunch(event: PublicRegistration) {
     Boolean(event.scheduledRegistrationAt ?? event.registrationScheduleChanged)
   )
 }
+
+// Refresh at the announced time, with fewer requests when launch is still far away.
+export function launchRefreshInterval(event?: PublicRegistration, now = Date.now()) {
+  if (!event?.scheduledRegistrationAt || event.registrationLaunchedAt) return false
+  const remaining = Date.parse(event.scheduledRegistrationAt) - now
+  return remaining > 0 ? Math.min(remaining, 60_000) : 5_000
+}

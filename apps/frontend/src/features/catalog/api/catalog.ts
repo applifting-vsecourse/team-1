@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { env } from "@/config/env"
 import { api } from "@/lib/api-client"
-import { publicRegistrationSchema } from "@/lib/public-registration"
+import { launchRefreshInterval, publicRegistrationSchema } from "@/lib/public-registration"
 
 /** Keys of the public catalog; `all()` is also the key of the list. */
 export const catalogKeys = {
@@ -77,6 +77,7 @@ export const catalogQueryOptions = () =>
 export const catalogEventQueryOptions = (publicToken: string) =>
   queryOptions({
     queryKey: catalogKeys.event(publicToken),
+    refetchInterval: ({ state: { data } }) => launchRefreshInterval(data),
     queryFn: async (): Promise<CatalogEventDetail> =>
       catalogEventDetailSchema.parse(
         await api.get(`public/events/${encodeURIComponent(publicToken)}/page`).json(),

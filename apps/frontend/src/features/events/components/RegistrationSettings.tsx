@@ -85,11 +85,13 @@ export function RegistrationSettings({
             {launched && <RegistrationPauseDialog eventId={event.id} />}
             {scheduled && (
               <>
-                <p className="text-sm text-muted-foreground">
-                  {event.registrationOverdue
-                    ? t("registration.timePassed", { dateTime: registrationDateTime(scheduled) })
-                    : canLaunchNow(event) && t("registration.shareBeforeLaunch")}
-                </p>
+                {(event.registrationOverdue || canLaunchNow(event)) && (
+                  <p className="text-sm text-muted-foreground">
+                    {event.registrationOverdue
+                      ? t("registration.timePassed", { dateTime: registrationDateTime(scheduled) })
+                      : t("registration.shareBeforeLaunch")}
+                  </p>
+                )}
                 {mutation.error && (
                   <Alert variant="destructive">
                     <p className="col-start-2">
