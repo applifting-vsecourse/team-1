@@ -11,8 +11,8 @@ import {
 import { termLine } from "@/lib/term-label"
 
 import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
-import type { WishesTerm } from "@/features/participant/components/RoomWishes"
 import { RoomWishesForm } from "@/features/participant/components/RoomWishesForm"
+import type { WishesTerm } from "@/features/participant/lib/room-wishes"
 
 /** Enter, change or delete the roommate wishes of one term. */
 // Figma (Design system v2): #506 Přihlašovatel · Zadat přání · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-13607 (mobile 24910-13753)

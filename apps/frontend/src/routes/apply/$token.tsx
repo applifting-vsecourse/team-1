@@ -9,7 +9,7 @@ import { HTTPError } from "@/lib/api-client"
 import { isAwaitingLaunch } from "@/lib/public-registration"
 
 import { publicEventQueryOptions } from "@/features/application-form/api/publicEvent"
-import { ApplicationFormContainer } from "@/features/application-form/components/ApplicationFormContainer"
+import { ApplicationFormContainer } from "@/features/application-form/components/ApplicationFormContainer/ApplicationFormContainer"
 import { ScheduledApplication } from "@/features/application-form/components/ScheduledApplication"
 import { usePublicHeader } from "@/features/auth/hooks/usePublicHeader"
 

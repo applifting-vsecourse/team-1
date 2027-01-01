@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { BoardEntryCard } from "@/features/board/components/BoardEntryCard"
 import { ownMealsQueryOptions } from "@/features/meals/api/meals"
-import { ParticipantMeals } from "@/features/meals/components/ParticipantMeals"
+import { ParticipantMeals } from "@/features/meals/components/ParticipantMeals/ParticipantMeals"
 import { ApplicationPreferencesDialog } from "@/features/participant/components/ApplicationPreferencesDialog"
 
 import { ParticipantApplicationDetail } from "./-ParticipantApplicationDetail"

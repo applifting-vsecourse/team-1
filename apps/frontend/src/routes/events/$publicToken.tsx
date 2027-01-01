@@ -8,7 +8,9 @@ import { HTTPError } from "@/lib/api-client"
 
 import { usePublicHeader } from "@/features/auth/hooks/usePublicHeader"
 import { catalogEventQueryOptions } from "@/features/catalog/api/catalog"
-import { EventPage } from "@/features/catalog/components/EventPage"
+import { canApply } from "@/features/catalog/lib/catalog"
+
+import { EventPage } from "./-EventPage"
 
 export const Route = createFileRoute("/events/$publicToken")({
   // An unknown event, or one whose application link does not work, is a 404.
@@ -37,7 +39,7 @@ function CatalogEventRoute() {
         {...publicHeader}
         hasFullFooter
         headerContentClassName="max-w-275"
-        hasBottomBar={!event.registrationPaused}
+        hasBottomBar={canApply(event)}
       >
         <div className="mx-auto w-full max-w-299 px-4 pt-4 pb-8 md:px-12 md:pt-8 md:pb-12">
           <EventPage event={event} />

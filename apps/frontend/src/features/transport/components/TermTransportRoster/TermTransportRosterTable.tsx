@@ -4,8 +4,7 @@ import { useTranslation } from "react-i18next"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { Pagination } from "@/components/molecules/Pagination"
 import { Card } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Table, TableBody } from "@/components/ui/table"
 import { usePagination } from "@/hooks/usePagination"
 
 import {
@@ -13,6 +12,7 @@ import {
   type TransportSummary,
 } from "@/features/transport/api/transport"
 
+import { TermTransportRosterHeader } from "./TermTransportRosterHeader"
 import { TermTransportRosterRow } from "./TermTransportRosterRow"
 
 export function TermTransportRosterTable({
@@ -46,10 +46,7 @@ export function TermTransportRosterTable({
   const selectable = filtered
     .filter((participant) => participant.isEditable)
     .map(({ applicationId }) => applicationId)
-  const selectedInFilter = selectable.filter((id) => selected.includes(id)).length
-  const isEntireFilterSelected = selectable.length > 0 && selectedInFilter === selectable.length
   const unassigned = participants.filter((participant) => !participant.transportId).length
-  const selectAllLabel = t("termRoster.selectAll", { count: selectable.length })
 
   return (
     <Card className="gap-0 overflow-hidden p-0">
@@ -75,65 +72,14 @@ export function TermTransportRosterTable({
             aria-labelledby={titleId}
             className="border-t max-lg:block lg:table-fixed"
           >
-            <TableHeader
-              role="rowgroup"
-              className={selectable.length > 0 && isSelectable ? "max-lg:block" : "max-lg:sr-only"}
-            >
-              <TableRow
-                role="row"
-                className="max-lg:block"
-              >
-                <TableHead
-                  role="columnheader"
-                  scope="col"
-                  className="w-1/4 ps-4 max-lg:block max-lg:h-auto max-lg:w-full max-lg:p-4"
-                >
-                  <div className="flex items-center gap-3">
-                    {isSelectable && selectable.length > 0 ? (
-                      <Checkbox
-                        id={titleId + "-select-all"}
-                        aria-label={selectAllLabel}
-                        checked={
-                          isEntireFilterSelected || (selectedInFilter > 0 && "indeterminate")
-                        }
-                        disabled={isPending}
-                        onCheckedChange={(isChecked) => onSelect(selectable, isChecked === true)}
-                      />
-                    ) : null}
-                    <span className="max-lg:sr-only">{t("termRoster.participant")}</span>
-                    {isSelectable && selectable.length > 0 ? (
-                      <label
-                        htmlFor={titleId + "-select-all"}
-                        className="whitespace-normal lg:hidden"
-                      >
-                        {selectAllLabel}
-                      </label>
-                    ) : null}
-                  </div>
-                </TableHead>
-                <TableHead
-                  role="columnheader"
-                  scope="col"
-                  className="w-[30%] max-lg:sr-only"
-                >
-                  {t("title")}
-                </TableHead>
-                <TableHead
-                  role="columnheader"
-                  scope="col"
-                  className="max-lg:sr-only"
-                >
-                  {t("departureColumn")}
-                </TableHead>
-                <TableHead
-                  role="columnheader"
-                  scope="col"
-                  className="w-12 max-lg:sr-only"
-                >
-                  <span className="sr-only">{t("actionsColumn")}</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
+            <TermTransportRosterHeader
+              titleId={titleId}
+              selectable={selectable}
+              selected={selected}
+              isSelectable={isSelectable}
+              isPending={isPending}
+              onSelect={onSelect}
+            />
             <TableBody
               role="rowgroup"
               className="max-lg:block"
