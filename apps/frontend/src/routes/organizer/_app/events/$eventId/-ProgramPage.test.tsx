@@ -87,7 +87,9 @@ function renderPage(
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
@@ -474,6 +476,28 @@ describe("ProgramPage", () => {
       expect(screen.getByRole("button", { name: "Move block Dílny" })).toHaveFocus(),
     )
     expect(dayOfBlock()).toBe("2027-07-14")
+  })
+
+  it("keeps a saved move when the program cannot be reloaded after it", async () => {
+    let release!: () => void
+    const fetchMock = renderPage(program([term]), {
+      gatePut: new Promise<void>((resolve) => (release = resolve)),
+    })
+    const handle = await screen.findByRole("button", { name: "Move block Dílny" })
+    const calendar = screen.getByRole("region", { name: "Program calendar" })
+    handle.focus()
+    await userEvent.keyboard("[Space]{ArrowRight}[Space]")
+    const reload = vi.fn()
+    fetchMock.mockImplementation(() => {
+      reload()
+      return Promise.resolve(new Response(null, { status: 400 }))
+    })
+    release()
+    await waitFor(() => expect(reload).toHaveBeenCalled())
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Move block Dílny" })).toHaveFocus(),
+    )
+    expect(calendar.querySelector('[data-program-day="2027-07-14"] article')).not.toBeNull()
   })
 
   it("returns a block whose move failed, with the focus", async () => {
