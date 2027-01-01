@@ -1188,6 +1188,24 @@ describe("EventTerms with a scheduled launch", () => {
     expect(screen.queryByRole("button", { name: /Actions for/ })).not.toBeInTheDocument()
   })
 
+  it("closes the open editor once access is taken away", async () => {
+    let isDenied = false
+    const user = renderScheduled(() =>
+      isDenied
+        ? Response.json({ statusCode: 403, code: "FORBIDDEN", message: "no" }, { status: 403 })
+        : undefined,
+    )
+    await openTermAction(user, "Edit")
+    expect(screen.getByRole("dialog", { name: "Edit term and price" })).toBeVisible()
+    isDenied = true
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(screen.queryByRole("table")).not.toBeInTheDocument()
+    focusManager.setFocused(undefined)
+  })
+
   it("goes back to the duplicate form, not to the launch step that a reload took away", async () => {
     let scheduled = "2027-07-30T07:00:00.000Z" as string | null
     const user = renderScheduled(undefined, () => scheduled)
@@ -1232,6 +1250,22 @@ describe("EventTerms with a scheduled launch", () => {
     await chooseLaunchDay(user, "10")
     await user.click(dialog.getByRole("button", { name: "Duplicate" }))
     expect(dialog.getByLabelText("Payment due date *")).toHaveAttribute("aria-invalid", "true")
+
+    // The term moves behind the schedule: the day picked before must not go with it.
+    const replace = async (field: HTMLElement, value: string) => {
+      await user.clear(field)
+      await user.type(field, value)
+    }
+    await user.click(dialog.getByRole("button", { name: /19–25 Jul/ }))
+    await user.click(screen.getByRole("button", { name: "Next month" }))
+    const moved = within(screen.getByRole("grid"))
+    await user.click(moved.getByText("2"))
+    await user.click(moved.getByText("8"))
+    await replace(dialog.getByLabelText("Payment due date *"), "03/06/2027")
+    await user.click(dialog.getByRole("button", { name: "Duplicate" }))
+    await waitFor(() => expect(sentBodies).toHaveLength(1))
+    expect(sentBodies[0]).not.toHaveProperty("registrationAt")
+    expect(sentBodies[0]).not.toHaveProperty("previousRegistrationAt")
   })
 
   it("offers the launch step when the launch was scheduled meanwhile", async () => {

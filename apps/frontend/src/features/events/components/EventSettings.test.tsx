@@ -275,6 +275,71 @@ describe("EventSettings", () => {
     expect(screen.queryByText(/Choose a day from/)).not.toBeInTheDocument()
   })
 
+  it("drops the server's range error once midnight makes the day allowed", async () => {
+    vi.setSystemTime(new Date("2027-06-01T21:59:00Z"))
+    let isAdded = false
+    const term = {
+      id: "t1",
+      name: null,
+      paymentDueOn: null,
+      roomMode: "SHARED",
+      roomCount: 1,
+      capacity: 4,
+      confirmedCount: 0,
+      startsOn: "2027-06-02",
+      endsOn: "2027-06-05",
+    }
+    renderSettings(event)
+    const read = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const request = input as Request
+      if (request.method === "PUT") {
+        isAdded = true
+        return Response.json(
+          { statusCode: 400, code: "REGISTRATION_AFTER_TERM_START", message: "late" },
+          { status: 400 },
+        )
+      }
+      return isAdded && request.url.endsWith("/events/e1")
+        ? Response.json({ ...event, terms: [term] })
+        : read(input, init)
+    })
+    const user = userEvent.setup()
+    const date = await screen.findByLabelText(/Launch date/)
+    await user.type(date, "03/06/2027")
+    await user.type(screen.getByLabelText(/Launch time/), "09:00")
+    await user.click(screen.getByRole("button", { name: "Schedule launch" }))
+    expect(await screen.findByText(/Choose a day from/)).toBeVisible()
+
+    vi.setSystemTime(new Date("2027-06-01T22:01:00Z"))
+    await waitFor(() => expect(date).toHaveAttribute("aria-invalid", "false"), { timeout: 2000 })
+  })
+
+  it("shows only the denied access after it is taken away", async () => {
+    let isDenied = false
+    renderSettings(event)
+    const read = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if ((input as Request).method === "PUT") {
+        isDenied = true
+        return Response.json(
+          { statusCode: 400, code: "REGISTRATION_AFTER_TERM_START", message: "late" },
+          { status: 400 },
+        )
+      }
+      return isDenied
+        ? Response.json({ statusCode: 403, code: "FORBIDDEN", message: "no" }, { status: 403 })
+        : read(input, init)
+    })
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText(/Launch date/), "19/06/2099")
+    await user.type(screen.getByLabelText(/Launch time/), "09:00")
+    await user.click(screen.getByRole("button", { name: "Schedule launch" }))
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible()
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Launch date/)).not.toBeInTheDocument()
+  })
+
   it("loads the terms again when the server says the launch is too late", async () => {
     let reads = 0
     renderSettings(event)

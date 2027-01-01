@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { checkLaunchTime } from "./registration-launch"
+import { checkLaunchTime, currentLaunchError } from "./registration-launch"
 
 describe("checkLaunchTime", () => {
   // 23:30 on 5 July in Prague, still 21:30 in UTC.
@@ -22,9 +22,20 @@ describe("checkLaunchTime", () => {
     ["2027-07-20", "09:00", [{ startsOn: "2027-07-05" }], undefined],
     ["2028-01-01", "09:00", [], undefined],
     ["2027-07-04", "09:00", [], "REGISTRATION_TIME_IN_PAST"],
+    ["2027-07-04", "09:00", [{ startsOn: "2027-07-05" }], "REGISTRATION_TIME_IN_PAST"],
   ])("judges %s %s", (date, time, current, error) => {
     expect(checkLaunchTime(date, time, current, now)).toEqual(
       error ? { error } : { scheduledFor: `${date}T${time}` },
     )
+  })
+})
+
+describe("currentLaunchError", () => {
+  it("keeps a past day wrong once the last upcoming term has started", () => {
+    const shown = "REGISTRATION_AFTER_TERM_START"
+    expect(currentLaunchError(shown, "2027-05-31", "2027-06-02", undefined)).toBe(
+      "REGISTRATION_TIME_IN_PAST",
+    )
+    expect(currentLaunchError(shown, "2027-06-03", "2027-06-02", undefined)).toBeNull()
   })
 })

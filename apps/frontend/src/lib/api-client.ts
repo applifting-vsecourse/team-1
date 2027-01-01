@@ -80,6 +80,10 @@ export function apiErrorCode(error: unknown): string | undefined {
   return typeof code === "string" ? code : undefined
 }
 
+/** Access was taken away: what was loaded before must not stay on screen. */
+export const isForbidden = (error: unknown) =>
+  error instanceof HTTPError && error.response.status === 403
+
 /** The error's message when its code has a translation; otherwise it is technical English. */
 export function translatedErrorMessage(error: Error): string | undefined {
   return isKnownErrorCode(apiErrorCode(error)) ? error.message : undefined

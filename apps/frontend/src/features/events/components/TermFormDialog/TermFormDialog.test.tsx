@@ -70,11 +70,15 @@ const eventDetail = {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   onlineManager.setOnline(true)
   vi.restoreAllMocks()
 })
 
 it("keeps the term editor open while saving and allows closing after an offline failure", async () => {
+  // Before the term begins: a begun one makes the editor load the event.
+  vi.useFakeTimers({ toFake: ["Date"] })
+  vi.setSystemTime(new Date("2027-06-01T12:00:00Z"))
   const user = userEvent.setup()
   const { promise, reject } = Promise.withResolvers<Response>()
   const fetchMock = vi.spyOn(globalThis, "fetch").mockReturnValue(promise)
@@ -121,6 +125,9 @@ it("keeps the term editor open while saving and allows closing after an offline 
 })
 
 it("warns before saving changed term dates and hides the warning when reverted", async () => {
+  // Before the term begins: a begun one makes the editor load the event.
+  vi.useFakeTimers({ toFake: ["Date"] })
+  vi.setSystemTime(new Date("2027-06-01T12:00:00Z"))
   const user = userEvent.setup()
   const fetchMock = vi.spyOn(globalThis, "fetch")
 
@@ -315,7 +322,14 @@ describe("new launch time step", () => {
 
   it("returns to the payment date that passed over midnight", async () => {
     vi.setSystemTime(new Date("2027-06-01T21:59:00Z"))
-    const { user } = renderLaunchDialog({ isPaymentDateFixed: true })
+    const bodies: unknown[] = []
+    const { user } = renderLaunchDialog({
+      isPaymentDateFixed: true,
+      respond: async (request) => {
+        bodies.push(await request.json())
+        return new Response("{}", { status: 500 })
+      },
+    })
     await user.click(screen.getByRole("button", { name: /Term dates/ }))
     const calendar = within(await screen.findByRole("grid"))
     await user.click(calendar.getByText("10"))
@@ -326,10 +340,21 @@ describe("new launch time step", () => {
     vi.setSystemTime(new Date("2027-06-01T22:01:00Z"))
     await user.click(screen.getByText("5"))
     await user.click(screen.getByRole("button", { name: "Add term" }))
-    expect(await screen.findByLabelText("Payment due date *")).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    )
+    const due = await screen.findByLabelText("Payment due date *")
+    expect(due).toHaveAttribute("aria-invalid", "true")
+
+    // The term moves behind the schedule: the day picked before must not go with it.
+    await user.click(screen.getByRole("button", { name: /Term dates/ }))
+    const moved = within(await screen.findByRole("grid"))
+    await user.click(moved.getByText("29"))
+    await user.click(moved.getByText("30"))
+    await user.clear(due)
+    await user.type(due, "03/06/2027")
+    await user.click(screen.getByRole("button", { name: "Add term" }))
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toMatchObject({ startsOn: "2027-06-29", endsOn: "2027-06-30" })
+    expect(bodies[0]).not.toHaveProperty("registrationAt")
+    expect(bodies[0]).not.toHaveProperty("previousRegistrationAt")
   })
 
   it.each([

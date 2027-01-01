@@ -11,6 +11,7 @@ import { latestPaymentDate } from "@/features/events/lib/payment-date"
 import {
   checkLaunchTime,
   currentLaunchError,
+  isLaunchDayAllowed,
   nearestUpcomingTerm,
   pragueLaunchFields,
   type LaunchTimeError,
@@ -29,6 +30,12 @@ export function useRegistrationScheduleForm(event: OrganizerEvent, finishEditing
   const today = usePragueToday()
   const upcoming = nearestUpcomingTerm(event.terms, today)
   const latest = upcoming && latestPaymentDate(upcoming.startsOn)
+  // Once the loaded terms explain a server rejection, it is checked again like the local one.
+  const isServerLate = apiErrorCode(mutation.error) === "REGISTRATION_AFTER_TERM_START"
+  if (isServerLate && !shownError && !isLaunchDayAllowed(values.date, today, upcoming)) {
+    setError("REGISTRATION_AFTER_TERM_START")
+  }
+  const serverError = isServerLate && shownError ? null : mutation.error
   const error = currentLaunchError(shownError, values.date, today, upcoming)
 
   function rangeMessage() {
@@ -45,11 +52,11 @@ export function useRegistrationScheduleForm(event: OrganizerEvent, finishEditing
     ? error === "REGISTRATION_AFTER_TERM_START"
       ? rangeMessage()
       : errorText(error)
-    : mutation.error
-      ? (translatedErrorMessage(mutation.error) ?? t("registration.saveFailed"))
+    : serverError
+      ? (translatedErrorMessage(serverError) ?? t("registration.saveFailed"))
       : ""
 
-  const code = error ?? apiErrorCode(mutation.error)
+  const code = error ?? apiErrorCode(serverError)
 
   function change(field: keyof typeof values, value: string) {
     setValues((previous) => ({ ...previous, [field]: value }))

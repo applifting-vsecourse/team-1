@@ -81,6 +81,7 @@ export function useBatchTermDialog({
     if (invalidPaymentDate) {
       // The day can pass over midnight on the launch step, which cannot say what is wrong.
       if (isLaunchStep) {
+        launch.reset()
         mutation.reset()
         setStepIndex(index - 1)
       }

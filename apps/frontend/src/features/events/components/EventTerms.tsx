@@ -22,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { isForbidden } from "@/lib/api-client"
 import { formatTermPrice } from "@/lib/money"
 import { termDates, termLine, termName } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
@@ -72,10 +73,11 @@ export function EventTerms({ eventId }: { eventId: string }) {
     recordCancellation,
   } = useTermActionResults()
 
-  const error = event.error ?? terms.error
+  const denied = [event.error, terms.error].find(isForbidden)
+  const error = denied ?? event.error ?? terms.error
   // A failed reload keeps an open dialog, so what was typed into it is not lost. Without one,
   // nothing more may be written from the stale list.
-  if (error && (!dialog || !event.data || !terms.data)) {
+  if (error && (denied || !dialog || !event.data || !terms.data)) {
     return (
       <ErrorState
         title={t("terms.errorTitle")}

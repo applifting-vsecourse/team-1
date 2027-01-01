@@ -129,6 +129,7 @@ export function useTermForm({
   const onSubmit = (values: TermFormValues) => {
     if (steps.includes("due") && paymentDateError(values.paymentDueOn, values.startsOn)) {
       // The day can pass over midnight while a later step is open.
+      if (step === "launch") launch.reset()
       setStepIndex(steps.indexOf("due"))
       return
     }
@@ -190,6 +191,7 @@ export function useTermForm({
       (step === "launch" && !launch.date),
     // The payment date is checked again on later steps, where it has no field to say why.
     submit: form.handleSubmit(onSubmit, () => {
+      if (step === "launch") launch.reset()
       setStepIndex(0)
       mutation.reset()
     }),

@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { isForbidden } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 import { eventKeys } from "@/lib/queryKeys"
 import { cn } from "@/lib/utils"
@@ -70,7 +71,7 @@ export function EventSettings({
     />
   )
   // A failed reload keeps the forms mounted, so what was typed into them is not lost.
-  if (!event) return errorState
+  if (!event || isForbidden(error)) return errorState
 
   const active = section === "payments" && !event.modules.payments ? "general" : section
   return (
