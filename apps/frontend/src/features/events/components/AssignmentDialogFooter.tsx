@@ -56,7 +56,12 @@ export function AssignmentDialogFooter({
           ),
         })
   return (
-    <div className="flex shrink-0 flex-col gap-3 border-t border-border pt-4">
+    <div
+      className={cn(
+        "flex shrink-0 flex-col gap-3 border-t border-border pt-4",
+        !isMove && "sm:[@media(max-height:480px)]:gap-2 sm:[@media(max-height:480px)]:pt-2",
+      )}
+    >
       {error ? (
         <AssignmentSaveError
           error={error}

@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
@@ -13,6 +12,8 @@ import type {
 import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
 import { termLine } from "@/features/events/lib/room-assignment-terms"
 
+import { useAssignmentScroll } from "./hooks/useAssignmentScroll"
+
 export function AssignmentStepContent({
   steps,
   target,
@@ -23,24 +24,9 @@ export function AssignmentStepContent({
   const { genderLabel, statusLabel, roomTitle } = useAssignmentLabels()
   const { selection, isChoosingTerms, isRoomStep } = steps
   const { selected, current, options, isMove } = selection
-  const contentRef = useRef<HTMLDivElement>(null)
-  const listRef = useRef<HTMLDivElement>(null)
-  const termsRef = useRef<HTMLDivElement>(null)
-  // The other terms and the footer grow only after a pick and can push them or the picked row out of view.
-  useEffect(() => {
-    const list = listRef.current
-    if (!list) return
-    const observer = new ResizeObserver(() => {
-      termsRef.current?.scrollIntoView({ block: "nearest" })
-      // Last, so the picked row wins when the window is too low for both.
-      const picked = list.querySelector('[role="radio"][aria-checked="true"]')
-      picked?.closest("label")?.scrollIntoView({ block: "nearest" })
-    })
-    for (const element of [contentRef.current, list, termsRef.current]) {
-      if (element) observer.observe(element)
-    }
-    return () => observer.disconnect()
-  }, [])
+  const { contentRef, listRef, termsRef } = useAssignmentScroll(
+    isChoosingTerms ? undefined : selected?.id,
+  )
   const otherTerms = !isRoomStep && (
     <AssignmentOtherTerms
       roomName={selected?.name ?? ""}
@@ -54,7 +40,7 @@ export function AssignmentStepContent({
     // Everything above the footer scrolls in a window too low for it, so the buttons are never cut off.
     <div
       ref={contentRef}
-      className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain sm:gap-4"
+      className="flex min-h-0 flex-1 flex-col gap-[inherit] overflow-y-auto overscroll-contain"
     >
       <div
         className={cn(
@@ -77,7 +63,7 @@ export function AssignmentStepContent({
       <div
         ref={listRef}
         className={cn(
-          "flex flex-col gap-3 overflow-y-auto overscroll-contain",
+          "relative flex flex-col gap-3 overflow-y-auto overscroll-contain",
           isMove
             ? "min-h-0 flex-1"
             : "min-h-24 shrink-[1000] grow basis-auto [@media(max-height:560px)]:min-h-16",
@@ -104,11 +90,11 @@ export function AssignmentStepContent({
           />
         ) : null}
       </div>
-      {/* Outside the scrolling list, so a ticked term is never out of sight; scrolls only when there are many. */}
+      {/* Scrolling past the terms must still let the user reach the rooms in a short window. */}
       {!isChoosingTerms && (
         <div
           ref={termsRef}
-          className="max-h-[30dvh] min-h-16 overflow-y-auto overscroll-contain empty:hidden"
+          className="max-h-[30dvh] min-h-16 overflow-y-auto empty:hidden"
         >
           {otherTerms}
         </div>

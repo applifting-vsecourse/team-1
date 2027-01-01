@@ -3,7 +3,7 @@ import * as Dnd from "@dnd-kit/core"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, createEvent, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import { eventKeys } from "@/lib/queryKeys"
 import { renderTestRoute } from "@/test/render-test-route"
@@ -424,34 +424,78 @@ describe("room assignment", () => {
       })
     })
 
-    it("scrolls the picked room back into view when the list changes height", async () => {
-      const resize: ((entries: never[]) => void)[] = []
+    const watchResizes = () => {
+      const callbacks = new Set<(entries: never[]) => void>()
       vi.stubGlobal(
         "ResizeObserver",
         class {
-          constructor(callback: (entries: never[]) => void) {
-            resize.push(callback)
+          constructor(private callback: (entries: never[]) => void) {
+            callbacks.add(callback)
           }
           observe = vi.fn()
           unobserve = vi.fn()
-          disconnect = vi.fn()
+          disconnect = () => callbacks.delete(this.callback)
         },
       )
-      const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView")
+      const scroll = vi.spyOn(Element.prototype, "scrollIntoView")
+      onTestFinished(() => {
+        scroll.mockRestore()
+        vi.unstubAllGlobals()
+      })
+      return () => {
+        scroll.mockClear()
+        callbacks.forEach((notify) => notify([]))
+        return scroll.mock.contexts
+      }
+    }
+
+    it("scrolls the picked room only inside its list so the other term stays visible", async () => {
+      const resize = watchResizes()
       const { dialog } = await openBarbora(/Room C/)
-      resize.forEach((notify) => notify([]))
-      expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" })
-      // The other-terms block first, the picked row last so that it wins.
-      expect(scrollIntoView.mock.contexts).toContainEqual(
-        within(dialog).getByRole("checkbox").closest("fieldset")!.parentElement,
-      )
-      expect(scrollIntoView.mock.contexts.at(-1)).toBe(
-        within(dialog)
-          .getByRole("radio", { name: /Room C/ })
-          .closest("label"),
-      )
-      scrollIntoView.mockRestore()
-      vi.unstubAllGlobals()
+      const list = within(dialog).getByRole("radiogroup").parentElement!
+      const picked = within(dialog)
+        .getByRole("radio", { name: /Room C/ })
+        .closest("label")!
+      const terms = within(dialog).getByRole("checkbox").closest("fieldset")!.parentElement!
+      Object.defineProperty(list, "clientHeight", { value: 64, configurable: true })
+      Object.defineProperties(picked, { offsetTop: { value: 120 }, offsetHeight: { value: 52 } })
+
+      const scrolled = resize()
+      expect(list.scrollTop).toBe(108)
+      expect(scrolled).not.toContain(picked)
+      expect(scrolled).toContain(terms)
+      list.scrollTop = 150
+      resize()
+      expect(list.scrollTop).toBe(120)
+      Object.defineProperty(list, "clientHeight", { value: 40 })
+      resize()
+      expect(list.scrollTop).toBe(126)
+    })
+
+    it("reveals the first checked term and its label again after a room change", async () => {
+      const resize = watchResizes()
+      data.unassigned[0]!.alsoInTerms = [
+        { ...otherTerm, termId: "missing", rooms: [] },
+        { ...otherTerm, termId: "full", rooms: [{ ...otherTerm.rooms[0]!, freeBeds: 0 }] },
+        otherTerm,
+        { ...otherTerm, termId: "later", rooms: [{ ...otherTerm.rooms[0]!, freeBeds: 0 }] },
+        { ...otherTerm, termId: "other", rooms: [{ ...otherTerm.rooms[0]!, name: "Room A" }] },
+      ]
+      const { user, dialog } = await openBarbora(/Room C/)
+      const [, free, later] = within(dialog).getAllByRole("checkbox")
+      const terms = free!.closest("fieldset")!.parentElement!
+      expect(resize().at(-1)).toBe(free!.parentElement)
+
+      // Checking the full room expands the footer. The user must not jump to a different offer.
+      terms.scrollTop = 75
+      await user.click(later!)
+      expect(resize().at(-1)).toBe(later!.parentElement)
+      expect(terms.scrollTop).toBe(75)
+
+      await user.click(within(dialog).getByRole("radio", { name: /Room A/ }))
+      expect(terms.scrollTop).toBe(0)
+      const next = within(dialog).getByRole("checkbox", { name: /Room A/ })
+      expect(resize().at(-1)).toBe(next.parentElement)
     })
 
     it("assigns only this term after the tick is removed", async () => {
