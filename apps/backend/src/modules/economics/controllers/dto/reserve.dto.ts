@@ -21,6 +21,7 @@ export class ReserveIdResponseDto {
 }
 
 class ReserveExpenseDto extends ExpenseDto {
+  @ApiProperty() fromReserve!: boolean
   @ApiProperty({ nullable: true, type: String, description: "The item it was drawn for, if any" })
   costItemId!: string | null
 }
@@ -53,6 +54,7 @@ export class ReserveDto {
       saved,
       expenses: reserve.expenses.map((expense) => ({
         ...ExpenseDto.fromDomain(expense),
+        fromReserve: expense.fromReserve,
         costItemId: expense.costItemId,
       })),
     }

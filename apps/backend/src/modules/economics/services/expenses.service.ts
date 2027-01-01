@@ -1,33 +1,30 @@
-import { UnitOfWork } from "@/core/prisma/unit-of-work"
+import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { forecastChange, plannedAmount } from "@/modules/economics/domain/cost-item"
-import { checkExpense, ExpenseInput } from "@/modules/economics/domain/expense"
+import { checkExpense, ExpenseInput, matchesDraft } from "@/modules/economics/domain/expense"
 import {
-  canRemoveReceipts,
+  expenseDraftId,
   ExpenseReceipt,
+  identifyUploads,
+  pendingReceiptChanges,
   receiptChanges,
   ReceiptUploads,
 } from "@/modules/economics/domain/expense-receipt"
+import { checkDraw, Reserve } from "@/modules/economics/domain/reserve"
 import {
-  DrawnReserve,
+  ExpenseKey,
   ExpensesRepository,
 } from "@/modules/economics/repositories/expenses.repository"
+import { ReserveRepository } from "@/modules/economics/repositories/reserve.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
-/** An expense is drawn only from a reserve that exists and is open (D-388, D-212). */
-function assertReserve<T>(
-  result: T,
-): asserts result is Exclude<T, "NO_RESERVE" | "RESERVE_CLOSED"> {
-  if (result === "NO_RESERVE")
-    throw new AppException(HttpStatus.BAD_REQUEST, "COST_EXPENSE_RESERVE_MISSING")
-  if (result === "RESERVE_CLOSED")
-    throw new AppException(HttpStatus.CONFLICT, "COST_RESERVE_CLOSED")
-}
-
 type Input = Parameters<typeof checkExpense>[0] & {
+  draftKey?: string
+  receiptKeys?: string[]
+  removeReceiptKeys?: string[]
   removeReceipt?: boolean
   removeReceiptIds?: string[]
 }
@@ -36,6 +33,7 @@ type Input = Parameters<typeof checkExpense>[0] & {
 export class ExpensesService {
   constructor(
     private readonly expenses: ExpensesRepository,
+    private readonly reserves: ReserveRepository,
     private readonly unitOfWork: UnitOfWork,
     private readonly access: OrganizationAccessService,
   ) {}
@@ -50,39 +48,45 @@ export class ExpensesService {
   ): Promise<{ id: string; forecastChange: number }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const expense = this.checked(input, todayInPrague(new Date()))
-    const receipts = receiptChanges(files, input.removeReceiptIds, input.removeReceipt)
+    const changes = receiptChanges(files, input.removeReceiptIds, input.removeReceipt)
+    if (!input.draftKey && input.receiptKeys?.length)
+      throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+    if (input.draftKey && (changes.legacy || (changes.additions.length && !input.receiptKeys)))
+      throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+    const draftId = input.draftKey
+      ? expenseDraftId(organizationId, eventId, input.draftKey)
+      : undefined
+    const receipts = draftId
+      ? identifyUploads({ ...changes, draftId }, input.receiptKeys, draftId)
+      : changes
     if (receipts.removeIds.length)
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
-    if (itemId === null) {
-      const created = await this.expenses.createUnassigned(
-        eventId,
-        organizationId,
-        expense,
-        receipts,
-      )
-      assertReserve(created)
-      return {
-        id: created.id,
-        forecastChange: created.reserve
-          ? this.reserveChange(created.reserve, expense.amount)
-          : expense.amount,
-      }
-    }
-    const created = await this.expenses.create(itemId, eventId, organizationId, expense, receipts)
-    if (!created) throw this.forbidden()
-    if (created === "CLOSED") throw this.closed()
-    assertReserve(created)
-    return {
-      id: created.id,
-      // A draw is counted in the reserve, so the item's plan has nothing to do with it (D-388).
-      forecastChange: created.reserve
-        ? this.reserveChange(created.reserve, expense.amount)
-        : forecastChange(
-            plannedAmount(created.item, created.participantCount),
-            created.paidBefore,
+    return this.unitOfWork.forEvent(eventId, async (tx) => {
+      const existing = draftId
+        ? await this.expenses.findDraft(organizationId, eventId, draftId, tx)
+        : null
+      if (existing && !matchesDraft(existing, itemId, expense, receipts)) throw this.changed()
+      const scope = { eventId, organizationId, costItemId: itemId }
+      let forecast = expense.amount
+      if (itemId !== null) {
+        const plan = await this.expenses.loadItem({ ...scope, costItemId: itemId }, tx)
+        if (!plan) throw this.forbidden()
+        if (plan.item.closedAt && !existing) throw this.closed()
+        if (!expense.fromReserve)
+          forecast = forecastChange(
+            plannedAmount(plan.item, plan.participantCount),
+            plan.paidBefore - (existing?.amount ?? 0),
             expense.amount,
-          ),
-    }
+          )
+      }
+      if (expense.fromReserve) {
+        const reserve = await this.reserveForDraw(tx, eventId, organizationId, Boolean(existing))
+        const drawn = await this.reserves.drawn(tx, eventId, organizationId)
+        forecast = forecastChange(reserve.amount, drawn - (existing?.amount ?? 0), expense.amount)
+      }
+      const { id } = existing ?? (await this.expenses.insert(scope, expense, receipts, tx))
+      return { id, forecastChange: forecast }
+    })
   }
 
   async update(
@@ -95,17 +99,21 @@ export class ExpensesService {
   ): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const key = { id, costItemId, eventId, organizationId }
-    const receipts = receiptChanges(files, input.removeReceiptIds, input.removeReceipt)
+    const changes = receiptChanges(files, input.removeReceiptIds, input.removeReceipt)
+    const receipts = identifyUploads(changes, input.receiptKeys, id)
     const expense = this.checked(input)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
-      if (receipts.removeIds.length) {
-        const storedIds = await this.expenses.findReceiptIds(key, tx)
-        if (!canRemoveReceipts(receipts.removeIds, storedIds)) throw this.forbidden()
-      }
-      const result = await this.expenses.update(key, expense, receipts, tx)
-      if (result === "MISSING") throw this.forbidden()
-      if (result === "CLOSED") throw this.closed()
-      assertReserve(result)
+      await this.assertEditable(tx, key, expense.fromReserve)
+      const pending =
+        receipts.removeIds.length || input.receiptKeys?.length || input.removeReceiptKeys?.length
+          ? pendingReceiptChanges(
+              receipts,
+              await this.expenses.findReceiptIds(key, tx),
+              input.removeReceiptKeys,
+            )
+          : receipts
+      if (!pending) throw this.forbidden()
+      await this.expenses.update(key, expense, pending, tx)
     })
     return { id }
   }
@@ -134,15 +142,37 @@ export class ExpensesService {
   ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const key = { id, costItemId, eventId, organizationId }
-    const result = await this.expenses.delete(key)
-    if (result === "MISSING") throw this.forbidden()
-    if (result === "CLOSED") throw this.closed()
-    assertReserve(result)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      await this.assertEditable(tx, key, false)
+      await this.expenses.delete(tx, key)
+    })
   }
 
-  /** How much a new draw adds to the costs of the event: its part over the amount (D-211). */
-  private reserveChange(reserve: DrawnReserve, amount: number): number {
-    return forecastChange(reserve.amount, reserve.paidBefore, amount)
+  private async assertEditable(
+    tx: Transaction,
+    key: ExpenseKey,
+    drawsAfter: boolean,
+  ): Promise<void> {
+    const current = await this.expenses.findForChange(tx, key)
+    if (!current) throw this.forbidden()
+    if (current.costItem?.closedAt) throw this.closed()
+    if (current.fromReserve || drawsAfter)
+      await this.reserveForDraw(tx, key.eventId, key.organizationId)
+  }
+
+  private async reserveForDraw(
+    tx: Transaction,
+    eventId: string,
+    organizationId: string,
+    replay = false,
+  ): Promise<Reserve> {
+    const checked = checkDraw(await this.reserves.findByEvent(eventId, organizationId, tx), replay)
+    if ("error" in checked) {
+      const status =
+        checked.error === "COST_RESERVE_CLOSED" ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST
+      throw new AppException(status, checked.error)
+    }
+    return checked.reserve
   }
 
   /** The rules a new and a changed expense share. */
@@ -150,6 +180,10 @@ export class ExpensesService {
     const checked = checkExpense(input, defaultDate)
     if ("error" in checked) throw new AppException(HttpStatus.BAD_REQUEST, checked.error)
     return checked.expense
+  }
+
+  private changed(): AppException {
+    return new AppException(HttpStatus.CONFLICT, "COST_EXPENSE_ALREADY_RECORDED")
   }
 
   /** The item has to be reopened before its expenses change (D-212). */

@@ -7,6 +7,7 @@ import { currentLanguage, i18n } from "@/i18n"
 import { formatCzk } from "@/lib/money"
 
 import { costOverviewQueryOptions, type CostOverview } from "@/features/economics/api/costs"
+import { reserveOf } from "@/features/economics/lib/reserve.fixture"
 import { summerCamp } from "@/features/economics/lib/scenario.fixture"
 
 import { ScenariosPage } from "./ScenariosPage"
@@ -163,6 +164,19 @@ describe("ScenariosPage", () => {
     expect(screen.queryByText(`Above capacity: ${String(capacity)}`) !== null).toBe(isShown)
     // Over the capacity it replaces the margin.
     expect(screen.queryByText("Above break-even: 12") === null).toBe(isShown)
+  })
+
+  it("keeps a reserve as a fixed cost even when there are no other costs", () => {
+    renderPage({
+      ...summerCamp,
+      itemCount: 0,
+      categories: [],
+      reserve: reserveOf(20_000),
+      total: { plan: 20_000, paid: 0, forecast: 20_000 },
+    })
+    expect(screen.getByText("Participants: 4")).toBeVisible()
+    fireEvent.change(count(), { target: { value: "5" } })
+    expect(screen.getByText(`+${amount(6000)}`)).toBeVisible()
   })
 
   it("shows the empty state without any cost", async () => {

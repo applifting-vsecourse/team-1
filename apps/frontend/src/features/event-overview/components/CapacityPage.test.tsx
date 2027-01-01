@@ -6,7 +6,8 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { act, cleanup, render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { i18n } from "@/i18n"
@@ -56,7 +57,6 @@ function renderPage(
   status = 200,
   props: {
     termId?: string
-    rooms?: { gender: "FEMALE" | "MALE" | null; beds: number }[]
   } = {},
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
 ) {
@@ -148,10 +148,6 @@ describe("CapacityPage", () => {
   it("opens the detail of a term with cards linking to the confirmed applications", async () => {
     renderPage(gendered, 200, {
       termId: "t1",
-      rooms: [
-        { gender: "FEMALE", beds: 5 },
-        { gender: "MALE", beds: 5 },
-      ],
     })
 
     expect(await screen.findByRole("heading", { name: "Letní turnus 1" })).toBeVisible()
@@ -169,7 +165,7 @@ describe("CapacityPage", () => {
     ).toHaveTextContent("2 / 5")
     expect(
       screen.getByRole("heading", { name: /Women · capacity 5 beds/ }).parentElement,
-    ).toHaveTextContent("3 free places · Rooms: 1 (beds per room: 5)")
+    ).not.toHaveTextContent(/free places|Rooms:/)
     for (const part of ["term=t1", "status=CONFIRMED", "gender=FEMALE"]) {
       expect(women.getAttribute("href")).toContain(part)
     }
@@ -182,16 +178,36 @@ describe("CapacityPage", () => {
       screen.getByRole("heading", { name: /Total term capacity/ }).parentElement,
     ).toHaveTextContent("7 / 10")
     expect(screen.getByText("Free places for women cannot be used for men.")).toBeVisible()
-    expect(screen.getByText(/3 places left in total, all for women/)).toBeVisible()
+    expect(screen.queryByText(/places left in total/)).not.toBeInTheDocument()
   })
 
   it("warns when more are confirmed than there are beds", async () => {
     const over = structuredClone(gendered)
+    over.terms[0]!.byGender.FEMALE = figures({ capacity: 5, confirmed: 5 })
     over.terms[0]!.byGender.MALE = figures({ capacity: 5, confirmed: 6, free: -1, waitlisted: 0 })
     renderPage(over, 200, { termId: "t1" })
 
-    expect(await screen.findByText("Term capacity exceeded")).toBeVisible()
-    expect(screen.getByText("Men · Confirmed: 6 / 5 · Over capacity: 1")).toBeVisible()
+    expect(await screen.findByText("6 / 5")).not.toHaveClass("text-destructive")
+    // Full (the women) is not over; only the men get the triangle, and there is no alert.
+    expect(screen.getAllByRole("button", { name: /^Over capacity/ })).toHaveLength(1)
+    await userEvent.setup().hover(screen.getByRole("button", { name: "Over capacity: 1" }))
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Over capacity: 1")
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    expect(screen.queryByText(/missing/)).not.toBeInTheDocument()
+  })
+
+  it("keeps the triangle of a listed term outside the link that covers its row", async () => {
+    const over = structuredClone(shared)
+    Object.assign(over.terms[0]!, { confirmed: 102, free: -2 })
+    renderPage(over)
+
+    const triangle = await screen.findByRole("button", { name: "Over capacity: 2" })
+    expect(triangle.closest("a")).toBeNull()
+    expect(screen.getByText("102 / 100")).not.toHaveClass("text-destructive")
+    expect(screen.getByRole("link", { name: /Letní turnus 1/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining("termId=t1"),
+    )
   })
 
   describe("bed counts agree with the number", () => {
@@ -213,41 +229,24 @@ describe("CapacityPage", () => {
       await act(() => i18n.changeLanguage("cs"))
       renderPage(withWomenBeds(beds), 200, { termId: "t1" })
 
-      expect(await screen.findByText(`${beds} ${cs} pro ženy · 5 pro muže`)).toBeVisible()
       expect(
-        screen.getByRole("link", { name: `Ženy · kapacita ${beds} ${cs} · Zobrazit přihlášky` }),
+        await screen.findByRole("link", {
+          name: `Ženy · kapacita ${beds} ${cs} · Zobrazit přihlášky`,
+        }),
       ).toBeVisible()
+      expect(screen.queryByText(`${beds} ${cs} pro ženy · 5 pro muže`)).not.toBeInTheDocument()
     })
 
     it.each(womenBeds)("in English for $beds women's beds", async ({ beds, en }) => {
       renderPage(withWomenBeds(beds), 200, { termId: "t1" })
 
-      expect(await screen.findByText(`${beds} ${en} for women · 5 for men`)).toBeVisible()
       expect(
-        screen.getByRole("link", { name: `Women · capacity ${beds} ${en} · View applications` }),
+        await screen.findByRole("link", {
+          name: `Women · capacity ${beds} ${en} · View applications`,
+        }),
       ).toBeVisible()
+      expect(screen.queryByText(`${beds} ${en} for women · 5 for men`)).not.toBeInTheDocument()
     })
-
-    it.each([1, 3, 8])(
-      "uses a labelled ratio in the over-capacity warning for %i beds",
-      async (beds) => {
-        const over = structuredClone(gendered)
-        over.terms[0]!.byGender.MALE = figures({ capacity: beds, confirmed: beds + 1, free: -1 })
-
-        await act(() => i18n.changeLanguage("cs"))
-        renderPage(over, 200, { termId: "t1" })
-        expect(
-          await screen.findByText(`Muži · Potvrzeno: ${beds + 1} / ${beds} · Nad kapacitu: 1`),
-        ).toBeVisible()
-        cleanup()
-
-        await act(() => i18n.changeLanguage("en"))
-        renderPage(over, 200, { termId: "t1" })
-        expect(
-          await screen.findByText(`Men · Confirmed: ${beds + 1} / ${beds} · Over capacity: 1`),
-        ).toBeVisible()
-      },
-    )
   })
 
   it("explains an unfinished event without terms and offers to add one", async () => {
@@ -263,7 +262,7 @@ describe("CapacityPage", () => {
       terms: gendered.terms.map((term) => ({ ...term, roomCount: 0 })),
     })
     expect(await screen.findByText("The event is not finished yet")).toBeTruthy()
-    expect(screen.getByText(/no rooms/)).toBeTruthy()
+    expect(screen.getByText("Rooms are missing.")).toBeTruthy()
     expect(screen.getByRole("link", { name: "Add room" })).toBeTruthy()
     expect(screen.queryByRole("link", { name: "Add term and price" })).toBeNull()
   })

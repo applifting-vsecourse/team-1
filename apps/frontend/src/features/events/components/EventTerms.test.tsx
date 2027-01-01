@@ -364,7 +364,12 @@ describe("EventTerms", () => {
       ),
     ).toBeVisible()
 
-    fireEvent.change(dueDate, { target: { value: "2026-12-16" } })
+    await user.click(dialog.getByRole("button", { name: "Choose a date in the calendar" }))
+    expect(screen.getByText("Term 17–21 Dec 2026")).toBeVisible()
+    expect(screen.getByText(/Payment is due by 16 Dec 2026/)).toBeVisible()
+    const dueCalendar = within(screen.getByRole("grid"))
+    expect(dueCalendar.getByText("17")).toBeDisabled()
+    await user.click(dueCalendar.getByText("16"))
     await user.click(dialog.getByRole("button", { name: "Next" }))
     await user.click(dialog.getByRole("button", { name: "Create series" }))
     await waitFor(() => expect(posts(fetchMock)).toHaveLength(1))
@@ -382,6 +387,81 @@ describe("EventTerms", () => {
         ],
       },
     ])
+  })
+
+  const editFixedDateTerm = async () => {
+    vi.setSystemTime(new Date("2027-07-01T12:00:00Z"))
+    renderTerms([{ ...firstTerm, paymentDueOn: "2027-07-11" }], firstTerm, true)
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))
+    await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }))
+    return within(screen.getByRole("dialog"))
+  }
+
+  it("renames a term with a fixed payment date without asking for a new due date", async () => {
+    const dialog = await editFixedDateTerm()
+    const name = dialog.getByRole("textbox", { name: "Term name" })
+    expect(name).toHaveValue(firstTerm.name)
+    await userEvent.clear(name)
+    await userEvent.type(name, "Summer camp")
+    await userEvent.click(dialog.getByRole("button", { name: "Save changes" }))
+    await waitFor(() =>
+      expect(sentBodies).toEqual([
+        {
+          name: "Summer camp",
+          startsOn: firstTerm.startsOn,
+          endsOn: firstTerm.endsOn,
+          priceCzk: firstTerm.priceCzk,
+        },
+      ]),
+    )
+  })
+
+  const moveStartBeforeDueDate = async () => {
+    const dialog = await editFixedDateTerm()
+    await userEvent.click(dialog.getByRole("button", { name: /Term dates/ }))
+    const grid = within(await screen.findByRole("grid"))
+    await userEvent.click(grid.getByText("10"))
+    await userEvent.click(grid.getByText("16"))
+    return dialog
+  }
+
+  it("discards changes when cancelling the first step of a fixed date edit", async () => {
+    const dialog = await moveStartBeforeDueDate()
+    expect(dialog.getByText("Step 1 of 2 · Term")).toBeVisible()
+    await userEvent.click(dialog.getByRole("button", { name: "Cancel" }))
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(sentBodies).toEqual([])
+  })
+
+  it("keeps the edited term open when Back is double-clicked", async () => {
+    const dialog = await moveStartBeforeDueDate()
+    await userEvent.click(dialog.getByRole("button", { name: "Continue" }))
+    await userEvent.dblClick(await dialog.findByRole("button", { name: "Back" }))
+    expect(dialog.getByText("Step 1 of 2 · Term")).toBeVisible()
+    expect(dialog.getByRole("button", { name: /Term dates/ })).toHaveTextContent("10–16 Jul 2027")
+    expect(sentBodies).toEqual([])
+  })
+
+  it("requires a new due date and sends both dates in one edit", async () => {
+    const dialog = await moveStartBeforeDueDate()
+    await userEvent.click(dialog.getByRole("button", { name: "Continue" }))
+    const save = await dialog.findByRole("button", { name: "Save changes" })
+    expect(dialog.getByText("Step 2 of 2 · Payment due date")).toHaveFocus()
+    expect(save).toBeDisabled()
+    expect(sentBodies).toEqual([])
+    expect(dialog.getByText("10")).toBeDisabled()
+    await userEvent.click(dialog.getByRole("button", { name: "Back" }))
+    expect(dialog.getByText("Step 1 of 2 · Term")).toHaveFocus()
+    expect(dialog.getByRole("button", { name: /Term dates/ })).toHaveTextContent("10–16 Jul 2027")
+    expect(sentBodies).toEqual([])
+    await userEvent.click(dialog.getByRole("button", { name: "Continue" }))
+    await userEvent.click(dialog.getByText("9"))
+    await userEvent.click(save)
+    await waitFor(() =>
+      expect(sentBodies).toEqual([
+        expect.objectContaining({ startsOn: "2027-07-10", paymentDueOn: "2027-07-09" }),
+      ]),
+    )
   })
 
   it("shows a price alert without highlighting the term after an individual edit", async () => {
@@ -496,26 +576,51 @@ describe("EventTerms", () => {
       ),
     ).toBeVisible()
     expect(sentBodies).toHaveLength(0)
-    fireEvent.change(dueDate, { target: { value: "2027-07-18" } })
+    await user.click(dialog.getByRole("button", { name: "Choose a date in the calendar" }))
+    expect(screen.getByText("Term 19–25 Jul 2027")).toBeVisible()
+    expect(screen.getByText(/Payment is due by 18 Jul 2027/)).toBeVisible()
+    const dueCalendar = within(screen.getByRole("grid"))
+    expect(dueCalendar.getByText("19")).toBeDisabled()
+    await user.click(dueCalendar.getByText("18"))
     await user.click(save)
     await waitFor(() =>
       expect(sentBodies).toEqual([expect.objectContaining({ paymentDueOn: "2027-07-18" })]),
     )
   })
 
-  it("highlights a term with more confirmed than beds in red, and leaves a normal one alone", async () => {
+  it("marks a term with more confirmed than beds with a triangle and a red bar, and leaves a normal one alone", async () => {
     renderTerms([term({ id: "t1", confirmedCount: 63 }), terms[1]])
 
     const over = await screen.findByText("Beds: 63 / 60")
-    expect(over).toHaveClass("text-destructive")
+    expect(over).not.toHaveClass("text-destructive")
+    expect(screen.getAllByRole("button", { name: /^Over capacity/ })).toHaveLength(1)
+    expect(screen.getByRole("button", { name: "Over capacity: 3" })).toBeVisible()
     expect(screen.getByRole("progressbar", { name: "Beds: 63 / 60" })).toHaveClass(
       "[&_[data-slot=progress-indicator]]:bg-destructive",
     )
-    expect(screen.getByText("Beds: 18 / 60")).not.toHaveClass("text-destructive")
     expect(screen.getByRole("progressbar", { name: "Beds: 18 / 60" })).not.toHaveClass(
       "[&_[data-slot=progress-indicator]]:bg-destructive",
     )
   })
+
+  it.each(["desktop", "mobile"])(
+    "keeps the triangle on %s when the last room of confirmed participants is gone",
+    async (layout) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: layout === "mobile" && query === "(width < 48rem)",
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+      renderTerms([
+        term({ capacity: 0, confirmedCount: 2 }),
+        term({ id: "t2", name: "Bez pokojů", capacity: 0 }),
+      ])
+
+      expect(await screen.findByRole("button", { name: "Over capacity: 2" })).toBeVisible()
+      expect(screen.getAllByRole("button", { name: /^Over capacity/ })).toHaveLength(1)
+      expect(screen.getAllByText("—")).toHaveLength(2)
+    },
+  )
 
   it("lists a term without a name by its dates only", async () => {
     renderTerms([term({ name: null }), terms[1]])
@@ -841,7 +946,7 @@ describe("EventTerms", () => {
     const alert = await screen.findByRole("alert")
     expect(alert).toHaveTextContent("Term cancelled")
     expect(alert).toHaveTextContent("19 applications in this term were cancelled.")
-    expect(alert).toHaveTextContent("We sent one e-mail for each affected application.")
+    expect(alert).not.toHaveTextContent("e-mail")
     expect(screen.getByRole("link", { name: "Go to term payments" })).toHaveAttribute(
       "href",
       expect.stringContaining("/payments"),

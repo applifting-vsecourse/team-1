@@ -1,7 +1,9 @@
 import { useState } from "react"
+import { CalendarClock } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
+import { SETTINGS_CARD_CLASS, SettingsCardHeader } from "@/components/molecules/SettingsCard"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -42,21 +44,20 @@ export function RegistrationSettings({
 
   return (
     <Card
-      className={cn("w-full gap-4 p-4", launched ? "max-w-190" : "max-w-3xl")}
+      className={cn("gap-4", SETTINGS_CARD_CLASS)}
       id={REGISTRATION_SCHEDULE_ANCHOR}
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-sm font-semibold">{t("registration.title")}</h2>
-        {event.registrationPaused && (
-          <Badge
-            variant="warning"
-            className="ml-auto"
-          >
-            {t("registrationPause.paused")}
-          </Badge>
-        )}
-        {scheduled && !isEditing && <Badge variant="accent">{t("registration.scheduled")}</Badge>}
-      </div>
+      <SettingsCardHeader
+        icon={CalendarClock}
+        title={t("registration.title")}
+        aside={
+          event.registrationPaused ? (
+            <Badge variant="warning">{t("registrationPause.paused")}</Badge>
+          ) : scheduled && !isEditing ? (
+            <Badge variant="accent">{t("registration.scheduled")}</Badge>
+          ) : null
+        }
+      />
       {event.registrationPaused ? (
         <PausedRegistrationDetails event={event} />
       ) : !launched && (!scheduled || isEditing) ? (

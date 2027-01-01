@@ -87,7 +87,10 @@ function renderSettings(current: object, patchResponse?: () => Response) {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <RouterContextProvider router={router}>
-        <EventSettings eventId="e1" />
+        <EventSettings
+          eventId="e1"
+          shouldShowApplications
+        />
       </RouterContextProvider>
     </QueryClientProvider>,
   )
@@ -115,7 +118,10 @@ function renderCancellation(start: string | null = null, isHeld = false) {
   render(
     <QueryClientProvider client={client}>
       <RouterContextProvider router={router}>
-        <EventSettings eventId="e1" />
+        <EventSettings
+          eventId="e1"
+          shouldShowApplications
+        />
       </RouterContextProvider>
     </QueryClientProvider>,
   )
@@ -140,6 +146,17 @@ afterEach(() => {
 })
 
 describe("EventSettings", () => {
+  it("keeps an edited mode across tabs and hides payments without the module", async () => {
+    renderSettings({ ...event, modules: { ...event.modules, payments: false } })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Manual" }))
+    expect(screen.queryByRole("tab", { name: "Payments" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("tab", { name: "General" }))
+    expect(screen.queryByRole("radio", { name: "Manual" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("tab", { name: "Applications" }))
+    expect(screen.getByRole("radio", { name: "Manual" })).toBeChecked()
+  })
+
   it("shows a past registration time as a field error before sending any request", async () => {
     renderSettings(event)
     const user = userEvent.setup()
@@ -161,6 +178,25 @@ describe("EventSettings", () => {
     expect(
       vi.mocked(fetch).mock.calls.every(([input]) => (input as Request).method === "GET"),
     ).toBe(true)
+  })
+
+  it("takes the launch time from the menu or as typed, and nothing but a time", async () => {
+    renderSettings(event)
+    const user = userEvent.setup()
+    const time = await screen.findByLabelText(/Launch time/)
+    const form = within(time.closest("form")!)
+
+    await user.click(form.getByRole("combobox", { name: "Choose a time from the list" }))
+    await user.click(await screen.findByRole("option", { name: "14:30" }))
+    expect(time).toHaveValue("14:30")
+
+    await user.clear(time)
+    await user.type(time, "ab0x8:1-5h9")
+    expect(time).toHaveValue("08:15")
+
+    await user.clear(time)
+    await user.type(time, "0 8:1 5")
+    expect(time).toHaveValue("08:15")
   })
 
   it("offers both modes with automatic preselected", async () => {
@@ -209,16 +245,12 @@ describe("EventSettings", () => {
 
     await user.click(screen.getByRole("button", { name: "Explanation: Automatic" }))
     expect(
-      await screen.findByText(/A freed bed goes to the first substitute\./),
+      await screen.findByText(/A freed bed goes to the first person on the waitlist\./),
     ).toBeInTheDocument()
     await user.keyboard("{Escape}")
 
     await user.click(screen.getByRole("button", { name: "Explanation: Manual" }))
-    expect(
-      await screen.findByText(
-        "You decide on every application: confirm it, add it to the substitutes or reject it.",
-      ),
-    ).toBeInTheDocument()
+    expect(await screen.findByText("You decide on every application.")).toBeInTheDocument()
   })
 
   it("saves the chosen mode", async () => {
@@ -254,8 +286,7 @@ describe("EventSettings", () => {
   it("explains why a locked mode cannot be changed", async () => {
     renderSettings({ ...event, applicationsOpen: true, evaluationModeLocked: true })
 
-    expect(await screen.findByText("The mode is locked")).toBeVisible()
-    expect(screen.getByText("Locked", { exact: true })).toBeVisible()
+    expect(await screen.findByText("Locked", { exact: true })).toBeVisible()
     expect(
       screen.getByText(
         "The event already has an application, so the mode can no longer be changed.",
@@ -292,14 +323,9 @@ describe("EventSettings", () => {
     await user.click(screen.getByRole("button", { name: "Save settings" }))
 
     await vi.waitFor(() => expect(writes).toEqual([{ cancellationStartsOn: null }]))
-    await vi.waitFor(() =>
-      expect(notify.success).toHaveBeenCalledWith(
-        "Approval is off.",
-        "New term changes and cancellations are now carried out immediately, without approval.",
-      ),
-    )
+    await vi.waitFor(() => expect(notify.success).toHaveBeenCalledWith("Approval is off."))
     expect(
-      screen.getByText(/Approval is off\. New term changes and cancellations/),
+      screen.getByText("Term changes and cancellations take effect immediately."),
     ).toBeInTheDocument()
   })
 
@@ -527,16 +553,33 @@ describe("Registration pause", () => {
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
         <RouterContextProvider router={router}>
-          {isOverview ? <EventSetup eventId="e1" /> : <EventSettings eventId="e1" />}
+          {isOverview ? (
+            <EventSetup eventId="e1" />
+          ) : (
+            <EventSettings
+              eventId="e1"
+              shouldShowApplications
+            />
+          )}
         </RouterContextProvider>
       </QueryClientProvider>,
     )
     return writes
   }
 
+  it("explains only the effect on new applications before pausing", async () => {
+    renderRegistration()
+    await userEvent.click(await screen.findByRole("button", { name: "Pause registration" }))
+    expect(screen.getByRole("dialog", { name: "Pause registration?" })).toHaveAccessibleDescription(
+      "New applications cannot be submitted, even if someone is already filling one out.",
+    )
+  })
+
   it("only lets organizers pause after registration launches", async () => {
     renderSettings(event)
-    await screen.findByText("Registration launch")
+    expect(
+      await screen.findByRole("heading", { name: "Registration launch", level: 3 }),
+    ).toBeVisible()
     expect(screen.queryByRole("button", { name: "Pause registration" })).not.toBeInTheDocument()
   })
 
@@ -546,16 +589,13 @@ describe("Registration pause", () => {
     const pause = { name: "Pause registration" }
     await user.click(await screen.findByRole("button", pause))
     let dialog = screen.getByRole("dialog", { name: "Pause registration?" })
-    await user.type(
-      within(dialog).getByRole("textbox", { name: "Internal note (optional)" }),
-      "Draft",
-    )
+    await user.type(within(dialog).getByRole("textbox", { name: "Internal note" }), "Draft")
     await user.click(within(dialog).getByRole("button", { name: "Back" }))
     expect(writes).toEqual([])
 
     await user.click(screen.getByRole("button", pause))
     dialog = screen.getByRole("dialog", { name: "Pause registration?" })
-    const note = within(dialog).getByRole("textbox", { name: "Internal note (optional)" })
+    const note = within(dialog).getByRole("textbox", { name: "Internal note" })
     expect(note).toHaveValue("")
     await user.type(note, "  Cabin unavailable  ")
     await user.click(within(dialog).getByRole("button", pause))

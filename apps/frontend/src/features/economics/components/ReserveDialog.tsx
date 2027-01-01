@@ -36,11 +36,13 @@ type Values = { amount: string }
 export function ReserveDialog({
   eventId,
   reserve,
+  onSaved,
   onClose,
   onCloseAutoFocus,
 }: {
   eventId: string
   reserve?: Reserve
+  onSaved: () => void
   onClose: () => void
   onCloseAutoFocus: (event: Event) => void
 }) {
@@ -73,6 +75,7 @@ export function ReserveDialog({
       return
     }
     notify.success(t("reserve.saved"))
+    onSaved()
     onClose()
   })
   const isPending = mutation.isPending || form.formState.isSubmitting

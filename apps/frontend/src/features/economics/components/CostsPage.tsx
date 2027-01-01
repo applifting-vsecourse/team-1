@@ -23,11 +23,13 @@ import {
   type Expense,
   type ListedCostItem,
 } from "@/features/economics/api/costs"
+import { AddReserveMenu } from "@/features/economics/components/AddReserveMenu"
 import { CostCategoriesDialog } from "@/features/economics/components/CostCategoriesDialog/CostCategoriesDialog"
 import { CostItemDialog } from "@/features/economics/components/CostItemDialog"
 import { CostList } from "@/features/economics/components/CostList"
 import { DeleteCostItemDialog } from "@/features/economics/components/DeleteCostItemDialog"
 import { DeleteExpenseDialog } from "@/features/economics/components/DeleteExpenseDialog"
+import { DeleteReserveDialog } from "@/features/economics/components/DeleteReserveDialog"
 import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
 import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
 import { ExpenseDialog } from "@/features/economics/components/ExpenseDialog"
@@ -38,11 +40,8 @@ import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 import { returnFocus } from "@/features/economics/lib/focus"
 
 const ALL_CATEGORIES = "all"
-// On a phone all three actions stay in sight, one under another and a size lower; the shared row
-// would keep the secondary ones in „⋯“.
-// The shared row grows its children; in a column that would squash them, hence the `flex-none`.
-const stackedActions =
-  "max-lg:flex-col max-lg:items-stretch max-lg:*:flex-none! max-lg:*:flex-col max-lg:*:items-stretch max-lg:*:*:flex-none!"
+// Keep the three established actions visible on a phone, with „⋯“ beside „Add item“.
+const stackedActions = "max-lg:flex-col max-lg:items-stretch max-lg:*:flex-none! [&>div]:gap-2"
 const toolbarAction = "max-lg:h-10"
 
 type OpenDialog =
@@ -55,14 +54,21 @@ type OpenDialog =
       isFromReserve?: boolean
     }
   | { kind: "reserve" }
+  | { kind: "deleteReserve" }
   | { kind: "editExpense" | "deleteExpense"; item: ListedCostItem | null; expense: Expense }
 
 /** The controls the focus goes back to after a dialog, the first one that is still there. */
 const openers = (dialog: OpenDialog): string[] => {
   if (dialog.kind === "add") return []
-  if (dialog.kind === "reserve") return ["[data-reserve-menu]", "[data-reserve-toolbar]"]
+  if (dialog.kind === "reserve" || dialog.kind === "deleteReserve") {
+    return ["[data-reserve-menu]", "[data-reserve-toolbar]"]
+  }
   if (dialog.kind === "record" && dialog.isFromReserve) {
     return ["[data-reserve-record]", "[data-reserve-menu]"]
+  }
+  if ("expense" in dialog && dialog.expense.fromReserve) {
+    const action = dialog.kind === "editExpense" ? "data-cost-expense" : "data-cost-expense-delete"
+    return [`[${action}="${dialog.expense.id}"]`, "[data-reserve-menu]"]
   }
   if (!dialog.item) {
     const toolbar = "[data-expense-toolbar]"
@@ -197,7 +203,7 @@ export function CostsPage({
         isTitleHidden
         title={t("title")}
       />
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-6 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
         <EconomicsViews
           view="costs"
           onChange={(view) => {
@@ -211,7 +217,7 @@ export function CostsPage({
             className={stackedActions}
             secondary={
               overview ? (
-                <>
+                <div className="flex gap-2 max-lg:flex-col">
                   <Button
                     data-expense-toolbar
                     variant="outline"
@@ -231,31 +237,29 @@ export function CostsPage({
                     <Settings2 aria-hidden />
                     {t("categories.manage")}
                   </Button>
-                  <Button
-                    data-reserve-toolbar
-                    variant="outline"
-                    size="lg"
-                    className={toolbarAction}
-                    onClick={() => {
-                      setDialog({ kind: "reserve" })
-                    }}
-                  >
-                    {t(reserve ? "reserve.edit" : "reserve.add")}
-                  </Button>
-                </>
+                </div>
               ) : null
             }
             primary={
-              isAddInEmptyState ? null : (
-                <Button
-                  data-cost-add
-                  size="lg"
-                  className={toolbarAction}
-                  onClick={open}
-                >
-                  {t("add")}
-                </Button>
-              )
+              <>
+                {isAddInEmptyState ? null : (
+                  <Button
+                    data-cost-add
+                    size="lg"
+                    className="max-lg:h-10 max-lg:flex-1"
+                    onClick={open}
+                  >
+                    {t("add")}
+                  </Button>
+                )}
+                {overview && !reserve ? (
+                  <AddReserveMenu
+                    onAdd={() => {
+                      setDialog({ kind: "reserve" })
+                    }}
+                  />
+                ) : null}
+              </>
             }
           />
         )}
@@ -375,6 +379,9 @@ export function CostsPage({
                       onEdit: () => {
                         setDialog({ kind: "reserve" })
                       },
+                      onDelete: () => {
+                        setDialog({ kind: "deleteReserve" })
+                      },
                       onSetClosed: (isClosed) => {
                         reserveClosing.mutate(isClosed)
                       },
@@ -418,6 +425,7 @@ export function CostsPage({
         <DeleteCostItemDialog
           eventId={eventId}
           item={dialog.item}
+          reserve={reserve}
           onClose={close}
           onCloseAutoFocus={focusBack}
         />
@@ -432,11 +440,14 @@ export function CostsPage({
                 overview?.categories.flatMap(({ items }) => items.filter((item) => !item.closed))
               : undefined
           }
-          reserve={reserve && !reserve.closed ? reserve : null}
+          reserve={reserve}
           isFromReserve={dialog.kind === "record" && dialog.isFromReserve}
           onRecorded={(itemId, isFromReserve) => {
-            if (isFromReserve) setIsReserveOpen(true)
-            else setItemOpen(itemId ?? UNASSIGNED_EXPENSES, true)
+            if (isFromReserve) {
+              // No category filter includes the reserve.
+              setCategoryId(ALL_CATEGORIES)
+              setIsReserveOpen(true)
+            } else setItemOpen(itemId ?? UNASSIGNED_EXPENSES, true)
           }}
           onDelete={
             dialog.kind === "editExpense"
@@ -456,10 +467,20 @@ export function CostsPage({
           onClose={close}
           onCloseAutoFocus={focusBack}
         />
+      ) : dialog?.kind === "deleteReserve" ? (
+        <DeleteReserveDialog
+          eventId={eventId}
+          hasDraws={Boolean(reserve?.expenses.length)}
+          onClose={close}
+          onCloseAutoFocus={focusBack}
+        />
       ) : dialog?.kind === "reserve" ? (
         <ReserveDialog
           eventId={eventId}
           reserve={reserve ?? undefined}
+          onSaved={() => {
+            setCategoryId(ALL_CATEGORIES)
+          }}
           onClose={close}
           onCloseAutoFocus={focusBack}
         />

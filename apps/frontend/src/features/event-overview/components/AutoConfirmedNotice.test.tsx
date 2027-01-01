@@ -2,8 +2,6 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import { render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { eventKeys } from "@/lib/queryKeys"
-
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
 import { AutoConfirmedNotice } from "@/features/event-overview/components/AutoConfirmedNotice"
 
@@ -45,7 +43,6 @@ function AutoConfirmedNoticeUnderTest({ gender }: { gender: "FEMALE" | "MALE" })
   const { data } = useQuery(termStatusesQueryOptions("a1"))
   return (
     <AutoConfirmedNotice
-      eventId="e1"
       applicationId="a1"
       firstName="Petr"
       gender={gender}
@@ -54,14 +51,9 @@ function AutoConfirmedNoticeUnderTest({ gender }: { gender: "FEMALE" | "MALE" })
   )
 }
 
-function setup(
-  records: object[],
-  gender: "FEMALE" | "MALE" = "MALE",
-  modules = { payments: true, documentsLogistics: true, economics: true },
-) {
+function setup(records: object[], gender: "FEMALE" | "MALE" = "MALE") {
   get.mockReturnValue({ json: () => Promise.resolve([term(records)]) })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(eventKeys.detail("e1"), { modules })
   render(
     <QueryClientProvider client={client}>
       <AutoConfirmedNoticeUnderTest gender={gender} />
@@ -72,21 +64,12 @@ function setup(
 beforeEach(() => vi.clearAllMocks())
 
 describe("notice of an automatic confirmation (US-31)", () => {
-  it("says the system gave the participant the first available bed and e-mailed the applicant", async () => {
+  it("says the system gave the participant the first available bed", async () => {
     setup([record()])
     expect(await screen.findByText("Attendance was confirmed automatically")).toBeInTheDocument()
     expect(
       screen.getByText(/Petr took the first available men's bed in the term/),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText(/We have e-mailed the applicant the payment details\./),
-    ).toBeInTheDocument()
-  })
-
-  it("does not mention payment details without the Platby module", async () => {
-    setup([record()], "MALE", { payments: false, documentsLogistics: true, economics: true })
-    expect(await screen.findByText(/Petr took the first available/)).toBeInTheDocument()
-    expect(screen.queryByText(/payment details/)).toBeNull()
   })
 
   it("says nothing for a confirmation by an organizer", async () => {

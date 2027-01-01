@@ -235,6 +235,7 @@ export function ManualApplicationPage({
           {warnedTerms.map((term) => {
             const row = occupancy.data?.terms.find((item) => item.id === term.id)
             const figures = capacityGender && row ? (row.byGender?.[capacityGender] ?? row) : null
+            const occupied = figures ? figures.confirmed + (figures.team ?? 0) : 0
             return (
               <Alert
                 key={term.id}
@@ -246,9 +247,9 @@ export function ManualApplicationPage({
                 {figures ? (
                   <AlertDescription>
                     {t("manual.overCapacityDescription", {
-                      before: figures.confirmed,
+                      before: occupied,
                       capacity: figures.capacity,
-                      after: figures.confirmed + 1,
+                      after: occupied + 1,
                     })}
                   </AlertDescription>
                 ) : null}

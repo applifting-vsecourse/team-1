@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { renderTestRoute } from "@/test/render-test-route"
 
+import type { TermOccupancy } from "@/features/event-overview/api/occupancy"
 import {
   SubstitutesPanel,
   type SubstituteTaken,
@@ -61,7 +62,13 @@ const list = (overrides = {}) => ({
 
 const onConfirmed = vi.fn()
 
-function Harness({ hasWaitlistedParticipants = false }: { hasWaitlistedParticipants?: boolean }) {
+function Harness({
+  hasWaitlistedParticipants = false,
+  occupancy = term,
+}: {
+  hasWaitlistedParticipants?: boolean
+  occupancy?: TermOccupancy
+}) {
   const [taken, setTaken] = useState<SubstituteTaken | null>(null)
   return taken ? (
     <SubstituteTakenScreen
@@ -82,7 +89,7 @@ function Harness({ hasWaitlistedParticipants = false }: { hasWaitlistedParticipa
                 MALE: { ...term.byGender.MALE, confirmed: 50, free: 0 },
               },
             }
-          : term
+          : occupancy
       }
       onConfirmed={onConfirmed}
       hasWaitlistedParticipants={hasWaitlistedParticipants}
@@ -90,13 +97,20 @@ function Harness({ hasWaitlistedParticipants = false }: { hasWaitlistedParticipa
     />
   )
 }
-function setup(data: unknown = list(), hasWaitlistedParticipants = false) {
+function setup(
+  data: unknown = list(),
+  hasWaitlistedParticipants = false,
+  occupancy: TermOccupancy = term,
+) {
   get.mockReturnValue({ json: () => Promise.resolve(data) })
   renderTestRoute(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <Harness hasWaitlistedParticipants={hasWaitlistedParticipants} />
+      <Harness
+        occupancy={occupancy}
+        hasWaitlistedParticipants={hasWaitlistedParticipants}
+      />
     </QueryClientProvider>,
   )
 }
@@ -209,7 +223,7 @@ describe("suitable substitutes (US-104)", () => {
     const women = screen.getByRole("region", { name: "Women" })
     expect(within(men).getByText(/1 free men's bed/)).toBeInTheDocument()
     expect(within(women).getByText(/1 free women's bed/)).toBeInTheDocument()
-    expect(within(men).getByText("Sorted: in order of receipt, oldest first")).toBeInTheDocument()
+    expect(within(men).getByText("Oldest first")).toBeInTheDocument()
     expect(within(men).getAllByText("Adam Test")).not.toHaveLength(0)
     expect(within(men).queryByText("Jana Test")).toBeNull()
     expect(within(women).getAllByText("Jana Test")).not.toHaveLength(0)
@@ -235,12 +249,29 @@ describe("suitable substitutes (US-104)", () => {
     expect(screen.queryByRole("button", { name: /Confirm/ })).toBeNull()
   })
 
+  it.each(["SHARED", "GENDERED"] as const)("counts team beds in %s occupancy", async (roomMode) => {
+    setup(list({ roomMode, items: [] }), false, {
+      ...term,
+      roomMode,
+      confirmed: 50,
+      team: 2,
+      byGender:
+        roomMode === "SHARED"
+          ? null
+          : { ...term.byGender, MALE: { ...term.byGender.MALE, confirmed: 47, team: 2 } },
+    })
+    expect(
+      await screen.findByText(
+        roomMode === "SHARED" ? "Occupied: 52 / 53" : "Men · Occupied: 49 / 50",
+      ),
+    ).toBeVisible()
+  })
+
   it("shows that capacity is full while applicants remain on the manual waitlist", async () => {
     setup(list({ freeBeds: { MALE: 0, FEMALE: 0 }, items: [] }), true)
     expect(await screen.findByRole("heading", { name: "Capacity is full" })).toBeVisible()
     expect(screen.getByText("Men · Occupied: 50 / 50")).toBeVisible()
     expect(screen.getByText("Women · Occupied: 3 / 3")).toBeVisible()
-    expect(screen.getByText("The remaining substitutes stay on the waitlist.")).toBeVisible()
     expect(screen.queryByRole("button", { name: /Confirm/ })).toBeNull()
   })
 
@@ -259,7 +290,9 @@ describe("suitable substitutes (US-104)", () => {
     )
     const dialog = await screen.findByRole("dialog")
     expect(within(dialog).getByText("Confirm Petr Test?")).toBeInTheDocument()
-    expect(within(dialog).getByText(/takes the last free men's bed/)).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/Takes the last free men's bed in .*Amount due:/),
+    ).toBeInTheDocument()
     expect(post).not.toHaveBeenCalled()
     await user.click(within(dialog).getByRole("button", { name: "Confirm attendance" }))
     expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/substitutes/a2/confirm")
@@ -277,9 +310,7 @@ describe("suitable substitutes (US-104)", () => {
     expect(
       await screen.findByText("The bed has meanwhile been taken by another organizer."),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText("Adam Test stays a substitute. The capacity is not exceeded."),
-    ).toBeInTheDocument()
+    expect(screen.getByText("Adam Test stays on the waitlist.")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Show current substitutes" }))
     expect((await screen.findAllByText("Petr Test")).length).toBeGreaterThan(0)
   })

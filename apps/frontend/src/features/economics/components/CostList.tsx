@@ -31,26 +31,24 @@ import { formatCzk } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
 import type { CostOverview, ListedCostItem } from "@/features/economics/api/costs"
+import { ClosedBadge } from "@/features/economics/components/CostRowParts/ClosedBadge"
+import { CostConsumption } from "@/features/economics/components/CostRowParts/CostConsumption"
 import {
   amountCell,
-  ClosedBadge,
-  CostConsumption,
   onRowClick,
   openingRow,
   rowButton,
-  Saved,
-} from "@/features/economics/components/CostRowParts"
+} from "@/features/economics/components/CostRowParts/costRow"
+import { Saved } from "@/features/economics/components/CostRowParts/Saved"
 import {
   ExpenseCardRows,
   ExpenseTableRows,
   type ExpenseActions,
 } from "@/features/economics/components/ExpenseRows"
 import { OverPlanTooltip } from "@/features/economics/components/OverPlanTooltip"
-import {
-  ReserveCard,
-  ReserveTableBody,
-  type ReserveRowsProps,
-} from "@/features/economics/components/ReserveRows"
+import { ReserveCard } from "@/features/economics/components/ReserveRows/ReserveCard"
+import type { ReserveRowsProps } from "@/features/economics/components/ReserveRows/reserveRows"
+import { ReserveTableBody } from "@/features/economics/components/ReserveRows/ReserveTableBody"
 import { calculationText } from "@/features/economics/lib/calculation"
 import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 

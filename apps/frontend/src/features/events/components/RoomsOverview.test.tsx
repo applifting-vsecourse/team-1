@@ -20,7 +20,7 @@ const { get, put, del, post } = vi.hoisted(() => ({
 }))
 vi.mock("@/lib/api-client", () => ({
   api: { get, put, delete: del, post },
-  apiErrorCode: (error: { code?: string }) => error.code,
+  apiErrorCode: (error: { code?: string } | null) => error?.code,
 }))
 
 // jsdom has no layout, so a drag is driven through the handlers the view gives to the context.
@@ -87,6 +87,18 @@ const warning = (over: Partial<RoomWarning> = {}): RoomWarning => ({
   acknowledgedBy: null,
   ...over,
 })
+const member = {
+  teamMemberTermId: "stay",
+  teamMemberId: "member",
+  name: "Marie Veselá",
+  function: "Garant",
+  gender: "FEMALE" as const,
+}
+const bedPath = "organizer/events/e1/team/terms/t1/stays/stay/bed"
+const teamDrag = (fromRoomId: string | null) => ({
+  active: { data: { current: { member, name: member.name, fromRoomId } } },
+})
+
 const base = (): RoomAssignments => ({
   eventId: "e1",
   termId: "t1",
@@ -330,7 +342,10 @@ describe("RoomsOverview (US-36)", () => {
     data.rooms = [room("r1", "Room A", 3, [], 0, null), room("r2", "Room B", 3, [], 0, "MALE")]
     renderOverview()
     expect(within(await roomCard("Room A")).getByText("Mixed")).toBeInTheDocument()
-    expect(within(await roomCard("Room B")).getByText("Men's")).toBeInTheDocument()
+    expect(within(await roomCard("Room B")).getByRole("img", { name: "Men's" })).toHaveAttribute(
+      "title",
+      "Men's",
+    )
   })
 
   it("shows every bed free when nobody is assigned", async () => {
@@ -452,10 +467,78 @@ describe("RoomsOverview (US-36)", () => {
     const dragFrom = (applicationTermId: string, name: string, fromRoomId: string | null) => ({
       active: { data: { current: { applicationTermId, name, fromRoomId } } },
     })
-    const dropOnRoom = (from: ReturnType<typeof dragFrom>, roomId: string) => {
+    const dropOnRoom = (from: ReturnType<typeof dragFrom | typeof teamDrag>, roomId: string) => {
       act(() => dnd.props?.onDragStart(from))
       act(() => dnd.props?.onDragEnd({ ...from, over: { data: { current: { roomId } } } }))
     }
+
+    it("accepts a team member from the unassigned panel", async () => {
+      data.unassignedTeam = [member]
+      renderOverview()
+      expect(
+        await screen.findByRole("button", { name: "Drag team member Marie Veselá" }),
+      ).toBeVisible()
+      dropOnRoom(teamDrag(null), "r1")
+      await waitFor(() => expect(put).toHaveBeenCalledWith(bedPath, { json: { roomId: "r1" } }))
+    })
+
+    it("shows a team handle inside the room and accepts a drop back to unassigned", async () => {
+      data.rooms[0]!.team = [member]
+      const user = renderOverview()
+      const card = within(await roomCard("Room A"))
+      await user.click(card.getByRole("button", { name: /Beds · Room A/ }))
+      expect(card.getByRole("button", { name: "Drag team member Marie Veselá" })).toBeVisible()
+      expect(card.getByText("Team")).toBeVisible()
+      act(() =>
+        dnd.props?.onDragEnd({
+          ...teamDrag("r1"),
+          over: { data: { current: { isUnassigned: true } } },
+        }),
+      )
+      await waitFor(() => expect(put).toHaveBeenLastCalledWith(bedPath, { json: { roomId: null } }))
+    })
+
+    it("opens the team move dialog from a bed menu using the keyboard", async () => {
+      data.rooms[0]!.team = [member]
+      const user = renderOverview()
+      const card = within(await roomCard("Room A"))
+      await user.click(card.getByRole("button", { name: /Beds · Room A/ }))
+      act(() => card.getByRole("button", { name: "Drag team member Marie Veselá" }).focus())
+      await user.tab()
+      expect(
+        card.getByRole("button", { name: "Actions for team member Marie Veselá" }),
+      ).toHaveFocus()
+      await user.keyboard("{Enter}")
+      expect(await screen.findByRole("menuitem", { name: "Move to another room…" })).toHaveFocus()
+      await user.keyboard("{Enter}")
+      expect(await screen.findByRole("dialog", { name: "Move a team member" })).toBeVisible()
+      expect(put).not.toHaveBeenCalled()
+    })
+
+    it("removes a team member from a locked bed by keyboard only after confirmation", async () => {
+      data.rooms[0]!.team = [member]
+      data.rooms[0]!.isLocked = true
+      const user = renderOverview()
+      const card = within(await roomCard("Room A"))
+      await user.click(card.getByRole("button", { name: /Beds · Room A/ }))
+      act(() => card.getByRole("button", { name: "Drag team member Marie Veselá" }).focus())
+      await user.tab()
+      expect(
+        card.getByRole("button", { name: "Actions for team member Marie Veselá" }),
+      ).toHaveFocus()
+      await user.keyboard("{Enter}{ArrowDown}")
+      expect(await screen.findByRole("menuitem", { name: "Remove from bed" })).toHaveFocus()
+      await user.keyboard("{Enter}")
+      const dialog = await screen.findByRole("dialog", { name: "Room A is locked" })
+      expect(put).not.toHaveBeenCalled()
+      act(() => within(dialog).getByRole("button", { name: "Remove from room" }).focus())
+      await user.keyboard("{Enter}")
+      await waitFor(() =>
+        expect(put).toHaveBeenCalledWith(bedPath, {
+          json: { roomId: null, confirmedRoomIds: ["r1"] },
+        }),
+      )
+    })
 
     it("lets a person be dragged from one room to another like in the assignment", async () => {
       renderOverview()

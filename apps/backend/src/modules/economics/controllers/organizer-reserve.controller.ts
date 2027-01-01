@@ -10,6 +10,7 @@ import { RequiresModule } from "@/shared/event-modules/requires-module.decorator
 import {
   Body,
   Controller,
+  Delete,
   HttpCode,
   Param,
   Post,
@@ -46,6 +47,15 @@ export class OrganizerReserveController {
     @Body() body: ReserveRequestDto,
   ): Promise<ReserveIdResponseDto> {
     return this.reserve.save(user, eventId, body)
+  }
+
+  @Delete()
+  @HttpCode(204)
+  @ApiOperation({ summary: "Delete the budget reserve when nothing has been drawn (D-396)" })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 409, description: "COST_RESERVE_HAS_EXPENSES" })
+  delete(@User() user: Identity, @Param("eventId") eventId: string): Promise<void> {
+    return this.reserve.delete(user, eventId)
   }
 
   @Post("close")

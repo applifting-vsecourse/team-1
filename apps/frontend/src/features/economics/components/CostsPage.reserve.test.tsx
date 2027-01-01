@@ -6,36 +6,9 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { i18n } from "@/i18n"
 import { notify } from "@/lib/notify"
 
-import type { CostOverview } from "@/features/economics/api/costs"
+import type { CostOverview, Reserve } from "@/features/economics/api/costs"
 import { CostsPage } from "@/features/economics/components/CostsPage"
-
-type Reserve = NonNullable<CostOverview["reserve"]>
-
-const draw = (id: string, amount: number, description: string, costItemId: string | null) => ({
-  id,
-  amount,
-  date: "2026-11-25",
-  description,
-  fromReserve: true,
-  costItemId,
-  receipts: [],
-})
-
-const reserveOf = (amount: number, draws: Reserve["expenses"] = [], isClosed = false): Reserve => {
-  const paid = draws.reduce((sum, { amount: drawn }) => sum + drawn, 0)
-  return {
-    id: "reserve",
-    amount,
-    plan: amount,
-    paid,
-    forecast: isClosed ? paid : Math.max(amount, paid),
-    remaining: Math.max(amount - paid, 0),
-    overdrawn: Math.max(paid - amount, 0),
-    closed: isClosed,
-    saved: isClosed ? Math.max(amount - paid, 0) : 0,
-    expenses: draws,
-  }
-}
+import { draw, reserveOf } from "@/features/economics/lib/reserve.fixture"
 
 /** One item „Bus“ planned at 30 000, with the reserve (or without one). */
 const overview = (reserve: Reserve | null): CostOverview => {
@@ -92,7 +65,7 @@ const overview = (reserve: Reserve | null): CostOverview => {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
 
-function renderPage(list: CostOverview) {
+function renderPage(list: CostOverview, onWrite?: (request: Request) => Response) {
   const writes: [string, string, unknown][] = []
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
@@ -103,7 +76,7 @@ function renderPage(list: CostOverview) {
       new URL(request.url).pathname.replace(/^.*\/events\/e1\//, ""),
       body,
     ])
-    return json({ id: "x", forecastChange: 2000 })
+    return onWrite?.(request) ?? json({ id: "x", forecastChange: 2000 })
   })
   render(
     <QueryClientProvider
@@ -173,11 +146,13 @@ describe("CostsPage · budget reserve", () => {
     expect(table.getByText("For item: Bus")).toBeVisible()
   })
 
-  it("adds the reserve from the toolbar", async () => {
+  it("adds the reserve from the toolbar menu even before the first item", async () => {
     const user = userEvent.setup()
-    const writes = renderPage(overview(null))
+    const writes = renderPage({ ...overview(null), categories: [], itemCount: 0 })
 
-    await user.click(await screen.findByRole("button", { name: "Add reserve" }))
+    expect(await screen.findByRole("heading", { name: "No costs yet" })).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "More actions" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Add reserve" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Add reserve" }))
     await user.type(dialog.getByLabelText("Reserve amount (CZK) *"), "20000")
     await user.click(dialog.getByRole("button", { name: "Save" }))
@@ -185,11 +160,30 @@ describe("CostsPage · budget reserve", () => {
     await waitFor(() => expect(writes).toEqual([["PUT", "economics/reserve", { amount: 20_000 }]]))
   })
 
+  it("shows a newly added reserve even when a category had been selected", async () => {
+    const user = userEvent.setup()
+    const list = overview(null)
+    renderPage(list, () => {
+      Object.assign(list, overview(reserveOf(0)))
+      return json({ id: "reserve" })
+    })
+    await user.click(await screen.findByRole("combobox", { name: "Category" }))
+    await user.click(await screen.findByRole("option", { name: "Transport" }))
+    await user.click(screen.getByRole("button", { name: "More actions" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Add reserve" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Add reserve" }))
+    await user.type(dialog.getByLabelText("Reserve amount (CZK) *"), "0")
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    expect(await screen.findByRole("rowheader", { name: "Outside categories" })).toBeVisible()
+    expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent("All")
+  })
+
   it("refuses an amount above the limit before sending it", async () => {
     const user = userEvent.setup()
     const writes = renderPage(overview(null))
 
-    await user.click(await screen.findByRole("button", { name: "Add reserve" }))
+    await user.click(await screen.findByRole("button", { name: "More actions" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Add reserve" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Add reserve" }))
     await user.type(dialog.getByLabelText("Reserve amount (CZK) *"), "100000001")
     await user.click(dialog.getByRole("button", { name: "Save" }))
@@ -202,7 +196,9 @@ describe("CostsPage · budget reserve", () => {
     const user = userEvent.setup()
     const writes = renderPage(overview(reserveOf(20_000)))
 
-    await user.click(await screen.findByRole("button", { name: "Edit reserve" }))
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "More actions: Budget reserve" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Edit reserve" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Edit reserve" }))
     const field = dialog.getByLabelText("Reserve amount (CZK) *")
     expect(field).toHaveValue("20,000")
@@ -211,6 +207,99 @@ describe("CostsPage · budget reserve", () => {
     await user.click(dialog.getByRole("button", { name: "Save" }))
 
     await waitFor(() => expect(writes).toEqual([["PUT", "economics/reserve", { amount: 25_000 }]]))
+  })
+
+  const openDelete = async (user: ReturnType<typeof userEvent.setup>, isMobile = false) => {
+    const list = isMobile
+      ? await screen.findByRole("group", { name: "Costs" })
+      : await screen.findByRole("table")
+    await user.click(within(list).getByRole("button", { name: "More actions: Budget reserve" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Delete reserve" }))
+    return within(await screen.findByRole("dialog", { name: "Delete reserve?" }))
+  }
+
+  it.each([false, true])(
+    "confirms deleting a reserve without draws (closed: %s)",
+    async (isClosed) => {
+      const user = userEvent.setup()
+      const list = overview(reserveOf(20_000, [], isClosed))
+      const writes = renderPage(list, () => {
+        Object.assign(list, overview(null))
+        return new Response(null, { status: 204 })
+      })
+      const dialog = await openDelete(user)
+      expect(writes).toEqual([])
+      await user.click(dialog.getByRole("button", { name: "Delete" }))
+      await waitFor(() => expect(writes).toEqual([["DELETE", "economics/reserve", undefined]]))
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+      expect(screen.queryByText("Budget reserve")).toBeNull()
+      expect(screen.getByRole("button", { name: "More actions" })).toHaveFocus()
+    },
+  )
+
+  it("explains why a phone user cannot delete a reserve with draws", async () => {
+    window.innerWidth = 360
+    const user = userEvent.setup()
+    const writes = renderPage(overview(reserveOf(20_000, [draw("d1", 1250, "First aid", null)])))
+    const dialog = await openDelete(user, true)
+    expect(dialog.getByText(/because it has expenses/)).toBeVisible()
+    expect(dialog.queryByRole("button", { name: "Delete" })).toBeNull()
+    await user.click(dialog.getByText("Close"))
+    expect(writes).toEqual([])
+  })
+
+  it("explains a draw added by another organizer after opening the confirmation", async () => {
+    const user = userEvent.setup()
+    const writes = renderPage(overview(reserveOf(20_000)), () =>
+      json({ code: "COST_RESERVE_HAS_EXPENSES" }, 409),
+    )
+    const dialog = await openDelete(user)
+    await user.click(dialog.getByRole("button", { name: "Delete" }))
+    expect(await dialog.findByText(/because it has expenses/)).toBeVisible()
+    expect(dialog.queryByRole("button", { name: "Delete" })).toBeNull()
+    expect(writes).toHaveLength(1)
+  })
+
+  it("counts only this item's draws in its deletion confirmation", async () => {
+    const user = userEvent.setup()
+    const list = overview(
+      reserveOf(20_000, [
+        draw("d1", 1250, "First aid", null),
+        draw("d2", 4750, "Longer route", "bus"),
+      ]),
+    )
+    list.categories[0]!.items[0]!.expenses = [
+      { ...draw("d3", 8000, "Deposit", "bus"), fromReserve: false },
+    ]
+    const requests: URL[] = []
+    renderPage(list, (request) => {
+      requests.push(new URL(request.url))
+      return new Response(null, { status: 204 })
+    })
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "More actions: Bus" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
+    const dialog = await screen.findByRole("dialog", { name: "Delete item?" })
+    expect(text(dialog)).toContain("2 (total CZK 12,750)")
+    await user.click(within(dialog).getByRole("button", { name: "Delete with expenses" }))
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0]?.searchParams.get("expenseCount")).toBe("2")
+    expect(requests[0]?.searchParams.get("expenseTotal")).toBe("12750")
+  })
+
+  it("blocks deleting an item that has drawn from a closed reserve", async () => {
+    const user = userEvent.setup()
+    const writes = renderPage(
+      overview(reserveOf(3000, [draw("d1", 4750, "Longer route", "bus")], true)),
+    )
+    const table = within(await screen.findByRole("table"))
+    expect(table.getByText("Overdrawn: CZK 1,750")).toBeVisible()
+    await user.click(table.getByRole("button", { name: "More actions: Bus" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Delete item?" }))
+    expect(dialog.getByText(/The reserve is closed/)).toBeVisible()
+    expect(dialog.queryByRole("button", { name: /Delete/ })).toBeNull()
+    expect(writes).toEqual([])
   })
 
   it("closes the reserve and says what it did to the costs", async () => {
@@ -327,9 +416,99 @@ describe("CostsPage · expense from the reserve", () => {
     expect(writes[0]![2]).not.toHaveProperty("fromReserve")
   })
 
+  it("does not turn a rejected draw into an ordinary expense on retry", async () => {
+    const user = userEvent.setup()
+    const list = overview(reserveOf(20_000))
+    const writes = renderPage(list, () => {
+      list.reserve = reserveOf(20_000, [], true)
+      return json({ code: "COST_RESERVE_CLOSED" }, 409)
+    })
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "Record expense: Budget reserve" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Record expense" }))
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "10")
+    const submit = dialog.getByRole("button", { name: "Record expense" })
+    await user.click(submit)
+    await waitFor(() => expect(submit).toBeEnabled())
+    expect(dialog.getByRole("checkbox", { name: "Pay from the budget reserve" })).toBeChecked()
+    await user.click(submit)
+    await waitFor(() => expect(writes).toHaveLength(2))
+    expect(writes[1]![2]).toMatchObject({ fromReserve: true })
+  })
+
   it("has no choice once the reserve is closed", async () => {
     const { dialog } = await open(overview(reserveOf(20_000, [], true)), "Record expense: Bus")
 
     expect(dialog.queryByRole("checkbox", { name: "Pay from the budget reserve" })).toBeNull()
+  })
+})
+
+describe("CostsPage · changing a draw", () => {
+  const expand = async (list: CostOverview) => {
+    const user = userEvent.setup()
+    const writes = renderPage(list)
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "Show expenses: Budget reserve" }))
+    return { user, writes, table }
+  }
+
+  it.each([
+    ["bus", "cost-items/bus/expenses/d1"],
+    [null, "expenses/d1"],
+  ])("returns a draw to its original location (%s) only when unticked", async (itemId, path) => {
+    const { user, table, writes } = await expand(
+      overview(reserveOf(20_000, [draw("d1", 4750, "Repairs", itemId)])),
+    )
+    await user.click(table.getByRole("button", { name: "Edit expense: Repairs" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
+    const box = dialog.getByRole("checkbox", { name: "Pay from the budget reserve" })
+    expect(box).toBeChecked()
+    expect(dialog.getByText(/Left in the reserve: CZK 20,000/)).toBeVisible()
+    await user.click(box)
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    await waitFor(() =>
+      expect(writes).toEqual([
+        ["PUT", path, expect.objectContaining({ amount: 4750, fromReserve: false })],
+      ]),
+    )
+  })
+
+  it.each(["reserve", "item"])(
+    "keeps receipts accessible but locks the draw when the %s is closed",
+    async (closed) => {
+      const expense = {
+        ...draw("d1", 4750, "Repairs", "bus"),
+        receipts: [{ id: "r", fileName: "bus.pdf", contentType: "application/pdf" }],
+      }
+      const list = overview(reserveOf(20_000, [expense], closed === "reserve"))
+      list.categories[0]!.items[0]!.closed = closed === "item"
+      const { table } = await expand(list)
+      expect(table.getByRole("button", { name: "Receipt · Repairs" })).toBeVisible()
+      expect(table.queryByRole("button", { name: "Edit expense: Repairs" })).toBeNull()
+      expect(table.queryByRole("button", { name: "Delete expense: Repairs" })).toBeNull()
+    },
+  )
+
+  it("counts the existing overdraft but replaces the draw being edited", async () => {
+    const { user, table, writes } = await expand(
+      overview(reserveOf(100, [draw("d1", 125, "Fuel", null), draw("d2", 5, "Toll", "bus")])),
+    )
+    await user.click(table.getByRole("button", { name: "Edit expense: Toll" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
+    const amount = dialog.getByLabelText("Amount (CZK) *")
+    await user.clear(amount)
+    await user.type(amount, "10")
+    expect(dialog.getByText(/Left in the reserve: CZK 0/)).toBeVisible()
+    expect(dialog.getByText("The reserve will be overdrawn by CZK 35.")).toBeVisible()
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    await waitFor(() =>
+      expect(writes).toEqual([
+        [
+          "PUT",
+          "cost-items/bus/expenses/d2",
+          expect.objectContaining({ amount: 10, fromReserve: true }),
+        ],
+      ]),
+    )
   })
 })

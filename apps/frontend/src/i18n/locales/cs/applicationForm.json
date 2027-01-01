@@ -1,7 +1,7 @@
 {
   "confirmation": {
     "account": {
-      "existingAccount": "Účet pro {{email}} už máte. Přihlášku jsme k němu přiřadili a v e-mailu poslali odkaz na přihlášení. Nové heslo neposíláme.",
+      "existingAccount": "Přihláška je u vašeho účtu {{email}}. Odkaz na přihlášení najdete v e-mailu.",
       "existingAccountAction": "Přihlásit se k přihlášce",
       "newAccount": "Vytvořili jsme vám účet – odkaz pro první přihlášení najdete v e-mailu, platí 7 dní.",
       "newAccountAction": "Přejít na přihlášení",
@@ -46,7 +46,7 @@
     "title": "Přihlášku jsme přijali"
   },
   "form": {
-    "accommodationRequest": "Poznámka pro organizátora (nepovinné)",
+    "accommodationRequest": "Poznámka pro organizátora",
     "addParticipant": "Přidat dalšího účastníka",
     "birthDate": "Datum narození *",
     "clear": "Začít znovu",
@@ -61,7 +61,6 @@
     "draftSaved": "Koncept uložen",
     "email": "Kontaktní e-mail *",
     "errorSummary": {
-      "description": "Opravte označená pole. Podrobnosti jsou u jednotlivých polí.",
       "goToFirst": "Přejít k první chybě",
       "title_few": "Opravte {{count}} chyby ve formuláři",
       "title_many": "Opravte {{count}} chyb ve formuláři",
@@ -101,10 +100,6 @@
     "participantTitleNamed": "Účastník {{number}} · {{name}}",
     "pronouns": "Zájmena",
     "pronounsPlaceholder": "Např. ona/její",
-    "registrationPaused": {
-      "description": "Organizace přihlašování dočasně pozastavila. Přihlášku můžete vyplnit, ale odeslat ji půjde až po obnovení přihlašování. Vyplněné údaje zůstanou uložené.",
-      "title": "Přihlašování je pozastavené"
-    },
     "removeParticipantAria": "Odebrat účastníka {{number}}",
     "showFewerTerms": "Zobrazit méně",
     "showMoreTerms_few": "Zobrazit další {{count}} termíny",
@@ -136,7 +131,6 @@
     "participant": "Účastník",
     "participantTotal": "Celkem za účastníka",
     "price": "Cena",
-    "registrationPausedDescription": "Přihlášku teď nejde odeslat. Vyplněné údaje zůstaly uložené, zkuste ji odeslat později.",
     "removed": "Účastník {{number}} byl odebrán z přihlášky.",
     "removedFemale": "{{name}} byla odebrána z přihlášky.",
     "removedMale": "{{name}} byl odebrán z přihlášky.",

@@ -6,10 +6,12 @@ import {
   costOverview,
   countsParticipation,
   hasExactTotals,
+  paidAmount,
 } from "@/modules/economics/domain/cost-item"
 import { Estimate, estimate } from "@/modules/economics/domain/estimate"
 import { eventResult, EventResult } from "@/modules/economics/domain/event-result"
 import { IncomeItem } from "@/modules/economics/domain/income-item"
+import { checkDraw } from "@/modules/economics/domain/reserve"
 import { CostCategoriesRepository } from "@/modules/economics/repositories/cost-categories.repository"
 import { CostItemsRepository } from "@/modules/economics/repositories/cost-items.repository"
 import { ExpensesRepository } from "@/modules/economics/repositories/expenses.repository"
@@ -118,17 +120,24 @@ export class CostItemsService {
     confirmed: { expenseCount: number; expenseTotal: number },
   ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const result = await this.items.delete(id, eventId, organizationId, {
-      count: confirmed.expenseCount,
-      total: confirmed.expenseTotal,
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const item = await this.items.findForDeletion(tx, id, eventId, organizationId)
+      if (!item) throw this.forbidden()
+      if (item.closedAt) throw this.closed()
+      // Deleting an item deletes all its expenses, including draws listed under the reserve.
+      if (item.expenses.some((expense) => expense.fromReserve)) {
+        const checked = checkDraw(await this.reserves.findByEvent(eventId, organizationId, tx))
+        if ("error" in checked) throw new AppException(HttpStatus.CONFLICT, checked.error)
+      }
+      const count = item.expenses.length
+      const total = paidAmount(item.expenses)
+      if (count !== confirmed.expenseCount || total !== confirmed.expenseTotal)
+        throw new AppException(HttpStatus.CONFLICT, "COST_ITEM_EXPENSES_CHANGED", undefined, {
+          count: String(count),
+          total: String(total),
+        })
+      await this.items.delete(tx, id, eventId, organizationId)
     })
-    if (result === "MISSING") throw this.forbidden()
-    if (result === "CLOSED") throw this.closed()
-    if (typeof result === "object")
-      throw new AppException(HttpStatus.CONFLICT, "COST_ITEM_EXPENSES_CHANGED", undefined, {
-        count: String(result.count),
-        total: String(result.total),
-      })
   }
 
   /** The rules a new and a changed item share. */

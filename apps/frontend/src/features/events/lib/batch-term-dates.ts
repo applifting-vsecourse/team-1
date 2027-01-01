@@ -39,8 +39,8 @@ export function planBatchTermDates({
     isSeries && isValidCount && hasPeriod
       ? Array.from({ length: count }, (_, index) => shiftTermPeriodByWeeks(period, index))
       : [period]
-  const firstPaymentStart = isFixedDateRequired
-    ? termPeriods.find(({ startsOn }) => !hasTermBegun(startsOn, today))?.startsOn
+  const firstPaymentPeriod = isFixedDateRequired
+    ? termPeriods.find(({ startsOn }) => !hasTermBegun(startsOn, today))
     : undefined
-  return { hasPeriod, count, isValidCount, termPeriods, firstPaymentStart }
+  return { hasPeriod, count, isValidCount, termPeriods, firstPaymentPeriod }
 }

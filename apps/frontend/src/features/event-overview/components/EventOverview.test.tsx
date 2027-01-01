@@ -69,7 +69,14 @@ function renderOverview(
             ...occupancy,
             terms: [
               ...occupancy.terms,
-              { ...occupancy.terms[0], id: "t2", name: "Autumn week", waitlisted: 0 },
+              {
+                ...occupancy.terms[0],
+                id: "t2",
+                name: "Autumn week",
+                team: 4,
+                free: -2,
+                waitlisted: 0,
+              },
             ],
           }
     if (url.endsWith("/attention") || url.endsWith("/occupancy")) await waitForOverview
@@ -117,6 +124,8 @@ describe("EventOverview", () => {
         substituteCount: 0,
         debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
         changeRequestCount: 0,
+        missingDocumentCount: 0,
+        nearestDocumentDue: null,
         emailDeliveryIssues: { failed: 0, uncertain: 0 },
         transportOverCapacity: { count: 0, termId: null },
       },
@@ -132,19 +141,43 @@ describe("EventOverview", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
   })
 
+  it("links the missing documents card to the applications that still owe one", async () => {
+    renderOverview(
+      {
+        toEvaluateCount: 0,
+        substituteCount: 0,
+        debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
+        changeRequestCount: 0,
+        missingDocumentCount: 4,
+        nearestDocumentDue: "2027-06-15",
+        emailDeliveryIssues: { failed: 0, uncertain: 0 },
+        transportOverCapacity: { count: 0, termId: null },
+      },
+      undefined,
+      [],
+      undefined,
+      false,
+      { documentsLogistics: true, payments: true },
+    )
+    const card = await screen.findByRole("link", { name: /Missing documents · 4/ })
+    expect(card).toHaveTextContent("Nearest hand-in deadline")
+    expect(card.getAttribute("href")).toContain("document=MISSING")
+  })
+
   it("shows a card with a count per kind of work, each linking to the list filtered by it", async () => {
     renderOverview({
       toEvaluateCount: 12,
       substituteCount: 3,
       debt: { debtorCount: 6, overdueCount: 3, totalDebtCzk: 18400 },
       changeRequestCount: 2,
+      missingDocumentCount: 0,
+      nearestDocumentDue: null,
       emailDeliveryIssues: { failed: 3, uncertain: 1 },
       transportOverCapacity: { count: 0, termId: null },
     })
     const toEvaluate = await screen.findByRole("link", { name: /Awaiting evaluation: 12/ })
     expect(toEvaluate.getAttribute("href")).toContain("status=TO_EVALUATE")
     const substitutes = screen.getByRole("link", { name: /Substitutes to resolve: 3/ })
-    expect(substitutes).toHaveTextContent("Freed beds in the matching group")
     expect(substitutes.getAttribute("href")).toContain("status=WAITLISTED")
     expect(substitutes.getAttribute("href")).toContain("waitlist=FREE_BED")
     const debt = screen.getByRole("link", { name: /Participants with a debt: 6/ })
@@ -172,6 +205,8 @@ describe("EventOverview", () => {
         substituteCount: 0,
         debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
         changeRequestCount: 0,
+        missingDocumentCount: 0,
+        nearestDocumentDue: null,
         emailDeliveryIssues: { failed: 0, uncertain: 0 },
         transportOverCapacity: { count: 0, termId: null },
       },
@@ -182,6 +217,11 @@ describe("EventOverview", () => {
     )
 
     expect(await screen.findByRole("heading", { name: "Occupancy by term" })).toBeVisible()
+    // The team's beds count, as in Capacity: 48 confirmed + 4 of the team on 50 beds.
+    expect(screen.getByText("52 / 50")).toBeVisible()
+    expect(screen.getAllByRole("button", { name: /^Over capacity/ })).toHaveLength(1)
+    expect(screen.getByRole("button", { name: "Over capacity: 2" })).toBeVisible()
+    expect(screen.queryByText("-2")).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "View applications" })).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "View waitlist" })).not.toBeInTheDocument()
   })
@@ -192,6 +232,8 @@ describe("EventOverview", () => {
       substituteCount: 0,
       debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
       changeRequestCount: 0,
+      missingDocumentCount: 0,
+      nearestDocumentDue: null,
       emailDeliveryIssues: { failed: 0, uncertain: 0 },
       transportOverCapacity: { count: 0, termId: null },
     })
@@ -213,11 +255,16 @@ describe("EventOverview", () => {
       substituteCount: 0,
       debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
       changeRequestCount: 0,
+      missingDocumentCount: 0,
+      nearestDocumentDue: null,
       emailDeliveryIssues: { failed: 0, uncertain: 0 },
       transportOverCapacity: { count: 0, termId: null },
     })
     expect(await screen.findByRole("link", { name: /Awaiting evaluation: 0/ })).toBeVisible()
     expect(screen.getByRole("link", { name: /Substitutes to resolve: 0/ })).toBeVisible()
+    // The card fills its stretched link: nothing clickable below the outline.
+    const link = screen.getByRole("link", { name: /Awaiting evaluation: 0/ })
+    expect(link.firstElementChild).toHaveClass("h-full")
     expect(screen.getByRole("status")).toHaveTextContent("Everything is up to date")
     expect(screen.queryByRole("link", { name: /Transport over capacity/ })).not.toBeInTheDocument()
     expect(await screen.findByText(/^Summer week · /)).toBeVisible()
@@ -228,6 +275,8 @@ describe("EventOverview", () => {
     substituteCount: 0,
     debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
     changeRequestCount: 0,
+    missingDocumentCount: 0,
+    nearestDocumentDue: null,
     emailDeliveryIssues: { failed: 0, uncertain: 0 },
     transportOverCapacity: { count: 2, termId: "t2" },
   }
@@ -314,6 +363,8 @@ describe("EventOverview", () => {
         substituteCount: 0,
         debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
         changeRequestCount: 0,
+        missingDocumentCount: 0,
+        nearestDocumentDue: null,
         emailDeliveryIssues: { failed: 0, uncertain: 0 },
         transportOverCapacity: { count: 0, termId: null },
       },
@@ -331,6 +382,8 @@ describe("EventOverview", () => {
         substituteCount: 1,
         debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
         changeRequestCount: 0,
+        missingDocumentCount: 0,
+        nearestDocumentDue: null,
         emailDeliveryIssues: { failed: 0, uncertain: 0 },
         transportOverCapacity: { count: 0, termId: null },
       },
@@ -369,6 +422,8 @@ describe("EventOverview", () => {
       substituteCount: 0,
       debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
       changeRequestCount: 0,
+      missingDocumentCount: 0,
+      nearestDocumentDue: null,
       emailDeliveryIssues: { failed: 0, uncertain: 0 },
       transportOverCapacity: { count: 0, termId: null },
     })

@@ -1,6 +1,6 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Reserve } from "@/modules/economics/domain/reserve"
-import { lockedByEvent } from "@/modules/economics/repositories/cost-items.repository"
 import { Injectable } from "@nestjs/common"
 
 const select = { id: true, amount: true, closedAt: true } as const
@@ -9,47 +9,46 @@ const select = { id: true, amount: true, closedAt: true } as const
 export class ReserveRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findByEvent(eventId: string, organizationId: string): Promise<Reserve | null> {
-    return this.prisma.eventReserve.findFirst({ where: { eventId, organizationId }, select })
+  findByEvent(eventId: string, organizationId: string, tx?: Transaction): Promise<Reserve | null> {
+    const client = tx ? prismaTransaction(tx) : this.prisma
+    return client.eventReserve.findFirst({ where: { eventId, organizationId }, select })
   }
 
-  /**
-   * Sets the amount of the reserve, creating it when the event has none.
-   *
-   * @returns "CLOSED" when the reserve is closed (it has to be reopened first).
-   */
-  save(eventId: string, organizationId: string, amount: number): Promise<Reserve | "CLOSED"> {
-    return lockedByEvent(this.prisma, eventId, async (tx) => {
-      const current = await tx.eventReserve.findFirst({
-        where: { eventId, organizationId },
-        select,
-      })
-      if (current?.closedAt) return "CLOSED"
-      if (!current)
-        return tx.eventReserve.create({ data: { eventId, organizationId, amount }, select })
-      return tx.eventReserve.update({ where: { id: current.id }, data: { amount }, select })
+  async drawn(tx: Transaction, eventId: string, organizationId: string): Promise<number> {
+    const { _sum } = await prismaTransaction(tx).expense.aggregate({
+      where: { eventId, organizationId, fromReserve: true },
+      _sum: { amount: true },
+    })
+    return _sum.amount ?? 0
+  }
+
+  save(
+    tx: Transaction,
+    eventId: string,
+    organizationId: string,
+    amount: number,
+  ): Promise<{ id: string }> {
+    return prismaTransaction(tx).eventReserve.upsert({
+      where: { eventId, organizationId },
+      create: { eventId, organizationId, amount },
+      update: { amount },
+      select: { id: true },
     })
   }
 
-  /**
-   * Closes the reserve, or reopens it; doing it twice changes nothing. Takes the lock of the
-   * expenses, so none is drawn while it is being closed.
-   *
-   * @returns false when the event has no reserve.
-   */
-  setClosed(eventId: string, organizationId: string, closed: boolean): Promise<boolean> {
-    return lockedByEvent(this.prisma, eventId, async (tx) => {
-      const current = await tx.eventReserve.findFirst({
-        where: { eventId, organizationId },
-        select,
-      })
-      if (!current) return false
-      if (Boolean(current.closedAt) !== closed)
-        await tx.eventReserve.update({
-          where: { id: current.id },
-          data: { closedAt: closed ? new Date() : null },
-        })
-      return true
+  async setClosed(
+    tx: Transaction,
+    eventId: string,
+    organizationId: string,
+    closedAt: Date | null,
+  ): Promise<void> {
+    await prismaTransaction(tx).eventReserve.update({
+      where: { eventId, organizationId },
+      data: { closedAt },
     })
+  }
+
+  async delete(tx: Transaction, eventId: string, organizationId: string): Promise<void> {
+    await prismaTransaction(tx).eventReserve.delete({ where: { eventId, organizationId } })
   }
 }

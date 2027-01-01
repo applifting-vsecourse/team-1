@@ -123,7 +123,7 @@ const rosterParticipants = [
 
 function renderList(
   data: object = listing,
-  preview = ownParticipants,
+  preview: object = ownParticipants,
   isRosterEditable = true,
   initialTermId?: string,
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
@@ -300,7 +300,17 @@ describe("TransportList", () => {
       terms: [{ ...listing.terms[0]!, transports: [over, own] }, listing.terms[1]!],
     })
 
-    expect(await screen.findByText("Capacity exceeded")).toBeVisible()
+    const field = await screen.findByRole("combobox", { name: /Term/ })
+    expect(within(field).getByRole("img", { name: "Capacity exceeded" })).toBeVisible()
+    expect(field).not.toHaveTextContent("Capacity exceeded")
+    await userEvent.setup().click(field)
+    expect(screen.getByRole("option", { name: /Capacity exceeded/ })).not.toHaveTextContent(
+      "Capacity exceeded",
+    )
+    expect(screen.getAllByRole("option", { name: /Capacity exceeded/ })).toHaveLength(1)
+    // jsdom has no layout: without this class a long name without spaces pushes the icon away.
+    const option = screen.getByRole("option", { name: /Capacity exceeded/ })
+    expect(within(option).getByText(/Jul/)).toHaveClass("wrap-anywhere")
   })
 
   it("keeps no rides once left, so a return from the overview never shows a stale excess", async () => {
@@ -403,7 +413,7 @@ describe("TransportList", () => {
     fireEvent.focus(window)
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
-    expect(screen.queryByText(/^Excess:/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Over capacity:/)).not.toBeInTheDocument()
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
   })
 
@@ -411,7 +421,7 @@ describe("TransportList", () => {
     renderList()
 
     await screen.findByRole("heading", { name: "Autobus z Prahy" })
-    expect(screen.queryByText("Capacity exceeded")).not.toBeInTheDocument()
+    expect(screen.queryByRole("img", { name: "Capacity exceeded" })).not.toBeInTheDocument()
   })
 
   it("leaves no empty capacity column on a card without capacity", async () => {
@@ -486,7 +496,7 @@ describe("TransportList", () => {
     expect(screen.getAllByRole("button", { name: "Add transport" })).toHaveLength(1)
   })
 
-  it("opens the preview and allows keyboard access to the applications and full list", async () => {
+  it("opens the ride and allows keyboard access to applications", async () => {
     const fetchTransport = renderList()
     const user = userEvent.setup()
     const details = await screen.findByRole("button", { name: /^Participants: 2.*Own transport/ })
@@ -496,10 +506,9 @@ describe("TransportList", () => {
     expect(details).toHaveAttribute("aria-expanded", "true")
     expect(fetchTransport).toHaveBeenCalledTimes(2)
     const jana = await screen.findByRole("link", { name: "Jana Nováková" })
-    expect(jana).toHaveAttribute("href", "/organizer/events/e1/applications/a1")
+    expect(jana).toHaveAttribute("href", "/organizer/events/e1/applications/a1?from=transport")
     const petr = screen.getByRole("link", { name: "Petr Dvořák" })
-    const link = screen.getByRole("link", { name: /^Show participants/ })
-    expect(link).toHaveAttribute("href", "/organizer/events/e1/transport/own1/participants")
+    expect(screen.getAllByText("Phone")[0]).toBeVisible()
     expect(screen.queryByText("jana@example.com")).not.toBeInTheDocument()
     await user.tab()
     expect(
@@ -509,12 +518,6 @@ describe("TransportList", () => {
     expect(jana).toHaveFocus()
     await user.tab()
     expect(petr).toHaveFocus()
-    await user.tab()
-    expect(link).toHaveFocus()
-    const activated = vi.fn((event: MouseEvent) => event.preventDefault())
-    link.addEventListener("click", activated)
-    await user.keyboard("{Enter}")
-    expect(activated).toHaveBeenCalledOnce()
     expect(details).toHaveAttribute("aria-expanded", "true")
     details.focus()
     await user.keyboard(" ")
@@ -542,24 +545,23 @@ describe("TransportList", () => {
     }
   })
 
-  it("shows eight preview participants on desktop and hides the last four on mobile", async () => {
+  it("lists every participant and phone without a second disclosure", async () => {
     renderList(listing, {
       ...ownParticipants,
       participants: Array.from({ length: 10 }, (_, index) => ({
         applicationId: `preview-${index}`,
         name: `Preview ${index}`,
         email: `preview-${index}@example.test`,
-        phone: null,
+        phone: index === 9 ? "+420 123 456 789" : null,
       })),
     })
     await userEvent.click(
       await screen.findByRole("button", { name: /^Participants: 2.*Own transport/ }),
     )
     const names = await screen.findAllByRole("link", { name: /^Preview / })
-    expect(names).toHaveLength(8)
-    expect(
-      names.filter((link) => !link.closest("li")?.classList.contains("max-lg:hidden")),
-    ).toHaveLength(4)
+    expect(names).toHaveLength(10)
+    expect(screen.getByText("+420 123 456 789")).toBeVisible()
+    expect(screen.getAllByRole("cell", { name: "—" })).toHaveLength(9)
   })
 
   it("names the ride in its menu and separates printing from editing", async () => {
@@ -573,7 +575,7 @@ describe("TransportList", () => {
       [...menu.querySelectorAll("[role=menuitem], [role=separator]")].map(
         (item) => item.textContent,
       ),
-    ).toEqual(["Print list", "", "Edit", "Delete"])
+    ).toEqual(["Edit", "Print", "", "Delete"])
   })
 
   it("opens the edit form for the transport selected in the actions menu", async () => {
@@ -594,12 +596,12 @@ describe("TransportList", () => {
     await user.click(
       await screen.findByRole("button", { name: "Actions for transport Own transport" }),
     )
-    expect(screen.queryByRole("menuitem", { name: "Print list" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("menuitem", { name: "Print" })).not.toBeInTheDocument()
     await user.keyboard("{Escape}")
     await user.click(
       await screen.findByRole("button", { name: "Actions for transport Autobus z Prahy" }),
     )
-    await user.click(screen.getByRole("menuitem", { name: "Print list" }))
+    await user.click(screen.getByRole("menuitem", { name: "Print" }))
     await waitFor(() => expect(print).toHaveBeenCalledOnce())
 
     const area = document.querySelector<HTMLElement>("[data-print-area]")!
@@ -638,7 +640,7 @@ describe("TransportList", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
     expect(details).toHaveAttribute("aria-expanded", "false")
 
-    expect(await screen.findByText(/24 participants chose this transport/)).toBeInTheDocument()
+    expect(await screen.findByText(/Chosen by participants: 24/)).toBeInTheDocument()
     const confirm = screen.getByRole("button", { name: "Delete transport" })
     expect(confirm).toBeDisabled()
     await user.click(screen.getByRole("checkbox"))

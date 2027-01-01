@@ -1,5 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest"
 
+import { draw, reserveOf } from "@/features/economics/lib/reserve.fixture"
+import { summerCamp } from "@/features/economics/lib/scenario.fixture"
+
 import { createExpense, expenseReceiptUrl, readExpenseReceipt, updateExpense } from "./costs"
 
 const expenseWithReceipt = () => ({
@@ -35,6 +38,23 @@ it.each([
 
   await Promise.all([expect(save()).resolves.toEqual(saved), vi.advanceTimersByTimeAsync(20_000)])
   expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+it("adds transfer time for every file in a batch", async () => {
+  vi.useFakeTimers()
+  const receipts = ["first", "second"].map(
+    (name) => new File([new Uint8Array(1024 * 1024)], name + ".png", { type: "image/png" }),
+  )
+  // This takes longer than the old fixed timeout or the allowance for just one file.
+  const saved = { id: "expense" }
+  vi.stubGlobal(
+    "fetch",
+    () =>
+      new Promise<Response>((resolve) => setTimeout(() => resolve(Response.json(saved)), 200_000)),
+  )
+
+  const save = updateExpense("event", "item", "expense", { ...expenseWithReceipt(), receipts })
+  await Promise.all([expect(save).resolves.toEqual(saved), vi.advanceTimersByTimeAsync(200_000)])
 })
 
 it("allows a slow receipt download after the response headers arrive", async () => {
@@ -86,4 +106,31 @@ it("encodes each identifier of the private receipt URL separately", () => {
   expect(expenseReceiptUrl("e #1", "x/y", "file?1").pathname).toMatch(
     /\/events\/e%20%231\/expenses\/x%2Fy\/receipts\/file%3F1$/,
   )
+})
+
+it.each(["bus", null])("retries stale receipt removals on a draw for item %s", async (itemId) => {
+  const expense = {
+    ...draw("expense", 100, "Repairs", itemId),
+    receipts: [{ id: "current", fileName: "current.pdf", contentType: "application/pdf" }],
+  }
+  const writes: unknown[] = []
+  vi.stubGlobal("fetch", async (request: Request) => {
+    if (request.method === "GET") {
+      return Response.json({ ...summerCamp, reserve: reserveOf(1000, [expense]) })
+    }
+    writes.push(await request.json())
+    return writes.length === 1
+      ? Response.json({ code: "FORBIDDEN" }, { status: 403 })
+      : Response.json({ id: "expense" })
+  })
+
+  const input = { amount: 150, date: expense.date, description: "Repairs", fromReserve: true }
+  await updateExpense("event", itemId, "expense", {
+    ...input,
+    removeReceiptIds: ["old", "current"],
+  })
+  expect(writes).toEqual([
+    { ...input, removeReceiptIds: ["old", "current"] },
+    { ...input, removeReceiptIds: ["current"] },
+  ])
 })

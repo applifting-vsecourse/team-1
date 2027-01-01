@@ -31,7 +31,7 @@ describe("budget reserve (integration)", () => {
   let transport: string
   let bus: string
 
-  const send = (method: string, path: string, cookie?: string, body?: unknown) =>
+  const send = (method: string, path: string, cookie?: string, body?: unknown): Promise<Response> =>
     fetch(api(path), {
       method,
       headers: {
@@ -42,15 +42,16 @@ describe("budget reserve (integration)", () => {
       body: body === undefined ? undefined : JSON.stringify(body),
     })
 
-  const event = (id = eventId) => `/organizer/events/${id}`
-  const reservePath = (id = eventId) => `${event(id)}/economics/reserve`
-  const putReserve = (amount: unknown, cookie = olga) =>
+  const event = (id = eventId): string => `/organizer/events/${id}`
+  const reservePath = (id = eventId): string => `${event(id)}/economics/reserve`
+  const putReserve = (amount: unknown, cookie = olga): Promise<Response> =>
     send("PUT", reservePath(), cookie, { amount })
   const overview = async (): Promise<Overview> =>
     (await (await send("GET", `${event()}/cost-items`, olga)).json()) as Overview
-  const code = async (response: Response) => ((await response.json()) as { code: string }).code
+  const code = async (response: Response): Promise<string> =>
+    ((await response.json()) as { code: string }).code
 
-  const draw = (amount: number, itemId: string | null, extra: object = {}) =>
+  const draw = (amount: number, itemId: string | null, extra: object = {}): Promise<Response> =>
     send(
       "POST",
       itemId ? `${event()}/cost-items/${itemId}/expenses` : `${event()}/expenses`,
@@ -63,7 +64,7 @@ describe("budget reserve (integration)", () => {
     await resetAndSeed(prisma)
     olga = await signIn("organizator@example.com", "password1")
     ondrej = await signIn("organizator2@example.com", "password2")
-    const eventOf = (email: string) =>
+    const eventOf = (email: string): Promise<{ id: string }> =>
       prisma.event.findFirstOrThrow({
         where: { organization: { members: { some: { user: { email } } } } },
         orderBy: { createdAt: "asc" },
@@ -73,6 +74,10 @@ describe("budget reserve (integration)", () => {
     transport = (
       await prisma.costCategory.findFirstOrThrow({ where: { eventId, defaultKey: "TRANSPORT" } })
     ).id
+  })
+
+  afterAll(async () => {
+    await prisma.$disconnect()
   })
 
   beforeEach(async () => {
@@ -134,7 +139,49 @@ describe("budget reserve (integration)", () => {
       expect(await prisma.eventReserve.count()).toBe(0)
     })
 
+    it("deletes an unused reserve even when closed and leaves ordinary expenses alone", async () => {
+      await putReserve(20_000)
+      await draw(300, bus, { fromReserve: false })
+      expect((await send("POST", `${reservePath()}/close`, olga)).status).toBe(204)
+      expect((await send("DELETE", reservePath(), olga)).status).toBe(204)
+      expect(await overview()).toMatchObject({
+        reserve: null,
+        reserveSummary: null,
+        total: { plan: 30_000, paid: 300, forecast: 30_000 },
+      })
+      expect((await send("DELETE", reservePath(), olga)).status).toBe(403)
+    })
+
+    it.each([true, false])("refuses deletion with a draw, assigned=%s", async (assigned) => {
+      await putReserve(0)
+      await draw(100, assigned ? bus : null)
+      const response = await send("DELETE", reservePath(), olga)
+      expect(response.status).toBe(409)
+      expect(await code(response)).toBe("COST_RESERVE_HAS_EXPENSES")
+      expect((await overview()).reserve).toMatchObject({ amount: 0, paid: 100 })
+    })
+
+    it("serializes deletion with a concurrent first draw", async () => {
+      await putReserve(20_000)
+      const [remove, record] = await Promise.all([
+        send("DELETE", reservePath(), olga),
+        draw(100, null),
+      ])
+      expect([
+        [204, 400],
+        [409, 201],
+      ]).toContainEqual([remove.status, record.status])
+      const { reserve } = await overview()
+      if (remove.status === 204) {
+        expect(reserve).toBeNull()
+        expect(await prisma.expense.count({ where: { eventId } })).toBe(0)
+      } else {
+        expect(reserve?.paid).toBe(100)
+      }
+    })
+
     it("answers 401 without signing in", async () => {
+      expect((await send("DELETE", reservePath())).status).toBe(401)
       expect((await send("PUT", reservePath(), undefined, { amount: 1 })).status).toBe(401)
     })
   })
@@ -154,7 +201,7 @@ describe("budget reserve (integration)", () => {
       expect(item).toMatchObject({ paid: 0, forecast: 30_000, expenses: [] })
       expect(reserve).toMatchObject({ paid: 4750, remaining: 15_250, forecast: 20_000 })
       expect(reserve?.expenses).toEqual([
-        expect.objectContaining({ amount: 4750, costItemId: bus }),
+        expect.objectContaining({ amount: 4750, costItemId: bus, fromReserve: true }),
       ])
       expect(total).toEqual({ plan: 50_000, paid: 4750, forecast: 50_000 })
       expect(result).toMatchObject({ costs: 50_000, paid: 4750 })
@@ -178,6 +225,14 @@ describe("budget reserve (integration)", () => {
       const { reserve, unassignedExpenses } = await overview()
       expect(reserve).toMatchObject({ paid: 6000, remaining: 14_000 })
       expect(unassignedExpenses).toMatchObject({ paid: 0, expenses: [] })
+    })
+
+    it("excludes the item's draws when calculating how much an ordinary expense adds", async () => {
+      await draw(4750, bus)
+      const ordinary = await draw(29_000, bus, { fromReserve: false })
+      expect(await ordinary.json()).toMatchObject({ forecastChange: 0 })
+      const extra = await draw(2000, bus, { fromReserve: false })
+      expect(await extra.json()).toMatchObject({ forecastChange: 1000 })
     })
 
     it("keeps an expense of the item that is not from the reserve in the item", async () => {
@@ -221,6 +276,63 @@ describe("budget reserve (integration)", () => {
           .status,
       ).toBe(200)
       expect((await overview()).reserve?.paid).toBe(5000)
+    })
+
+    it("returns an unassigned draw to ordinary expenses and allows deleting the empty reserve", async () => {
+      const { id } = (await (await draw(4750, null)).json()) as { id: string }
+      const result = await send("PUT", `${event()}/expenses/${id}`, olga, {
+        amount: 4750,
+        date: "2026-11-25",
+        fromReserve: false,
+      })
+      expect(result.status).toBe(200)
+      expect(await overview()).toMatchObject({
+        reserve: { paid: 0, expenses: [] },
+        unassignedExpenses: { paid: 4750, expenses: [{ id }] },
+      })
+      expect((await send("DELETE", reservePath(), olga)).status).toBe(204)
+    })
+
+    it("protects draws linked to a closed item until the item reopens", async () => {
+      const { id } = (await (await draw(4750, bus)).json()) as { id: string }
+      const item = `${event()}/cost-items/${bus}`
+      const path = `${item}/expenses/${id}`
+      const edit = { amount: 100, date: "2026-11-25", fromReserve: true }
+      expect((await send("POST", `${item}/close`, olga)).status).toBe(204)
+      for (const response of [
+        await draw(100, bus),
+        await send("PUT", path, olga, edit),
+        await send("PUT", path, olga, { ...edit, fromReserve: false }),
+        await send("DELETE", path, olga),
+      ]) {
+        expect(response.status).toBe(409)
+        expect(await code(response)).toBe("COST_ITEM_CLOSED")
+      }
+      expect((await overview()).reserve?.paid).toBe(4750)
+      expect((await send("POST", `${item}/reopen`, olga)).status).toBe(204)
+      expect((await send("PUT", path, olga, edit)).status).toBe(200)
+      expect((await send("DELETE", path, olga)).status).toBe(204)
+    })
+
+    it("requires confirmation of all expenses and an open reserve before deleting their item", async () => {
+      await draw(4750, bus)
+      await draw(250, bus, { fromReserve: false })
+      const path = `${event()}/cost-items/${bus}`
+      const confirmed = `${path}?expenseCount=2&expenseTotal=5000`
+      const stale = await send("DELETE", `${path}?expenseCount=1&expenseTotal=250`, olga)
+      expect(stale.status).toBe(409)
+      expect(await stale.json()).toMatchObject({
+        code: "COST_ITEM_EXPENSES_CHANGED",
+        params: { count: "2", total: "5000" },
+      })
+      await send("POST", `${reservePath()}/close`, olga)
+      const blocked = await send("DELETE", confirmed, olga)
+      expect(blocked.status).toBe(409)
+      expect(await code(blocked)).toBe("COST_RESERVE_CLOSED")
+      expect((await overview()).reserve?.paid).toBe(4750)
+      await send("POST", `${reservePath()}/reopen`, olga)
+      expect((await send("DELETE", confirmed, olga)).status).toBe(204)
+      expect((await overview()).reserve?.paid).toBe(0)
     })
 
     it("deletes a draw and gives the reserve its amount back", async () => {
@@ -309,6 +421,7 @@ describe("budget reserve (integration)", () => {
 
       const attempts = [
         await send("PUT", reservePath(), ondrej, { amount: 1 }),
+        await send("DELETE", reservePath(), ondrej),
         await send("POST", `${reservePath()}/close`, ondrej),
         await send("POST", `${reservePath()}/reopen`, ondrej),
         await send("PUT", reservePath(foreignEventId), olga, { amount: 1 }),

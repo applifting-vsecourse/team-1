@@ -1,7 +1,13 @@
 import { CostCategory } from "./cost-category"
 import { CostItem, costOverview } from "./cost-item"
 import { Expense } from "./expense"
-import { checkReserve, MAX_RESERVE_AMOUNT_CZK, Reserve } from "./reserve"
+import {
+  checkDraw,
+  checkReserve,
+  MAX_RESERVE_AMOUNT_CZK,
+  Reserve,
+  reserveDeletionError,
+} from "./reserve"
 
 const category = (id: string, position: number): CostCategory => ({
   id,
@@ -178,5 +184,21 @@ describe("the amount of the reserve", () => {
     expect(checkReserve({ amount: MAX_RESERVE_AMOUNT_CZK + 1 })).toEqual({
       error: "COST_RESERVE_AMOUNT_TOO_HIGH",
     })
+  })
+})
+
+describe("changing a reserve and its draws (D-396)", () => {
+  it("allows deletion only before any draws or after all of them have been removed", () => {
+    expect(reserveDeletionError(0)).toBeNull()
+    expect(reserveDeletionError(1)).toBe("COST_RESERVE_HAS_EXPENSES")
+  })
+
+  it("requires an open reserve to write a draw, while an exact retry only reads it", () => {
+    const open = reserve(0)
+    const closed = reserve(10_000, new Date("2026-12-01"))
+    expect(checkDraw(null)).toEqual({ error: "COST_EXPENSE_RESERVE_MISSING" })
+    expect(checkDraw(open)).toEqual({ reserve: open })
+    expect(checkDraw(closed)).toEqual({ error: "COST_RESERVE_CLOSED" })
+    expect(checkDraw(closed, true)).toEqual({ reserve: closed })
   })
 })

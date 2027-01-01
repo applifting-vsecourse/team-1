@@ -3,20 +3,27 @@
     "cancel": "Zrušit",
     "edit": "Upravit",
     "empty": "Zatím nevyplněno.",
+    "fieldRequired": "Vyplňte toto pole.",
     "fields": {
       "address": "Adresa",
       "city": "Obec",
+      "cityPlaceholder": "Např. Brno",
       "dic": "DIČ",
       "dicPlaceholder": "Např. CZ26543210",
       "ico": "IČO",
+      "icoPlaceholder": "Např. 26543210",
       "name": "Název",
+      "namePlaceholder": "Např. Klub Jestřábi",
       "postalCode": "PSČ",
-      "street": "Ulice a číslo"
+      "postalCodePlaceholder": "Např. 602 00",
+      "street": "Ulice a číslo",
+      "streetPlaceholder": "Např. Lesní 48"
     },
     "fill": "Vyplnit",
     "hint": "Nepovinné. Uvedeme je na faktuře za poplatek za akce.",
     "loadFailed": "Fakturační údaje se nepodařilo načíst",
     "notFilled": "Nevyplněno",
+    "requiredNote": "* Povinná pole",
     "save": "Uložit",
     "saved": "Fakturační údaje jsou uložené.",
     "title": "Fakturační údaje"

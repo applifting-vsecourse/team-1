@@ -23,6 +23,7 @@ type Overview = {
     })[]
   }[]
   unassignedExpenses: { categoryId: string; paid: number; expenses: ListedExpense[] }
+  reserve: { expenses: ListedExpense[] } | null
   total: Amounts
 }
 
@@ -104,6 +105,7 @@ describe("expenses of cost items (integration)", () => {
 
   beforeEach(async () => {
     await prisma.expense.deleteMany()
+    await prisma.eventReserve.deleteMany()
     await prisma.costItem.deleteMany()
     venue = await addItem("Pronájem areálu", 180_000)
     bus = await addItem("Autobus", 5_000)
@@ -294,6 +296,89 @@ describe("expenses of cost items (integration)", () => {
       ).status,
     ).toBe(200)
     expect((await listedExpenses())[0].receipts).toEqual([invoice])
+  })
+
+  it.each([true, false])("retries lost upload responses with item=%s", async (assigned) => {
+    const path = assigned ? expenses() : unassigned()
+    const files = [{ name: "same.png" }, { name: "same.png" }]
+    const payload = {
+      amount: 120,
+      date: "2026-11-20",
+      draftKey: crypto.randomUUID(),
+      receiptKeys: [crypto.randomUUID(), crypto.randomUUID()],
+    }
+    const partial = { amount: payload.amount, receiptKeys: payload.receiptKeys }
+    expect((await attachBatch("POST", path, files, partial)).status).toBe(400)
+    const create = (): Promise<Response> => attachBatch("POST", path, files, payload)
+    const first = await create()
+    expect(first.status).toBe(201)
+    const created = (await first.json()) as { id: string }
+    expect(await (await create()).json()).toEqual(created)
+    const list = async (): Promise<ListedExpense[]> =>
+      assigned ? (await listed()).expenses : (await overview()).unassignedExpenses.expenses
+    expect((await attachBatch("POST", path, files, { ...payload, amount: 200 })).status).toBe(409)
+    expect(await (await create()).json()).toEqual(created)
+    expect(await list()).toHaveLength(1)
+    const [{ receipts }] = await list()
+    expect(receipts).toHaveLength(2)
+    const edit = path + "/" + created.id
+    const change = {
+      ...payload,
+      amount: 150,
+      removeReceiptIds: [receipts[0].id],
+      receiptKeys: [crypto.randomUUID(), crypto.randomUUID()],
+    }
+    expect((await attachBatch("PUT", edit, files, change)).status).toBe(200)
+    expect((await attachBatch("PUT", edit, files, change)).status).toBe(403)
+    const { removeReceiptIds, ...retry } = change
+    expect(removeReceiptIds).toEqual([receipts[0].id])
+    expect((await attachBatch("PUT", edit, files, { ...retry, amount: 160 })).status).toBe(200)
+    const [updated] = await list()
+    expect(updated.amount).toBe(160)
+    expect(updated.receipts).toHaveLength(3)
+    expect(updated.receipts[0]).toEqual(receipts[1])
+    const discard = { amount: 160, date: payload.date, removeReceiptKeys: [change.receiptKeys[0]] }
+    expect((await send("PUT", edit, olga, discard)).status).toBe(200)
+    expect((await send("PUT", edit, olga, discard)).status).toBe(200)
+    expect((await list())[0].receipts).toEqual([receipts[1], updated.receipts[2]])
+  })
+
+  it("keeps a reserve draw and its receipts intact across retries, closing and unchecking", async () => {
+    const reserve = `/organizer/events/${eventId}/economics/reserve`
+    await send("PUT", reserve, olga, { amount: 100 })
+    const files = [{ name: "one.png" }, { name: "two.png" }]
+    const payload = {
+      amount: 120,
+      date: "2026-11-20",
+      fromReserve: true,
+      draftKey: crypto.randomUUID(),
+      receiptKeys: [crypto.randomUUID(), crypto.randomUUID()],
+    }
+    const create = (): Promise<Response> => attachBatch("POST", expenses(), files, payload)
+    const created = (await (await create()).json()) as { id: string; forecastChange: number }
+    expect(created.forecastChange).toBe(20)
+    const changed = await attachBatch("POST", expenses(), files, { ...payload, fromReserve: false })
+    expect(changed.status).toBe(409)
+    expect(await code(changed)).toBe("COST_EXPENSE_ALREADY_RECORDED")
+    await send("POST", `${reserve}/close`, olga)
+    expect(await (await create()).json()).toEqual(created)
+    const draws = (await overview()).reserve!.expenses
+    expect(draws).toHaveLength(1)
+    const [{ receipts }] = draws
+    expect(receipts.map(({ fileName }) => fileName)).toEqual(["one.png", "two.png"])
+    const edit = `${expenses()}/${created.id}`
+    const change = { amount: 120, date: payload.date, fromReserve: false }
+    const blocked = await attachBatch("PUT", edit, [{ name: "third.png" }], {
+      ...change,
+      removeReceiptIds: [receipts[0].id],
+    })
+    expect(blocked.status).toBe(409)
+    expect(await code(blocked)).toBe("COST_RESERVE_CLOSED")
+    expect((await overview()).reserve?.expenses).toEqual(draws)
+    await send("POST", `${reserve}/reopen`, olga)
+    expect((await send("PUT", edit, olga, change)).status).toBe(200)
+    expect((await listed()).expenses).toMatchObject([{ id: created.id, receipts }])
+    expect((await overview()).reserve?.expenses).toEqual([])
   })
 
   it("rolls back edits that include an invalid upload or a receipt ID from another expense", async () => {

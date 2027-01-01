@@ -72,19 +72,25 @@ export function SubstitutesPanel({
           {t(hasFreeBeds ? "substitutes.emptyTitle" : "substitutes.fullTitle")}
         </h2>
         {list.roomMode === "SHARED" ? (
-          <p>{t("substitutes.occupied", { confirmed: term.confirmed, capacity: term.capacity })}</p>
+          <p>
+            {t("substitutes.occupied", {
+              confirmed: term.confirmed + (term.team ?? 0),
+              capacity: term.capacity,
+            })}
+          </p>
         ) : term.byGender ? (
           <div className="text-sm">
             {(["MALE", "FEMALE"] as const).map((gender) => {
               const group = term.byGender![gender]
-              if (hasFreeBeds ? free[gender] <= 0 : group.capacity === 0 && group.confirmed === 0) {
+              const occupied = group.confirmed + (group.team ?? 0)
+              if (hasFreeBeds ? free[gender] <= 0 : group.capacity === 0 && occupied === 0) {
                 return null
               }
               return (
                 <p key={gender}>
                   {t(gender === "MALE" ? "substitutes.groupMale" : "substitutes.groupFemale")} ·{" "}
                   {t("substitutes.occupied", {
-                    confirmed: group.confirmed,
+                    confirmed: occupied,
                     capacity: group.capacity,
                   })}
                 </p>
@@ -92,7 +98,7 @@ export function SubstitutesPanel({
             })}
           </div>
         ) : null}
-        {hasFreeBeds ? (
+        {hasFreeBeds && (
           <div className="text-sm">
             {list.roomMode === "SHARED" ? (
               <p>{t("substitutes.freeShared", { count: free.MALE })}</p>
@@ -103,8 +109,6 @@ export function SubstitutesPanel({
               </>
             )}
           </div>
-        ) : (
-          <p>{t("substitutes.fullDetail")}</p>
         )}
         <a
           href="#term-waitlist"
@@ -156,10 +160,7 @@ export function SubstitutesPanel({
         aria-label={t("substitutes.list")}
         className="flex flex-col gap-6 rounded-lg border border-border-strong bg-card p-4 md:p-6 nested:border-border"
       >
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">{t("substitutes.title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("substitutes.intro")}</p>
-        </div>
+        <h2 className="text-lg font-semibold">{t("substitutes.title")}</h2>
         {groups.map((group) => (
           <SubstituteGroup
             key={group.key}

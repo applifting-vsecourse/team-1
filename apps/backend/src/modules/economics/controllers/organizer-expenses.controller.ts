@@ -26,7 +26,7 @@ import {
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 const INVALID_EXPENSE =
-  "COST_EXPENSE_AMOUNT_INVALID, COST_EXPENSE_AMOUNT_TOO_HIGH, COST_EXPENSE_DATE_INVALID or VALIDATION_FAILED"
+  "COST_EXPENSE_AMOUNT_INVALID, COST_EXPENSE_AMOUNT_TOO_HIGH, COST_EXPENSE_DATE_INVALID, COST_EXPENSE_RESERVE_MISSING or VALIDATION_FAILED"
 
 @ApiTags("economics")
 @Controller("organizer/events/:eventId")
@@ -35,7 +35,10 @@ const INVALID_EXPENSE =
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @ApiResponse({ status: 401, description: "Not signed in." })
 @ApiResponse({ status: 403, description: "Unknown or foreign event, item or expense." })
-@ApiResponse({ status: 409, description: "COST_ITEM_CLOSED: reopen the item first (US-821)" })
+@ApiResponse({
+  status: 409,
+  description: "COST_ITEM_CLOSED, COST_RESERVE_CLOSED or COST_EXPENSE_ALREADY_RECORDED",
+})
 export class OrganizerExpensesController {
   constructor(private readonly expenses: ExpensesService) {}
 

@@ -3,7 +3,7 @@ import { useDraggable, useDroppable } from "@dnd-kit/core"
 import { AlertTriangle, GripVertical } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { HelpTooltipContent } from "@/components/atoms/HelpTooltipContent"
+import { OverCapacityTooltip } from "@/components/molecules/OverCapacityTooltip"
 import {
   Accordion,
   AccordionContent,
@@ -13,7 +13,6 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { TableCell, TableRow } from "@/components/ui/table"
-import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 import type {
@@ -23,6 +22,7 @@ import type {
   RoomWarning,
   UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
+import { NightlyRoomIcon } from "@/features/events/components/NightlyRoomIcon"
 import {
   focusHighlightedParticipant,
   participantHighlightClass,
@@ -38,14 +38,16 @@ import {
   hasRoomRequirementsWarning,
   RoomRequirementsWarning,
 } from "@/features/events/components/RoomRequirementsWarning"
+import { RoomStatusIcon } from "@/features/events/components/RoomStatusIcon"
 import { RoomWarningMark, RoomWarningStrip } from "@/features/events/components/RoomWarnings"
 
 import { ParticipantChipMenu } from "./ParticipantChipMenu"
 import { RoomDragHandle } from "./RoomDragHandle"
 import { TeamChip } from "./TeamChip"
 
-/** What is being dragged: a participant of the unassigned list, or one taken out of a room. */
-export type DragData = { applicationTermId: string; name: string; fromRoomId: string | null }
+export type ParticipantDrag = { applicationTermId: string; name: string; fromRoomId: string | null }
+export type DragData =
+  ParticipantDrag | { member: AssignmentTeamMember; name: string; fromRoomId: string | null }
 
 /** The chip that follows the pointer while dragging. */
 export function ParticipantGhost({ name }: { name: string }) {
@@ -78,7 +80,6 @@ export function ParticipantChip({
   onRemove: () => void
   onToggleLock: () => void
 }) {
-  const { t } = useTranslation("events")
   const isBlock = scope === "card"
   const name = participantName(participant)
   const data: DragData = {
@@ -110,11 +111,18 @@ export function ParticipantChip({
         applicationId={participant.applicationId}
         name={name}
       />
-      {participant.isLocked && <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>}
+      {participant.isLocked && (
+        <RoomStatusIcon
+          kind="participant"
+          name={name}
+        />
+      )}
       {participant.individualAccommodation && (
-        <IndividualBadge note={participant.accommodationRequest}>
-          {t("roomAssignments.individualShort")}
-        </IndividualBadge>
+        <RoomStatusIcon
+          kind="individual"
+          name={name}
+          note={participant.accommodationRequest}
+        />
       )}
       <span className="ml-auto">
         <ParticipantChipMenu
@@ -195,12 +203,11 @@ export function UnassignedRow({
               className="text-sm font-medium"
             />
             {participant.individualAccommodation ? (
-              <IndividualBadge
+              <RoomStatusIcon
+                kind="individual"
+                name={name}
                 note={participant.accommodationRequest}
-                className="max-w-full shrink whitespace-normal"
-              >
-                {t("roomAssignments.individual")}
-              </IndividualBadge>
+              />
             ) : null}
           </span>
           <span className="text-sm text-muted-foreground">
@@ -226,48 +233,6 @@ export function UnassignedRow({
 }
 
 /** Badge of an individual accommodation request; a tooltip shows the applicant's note on hover. */
-function IndividualBadge({
-  note,
-  className,
-  children,
-}: {
-  note: string | null
-  className?: string
-  children: ReactNode
-}) {
-  const text = note?.trim()
-  if (!text) {
-    return (
-      <Badge
-        variant="accent"
-        size="sm"
-        className={className}
-      >
-        {children}
-      </Badge>
-    )
-  }
-  return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Badge
-            variant="accent"
-            size="sm"
-            className={className}
-            tabIndex={0}
-          >
-            {children}
-          </Badge>
-        </TooltipTrigger>
-        <HelpTooltipContent isLong>
-          <p className="break-words whitespace-pre-line">{text}</p>
-        </HelpTooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  )
-}
-
 type RoomProps = {
   term: { eventId: string; termId: string }
   placementSequence?: number
@@ -327,7 +292,11 @@ function Chips({
           scope={scope}
           actions={
             onMoveTeam && onRemoveTeam
-              ? { onMove: () => onMoveTeam(member), onRemove: () => onRemoveTeam(member) }
+              ? {
+                  roomId: room.id,
+                  onMove: () => onMoveTeam(member),
+                  onRemove: () => onRemoveTeam(member),
+                }
               : undefined
           }
         />
@@ -426,10 +395,15 @@ function Occupancy({
   const kinds = openKinds(warnings)
   return (
     <div className="flex flex-col items-start gap-1 text-sm">
-      <span className="relative px-2 py-1 font-medium tabular-nums">
-        <PlacementMark sequence={placementSequence} />
-        {occupiedBeds(room)} / {room.beds}
-      </span>
+      <div className="flex items-center">
+        <span className="relative px-2 py-1 font-medium tabular-nums">
+          <PlacementMark sequence={placementSequence} />
+          {occupiedBeds(room)} / {room.beds}
+        </span>
+        {kinds.includes("OVERCROWDED") ? (
+          <OverCapacityTooltip excess={occupiedBeds(room) - room.beds} />
+        ) : null}
+      </div>
       {kinds.includes("OVERCROWDED") ? null : (
         <span className={cn("font-medium", isDropping ? "text-link" : "text-muted-foreground")}>
           {isDropping ? t("roomAssignments.dropHere") : freeBedsLabel(room)}
@@ -442,15 +416,10 @@ function Occupancy({
 export function WarningLabels({ warnings }: { warnings: RoomWarning[] }) {
   const { t } = useTranslation("events")
   const kinds = openKinds(warnings)
-  const chips = [
-    kinds.includes("OVERCROWDED") ? t("roomWarnings.overcrowdedLabel") : null,
-    kinds.includes("MIXED_GENDER") ? t("roomWarnings.mixedGenderLabel") : null,
-  ].filter((label): label is string => label !== null)
   return (
     <>
-      {chips.map((label) => (
+      {kinds.includes("MIXED_GENDER") ? (
         <Badge
-          key={label}
           variant="warning"
           className="gap-1"
         >
@@ -458,9 +427,9 @@ export function WarningLabels({ warnings }: { warnings: RoomWarning[] }) {
             className="size-3"
             aria-hidden
           />
-          {label}
+          {t("roomWarnings.mixedGenderLabel")}
         </Badge>
-      ))}
+      ) : null}
       {warnings
         .filter((warning) => warning.acknowledged)
         .map((warning) => (
@@ -528,6 +497,7 @@ export function UnassignedDropZone({
   )
 }
 
+// Figma (Design system v2): Ubytování · přeplněný pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-41882 (360 px: 28384-42283)
 // Figma: Rozřazování · zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-25565 (mobile 28222-25675)
 /** Desktop row of a room: name with its gender, people as chips, occupancy and the room actions. */
 export function RoomTableRow({
@@ -548,7 +518,7 @@ export function RoomTableRow({
   onToggleParticipants,
 }: RoomProps) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel, roomCapacityLabel } = useAssignmentLabels()
+  const { roomCapacityLabel } = useAssignmentLabels()
   const { setNodeRef, isOver } = useDroppable({
     id: `row:${room.id}`,
     data: { roomId: room.id },
@@ -582,12 +552,13 @@ export function RoomTableRow({
               <span className="max-w-40 min-w-6 text-right font-bold wrap-break-word tabular-nums">
                 {room.name}
               </span>
-              {room.gender ? (
-                <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge>
-              ) : null}
+              {room.gender ? <NightlyRoomIcon gender={room.gender} /> : null}
               {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
               {room.isLocked ? (
-                <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
+                <RoomStatusIcon
+                  kind="room"
+                  name={room.name}
+                />
               ) : null}
             </div>
             <WarningLabels warnings={warnings} />
@@ -667,7 +638,7 @@ export function RoomCard({
   onToggleParticipants,
 }: RoomProps) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel, freeBedsLabel, roomCapacityLabel } = useAssignmentLabels()
+  const { freeBedsLabel, roomCapacityLabel } = useAssignmentLabels()
   const { setNodeRef, isOver } = useDroppable({
     id: `card:${room.id}`,
     data: { roomId: room.id },
@@ -676,6 +647,7 @@ export function RoomCard({
   const occupied = occupiedBeds(room)
   const isFull = occupied >= room.beds
   const kinds = openKinds(warnings)
+  const isOvercrowded = kinds.includes("OVERCROWDED")
   const share = Math.min(100, Math.round((occupied / Math.max(1, room.beds)) * 100))
   return (
     <li
@@ -693,10 +665,13 @@ export function RoomCard({
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="font-semibold wrap-anywhere">{room.name}</span>
-            {room.gender ? <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge> : null}
+            {room.gender ? <NightlyRoomIcon gender={room.gender} /> : null}
             {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
             {room.isLocked ? (
-              <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
+              <RoomStatusIcon
+                kind="room"
+                name={room.name}
+              />
             ) : null}
             <WarningLabels warnings={warnings} />
           </div>
@@ -704,23 +679,26 @@ export function RoomCard({
         </div>
         <span className="text-sm">{roomCapacityLabel(room)}</span>
         <div className="flex items-center gap-3">
-          <span className="relative text-sm font-semibold whitespace-nowrap tabular-nums">
-            <PlacementMark sequence={placementSequence} />
-            <span className="font-normal">{t("roomAssignments.occupancyColumn")}: </span>
-            <span>
-              {occupied} / {room.beds}
+          <div className="flex items-center gap-1">
+            <span className="relative text-sm font-semibold whitespace-nowrap tabular-nums">
+              <PlacementMark sequence={placementSequence} />
+              <span className="font-normal">{t("roomAssignments.occupancyColumn")}: </span>
+              <span>
+                {occupied} / {room.beds}
+              </span>
             </span>
-          </span>
+            {isOvercrowded ? <OverCapacityTooltip excess={occupied - room.beds} /> : null}
+          </div>
           <div
             role="presentation"
             className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary"
           >
             <div
-              className={cn("h-full rounded-full", isFull ? "bg-muted-foreground" : "bg-primary")}
+              className={cn("h-full rounded-full", isOvercrowded ? "bg-destructive" : "bg-primary")}
               style={{ width: `${share}%` }}
             />
           </div>
-          {kinds.includes("OVERCROWDED") ? null : (
+          {isOvercrowded ? null : (
             <Badge variant={isFull ? "secondary" : "success"}>{freeBedsLabel(room)}</Badge>
           )}
         </div>

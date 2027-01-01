@@ -1,8 +1,7 @@
-import { useId, useState } from "react"
+import { useId, useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { TriangleAlert } from "lucide-react"
-import { useForm, useWatch } from "react-hook-form"
+import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
@@ -10,7 +9,6 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { DateField } from "@/components/molecules/DateField"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogClose,
@@ -58,7 +56,8 @@ import {
   useExpenseReceiptDraft,
 } from "@/features/economics/hooks/useExpenseReceiptDraft"
 
-import { ExpenseReceiptField } from "./ExpenseReceiptField"
+import { ExpenseReceiptField } from "./ExpenseReceiptField/ExpenseReceiptField"
+import { ExpenseReserveField } from "./ExpenseReserveField"
 
 const NO_ITEM = "no-item"
 
@@ -83,11 +82,10 @@ export function ExpenseDialog({
   eventId: string
   item: ListedCostItem | null
   expense?: Expense
-  /** The open budget reserve of the event, if any: the expense can be paid from it (D-388). */
   reserve?: Reserve | null
   /** A new expense starts with the reserve ticked. */
   isFromReserve?: boolean
-  /** Called after a new expense is recorded. */
+  /** Expand the destination of a new or moved expense. */
   onRecorded?: (itemId: string | null, isFromReserve: boolean) => void
   availableItems?: Pick<ListedCostItem, "id" | "name">[]
   onDelete?: () => void
@@ -98,6 +96,7 @@ export function ExpenseDialog({
   useBlockStrayFileDrop()
   const language = currentLanguage()
   const client = useQueryClient()
+  const draftKey = useRef<string | undefined>(undefined)
   const receiptDraft = useExpenseReceiptDraft(expense?.receipts)
   const itemFieldId = useId()
   const [itemId, setItemId] = useState(item?.id ?? NO_ITEM)
@@ -124,17 +123,17 @@ export function ExpenseDialog({
       fromReserve: expense ? Boolean(expense.fromReserve) : isFromReserve,
     },
   })
-  const typedAmount =
-    parseAmount(useWatch({ control: form.control, name: "amount" }), language) ?? 0
-  const isDrawn = useWatch({ control: form.control, name: "fromReserve" })
-  // What the reserve still has, counting an expense being changed as not drawn yet.
-  const reserveLeft = reserve
-    ? Math.max(reserve.amount - reserve.paid + (expense?.fromReserve ? expense.amount : 0), 0)
-    : 0
-  const overdraw = typedAmount - reserveLeft
   const mutation = useMutation({
     mutationFn: async (input: ExpenseInput) => {
-      if (!expense) return createExpense(eventId, selectedItemId, input)
+      if (!expense) {
+        // Keep the key if the user removes all files after a lost response.
+        if (input.receipts?.length) draftKey.current ??= crypto.randomUUID()
+        return createExpense(eventId, selectedItemId, {
+          ...input,
+          removeReceiptKeys: undefined,
+          draftKey: draftKey.current,
+        })
+      }
       await updateExpense(eventId, selectedItemId, expense.id, input)
       return null
     },
@@ -151,8 +150,8 @@ export function ExpenseDialog({
         amount: parseAmount(values.amount, language)!,
         date: values.date,
         description: values.description.trim() || null,
-        // Only an event with a reserve says it: without one the request is as it was.
-        ...(reserve && { fromReserve: values.fromReserve }),
+        // A refresh may have closed or removed the reserve since the user ticked it.
+        ...((values.fromReserve || reserve) && { fromReserve: values.fromReserve }),
         ...receiptDraft.input,
       })
     } catch {
@@ -167,7 +166,9 @@ export function ExpenseDialog({
           ? t("expense.recordedChanged", { change: `+${formatCzk(forecastChange)}` })
           : t("expense.recorded"),
       )
-      onRecorded?.(selectedItemId, reserve ? values.fromReserve : false)
+    }
+    if (!expense || Boolean(expense.fromReserve) !== values.fromReserve) {
+      onRecorded?.(selectedItemId, values.fromReserve)
     }
     onClose()
   })
@@ -312,49 +313,10 @@ export function ExpenseDialog({
                   </FormItem>
                 )}
               />
-              {reserve ? (
-                <FormField
-                  control={form.control}
-                  name="fromReserve"
-                  render={({ field }) => (
-                    <FormItem className="gap-1">
-                      <div className="flex items-center gap-3 py-2">
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={(checked) => {
-                              field.onChange(checked === true)
-                            }}
-                            aria-describedby={`${itemFieldId}-reserve`}
-                          />
-                        </FormControl>
-                        <FormLabel className="text-base font-normal">
-                          {t("expense.fromReserve")}
-                        </FormLabel>
-                      </div>
-                      <div
-                        id={`${itemFieldId}-reserve`}
-                        className="flex flex-col gap-1 pl-8 text-sm text-muted-foreground"
-                      >
-                        <p>
-                          {t("expense.fromReserveHint")}
-                          <br />
-                          {t("expense.reserveLeft", { amount: formatCzk(reserveLeft) })}
-                        </p>
-                        {isDrawn && overdraw > 0 ? (
-                          <p className="flex items-center gap-1 font-medium text-field-error">
-                            <TriangleAlert
-                              aria-hidden
-                              className="size-4 shrink-0"
-                            />
-                            {t("expense.reserveOverdraw", { amount: formatCzk(overdraw) })}
-                          </p>
-                        ) : null}
-                      </div>
-                    </FormItem>
-                  )}
-                />
-              ) : null}
+              <ExpenseReserveField
+                reserve={reserve}
+                expense={expense}
+              />
               <ExpenseReceiptField
                 draft={receiptDraft}
                 serverError={receiptError}

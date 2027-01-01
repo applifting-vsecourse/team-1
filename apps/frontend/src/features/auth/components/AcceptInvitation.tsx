@@ -10,6 +10,7 @@ import { apiErrorCode } from "@/lib/api-client"
 import { invitationQueryOptions } from "@/features/auth/api/invitation"
 import { InvitationForm } from "@/features/auth/components/InvitationForm"
 import { InvitationInvalid } from "@/features/auth/components/InvitationInvalid"
+import { ReturningOrganizer } from "@/features/auth/components/ReturningOrganizer"
 
 /** Where the link of an invitation leads: the account setup, or why there is none to do. */
 export function AcceptInvitation({ token }: { token: string }) {
@@ -26,6 +27,12 @@ export function AcceptInvitation({ token }: { token: string }) {
       <AuthLayout>
         {isInvalid ? (
           <InvitationInvalid />
+        ) : data?.existingAccount ? (
+          <ReturningOrganizer
+            token={token}
+            {...data}
+            onInvalid={() => void refetch()}
+          />
         ) : data ? (
           <InvitationForm
             token={token}

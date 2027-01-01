@@ -137,9 +137,16 @@ describe("EventSetup", () => {
     expect(addTerm.className).toContain("bg-primary")
     expect(screen.getByRole("link", { name: "Open settings" })).toHaveAttribute(
       "href",
-      "/organizer/events/e1/settings",
+      "/organizer/events/e1/settings#applications",
     )
     expect(screen.queryByRole("link", { name: "Set capacity" })).not.toBeInTheDocument()
+  })
+
+  it("stacks an open step's button under its title on a phone", async () => {
+    renderSetup(base)
+
+    const settings = await screen.findByRole("link", { name: "Open settings" })
+    expect(settings.parentElement).toHaveClass("flex-col", "sm:flex-row")
   })
 
   it("marks the finished step done and moves on to the capacity", async () => {
@@ -224,7 +231,6 @@ describe("EventSetup", () => {
 
     expect(writeText).toHaveBeenCalledWith(link)
     expect(success).toHaveBeenCalledWith("Link copied to the clipboard")
-    expect(screen.getByText("The link is on the clipboard.")).toBeVisible()
   })
 
   // The open overview says nothing about the evaluation mode; it is changed in the settings.
@@ -251,7 +257,7 @@ describe("EventSetup", () => {
       "/organizer/events/e1/rooms",
     )
     const settingsLink = screen.getByRole("link", { name: "Open settings" })
-    expect(settingsLink).toHaveAttribute("href", "/organizer/events/e1/settings")
+    expect(settingsLink).toHaveAttribute("href", "/organizer/events/e1/settings#applications")
     expect(settingsLink.closest("li")).toHaveTextContent(
       "Choose and save the evaluation mode for the event.",
     )
@@ -275,7 +281,7 @@ describe("EventSetup", () => {
     expect(screen.getByText(/^Manual/)).toBeVisible()
     expect(screen.getByRole("link", { name: "Change" })).toHaveAttribute(
       "href",
-      "/organizer/events/e1/settings",
+      "/organizer/events/e1/settings#applications",
     )
     expect(screen.getByRole("link", { name: /^Schedule$/ })).toBeVisible()
   })

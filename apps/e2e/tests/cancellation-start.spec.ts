@@ -12,15 +12,14 @@ test("organizer sets the cancellation start date in a usable 360 px settings scr
     .getByRole("navigation", { name: "Event sections" })
     .getByRole("link", { name: "Settings" })
     .click()
+  await page.getByRole("tab", { name: "Applications" }).click()
   await page.setViewportSize({ width: 360, height: 800 })
 
   await expect(
     page.getByRole("heading", { name: "Approval of participant requests" }),
   ).toBeVisible()
   await expect(
-    page.getByText(
-      "Approval is off. New term changes and cancellations are carried out immediately.",
-    ),
+    page.getByText("Term changes and cancellations take effect immediately."),
   ).toBeVisible()
   // Another spec may have switched approval on already; a click would turn it off.
   const approval = page.getByRole("switch", { name: "Turn on approval" })

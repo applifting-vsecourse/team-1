@@ -93,12 +93,6 @@ export function PaymentCorrectionPreview({
                   amount: formatCzk(lastPreview.amount),
                   balanceLabel: t(previewOwed < 0 ? "payment.overpaid" : "payment.remainingToPay"),
                   owed: formatCzk(Math.abs(previewOwed)),
-                  change: formatCzk(Math.abs(balanceChange)),
-                  direction: t(
-                    balanceChange < 0
-                      ? "payment.correctionDecreases"
-                      : "payment.correctionIncreases",
-                  ),
                   originalDirection: t(
                     (originalPreview?.changeCzk ?? 0) < 0
                       ? "payment.correctionDecreases"

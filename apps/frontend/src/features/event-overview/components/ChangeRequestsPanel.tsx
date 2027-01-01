@@ -248,7 +248,6 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
                       : healthDetail.data?.requestedHealthNote}
                   </p>
                 </div>
-                <p>{t("changeRequests.healthNote")}</p>
               </>
             ) : (
               <>
@@ -378,11 +377,6 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
                       {request.participantName} · {summary(request)}
                     </DialogDescription>
                   </DialogHeader>
-                  <p>
-                    {t("changeRequests.declineKeepsTerms", {
-                      terms: termLabels(request, request.currentTermIds),
-                    })}
-                  </p>
                   {reasonField}
                   <p className="text-sm text-muted-foreground">{t("changeRequests.reasonHint")}</p>
                   <DialogFooter>

@@ -5,15 +5,14 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 
-import { termLine } from "@/features/events/components/room-assignment-terms"
-import { RoomGroupTerm } from "@/features/events/components/RoomGroupTerm"
-import type { GroupDestination, GroupTerm } from "@/features/events/lib/room-group-selection"
+import { RoomGroupStepsContent } from "@/features/events/components/RoomGroupStepsContent"
+import { RoomGroupSummary } from "@/features/events/components/RoomGroupSummary"
+import type { RoomGroupSteps } from "@/features/events/hooks/useRoomGroupSteps"
 
 export type GroupPickerProps = {
   sourceTerm: { startsOn: string; endsOn: string }
@@ -24,14 +23,12 @@ export type GroupPickerProps = {
 }
 
 // Figma: Výchozí a vlastní výběr · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-68319
+// Figma: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28425-61416 (61731 mobile, 61956 / 62255 step two)
 export function RoomGroupPicker({
   roomName,
   roomSummary,
-  sourceTerm,
   participantNames,
-  terms,
-  destinations,
-  checked,
+  picker,
   isPending,
   isConfirmationNeeded,
   onToggle,
@@ -42,9 +39,7 @@ export function RoomGroupPicker({
   reloadLabel,
 }: GroupPickerProps & {
   participantNames: string
-  terms: GroupTerm[]
-  destinations: GroupDestination[]
-  checked: ReadonlySet<string>
+  picker: RoomGroupSteps
   isPending: boolean
   isConfirmationNeeded: boolean
   onToggle: (id: string, value: boolean) => void
@@ -52,8 +47,8 @@ export function RoomGroupPicker({
   error: React.ReactNode
   reloadLabel?: string
 }) {
-  const { t } = useTranslation("events")
-  const total = destinations.reduce((sum, { people }) => sum + people.length, 0)
+  const { t } = useTranslation(["events", "common"])
+  const { isChoosingPeople, destinations, selectedTerms } = picker
   return (
     <Dialog
       open
@@ -69,81 +64,42 @@ export function RoomGroupPicker({
         <DialogHeader className="shrink-0">
           <DialogTitle>{t("roomGroup.title", { room: roomName })}</DialogTitle>
         </DialogHeader>
-        <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain">
-          <DialogDescription className="text-muted-foreground">
-            {t("roomGroup.description", { term: termLine(sourceTerm) })}
-          </DialogDescription>
-          <div className="rounded-md border border-border p-3 text-sm">
-            <p className="font-medium">{roomSummary}</p>
-            {participantNames && <p className="text-muted-foreground">{participantNames}</p>}
-          </div>
-          {terms.length > 0 ? (
-            <section
-              aria-label={t("roomGroup.terms")}
-              className="space-y-3"
-            >
-              <h3 className="text-sm font-medium">{t("roomGroup.terms")}</h3>
-              {terms.map((term) => (
-                <RoomGroupTerm
-                  key={term.termId}
-                  term={term}
-                  roomName={roomName}
-                  checked={checked}
-                  extraBeds={
-                    destinations.find(({ termId }) => termId === term.termId)?.extraBeds ?? 0
-                  }
-                  onToggle={onToggle}
-                />
-              ))}
-            </section>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("roomGroup.noCandidates")}</p>
-          )}
-        </div>
+        <RoomGroupStepsContent
+          roomName={roomName}
+          roomSummary={roomSummary}
+          participantNames={participantNames}
+          picker={picker}
+          onToggle={onToggle}
+        />
         <div className="shrink-0 space-y-3 border-t border-border pt-3">
-          {error}
-          <div
-            className="space-y-1 rounded-md bg-accent p-3 text-sm"
-            role="status"
-          >
-            <p className="font-semibold">
-              {t("roomGroup.selected", {
-                assignments: t("roomGroup.assignments", { count: total }),
-                terms: t("roomGroup.termContext", { count: destinations.length }),
-              })}
-            </p>
-            {destinations
-              .filter(({ extraBeds }) => extraBeds > 0)
-              .map((term) => (
-                <p key={term.termId}>
-                  {t("roomGroup.bedsSummary", {
-                    term: termLine(term),
-                    beds: t("roomGroup.beds", { count: term.extraBeds }),
-                  })}
-                </p>
-              ))}
-            {destinations.some(
-              ({ lockedRooms, people }) =>
-                lockedRooms.size || people.some(({ roomAssignment }) => roomAssignment?.isLocked),
-            ) && <p>{t("roomGroup.lockSummary")}</p>}
-          </div>
+          {isChoosingPeople && error}
+          <RoomGroupSummary
+            destinations={destinations}
+            termCount={selectedTerms.size}
+            isChoosingPeople={isChoosingPeople}
+          />
           <DialogFooter>
             <Button
               size="lg"
               variant="outline"
               disabled={isPending}
-              onClick={onClose}
+              onClick={isChoosingPeople ? picker.chooseTerms : onClose}
             >
-              {t("roomAssignments.cancel")}
+              {isChoosingPeople ? t("common:dialogStep.back") : t("roomAssignments.cancel")}
             </Button>
             <PendingButton
               size="lg"
               isPending={isPending}
-              disabled={(!total && !reloadLabel) || isPending}
-              onClick={onSubmit}
+              disabled={
+                isPending ||
+                (isChoosingPeople ? !destinations.length && !reloadLabel : !selectedTerms.size)
+              }
+              onClick={isChoosingPeople ? onSubmit : picker.choosePeople}
             >
-              {reloadLabel ??
-                t(isConfirmationNeeded ? "roomAssignments.continue" : "roomAssignments.save")}
+              {!isChoosingPeople
+                ? t("roomAssignments.continue")
+                : (reloadLabel ??
+                  t(isConfirmationNeeded ? "roomAssignments.continue" : "roomAssignments.save"))}
             </PendingButton>
           </DialogFooter>
         </div>

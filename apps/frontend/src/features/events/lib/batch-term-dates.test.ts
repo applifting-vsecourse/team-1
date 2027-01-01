@@ -16,14 +16,14 @@ describe("planBatchTermDates", () => {
       count: 2,
       isValidCount: true,
       termPeriods: [input.period, { startsOn: "2027-07-19", endsOn: "2027-07-25" }],
-      firstPaymentStart: "2027-07-19",
+      firstPaymentPeriod: { startsOn: "2027-07-19", endsOn: "2027-07-25" },
     })
   })
 
   it("requires a fixed date only if at least one term has not begun", () => {
-    expect(planBatchTermDates({ ...input, countText: "1" }).firstPaymentStart).toBeUndefined()
+    expect(planBatchTermDates({ ...input, countText: "1" }).firstPaymentPeriod).toBeUndefined()
     expect(
-      planBatchTermDates({ ...input, isFixedDateRequired: false }).firstPaymentStart,
+      planBatchTermDates({ ...input, isFixedDateRequired: false }).firstPaymentPeriod,
     ).toBeUndefined()
   })
 

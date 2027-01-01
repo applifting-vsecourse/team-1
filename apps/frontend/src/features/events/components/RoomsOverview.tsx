@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { OverCapacityTooltip } from "@/components/molecules/OverCapacityTooltip"
 import { Pagination } from "@/components/molecules/Pagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -26,12 +27,14 @@ import {
   roomAssignmentsQueryOptions,
   type AssignmentParticipant,
   type AssignmentRoom,
+  type AssignmentTeamMember,
   type RoomWarning,
   type UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
 import type { DragData } from "@/features/events/components/AssignmentParts"
 import { BulkRoomDeleteDialog } from "@/features/events/components/BulkRoomDeleteDialog"
+import { NightlyRoomIcon } from "@/features/events/components/NightlyRoomIcon"
 import {
   focusHighlightedParticipant,
   participantHighlightClass,
@@ -55,11 +58,13 @@ import {
   hasRoomRequirementsWarning,
   RoomRequirementsWarning,
 } from "@/features/events/components/RoomRequirementsWarning"
+import { RoomStatusIcon } from "@/features/events/components/RoomStatusIcon"
 import {
   RoomWarningMark,
   RoomWarningStrip,
   warningsOfRoom,
 } from "@/features/events/components/RoomWarnings"
+import { TeamBedRow } from "@/features/events/components/TeamBedRow"
 import { UnassignedPanel } from "@/features/events/components/UnassignedPanel"
 import { useBulkRoomRemoval } from "@/features/events/hooks/useBulkRoomRemoval"
 import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomPaging"
@@ -307,6 +312,8 @@ export function RoomsOverview({
                           warnings: warningsOfRoom(data.warnings, room.id),
                           onAcknowledge: actions.acknowledge,
                           actions: canEdit ? roomActions?.(room.id) : null,
+                          onMoveTeam: (member) => actions.openTeam(member, room.id),
+                          onRemoveTeam: (member) => actions.changeTeamBed(member, room),
                           onMove: (participant) => actions.openAssign(participant, room.id),
                           onRemove: (participant) => actions.removeFromRoom(participant, room),
                           onToggleLock: (participant) => actions.toggleLock(participant, room),
@@ -354,13 +361,18 @@ export function RoomsOverview({
           />
         </div>
       )}
-      {isPrintOnly || (!hasRooms && data.unassigned.length === 0) ? null : (
+      {isPrintOnly ||
+      (!hasRooms &&
+        data.unassigned.length === 0 &&
+        !(canEdit && data.unassignedTeam?.length)) ? null : (
         <UnassignedPanel
           eventId={term.eventId}
           className={cn("print:hidden", isInRoomList && "rounded-none border-x-0 border-b-0")}
           highlightedParticipant={highlightedParticipant}
           isFullWidth
           unassigned={data.unassigned}
+          unassignedTeam={canEdit ? data.unassignedTeam : undefined}
+          onAssignTeam={canEdit ? actions.openTeam : undefined}
           isNobodyAssigned={isNobodyAssigned}
           hasRooms={hasRooms}
           isDragActive={dnd.dragged !== null && dnd.dragged.fromRoomId !== null}
@@ -447,6 +459,8 @@ type RoomControls = {
   warnings: RoomWarning[]
   onAcknowledge: (warning: RoomWarning, room: AssignmentRoom) => void
   actions: ReactNode
+  onMoveTeam: (member: AssignmentTeamMember) => void
+  onRemoveTeam: (member: AssignmentTeamMember) => void
   onMove: (participant: AssignmentParticipant) => void
   onRemove: (participant: AssignmentParticipant) => void
   onToggleLock: (participant: AssignmentParticipant) => void
@@ -464,9 +478,12 @@ function RoomOverviewCard({
   isCompact?: boolean
 }) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel, freeBedsLabel, roomCapacityLabel } = useAssignmentLabels()
+  const { freeBedsLabel, roomCapacityLabel } = useAssignmentLabels()
   const count = occupiedBeds(room)
   const isFull = count >= room.beds
+  const isOvercrowded =
+    controls?.warnings.some((warning) => warning.kind === "OVERCROWDED" && !warning.acknowledged) ??
+    false
   const share = Math.min(100, Math.round((count / Math.max(1, room.beds)) * 100))
   const beds = overviewBeds(room)
   const chunks = chunkBeds(beds)
@@ -522,24 +539,22 @@ function RoomOverviewCard({
                 ) : null}
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                   <h3 className="font-semibold wrap-anywhere">{room.name}</h3>
-                  <Badge
-                    variant="secondary"
-                    className="print:border-0 print:bg-transparent print:p-0 print:font-normal print:text-black/70 print:lowercase"
-                  >
-                    {room.individual
-                      ? t("rooms.individual")
-                      : room.gender
-                        ? roomGenderLabel(room.gender)
-                        : t("roomOverview.mixed")}
-                  </Badge>
+                  {room.gender && !room.individual ? (
+                    <NightlyRoomIcon gender={room.gender} />
+                  ) : (
+                    <Badge
+                      variant="secondary"
+                      className="print:border-0 print:bg-transparent print:p-0 print:font-normal print:text-black/70 print:lowercase"
+                    >
+                      {room.individual ? t("rooms.individual") : t("roomOverview.mixed")}
+                    </Badge>
+                  )}
                   {/* Figma: Pokoje · zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-26190 (mobile 28222-26313) */}
                   {room.isLocked && controls ? (
-                    <Badge
-                      className="print:hidden"
-                      variant="secondary"
-                    >
-                      {t("roomAssignmentLock.locked")}
-                    </Badge>
+                    <RoomStatusIcon
+                      kind="room"
+                      name={room.name}
+                    />
                   ) : null}
                   {controls?.warnings
                     .filter((warning) => warning.acknowledged)
@@ -584,6 +599,11 @@ function RoomOverviewCard({
                     </span>
                   ) : null}
                 </span>
+                {isOvercrowded ? (
+                  <span className="-ml-2 print:hidden">
+                    <OverCapacityTooltip excess={count - room.beds} />
+                  </span>
+                ) : null}
                 {isCompact ? null : (
                   <div
                     role="presentation"
@@ -592,7 +612,7 @@ function RoomOverviewCard({
                     <div
                       className={cn(
                         "h-full rounded-full",
-                        isFull ? "bg-muted-foreground" : "bg-primary",
+                        isOvercrowded ? "bg-destructive" : "bg-primary",
                       )}
                       style={{ width: `${share}%` }}
                     />
@@ -625,7 +645,7 @@ function RoomOverviewCard({
                 {room.name} · {t("roomOverview.continued")}
               </h3>
               <span className="text-black/70 lowercase">
-                {room.gender ? roomGenderLabel(room.gender) : t("roomOverview.mixed")}
+                {room.gender ? <NightlyRoomIcon gender={room.gender} /> : t("roomOverview.mixed")}
               </span>
               <span className="ml-auto text-sm font-semibold whitespace-nowrap">
                 {count} / {room.beds}
@@ -746,25 +766,20 @@ function BedRow({
   }
   if (bed.kind === "team") {
     return (
-      <li className={rowClass}>
-        <span
-          aria-hidden
-          className="size-3 shrink-0 rounded-full bg-primary print:hidden"
-        />
-        <span className="min-w-0 flex-1 break-words">
-          {bed.member.name}
-          <span className="ml-2 text-muted-foreground print:text-black/70">
-            {bed.member.function}
-          </span>
-        </span>
-        <Badge
-          variant="secondary"
-          className="shrink-0 print:border print:border-black print:bg-transparent print:text-black"
-        >
-          {t("roomAssignments.teamBadge")}
-        </Badge>
-        {extra}
-      </li>
+      <TeamBedRow
+        member={bed.member}
+        roomId={roomId}
+        rowClass={rowClass}
+        extra={extra}
+        actions={
+          controls?.canEdit
+            ? {
+                onMove: () => controls.onMoveTeam(bed.member),
+                onRemove: () => controls.onRemoveTeam(bed.member),
+              }
+            : undefined
+        }
+      />
     )
   }
   const { participant } = bed
@@ -795,12 +810,10 @@ function BedRow({
           <span className="break-words">{participantName(participant)}</span>
         )}
         {participant.isLocked ? (
-          <Badge
-            variant="secondary"
-            className="shrink-0 print:hidden"
-          >
-            {t("roomAssignmentLock.locked")}
-          </Badge>
+          <RoomStatusIcon
+            kind="participant"
+            name={participantName(participant)}
+          />
         ) : null}
         {participant.status === "TO_EVALUATE" ? (
           <Badge

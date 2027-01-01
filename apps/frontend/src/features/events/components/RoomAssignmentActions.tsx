@@ -14,7 +14,7 @@ import {
   type UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
 import { AcknowledgeWarningDialog } from "@/features/events/components/AcknowledgeWarningDialog"
-import { AssignRoomDialog } from "@/features/events/components/AssignRoomDialog"
+import { AssignRoomDialog } from "@/features/events/components/AssignRoomDialog/AssignRoomDialog"
 import {
   ExtraBedConfirmDialog,
   type ExtraBedRequest,
@@ -23,9 +23,11 @@ import {
   participantName,
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
+import { TeamAssignDialog } from "@/features/events/components/TeamAssignDialog"
 import { type AssignTarget } from "@/features/events/hooks/useAssignRoomDialog"
 import { useRoomAssignmentLock } from "@/features/events/hooks/useRoomAssignmentLock"
 import { useRoomLockConfirmation } from "@/features/events/hooks/useRoomLockConfirmation"
+import { useTeamRoomActions } from "@/features/events/hooks/useTeamRoomActions"
 
 type Term = { eventId: string; termId: string; startsOn: string; endsOn: string }
 
@@ -139,11 +141,28 @@ export function useRoomAssignmentActions(
       )
     })
   }
+  const { team, openTeam, changeTeamBed, closeTeam } = useTeamRoomActions({
+    term,
+    confirmRoomChange: roomLock.confirm,
+    confirmPlacement,
+    refresh,
+    notifyFailure,
+  })
   const acknowledge = (warning: RoomWarning, room: AssignmentRoom) =>
     setAcknowledging({ warning, room })
 
   const dialogs = (rooms: AssignmentRoom[]): ReactNode => (
     <>
+      {team ? (
+        <TeamAssignDialog
+          key={team.member.teamMemberTermId}
+          eventId={term.eventId}
+          termId={term.termId}
+          {...team}
+          rooms={rooms}
+          onClose={closeTeam}
+        />
+      ) : null}
       {lockConfirmation}
       {roomLock.dialog}
       {dialog ? (
@@ -194,6 +213,8 @@ export function useRoomAssignmentActions(
     confirmPlacement,
     notifyFailure,
     openAssign,
+    openTeam,
+    changeTeamBed,
     openExtraBed: setExtraBed,
     removeFromRoom,
     toggleLock,

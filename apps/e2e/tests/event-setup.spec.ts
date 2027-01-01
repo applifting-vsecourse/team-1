@@ -31,7 +31,7 @@ test.describe("Event setup", () => {
       .click()
     await expect(page.getByRole("heading", { name: "Application setup" })).toBeVisible()
     await expect(page.getByText("Done: 1 / 4")).toBeVisible()
-    await expect(page.getByText("The event isn’t set up yet.")).toBeVisible()
+    await expect(page.getByText("The event is not ready yet.")).toBeVisible()
     const sections = page.getByRole("navigation", { name: "Event sections" })
     const applications = sections.getByRole("button", { name: "Applications" })
     await expect(applications).toHaveAttribute("aria-disabled", "true")
@@ -100,17 +100,25 @@ test.describe("Event setup", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link)
 
     await sections.getByRole("link", { name: "Terms" }).click()
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.clock.setFixedTime(new Date("2027-05-01T10:00:00Z"))
     await page.getByRole("button", { name: "Add term" }).first().click()
     const term = page.getByRole("dialog", { name: "Add term" })
     await term.getByLabel("Term name").fill("Druhý termín E2E")
-    await term.getByLabel("Start date").fill("11/07/2027")
-    await term.getByLabel("End date").fill("17/07/2027")
+    // In a six-row month, a new hint below the grid would move next week under the pointer.
+    const day = term.getByRole("grid").getByText("10", { exact: true })
+    await day.click({ position: { x: 24, y: 25 } })
+    await expect(term.getByText("10 May · now select the end.")).toBeVisible()
+    await page.mouse.down()
+    await page.mouse.up()
+    await expect(term.getByLabel("Start date")).toHaveValue("10/05/2027")
+    await expect(term.getByLabel("End date")).toHaveValue("10/05/2027")
     await term.getByLabel("Term price").fill("4500")
     await term.getByRole("button", { name: "Add term" }).click()
     await expect(page.getByText("The term Druhý termín E2E was added.")).toBeVisible()
     await sections.getByRole("link", { name: "Overview" }).click()
     await expect(page.getByRole("heading", { name: "Application setup" })).toBeVisible()
-    await expect(page.getByText("The event isn’t set up yet.")).toHaveCount(0)
+    await expect(page.getByText("The event is not ready yet.")).toHaveCount(0)
     await sections.getByRole("link", { name: "Applications" }).click()
     await expect(page).toHaveURL(/\/applications$/)
   })
@@ -192,6 +200,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await openRoomAction(page, actions, "Move to another room…")
       await expect(roomChoice(page, LAST_FREE_ROOM)).toBeDisabled()
       await roomChoice(page, FULL_ROOM).tap()
+      await dialog.getByRole("button", { name: "Continue", exact: true }).tap()
       await dialog.getByRole("button", { name: "Move", exact: true }).tap()
       const fullDialog = page.getByRole("dialog", { name: FULL_ROOM + " is full" })
       await expect(fullDialog.getByRole("button", { name: "Assign as an extra bed" })).toBeVisible()
@@ -201,20 +210,25 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       ).toBeVisible()
 
       await openRoomAction(page, actions, "Lock in room")
-      await expect(originalRoom.getByText("Locked", { exact: true })).toBeVisible()
+      await expect(
+        originalRoom.getByRole("button", { name: "Locked in room · " + person }),
+      ).toBeVisible()
       await openRoomAction(page, actions, "Move to another room…")
       await page
         .getByRole("dialog", { name: "Move locked assignment?" })
         .getByRole("button", { name: "Continue to move" })
         .tap()
       await roomChoice(page, FIRST_ROOM).tap()
+      await dialog.getByRole("button", { name: "Continue", exact: true }).tap()
       await dialog.getByRole("button", { name: "Move", exact: true }).tap()
       const destinationRoom = roomCard(page, FIRST_ROOM)
       await destinationRoom.getByRole("button", { name: /^Participants · / }).tap()
       await expect(
         destinationRoom.getByRole("button", { name: "Actions for " + person, exact: true }),
       ).toBeVisible()
-      await expect(destinationRoom.getByText("Locked", { exact: true })).toBeVisible()
+      await expect(
+        destinationRoom.getByRole("button", { name: "Locked in room · " + person }),
+      ).toBeVisible()
       await openRoomAction(page, actions, "Remove from room")
       await page
         .getByRole("dialog", { name: "Remove locked assignment?" })

@@ -5,6 +5,9 @@ import {
 } from "@/modules/organizers/controllers/dto/organizers.request.dto"
 import { InvitationDetailDto } from "@/modules/organizers/controllers/dto/organizers.response.dto"
 import { InvitationsService } from "@/modules/organizers/services/invitations.service"
+import { Auth } from "@/shared/auth/decorators/auth.decorator"
+import { User } from "@/shared/auth/decorators/user.decorator"
+import { Identity } from "@/shared/auth/domain/identity"
 import { RequestLocale } from "@/shared/i18n/request-locale"
 import { RateLimitGuard } from "@/shared/rate-limit/rate-limit.guard"
 import {
@@ -19,7 +22,7 @@ import {
 } from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
-/** Public — no `@Auth`. The token travels in the body, so it never lands in a URL or a log. */
+/** Only joining with an existing account requires a session. The token travels in the body, so it never lands in a URL or a log. */
 @ApiTags("organizers")
 @Controller("public/invitations")
 @UseGuards(RateLimitGuard)
@@ -33,8 +36,19 @@ export class InvitationsController {
   @ApiResponse({ status: 200, type: InvitationDetailDto })
   @ApiResponse({ status: 410, description: "INVITATION_INVALID" })
   async lookup(@Body() body: InvitationTokenDto): Promise<InvitationDetailDto> {
-    const { email, organizationName, inviterName } = await this.invitations.find(body.token)
-    return { email, organizationName, inviterName }
+    const { email, organizationName, inviterName, existingAccount } = await this.invitations.find(
+      body.token,
+    )
+    return { email, organizationName, inviterName, existingAccount }
+  }
+
+  @Post("join")
+  @Auth("ORGANIZER")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Join with the signed-in organizer account named by the invitation" })
+  @ApiResponse({ status: 410, description: "INVITATION_INVALID" })
+  async join(@Body() body: InvitationTokenDto, @User() user: Identity): Promise<void> {
+    await this.invitations.join(body.token, user.id)
   }
 
   @Post("accept")

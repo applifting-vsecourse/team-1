@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { env } from "@/config/env"
 import type { Language } from "@/i18n"
-import { api } from "@/lib/api-client"
+import { api, apiErrorCode } from "@/lib/api-client"
 import { eventKeys } from "@/lib/queryKeys"
 
 export const COST_CALCULATIONS = ["FIXED", "PER_PARTICIPANT", "PER_COUNT"] as const
@@ -177,6 +177,9 @@ export type ReserveExpense = Reserve["expenses"][number]
 /** What the organizer enters, for a new expense and for a change of one. */
 export type ExpenseInput = Omit<Expense, "id" | "receipts"> & {
   receipts?: File[]
+  draftKey?: string
+  receiptKeys?: string[]
+  removeReceiptKeys?: string[]
   removeReceiptIds?: string[]
 }
 
@@ -192,12 +195,14 @@ export const costKeys = {
     [...costKeys.categories(eventId), language] as const,
 }
 
+const loadOverview = async (eventId: string) =>
+  overviewSchema.parse(await api.get(`organizer/events/${eventId}/cost-items`).json())
+
 // Names of the default categories follow Accept-Language, so the language is part of the keys.
 export const costOverviewQueryOptions = (eventId: string, language: Language) =>
   queryOptions({
     queryKey: costKeys.overview(eventId, language),
-    queryFn: async () =>
-      overviewSchema.parse(await api.get(`organizer/events/${eventId}/cost-items`).json()),
+    queryFn: () => loadOverview(eventId),
   })
 
 export const costCategoriesQueryOptions = (eventId: string, language: Language) =>
@@ -241,6 +246,10 @@ export const setReserveClosed = async (eventId: string, isClosed: boolean) => {
   await api.post(`${reservePath(eventId)}/${isClosed ? "close" : "reopen"}`)
 }
 
+export const deleteReserve = async (eventId: string) => {
+  await api.delete(reservePath(eventId))
+}
+
 const expensesPath = (eventId: string, itemId: string | null) => {
   const event = `organizer/events/${eventId}`
   return itemId === null ? `${event}/expenses` : `${event}/cost-items/${itemId}/expenses`
@@ -253,7 +262,12 @@ const expenseRequest = ({ receipts, ...expense }: ExpenseInput) => {
   const body = new FormData()
   body.set("payload", JSON.stringify(expense))
   for (const file of receipts) body.append("receipts", file, file.name)
-  return { body, timeout: RECEIPT_TRANSFER_TIMEOUT_MS }
+  // Allow another minute per MiB for slow mobile uplinks, plus the processing window.
+  const bytes = receipts.reduce((sum, file) => sum + file.size, 0)
+  return {
+    body,
+    timeout: RECEIPT_TRANSFER_TIMEOUT_MS + Math.ceil((bytes * 60_000) / (1024 * 1024)),
+  }
 }
 
 const expenseReceiptPath = (eventId: string, expenseId: string, receiptId: string) =>
@@ -319,10 +333,36 @@ export const updateExpense = async (
   itemId: string | null,
   expenseId: string,
   expense: ExpenseInput,
-) =>
-  savedSchema.parse(
-    await api.put(`${expensesPath(eventId, itemId)}/${expenseId}`, expenseRequest(expense)).json(),
-  )
+) => {
+  const save = async (input: ExpenseInput) =>
+    savedSchema.parse(
+      await api.put(`${expensesPath(eventId, itemId)}/${expenseId}`, expenseRequest(input)).json(),
+    )
+  try {
+    return await save(expense)
+  } catch (error) {
+    const removed = expense.removeReceiptIds
+    if (!removed?.length || apiErrorCode(error) !== "FORBIDDEN") throw error
+    // A concurrent edit or a lost response may have already removed some stored receipts.
+    const current = await loadOverview(eventId)
+    const expenses =
+      itemId === null
+        ? current.unassignedExpenses.expenses
+        : current.categories
+            .flatMap((category) => category.items)
+            .find((item) => item.id === itemId)?.expenses
+    // A previous attempt may also have moved the expense into or out of the reserve.
+    const stored =
+      expenses?.find((entry) => entry.id === expenseId) ??
+      current.reserve?.expenses.find(
+        (entry) => entry.id === expenseId && entry.costItemId === itemId,
+      )
+    if (!stored) throw error
+    const remaining = removed.filter((id) => stored.receipts.some((file) => file.id === id))
+    if (remaining.length === removed.length) throw error
+    return save({ ...expense, removeReceiptIds: remaining })
+  }
+}
 
 export const deleteExpense = async (eventId: string, itemId: string | null, expenseId: string) => {
   await api.delete(`${expensesPath(eventId, itemId)}/${expenseId}`)

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
+import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -146,8 +147,9 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
                 className={cn(
                   "flex min-w-0 flex-1 gap-1",
                   isCurrent && "flex-col",
-                  canEdit && "flex-col sm:flex-row sm:items-center",
-                  !isCurrent && !canEdit && "items-center",
+                  // A button beside the title would not fit a phone: it goes below.
+                  !isCurrent && hasAction && "flex-col sm:flex-row sm:items-center",
+                  !isCurrent && !hasAction && "items-center",
                 )}
               >
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -174,6 +176,7 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
                         <Link
                           className="text-link hover:underline"
                           to={to}
+                          hash="applications"
                           params={{ eventId: event.id }}
                         >
                           {t("registration.changeMode")}
@@ -195,9 +198,12 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
                     className="w-full self-end sm:w-auto"
                   >
                     <Link
+                      hash={step === "EVALUATION_MODE" ? "applications" : undefined}
                       to={to}
                       params={{ eventId: event.id }}
                     >
+                      {/* An unfinished term step offers adding one; a finished one only edits. */}
+                      {step === "TERM" && !completed.TERM ? <Plus aria-hidden /> : null}
                       {action}
                     </Link>
                   </Button>

@@ -1,7 +1,7 @@
 {
   "confirmation": {
     "account": {
-      "existingAccount": "You already have an account for {{email}}. We attached the application to it and sent a sign-in link in the e-mail. We do not send a new password.",
+      "existingAccount": "The application is in your account {{email}}. The sign-in link is in your e-mail.",
       "existingAccountAction": "Sign in to the application",
       "newAccount": "We created an account for you – you'll find the link for your first sign-in in the e-mail. It's valid for 7 days.",
       "newAccountAction": "Go to sign in",
@@ -46,7 +46,7 @@
     "title": "We've received your application"
   },
   "form": {
-    "accommodationRequest": "Note for the organizer (optional)",
+    "accommodationRequest": "Note for the organizer",
     "addParticipant": "Add another participant",
     "birthDate": "Date of birth *",
     "clear": "Start over",
@@ -61,7 +61,6 @@
     "draftSaved": "Draft saved",
     "email": "Contact e-mail *",
     "errorSummary": {
-      "description": "Correct the marked fields. Details are shown next to each field.",
       "goToFirst": "Go to the first error",
       "title_few": "Correct {{count}} errors in the form",
       "title_many": "Correct {{count}} errors in the form",
@@ -101,10 +100,6 @@
     "participantTitleNamed": "Participant {{number}} · {{name}}",
     "pronouns": "Pronouns",
     "pronounsPlaceholder": "E.g. she/her",
-    "registrationPaused": {
-      "description": "The organization has temporarily paused registration. You can fill in the application and submit it when registration resumes. Your entries will still be saved.",
-      "title": "Registration is paused"
-    },
     "removeParticipantAria": "Remove participant {{number}}",
     "showFewerTerms": "Show fewer",
     "showMoreTerms_few": "Show {{count}} more terms",
@@ -136,7 +131,6 @@
     "participant": "Participant",
     "participantTotal": "Total per participant",
     "price": "Price",
-    "registrationPausedDescription": "Your application can’t be submitted right now. Your entries are still saved. Try submitting your application later.",
     "removed": "Participant {{number}} was removed from the application.",
     "removedFemale": "{{name}} was removed from the application.",
     "removedMale": "{{name}} was removed from the application.",

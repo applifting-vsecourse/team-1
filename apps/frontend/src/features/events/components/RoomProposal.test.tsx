@@ -197,7 +197,9 @@ describe("room proposal (US-147)", () => {
     expect(post).not.toHaveBeenCalled()
     await user.click(within(repeat).getByRole("button", { name: "Propose distribution" }))
 
-    expect(await screen.findByText("Eva Horká: Room B → Room A")).toBeVisible()
+    const moves = await screen.findByRole("table", { name: "Moves: 1" })
+    expect(within(moves).getByRole("row", { name: "Participant From room To room" })).toBeVisible()
+    expect(within(moves).getByRole("row", { name: "Eva Horká Room B Room A" })).toBeVisible()
     expect(screen.getByText("Eva Horká (from Room B)")).toBeVisible()
     expect(screen.getByText("Locked")).toBeVisible()
     expect(screen.queryByRole("button", { name: "Edit assignment: Jana Nováková" })).toBeNull()

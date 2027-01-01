@@ -113,6 +113,7 @@ describe("organization isolation of organizer endpoints (integration)", () => {
       },
       { method: "DELETE", path: `${e}/cost-items/unknown/expenses/unknown` },
       { method: "PUT", path: `${e}/economics/reserve`, body: { amount: 20_000 } },
+      { method: "DELETE", path: `${e}/economics/reserve` },
       { method: "POST", path: `${e}/economics/reserve/close` },
       { method: "POST", path: `${e}/economics/reserve/reopen` },
       { method: "POST", path: `${e}/expenses`, body: { amount: 1, fromReserve: true } },

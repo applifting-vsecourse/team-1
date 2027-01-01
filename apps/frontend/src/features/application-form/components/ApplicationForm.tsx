@@ -116,7 +116,7 @@ export function ApplicationForm({
   onReview,
   isDone,
 }: ApplicationFormProps) {
-  const { t } = useTranslation("applicationForm")
+  const { t } = useTranslation(["applicationForm", "errors"])
   const schema = useMemo(() => createApplicationFormSchema(t), [t])
   // Read once: what was typed before a reload comes back, the consent never does.
   const [restoredDraft] = useState(() =>
@@ -222,10 +222,7 @@ export function ApplicationForm({
       >
         {isRateLimited || isRegistrationPausedError ? <TriangleAlert aria-hidden /> : null}
         {isRegistrationPausedError ? (
-          <>
-            <AlertTitle className="text-field-error">{errorMessage}</AlertTitle>
-            <AlertDescription>{t("review.registrationPausedDescription")}</AlertDescription>
-          </>
+          <AlertTitle className="text-field-error">{t("errors:REGISTRATION_PAUSED")}</AlertTitle>
         ) : (
           <AlertDescription>{errorMessage}</AlertDescription>
         )}
@@ -341,10 +338,7 @@ export function ApplicationForm({
                   className="border-status-warning/30"
                 >
                   <TriangleAlert aria-hidden />
-                  <AlertTitle>{t("form.registrationPaused.title")}</AlertTitle>
-                  <AlertDescription className="text-foreground">
-                    {t("form.registrationPaused.description")}
-                  </AlertDescription>
+                  <AlertTitle>{t("errors:REGISTRATION_PAUSED")}</AlertTitle>
                 </Alert>
               ) : null}
               <EventSummary event={event} />
@@ -353,7 +347,6 @@ export function ApplicationForm({
                   <Alert variant="destructive">
                     <TriangleAlert aria-hidden />
                     <AlertTitle>{t("form.errorSummary.title", { count: errorCount })}</AlertTitle>
-                    <AlertDescription>{t("form.errorSummary.description")}</AlertDescription>
                   </Alert>
                   <Button
                     type="button"

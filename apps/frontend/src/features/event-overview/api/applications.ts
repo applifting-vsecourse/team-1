@@ -19,7 +19,9 @@ const applicationSchema = z.object({
   submittedAt: z.string(),
   amountDueCzk: z.number().int(),
   amountPaidCzk: z.number().int(),
+  /** Never negative; an overpayment is in `amountOverpaidCzk`. */
   amountOwedCzk: z.number().int(),
+  amountOverpaidCzk: z.number().int(),
   paymentStatus: z.enum(["NOTHING_DUE", "UNPAID", "PARTIALLY_PAID", "PAID", "OVERPAID"]),
   terms: z.array(
     z.object({
@@ -53,6 +55,7 @@ export const applicationsQueryOptions = (eventId: string, filters: ApplicationLi
       if (filters.payment) searchParams.set("payment", filters.payment)
       if (filters.waitlist) searchParams.set("waitlist", filters.waitlist)
       if (filters.accommodation) searchParams.set("accommodation", filters.accommodation)
+      if (filters.document) searchParams.set("document", filters.document)
       return z.array(applicationSchema).parse(
         await api
           .get(`organizer/events/${encodeURIComponent(eventId)}/applications`, {

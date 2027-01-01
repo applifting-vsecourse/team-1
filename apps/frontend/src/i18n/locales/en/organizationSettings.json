@@ -3,20 +3,27 @@
     "cancel": "Cancel",
     "edit": "Edit",
     "empty": "Not filled in yet.",
+    "fieldRequired": "Fill in this field.",
     "fields": {
       "address": "Address",
       "city": "City",
+      "cityPlaceholder": "E.g. Brno",
       "dic": "VAT ID",
       "dicPlaceholder": "E.g. CZ26543210",
       "ico": "Company ID",
+      "icoPlaceholder": "E.g. 26543210",
       "name": "Name",
+      "namePlaceholder": "E.g. Klub Jestřábi",
       "postalCode": "Postal code",
-      "street": "Street and number"
+      "postalCodePlaceholder": "E.g. 602 00",
+      "street": "Street and number",
+      "streetPlaceholder": "E.g. Lesní 48"
     },
     "fill": "Fill in",
     "hint": "Optional. We print them on the invoice for the event fee.",
     "loadFailed": "Billing details could not be loaded",
     "notFilled": "Not filled in",
+    "requiredNote": "* Required fields",
     "save": "Save",
     "saved": "Billing details are saved.",
     "title": "Billing details"

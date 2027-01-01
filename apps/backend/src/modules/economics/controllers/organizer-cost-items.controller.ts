@@ -87,7 +87,7 @@ export class OrganizerCostItemsController {
   @ApiResponse({
     status: 409,
     description:
-      "COST_ITEM_CLOSED (US-821), or COST_ITEM_EXPENSES_CHANGED with the current count and total in params (D-285)",
+      "COST_ITEM_CLOSED, COST_RESERVE_CLOSED, or COST_ITEM_EXPENSES_CHANGED with the current count and total in params (D-285)",
   })
   delete(
     @User() user: Identity,

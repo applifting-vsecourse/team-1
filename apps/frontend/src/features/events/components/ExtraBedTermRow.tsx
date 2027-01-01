@@ -11,7 +11,6 @@ export function ExtraBedTermRow({
   id,
   label,
   kind,
-  beds,
   isChecked,
   isDisabled,
   moveOffer,
@@ -20,7 +19,6 @@ export function ExtraBedTermRow({
   id: string
   label: string
   kind: "bed" | "free" | "missing"
-  beds: number
   isChecked: boolean
   isDisabled: boolean
   moveOffer?: OtherTermOffer
@@ -59,14 +57,9 @@ export function ExtraBedTermRow({
                   : "extraBedDialog.badgeSkipped",
           )}
         </Badge>
-        <div className="text-sm text-muted-foreground sm:col-start-1 sm:row-start-2">
-          <p>
-            {kind === "bed"
-              ? t("extraBedDialog.bedsNote", { beds })
-              : kind === "free"
-                ? t("extraBedDialog.freeNote")
-                : t("extraBedDialog.missingNote")}
-          </p>
+        <div className="text-sm text-muted-foreground empty:hidden sm:col-start-1 sm:row-start-2">
+          {kind === "free" ? <p>{t("extraBedDialog.freeNote")}</p> : null}
+          {kind === "missing" ? <p>{t("extraBedDialog.missingNote")}</p> : null}
           {moveOffer ? (
             <RoomMoveTermDetails
               offer={moveOffer}
