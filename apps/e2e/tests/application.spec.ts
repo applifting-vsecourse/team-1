@@ -49,11 +49,15 @@ test.describe("Application from a link", { tag: "@mobile" }, () => {
     await expect(consent).not.toBeChecked()
   })
 
-  test("applicant sees the event and the price of the chosen terms", async ({ page }) => {
+  test("applicant sees the event and the price of the chosen terms", async ({ page }, testInfo) => {
+    const mobile = testInfo.project.name === "mobile"
+    if (mobile) await page.setViewportSize({ width: 360, height: 800 })
     await page.goto(SUMMER_CAMP_LINK)
-    await expect(
-      page.getByRole("region", { name: "Application for Letní kemp 2027" }),
-    ).toBeVisible()
+    const name = "Application for Letní kemp 2027"
+    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible()
+    const summary = page.getByRole("region", { name })
+    if (mobile) await expect(summary).toHaveCount(0)
+    else await expect(summary).toBeVisible()
 
     const terms = page
       .getByRole("group", { name: /Choose at least one term/ })
