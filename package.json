@@ -14,6 +14,8 @@
     "test:scripts": "node --test \"scripts/*.test.mjs\"",
     "ai-review": "scripts/ai-review.sh",
     "wt": "node scripts/worktree.mjs",
+    "db:restore": "scripts/db-restore.sh",
+    "db:restore-test": "scripts/db-restore-test.sh",
     "format": "run-s format:root:write format:workspaces:write",
     "format:check": "run-s format:root:check format:workspaces:check",
     "format:root:write": "prettier \"**/*.{cjs,js,mjs,ts,json,md,yaml,yml}\" --write --list-different",
