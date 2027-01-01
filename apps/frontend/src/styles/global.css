@@ -813,7 +813,8 @@ body:has([data-price-bar]) {
 }
 
 /* Focus is the same 2 px teal outline, 2 px off the element, on every button (specimen A, Fokus). */
-[data-slot="button"]:focus-visible {
+/* Radix asChild replaces the button slot with the trigger slot. */
+:is([data-slot="button"], button[data-slot="dropdown-menu-trigger"], button[data-slot="popover-trigger"], button[data-slot="tooltip-trigger"]):focus-visible {
   --tw-ring-color: transparent;
   outline: 2px solid var(--ring);
   outline-offset: 2px;

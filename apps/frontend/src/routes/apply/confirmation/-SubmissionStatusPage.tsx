@@ -9,6 +9,10 @@ import { hasPayableAmount } from "@/features/application-form/components/Applica
 import { Celebration } from "@/features/application-form/components/Celebration"
 import { SubmissionState } from "@/features/application-form/components/SubmissionState/SubmissionState"
 
+function focusHeading(heading: HTMLHeadingElement | null) {
+  heading?.focus()
+}
+
 type SubmissionStatusPageProps = {
   accessToken: string
   /**
@@ -54,7 +58,7 @@ export function SubmissionStatusPage({
         <div className="flex flex-col items-center gap-4 text-center sm:gap-6">
           <Celebration hasConfirmedTerm={hasConfirmedTerm} />
           <div className="flex w-full max-w-140 flex-col gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-balance md:text-3xl/10">
+            <h1 tabIndex={-1} ref={focusHeading} className="text-2xl font-bold tracking-tight text-balance md:text-3xl/10">
               {t("confirmation.title")}
             </h1>
             <p className="text-muted-foreground">
