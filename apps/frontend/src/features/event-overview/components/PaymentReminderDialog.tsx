@@ -9,7 +9,7 @@ import { termLine } from "@/lib/term-label"
 import type { PaymentOverviewEntry } from "@/features/event-overview/api/paymentOverview"
 import { sendPaymentReminders } from "@/features/event-overview/api/paymentReminders"
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
-import { BulkActionDialog } from "@/features/event-overview/components/BulkActionDialog"
+import { BulkActionDialog } from "@/features/event-overview/components/BulkActionDialog/BulkActionDialog"
 
 // Figma (Design system v2): Poslat výzvu k zaplacení? · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-223187 (360 px: 28331-223641); toast: 28331-224588 (360 px: 28331-224994)
 export function PaymentReminderDialog({

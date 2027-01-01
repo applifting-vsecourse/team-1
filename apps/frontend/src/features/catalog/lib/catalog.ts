@@ -44,3 +44,26 @@ export function eventDatesSummary(
 export function lowestPrice(terms: readonly { priceCzk: number }[]): number | null {
   return terms.length === 0 ? null : Math.min(...terms.map((term) => term.priceCzk))
 }
+
+export type OrganizationEvents = Catalog["organizations"][number] & { events: CatalogEvent[] }
+
+/** The events under their organizations, in the order of the organizations; empty ones are left out. */
+export function groupByOrganization(
+  organizations: Catalog["organizations"],
+  events: CatalogEvent[],
+): OrganizationEvents[] {
+  return organizations
+    .map((organization) => ({
+      ...organization,
+      events: events.filter((event) => event.organizationId === organization.id),
+    }))
+    .filter((organization) => organization.events.length > 0)
+}
+
+export function eventCountsByOrganization(events: CatalogEvent[]): Map<string, number> {
+  const counts = new Map<string, number>()
+  for (const event of events) {
+    counts.set(event.organizationId, (counts.get(event.organizationId) ?? 0) + 1)
+  }
+  return counts
+}

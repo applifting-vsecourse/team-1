@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { ManualApplicationPage } from "@/routes/organizer/_app/events/$eventId/-ManualApplicationPage"
 
-import { ManualApplicationPage } from "@/features/event-overview/components/ManualApplicationPage"
 import { termsQueryOptions } from "@/features/events/api/terms"
 
 export const Route = createFileRoute("/organizer/_app/events/$eventId/applications_/new")({

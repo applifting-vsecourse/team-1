@@ -23,7 +23,7 @@ import {
   saveApplicationsSearch,
 } from "@/features/event-overview/lib/applications-search-session"
 
-vi.mock("@/features/event-overview/components/ApplicationsPage", () => ({
+vi.mock("@/routes/organizer/_app/events/$eventId/-ApplicationsPage", () => ({
   ApplicationsPage: ({
     filters,
     onFiltersChange,

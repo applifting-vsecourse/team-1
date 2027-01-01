@@ -13,6 +13,8 @@ export type EventTerm = {
   /** All beds of the term's own rooms (US-99). */
   capacity: number
   confirmedCount: number
+  /** Beds taken by the organizing team (D-372). */
+  teamCount: number
   waitlistedCount: number
   /** Applications waiting for the organizer's decision (manual evaluation mode, US-102). */
   toEvaluateCount: number

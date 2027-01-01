@@ -7,7 +7,7 @@ import { ROUTES } from "@/app/routes"
 import { formatDateRange } from "@/lib/date"
 
 import type { MyApplication } from "@/features/participant/api/applications"
-import { TermStatusBadge } from "@/features/participant/components/TermSummary"
+import { TermStatusBadge } from "@/features/participant/components/TermStatusBadge"
 
 type ApplicationRowProps = {
   application: MyApplication
