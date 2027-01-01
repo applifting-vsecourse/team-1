@@ -18,6 +18,7 @@ import {
 type ImportResult = {
   matchedCount: number
   matchedCzk: number
+  unmatchedTransactions: { id: string; amountCents: number }[]
   unmatchedCount: number
   overpaidCount: number
   overpaidCzk: number
@@ -140,7 +141,8 @@ describe("bank statement import (US-42)", () => {
     ])
     const response = await upload(csv)
     expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({
+    const firstImport = (await response.json()) as ImportResult
+    expect(firstImport).toMatchObject({
       matchedCount: 2,
       matchedCzk: 7100,
       overpaidCount: 2,
@@ -174,7 +176,11 @@ describe("bank statement import (US-42)", () => {
       await fetch(api(`/organizer/events/${eventId}/bank-transactions/unmatched`), {
         headers: { Cookie: cookie },
       })
-    ).json()) as { transactions: { reason: string }[] }
+    ).json()) as { transactions: { id: string; reason: string }[] }
+    expect(again.unmatchedTransactions).toEqual(firstImport.unmatchedTransactions)
+    expect(again.unmatchedTransactions.map((row) => row.id).sort()).toEqual(
+      unmatched.transactions.map((row) => row.id).sort(),
+    )
     expect(unmatched.transactions.map((row) => row.reason).sort()).toEqual([
       "NO_VARIABLE_SYMBOL",
       "UNKNOWN_VARIABLE_SYMBOL",

@@ -415,7 +415,7 @@ export class BankTransactionsRepository {
     retryOf?: string
     applicationId?: string
     reason: UnmatchedReason
-  }): Promise<boolean> {
+  }): Promise<string | null> {
     const data = {
       ...this.rowData(input),
       status: "UNMATCHED" as const,
@@ -433,16 +433,17 @@ export class BankTransactionsRepository {
         },
         data,
       })
-      return result.count === 1
+      return result.count === 1 ? input.retryOf : null
     }
     try {
-      await this.prisma.bankTransaction.create({
+      const transaction = await this.prisma.bankTransaction.create({
+        select: { id: true },
         data: { ...data, organizationId: input.organizationId, externalId: input.row.externalId },
       })
-      return true
+      return transaction.id
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")
-        return false
+        return null
       throw error
     }
   }

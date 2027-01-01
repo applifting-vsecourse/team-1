@@ -31,6 +31,7 @@ export type StatementImportResult = {
   source?: "fio" | "saved" | "mapped"
   matchedCount: number
   matchedCzk: number
+  unmatchedTransactions: { id: string; amountCents: number }[]
   unmatchedCount: number
   unmatchedCzk: number
   /** Matched payments that exceed what the application owed, and by how much in total. */
@@ -100,6 +101,7 @@ export class BankStatementsService {
       source,
       matchedCount: 0,
       matchedCzk: 0,
+      unmatchedTransactions: [],
       unmatchedCount: 0,
       unmatchedCzk: 0,
       overpaidCount: 0,
@@ -135,22 +137,22 @@ export class BankStatementsService {
         : null
       const decision = decideMatch(row, application)
       if (decision.kind === "unmatched") {
-        if (
-          !(await this.repository.save({
-            organizationId,
-            eventId,
-            importedById: user.id,
-            row,
-            retryOf,
-            reason: decision.reason,
-            applicationId: decision.applicationId,
-          }))
-        ) {
+        const id = await this.repository.save({
+          organizationId,
+          eventId,
+          importedById: user.id,
+          row,
+          retryOf,
+          reason: decision.reason,
+          applicationId: decision.applicationId,
+        })
+        if (!id) {
           result.duplicateCount++
           outcomes.set(record, { kind: "duplicate" })
           continue
         }
         outcomes.set(record, { kind: "unmatched", reason: decision.reason })
+        result.unmatchedTransactions.push({ id, amountCents: row.amountCents })
         result.unmatchedCount++
         // Another currency is not counted into the crowns of the summary.
         if (!row.currency || row.currency === "CZK") result.unmatchedCzk += row.amountCents / 100

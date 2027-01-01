@@ -8,6 +8,7 @@ import { termTitle } from "@/lib/term-label"
 import {
   applicationCandidatesQueryOptions,
   matchTransaction,
+  type OnAssigned,
   type UnmatchedTransaction,
 } from "@/features/event-overview/api/bankStatements"
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
@@ -19,10 +20,12 @@ const SEARCH_DELAY_MS = 250
 export function useTransactionAssignment({
   eventId,
   transaction,
+  onAssigned,
   onClose,
 }: {
   eventId: string
   transaction: UnmatchedTransaction
+  onAssigned?: OnAssigned
   onClose: () => void
 }) {
   const { t } = useTranslation("eventOverview")
@@ -75,6 +78,7 @@ export function useTransactionAssignment({
       }
     },
     onSuccess: async (_result, sent) => {
+      onAssigned?.(transaction, sent.term.owedCzk)
       notify.success(
         t("bankStatement.unmatchedList.assigned"),
         `${sent.candidate.firstName} ${sent.candidate.lastName} · ${termTitle(sent.term)}`,
