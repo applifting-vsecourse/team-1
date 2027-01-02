@@ -6571,6 +6571,8 @@ rozhodnuti:
   stav: platne
   meni:
   - D-240
+  zmeneno_v:
+  - D-406
   z_otazek: []
   dokumentace:
   - soubor: docs/SLOVNIK.md
@@ -8252,3 +8254,24 @@ rozhodnuti:
   - soubor: docs/LEGAL.md
     popis: 'jméno smazaného člena týmu zůstává v auditním logu'
     stav: ceka
+- id: D-406
+  nazev: Odebrání seznamu „Nejedou tímto spojem“ z karty spoje
+  text: 'Karta spoje nezobrazuje seznam „Nejedou tímto spojem“. Při více spojích by nadpis naznačoval, že seznam zahrnuje i všechny účastníky jiných spojů. Změna se týká pouze karty spoje. Pravidla pro kapacitu a obsah seznamu v tisku se nemění.'
+  typ: produkt
+  oblast: logistika
+  datum: '2026-12-21'
+  zdroj:
+  - popis: 'Business review 21. 12. 2026, zadání PM v #1354'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1354
+  - popis: 'Odebrání seznamu z karty v #1357'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1357
+  us:
+  - label: '#1354'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1354
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-327
+  z_otazek: []
+  dokumentace: []
