@@ -157,7 +157,8 @@ model User {
   memberships      OrganizationMember[]
   sentInvitations  OrganizationInvitation[] @relation("SentInvitations")
   applications     Application[]
-  recordedPayments Payment[]
+  recordedPayments Payment[] @relation("PaymentRecordedBy")
+  cancelledPayments Payment[] @relation("PaymentCancelledBy")
   disabledPaymentReminders Application[] @relation("PaymentReminderDisabledBy")
   sentPaymentReminders     ApplicationTerm[] @relation("PaymentReminderSentBy")
   statusChanges    ApplicationTermStatusChange[]
@@ -1215,10 +1216,13 @@ model Payment {
   isSummary         Boolean?
   amountCzk         Int
   source            PaymentSource   @default(MANUAL)
-  recordedBy        User            @relation(fields: [recordedById], references: [id])
+  recordedBy        User            @relation("PaymentRecordedBy", fields: [recordedById], references: [id])
   recordedById      String
   createdAt         DateTime        @default(now())
   cancelledAt       DateTime?
+  // Older cancellations have no recorded author.
+  cancelledBy       User?           @relation("PaymentCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+  cancelledById     String?
 
   @@index([organizationId])
   @@index([applicationTermId])
