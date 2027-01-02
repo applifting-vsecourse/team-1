@@ -22,6 +22,7 @@ const props = {
         amount: "CZK 9,400",
         bankAccount: "2900123456/2010",
         variableSymbol: "48000",
+        dueDate: "10 Jan 2027",
         terms: [
           { name: "Week 1", amount: "CZK 4,500", variableSymbol: "48001" },
           { name: "Week 2", amount: "CZK 4,900", variableSymbol: "48002" },
@@ -39,6 +40,7 @@ const props = {
         amount: "CZK 4,900",
         bankAccount: "2900123456/2010",
         variableSymbol: "49000",
+        dueDate: "12 Jan 2027",
         terms: [],
       },
       confirmationUrl: "https://team-1.vsepractical.applifting.dev/apply/confirmation/preview-2",

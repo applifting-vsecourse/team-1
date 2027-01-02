@@ -66,6 +66,7 @@ describe("organizer payments (US-44)", () => {
   let participantCookie: string
   let foreignCookie: string
   let applicationId: string
+  let accessToken: string
   let applicationNumber: number
   let eventName: string
   let eventId: string
@@ -147,6 +148,7 @@ describe("organizer payments (US-44)", () => {
     termNumbers = event.terms.slice(0, 2).map((term) => term.number)
     eventName = event.name
     applicationId = application.id
+    accessToken = application.accessToken
     applicationNumber = application.number
     termIds = event.terms.slice(0, 2).map((term) => term.id)
   })
@@ -643,10 +645,20 @@ describe("organizer payments (US-44)", () => {
     expect(await latestEmailTo(applicantEmail, 0)).toBeUndefined()
   })
 
+  type PaymentDetails = { terms: { termId: string; paymentDeadline: string | null }[] } | null
+
+  const submissionDeadline = async (): Promise<string | null | undefined> => {
+    const response = await fetch(api(`/public/applications/${accessToken}`))
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { applications: { payment: PaymentDetails }[] }
+    return body.applications[0].payment?.terms.find((term) => term.termId === firstTermId())
+      ?.paymentDeadline
+  }
+
   const participantDeadline = async (detail: boolean): Promise<string | null | undefined> => {
     type ParticipantApplication = {
       id: string
-      paymentDetails: { terms: { termId: string; paymentDeadline: string | null }[] } | null
+      paymentDetails: PaymentDetails
     }
     const suffix = detail ? `/${applicationId}` : ""
     const response = await fetch(api(`/participant/applications${suffix}`), {
@@ -661,6 +673,7 @@ describe("organizer payments (US-44)", () => {
 
   it.each([
     ["organizer payment detail", async () => (await summary()).terms[0].paymentDueAt],
+    ["public submission status", submissionDeadline],
     ["participant application list", () => participantDeadline(false)],
     ["participant application detail", () => participantDeadline(true)],
   ] as const)(

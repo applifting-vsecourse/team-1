@@ -36,4 +36,12 @@ export class OrganizationAccessRepository {
     })
     return application?.organizationId ?? null
   }
+
+  async findTeamMemberOrganizationId(teamMemberId: string): Promise<string | null> {
+    const member = await this.prisma.teamMember.findUnique({
+      where: { id: teamMemberId },
+      select: { organizationId: true },
+    })
+    return member?.organizationId ?? null
+  }
 }

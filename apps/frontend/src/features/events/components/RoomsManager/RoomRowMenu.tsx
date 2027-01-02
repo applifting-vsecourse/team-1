@@ -35,6 +35,7 @@ type RoomAction = "toggleLock" | "edit" | "extraBeds" | "assignGroup" | "delete"
 
 // Figma (Design system v2): Nabídka pokoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28126-24796 (mobile 28126-25377)
 // Figma: Přiřadit i v dalších termínech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-66238 (360 px: 28404-66350)
+// Figma (Design system v2): Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-103726 (360 px: 28384-103838)
 export function RoomRowMenu({
   name,
   roomType,
@@ -76,7 +77,7 @@ export function RoomRowMenu({
   const triggerProps: ComponentProps<typeof Button> = {
     type: "button",
     variant: "ghost",
-    size: "icon-lg",
+    size: "icon-sm",
     "aria-label": t("rooms.rowMenu", { name }),
     children: <Ellipsis aria-hidden />,
     className: "text-muted-foreground data-[state=open]:bg-secondary print:hidden",

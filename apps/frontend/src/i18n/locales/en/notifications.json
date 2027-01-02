@@ -6,6 +6,7 @@
   "item": {
     "new": "New",
     "open": "Application detail",
+    "openEmailDeliveryIssues": "Open undelivered emails",
     "openPost": "Open post",
     "read": "Read"
   },
@@ -30,6 +31,7 @@
     "CANCELLED_BY_ORGANIZER": "The organizer cancelled the application",
     "CONFIRMED": "Application confirmed",
     "CONFIRMED_FROM_WAITLIST": "A place was freed, you are confirmed",
+    "EMAIL_DELIVERY_ISSUE": "{{eventName}} · Undelivered emails: {{count}}",
     "NO_BED_FREED": "Application cancelled, no bed was freed",
     "PAYMENT_CANCELLED": "Payment of {{amount}} cancelled",
     "PAYMENT_RECORDED": "Payment received: {{amount}}",

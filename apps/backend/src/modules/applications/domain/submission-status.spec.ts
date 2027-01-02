@@ -10,11 +10,14 @@ const term = (id: string, status: "CONFIRMED" | "WAITLISTED", start: string, pri
   priceCzk,
   termNumber: Number(id.slice(1)),
   payments: [] as { amountCzk: number }[],
+  confirmedAt: new Date("2027-06-01T10:00:00.000Z") as Date | null,
+  paymentPeriodStartedAt: null as Date | null,
 })
 
 const record = (overrides: Partial<SubmissionRecord> = {}): SubmissionRecord => ({
   eventName: "Letní kemp 2027",
   bankAccount: "2900123456/2010",
+  paymentPeriod: { days: 14, changes: [] },
   email: "jana@example.com",
   mustSetPassword: true,
   applications: [
@@ -139,5 +142,20 @@ describe("buildSubmissionStatus", () => {
 
     expect(result.payment?.summary.payableCzk).toBe(700)
     expect(result.paymentStatus).toBe("PARTIALLY_PAID")
+  })
+
+  it("gives each confirmed term the due date of the payment period (D-363)", () => {
+    const [jana, matej] = buildSubmissionStatus(record()).applications
+
+    expect(jana.payment?.terms[0].paymentDeadline).toEqual(expect.any(Date))
+    expect(matej.payment?.terms[0].paymentDeadline).toEqual(expect.any(Date))
+  })
+
+  it("has no due date for a term with nothing left to pay", () => {
+    const base = record()
+    const application = paidApplication(base.applications[0], 48, 6900)
+    const [result] = buildSubmissionStatus({ ...base, applications: [application] }).applications
+
+    expect(result.payment?.terms[0].paymentDeadline).toBeNull()
   })
 })

@@ -30,7 +30,7 @@ type TeamMemberDialogProps = {
 
 // Figma (Design system v2): Přidat člena · Návrhy funkce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-32083 (mobile 28319-32545)
 // Figma (Design system v2): Přidat člena · Chyba validace · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-32840 (mobile 28319-33265)
-/** Adds or edits a member; the dialog is mounted only while open, so its form always starts fresh. */
+/** Adds or edits a member; mounted only while open, so the form always starts fresh. */
 export function TeamMemberDialog({
   eventId,
   terms,
@@ -39,12 +39,13 @@ export function TeamMemberDialog({
   onClose,
 }: TeamMemberDialogProps) {
   const { t } = useTranslation(["team", "common"])
-  const { form, submit, error, isPending, affectedRooms, submitLabel } = useTeamMemberForm({
-    eventId,
-    terms,
-    member,
-    onSaved: onClose,
-  })
+  const { form, submit, error, isPending, affectedRooms, submitLabel, mealsRead } =
+    useTeamMemberForm({
+      eventId,
+      terms,
+      member,
+      onSaved: onClose,
+    })
 
   return (
     <Dialog
@@ -75,6 +76,7 @@ export function TeamMemberDialog({
               form={form}
               terms={terms}
               isPending={isPending}
+              mealsRead={mealsRead}
             />
             <TeamRoomLockNotice names={affectedRooms.map(({ name }) => name)} />
             {error ? (
@@ -99,6 +101,7 @@ export function TeamMemberDialog({
                 type="submit"
                 size="lg"
                 isPending={isPending}
+                disabled={mealsRead.isMissing}
               >
                 {isPending ? t("form.saving") : t(submitLabel)}
               </PendingButton>

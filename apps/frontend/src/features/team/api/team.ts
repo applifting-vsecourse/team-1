@@ -36,11 +36,18 @@ export const teamMemberSchema = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   gender: teamGenderSchema,
-  mealOptionIds: z.array(z.string()).default([]),
-  allergies: z.string().nullable().default(null),
+  /** The restrictions themselves are read on opening the edit dialog, which records the viewing. */
+  hasMealRestriction: z.boolean(),
   terms: z.array(memberTermSchema),
 })
 export type TeamMember = z.infer<typeof teamMemberSchema>
+
+const memberMealsSchema = z.object({
+  version: z.string().min(1),
+  mealOptionIds: z.array(z.string()),
+  allergies: z.string().nullable(),
+})
+export type TeamMemberMeals = z.infer<typeof memberMealsSchema>
 
 const teamSchema = z.object({
   /** The event's active terms the members can be enrolled in. */
@@ -65,6 +72,8 @@ export type TeamMemberInput = {
   allergies: string
 }
 
+export type TeamMemberUpdate = TeamMemberInput & { mealsVersion: string | null | undefined }
+
 const teamPath = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}/team`
 
 /** `GET /api/organizer/events/:eventId/team` — the members by name and the terms they can join. */
@@ -73,6 +82,27 @@ export const teamQueryOptions = (eventId: string) =>
     queryKey: teamKeys.list(eventId),
     queryFn: async ({ signal }) =>
       teamSchema.parse(await api.get(teamPath(eventId), { signal }).json()),
+  })
+
+/**
+ * `GET /api/organizer/events/:eventId/team/:memberId/meals` — the meal restrictions of a member. Reading them is the
+ * viewing the audit log records, so nothing is kept once the dialog is gone and every opening asks again, once.
+ */
+export const teamMemberMealsQueryOptions = (eventId: string, memberId: string, openingId: string) =>
+  queryOptions({
+    queryKey: teamKeys.meals(eventId, memberId, openingId),
+    queryFn: async ({ signal }) =>
+      memberMealsSchema.parse(
+        await api
+          .get(`${teamPath(eventId)}/${encodeURIComponent(memberId)}/meals`, {
+            signal,
+            cache: "no-store",
+          })
+          .json(),
+      ),
+    // One opening is one viewing: no refetch on a list invalidation or a focus, none once the data are held.
+    gcTime: 0,
+    staleTime: "static",
   })
 
 /** `POST /api/organizer/events/:eventId/team`. */
@@ -87,10 +117,17 @@ export async function createTeamMember(
 export async function updateTeamMember(
   eventId: string,
   memberId: string,
-  input: TeamMemberInput,
+  input: TeamMemberUpdate,
   confirmedRoomIds: string[] = [],
 ): Promise<TeamMember> {
-  const json = confirmedRoomIds.length ? { ...input, confirmedRoomIds } : input
+  const { mealsVersion, mealOptionIds, allergies, ...details } = input
+  const json = {
+    ...details,
+    // Older servers reject this field. Without it they would clear restrictions on a contact-only edit.
+    mealsVersion: mealsVersion ?? null,
+    ...(mealsVersion !== undefined && { mealOptionIds, allergies }),
+    ...(confirmedRoomIds.length && { confirmedRoomIds }),
+  }
   return teamMemberSchema.parse(
     await api.patch(`${teamPath(eventId)}/${encodeURIComponent(memberId)}`, { json }).json(),
   )
