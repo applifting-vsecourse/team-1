@@ -413,7 +413,11 @@ describe("accommodation by term", () => {
     expect(within(table).queryByText(/Shared room/)).not.toBeInTheDocument()
     expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms")
     expect(within(table).getByText("Gendered room")).toBeInTheDocument()
-    expect(within(table).getByRole("img", { name: "Women's" })).toHaveAttribute("title", "Women's")
+    const icon = within(table).getByRole("button", { name: "Women's" })
+    expect(within(icon).getByRole("img", { name: "Women's" })).toHaveAttribute(
+      "stroke",
+      "currentColor",
+    )
     expect(within(table).getByText("5000 beds + 2 extra beds")).toBeInTheDocument()
   })
 
@@ -536,7 +540,7 @@ describe("accommodation by term", () => {
       ).toBeVisible()
       expect(screen.getByRole("radio", { name: "Nightly occupancy" })).toBeChecked()
       expect(screen.queryByRole("combobox", { name: "Term" })).not.toBeInTheDocument()
-      expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: "Print" })).not.toBeInTheDocument()
       expect(document.querySelector("[data-print-area]")).not.toBeInTheDocument()
     } finally {
       vi.useRealTimers()
@@ -572,7 +576,7 @@ describe("accommodation by term", () => {
     expect(screen.getAllByRole("table")).toEqual([requestsTable])
     expect(within(requestsTable).getByRole("columnheader", { name: "Participant" })).toBeVisible()
     expect(within(requestsTable).getByRole("columnheader", { name: "Room" })).toBeVisible()
-    expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Print" })).not.toBeInTheDocument()
   })
 
   it("shows roommates and highlights the participant on their room page until the next click", async () => {
@@ -627,7 +631,6 @@ describe("accommodation by term", () => {
     expect(row).toHaveFocus()
     expect(scroll).toHaveBeenLastCalledWith({ block: "center", behavior: "smooth" })
     expect(scroll.mock.contexts.at(-1)).toBe(row)
-    expect(row).toHaveClass("scroll-my-8")
     await user.click(screen.getByRole("radio", { name: "Rooms" }))
     expect(row).not.toHaveAttribute("data-participant-highlighted")
   })
@@ -655,7 +658,11 @@ describe("accommodation by term", () => {
     })
     expect(await screen.findByText("No room")).toBeInTheDocument()
     scroll.mockClear()
-    vi.stubGlobal("matchMedia", () => ({ matches: true }))
+    const originalMatchMedia = Object.getOwnPropertyDescriptor(window, "matchMedia")
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)" }),
+    })
     try {
       await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
       const row = (await screen.findByText("Barbora Šimková")).closest("li")
@@ -663,7 +670,8 @@ describe("accommodation by term", () => {
       expect(scroll).toHaveBeenLastCalledWith({ block: "center", behavior: "instant" })
       expect(scroll.mock.contexts.at(-1)).toBe(row)
     } finally {
-      vi.unstubAllGlobals()
+      if (originalMatchMedia) Object.defineProperty(window, "matchMedia", originalMatchMedia)
+      else Reflect.deleteProperty(window, "matchMedia")
     }
     await user.click(screen.getByRole("radio", { name: "Individual requests" }))
     await user.click(screen.getByRole("radio", { name: "Rooms" }))
@@ -798,7 +806,11 @@ describe("accommodation by term", () => {
     const name = await screen.findByText("Barbora Šimková", {
       selector: "[data-participant-highlighted] a",
     })
-    expect(name.closest("li")).toHaveTextContent("Awaiting evaluation")
+    const row = name.closest("li")
+    expect(row).toHaveTextContent("Awaiting evaluation")
+    expect(row).toHaveFocus()
+    expect(scroll).toHaveBeenLastCalledWith({ block: "center", behavior: "smooth" })
+    expect(scroll.mock.contexts.at(-1)).toBe(row)
   })
 
   it("makes the saved rooms read-only until the organizer returns to the proposal", async () => {
@@ -899,7 +911,7 @@ describe("accommodation by term", () => {
     const { user } = renderRooms("t2", "wishes", { failRooms: true, withWish: true })
     expect(await screen.findByText("Tereza Malá")).toBeVisible()
     expect(get).not.toHaveBeenCalledWith("organizer/events/e1/terms/t2/rooms")
-    expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Print" })).not.toBeInTheDocument()
     expect(document.querySelector("[data-print-area]")).not.toBeInTheDocument()
     expect(screen.getByRole("radio", { name: /^Roommate wishes/ })).toBeChecked()
     expect(screen.getByRole("combobox", { name: "Term" })).toBeVisible()
@@ -957,7 +969,7 @@ describe("accommodation by term", () => {
       const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
       const { user } = renderRooms("t2", view)
       await screen.findByRole("radiogroup", { name: "Accommodation view" })
-      const trigger = screen.getByRole("button", { name: "Print overview" })
+      const trigger = screen.getByRole("button", { name: "Print" })
       expect(trigger.closest(".print\\:hidden")).not.toBeNull()
       await vi.waitFor(() => expect(document.querySelectorAll("[data-print-area]")).toHaveLength(1))
       expect(document.querySelector("[data-print-area]")).toHaveTextContent("Shared room")
@@ -970,13 +982,13 @@ describe("accommodation by term", () => {
   it("cannot print a term without rooms", async () => {
     byTerm.t3 = termRooms("t3", [], "GENDERED")
     renderRooms("t3")
-    expect(await screen.findByRole("button", { name: "Print overview" })).toBeDisabled()
+    expect(await screen.findByRole("button", { name: "Print" })).toBeDisabled()
     delete byTerm.t3
   })
 
   it("keeps the Rooms print action visible and uses the mobile view grid", async () => {
     renderRooms("t1", "overview")
-    const print = await screen.findByRole("button", { name: "Print overview" })
+    const print = await screen.findByRole("button", { name: "Print" })
     // No primary action here, so the secondary is not hidden in a „⋯“ menu.
     expect(print).not.toHaveClass("w-full")
     expect(print.parentElement).not.toHaveClass("max-lg:hidden")

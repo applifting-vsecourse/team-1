@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next"
 import { apiErrorCode } from "@/lib/api-client"
 
 import type { RoomGroupOptions } from "@/features/events/api/room-assignments"
-import { AssignmentSaveError } from "@/features/events/components/AssignmentSaveError"
 import { useRoomGroupSteps } from "@/features/events/components/RoomGroupDialog/hooks/useRoomGroupSteps"
 import { useSaveRoomGroup } from "@/features/events/components/RoomGroupDialog/hooks/useSaveRoomGroup"
 import { RoomGroupConfirmation } from "@/features/events/components/RoomGroupDialog/RoomGroupConfirmation"
@@ -51,14 +50,6 @@ export function LoadedRoomGroup({
   const [isReloading, setIsReloading] = useState(false)
   const errorCode = apiErrorCode(mutation.error)
   const shouldReload = errorCode === "ROOM_FULL" || errorCode === "ROOM_MOVE_OUTDATED"
-  const error = mutation.error && (
-    <AssignmentSaveError
-      error={
-        errorCode === "ROOM_MOVE_OUTDATED" ? new Error(t("roomGroup.outdated")) : mutation.error
-      }
-      hasMoreTerms
-    />
-  )
   const advance = () => {
     if (shouldReload) {
       setIsReloading(true)
@@ -76,7 +67,7 @@ export function LoadedRoomGroup({
         roomName={props.roomName}
         destinations={destinations}
         isPending={mutation.isPending || isReloading}
-        error={error}
+        error={mutation.error}
         reloadLabel={shouldReload ? t("roomGroup.reload") : undefined}
         onCloseAutoFocus={restoreFocus}
         onNext={advance}
@@ -94,15 +85,24 @@ export function LoadedRoomGroup({
     <RoomGroupPicker
       {...props}
       participantNames={options.participants.map(participantName).join(", ")}
-      picker={picker}
+      picker={{
+        ...picker,
+        toggleTerm: (id, isSelected) => {
+          // A stale snapshot still needs to be reloaded before it can be saved.
+          if (mutation.isPending || isReloading) return
+          if (mutation.isError && !shouldReload) mutation.reset()
+          picker.toggleTerm(id, isSelected)
+        },
+      }}
       isPending={mutation.isPending || isReloading}
       isConfirmationNeeded={hasLocks || hasExtraBeds}
-      error={error}
+      error={mutation.error}
       reloadLabel={shouldReload ? t("roomGroup.reload") : undefined}
       onClose={close}
       onCloseAutoFocus={restoreFocus}
       onToggle={(id, isChecked) => {
-        if (!shouldReload) mutation.reset()
+        if (mutation.isPending || isReloading) return
+        if (mutation.isError && !shouldReload) mutation.reset()
         picker.togglePerson(id, isChecked)
       }}
       onSubmit={advance}

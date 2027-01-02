@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react"
+import { useLayoutEffect, useRef, type RefObject } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -14,14 +14,16 @@ export function ModuleOffer({
   module,
   titleId,
   holdOpen,
+  trigger,
 }: {
   event: OrganizerEvent
   module: EventModule
   titleId: string
   holdOpen: () => () => void
+  trigger: RefObject<HTMLButtonElement | null>
 }) {
   const { t } = useTranslation("events")
-  const form = useEventModulesForm(event, module)
+  const form = useEventModulesForm(event, module, trigger)
   const button = useRef<HTMLButtonElement>(null)
   const isBusy = form.isConfirming || form.save.isPending
 
@@ -60,7 +62,7 @@ export function ModuleOffer({
       {form.isConfirming && (
         <EventModulesConfirmation
           modules={form.newModules}
-          isLocked={event.modulesLocked}
+          eventId={event.id}
           preview={form.preview.data}
           previewError={form.preview.error}
           saveError={form.save.error}

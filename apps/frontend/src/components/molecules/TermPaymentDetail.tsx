@@ -4,7 +4,7 @@ import { MoneyAmount } from "@/components/atoms/MoneyAmount"
 import type { TermPaymentCardProps } from "@/components/molecules/TermPaymentCard"
 import { TermPaymentCopyRow } from "@/components/molecules/TermPaymentCopyRow"
 import { TermPaymentRow } from "@/components/molecules/TermPaymentRow"
-import { formatDate } from "@/lib/date"
+import { formatDateInAppZone } from "@/lib/date"
 import { cn } from "@/lib/utils"
 
 type TermPaymentDetailProps = Pick<
@@ -95,7 +95,7 @@ export function TermPaymentDetail({
                   }
                 >
                   <dt className="text-muted-foreground">{t("termPayment.deadline")}</dt>
-                  <dd className="text-base">{formatDate(paymentDeadline)}</dd>
+                  <dd className="text-base">{formatDateInAppZone(paymentDeadline)}</dd>
                 </div>
               ) : null}
             </dl>

@@ -4,10 +4,14 @@ import {
   exceedsTermCapacityForTeamBed,
 } from "@/modules/applications/domain/capacity"
 import { hasUnconfirmedRoomLock } from "@/modules/events/domain/room-assignment"
+import { HealthAccessService } from "@/modules/health-access/services/health-access.service"
 import type { Team, TeamMember } from "@/modules/team/domain/team"
 import { decideTeamBed } from "@/modules/team/domain/team-bed"
 import {
   decideTeamMember,
+  hasMemberMeals,
+  memberMealsWrite,
+  planMemberMealsUpdate,
   type TeamMemberData,
   type TeamMemberInput,
 } from "@/modules/team/domain/team-member"
@@ -23,6 +27,7 @@ export class TeamService {
     private readonly access: OrganizationAccessService,
     private readonly unitOfWork: UnitOfWork,
     private readonly team: TeamRepository,
+    private readonly healthAccess: HealthAccessService,
   ) {}
 
   async list(user: Identity, eventId: string): Promise<Team> {
@@ -37,7 +42,9 @@ export class TeamService {
     return this.unitOfWork.forEvent(eventId, async (tx) => {
       const data = await this.validateMember(tx, scope, input)
       const id = await this.team.create(tx, scope, data)
-      return (await this.team.findOne(tx, scope, id))!
+      const created = (await this.team.findOne(tx, scope, id))!
+      await this.recordMealsWrite(user, organizationId, created, null, tx)
+      return created
     })
   }
 
@@ -45,7 +52,7 @@ export class TeamService {
     user: Identity,
     eventId: string,
     memberId: string,
-    input: TeamMemberInput,
+    input: TeamMemberInput & { mealsVersion?: string | null },
     confirmedRoomIds: string[] = [],
   ): Promise<TeamMember> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
@@ -53,18 +60,57 @@ export class TeamService {
     return this.unitOfWork.forEvent(eventId, async (tx) => {
       const before = await this.team.findOne(tx, scope, memberId)
       if (!before) throw this.forbidden()
-      const data = await this.validateMember(tx, scope, input)
+      const validated = await this.validateMember(tx, scope, input)
+      const meals = planMemberMealsUpdate(before, input, validated)
+      if (meals === "conflict") {
+        throw new AppException(HttpStatus.CONFLICT, "TEAM_MEMBER_CHANGED")
+      }
+      const data =
+        meals === "keep"
+          ? { ...validated, mealOptionIds: before.mealOptionIds, allergies: before.allergies }
+          : validated
       this.assertBedReleasesConfirmed(
         before.terms.filter(({ termId }) => !data.termIds.includes(termId)),
         confirmedRoomIds,
       )
       await this.team.update(tx, scope, memberId, data)
       const after = (await this.team.findOne(tx, scope, memberId))!
+      await this.recordMealsWrite(user, organizationId, after, before, tx)
       await this.team.pruneWarnings(tx, organizationId, [
         ...before.terms.map(({ termId }) => termId),
         ...after.terms.map(({ termId }) => termId),
       ])
       return after
+    })
+  }
+
+  /**
+   * The meal restrictions of one member, for the edit dialog. Opening them is the actual viewing (D-381),
+   * so it is recorded before they leave the server; a member without any shows nothing and records nothing.
+   */
+  async meals(
+    user: Identity,
+    eventId: string,
+    memberId: string,
+  ): Promise<Pick<TeamMember, "mealOptionIds" | "allergies"> & { version: string }> {
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    return this.unitOfWork.forEvent(eventId, async (tx) => {
+      const member = await this.team.findOne(tx, { eventId, organizationId }, memberId)
+      if (!member) throw this.forbidden()
+      if (hasMemberMeals(member)) {
+        await this.healthAccess.record(
+          user,
+          "VIEWED",
+          "MEALS",
+          [{ organizationId, teamMemberId: memberId, teamMemberName: member.name }],
+          tx,
+        )
+      }
+      return {
+        mealOptionIds: member.mealOptionIds,
+        allergies: member.allergies,
+        version: member.updatedAt.toISOString(),
+      }
     })
   }
 
@@ -143,6 +189,25 @@ export class TeamService {
       await this.team.setBed(tx, { organizationId }, teamMemberTermId, room.id)
       await this.team.pruneWarnings(tx, organizationId, [termId])
     })
+  }
+
+  /** Entering or changing the restrictions is recorded with the data, in the same transaction (D-326). */
+  private async recordMealsWrite(
+    user: Identity,
+    organizationId: string,
+    after: TeamMember,
+    before: TeamMember | null,
+    tx: Transaction,
+  ): Promise<void> {
+    const kind = memberMealsWrite(before, after)
+    if (!kind) return
+    await this.healthAccess.record(
+      user,
+      kind,
+      "MEALS",
+      [{ organizationId, teamMemberId: after.id, teamMemberName: after.name }],
+      tx,
+    )
   }
 
   private async validateMember(

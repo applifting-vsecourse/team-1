@@ -112,6 +112,8 @@ export interface ConfirmationApplicationProps {
     amount: string
     bankAccount: string
     variableSymbol: string
+    /** Formatted due date; `null` while it is not known. With several debts the nearest one. */
+    dueDate?: string | null
     /** One line per confirmed term with its own symbol; empty with a single confirmed term. */
     terms: { name: string; amount: string; variableSymbol: string }[]
   } | null
@@ -210,6 +212,7 @@ export function ApplicationConfirmation({
                   label: pay.termSymbol(term.name),
                   value: `${term.amount} · ${term.variableSymbol}`,
                 })),
+                ...(payment.dueDate ? [{ label: pay.dueDate, value: payment.dueDate }] : []),
               ]}
             />
           ) : null}
@@ -268,6 +271,7 @@ ApplicationConfirmation.PreviewProps = {
         amount: "4 500 Kč",
         bankAccount: "2900123456/2010",
         variableSymbol: "48000",
+        dueDate: "10. 1. 2027",
         terms: [],
       },
       confirmationUrl: "https://team-1.vsepractical.applifting.dev/apply/confirmation/preview-1",

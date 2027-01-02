@@ -314,7 +314,7 @@ assignmentTest(
       await views.evaluate((group) => group.scrollWidth - group.parentElement!.clientWidth),
     ).toBeLessThanOrEqual(0)
     const viewsBox = await views.boundingBox()
-    const printBox = await page.getByRole("button", { name: "Print overview" }).boundingBox()
+    const printBox = await page.getByRole("button", { name: "Print", exact: true }).boundingBox()
     expect(Math.abs(viewsBox!.y - printBox!.y)).toBeLessThan(3)
     await moreActions.press("Enter")
     const menu = page.getByRole("menu")

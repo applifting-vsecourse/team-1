@@ -1,4 +1,3 @@
-import { format, parseISO } from "date-fns"
 import { TriangleAlert, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -9,8 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { currentLanguage } from "@/i18n"
-import { formatDateRange } from "@/lib/date"
+import { formatDayMonth } from "@/lib/date"
 import { termLine } from "@/lib/term-label"
 
 import type { OrganizerEvent } from "@/features/events/api/events"
@@ -91,13 +89,8 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
                       {shortened.map(({ term, deadline }) => (
                         <p key={term.id}>
                           {t("paymentPeriod.shortenedDate", {
-                            range: formatDateRange(term.startsOn, term.endsOn, {
-                              shouldShowYear: true,
-                            }),
-                            date: format(
-                              parseISO(deadline),
-                              currentLanguage() === "cs" ? "d. M." : "d MMM",
-                            ),
+                            range: termLine(term),
+                            date: formatDayMonth(deadline),
                           })}
                         </p>
                       ))}
