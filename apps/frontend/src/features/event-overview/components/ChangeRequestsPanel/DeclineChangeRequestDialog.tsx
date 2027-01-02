@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -21,10 +22,12 @@ export function DeclineChangeRequestDialog({
   request,
   review,
   isDecisionDisabled,
+  hasCapacityError,
 }: {
   request: EventChangeRequest
   review: ChangeRequestReview
   isDecisionDisabled: boolean
+  hasCapacityError: boolean
 }) {
   const { t } = useTranslation("eventOverview")
   return (
@@ -46,6 +49,17 @@ export function DeclineChangeRequestDialog({
           onChange={review.setReason}
         />
         <p className="text-sm text-muted-foreground">{t("changeRequests.reasonHint")}</p>
+        {hasCapacityError && (
+          <Alert variant="destructive">
+            <AlertTitle>{t("capacity.loadFailed")}</AlertTitle>
+            <AlertDescription>
+              {t("changeRequests.retryCapacity", {
+                back: t("changeRequests.backToRequest"),
+                refresh: t("changeRequests.refresh"),
+              })}
+            </AlertDescription>
+          </Alert>
+        )}
         <DialogFooter>
           <Button
             variant="outline"

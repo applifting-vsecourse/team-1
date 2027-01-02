@@ -410,6 +410,7 @@
     "reject": "Zamítnout žádost",
     "rejected": "Žádost byla zamítnuta",
     "requested": "Požadavek",
+    "retryCapacity": "Zvolte „{{back}}“ a poté „{{refresh}}“.",
     "review": "Posoudit žádost",
     "reviewTitle": "Posoudit žádost: {{name}}",
     "reviewedDate": "Vyřízeno {{date}}",

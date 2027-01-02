@@ -173,6 +173,7 @@ export function ChangeRequestReviewDialog({
               request={request}
               review={review}
               isDecisionDisabled={isDecisionDisabled}
+              hasCapacityError={state === "error"}
             />
           )}
         </DialogContent>

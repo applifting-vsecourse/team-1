@@ -210,7 +210,7 @@ describe("ChangeRequestsPanel", () => {
     })
   })
 
-  it("blocks an open decline confirmation when a capacity refresh on tab focus fails", async () => {
+  it("explains how to retry a failed capacity refresh in the open decline confirmation", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     renderTestRoute(
       <QueryClientProvider client={client}>
@@ -232,8 +232,12 @@ describe("ChangeRequestsPanel", () => {
     focusManager.setFocused(false)
     focusManager.setFocused(true)
     await waitFor(() => expect(submit).toBeDisabled())
+    expect(confirmation.queryByRole("alert")).not.toBeInTheDocument()
     refresh.reject(new Error("offline"))
-    await screen.findByText("Capacity could not be loaded")
+    const alert = await confirmation.findByRole("alert")
+    expect(alert).toBeVisible()
+    expect(alert).toHaveTextContent("Capacity could not be loaded")
+    expect(alert).toHaveTextContent("Select “Back to request”, then “Refresh request”.")
     expect(submit).toBeDisabled()
     await user.click(submit)
     expect(patch).not.toHaveBeenCalled()
@@ -242,8 +246,10 @@ describe("ChangeRequestsPanel", () => {
     await user.click(screen.getByRole("button", { name: "Refresh request" }))
     await screen.findByText(/1 free bed/)
     await user.click(screen.getByRole("button", { name: "Decline request" }))
-    expect(screen.getByRole("textbox")).toHaveValue("Please contact us")
-    expect(screen.getByRole("button", { name: "Decline request" })).toBeEnabled()
+    const reopened = within(screen.getByRole("dialog", { name: "Decline request" }))
+    expect(reopened.queryByRole("alert")).not.toBeInTheDocument()
+    expect(reopened.getByRole("textbox")).toHaveValue("Please contact us")
+    expect(reopened.getByRole("button", { name: "Decline request" })).toBeEnabled()
   })
 
   it("sends the entered rejection reason", async () => {

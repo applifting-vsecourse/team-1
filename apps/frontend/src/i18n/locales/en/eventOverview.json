@@ -410,6 +410,7 @@
     "reject": "Decline request",
     "rejected": "Request declined",
     "requested": "Request",
+    "retryCapacity": "Select “{{back}}”, then “{{refresh}}”.",
     "review": "Review request",
     "reviewTitle": "Review request: {{name}}",
     "reviewedDate": "Reviewed {{date}}",
