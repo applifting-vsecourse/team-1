@@ -43,6 +43,7 @@ export const teamMemberSchema = z.object({
 export type TeamMember = z.infer<typeof teamMemberSchema>
 
 const memberMealsSchema = z.object({
+  version: z.string().min(1),
   mealOptionIds: z.array(z.string()),
   allergies: z.string().nullable(),
 })
@@ -71,6 +72,8 @@ export type TeamMemberInput = {
   allergies: string
 }
 
+export type TeamMemberUpdate = TeamMemberInput & { mealsVersion: string | null | undefined }
+
 const teamPath = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}/team`
 
 /** `GET /api/organizer/events/:eventId/team` — the members by name and the terms they can join. */
@@ -91,7 +94,10 @@ export const teamMemberMealsQueryOptions = (eventId: string, memberId: string, o
     queryFn: async ({ signal }) =>
       memberMealsSchema.parse(
         await api
-          .get(`${teamPath(eventId)}/${encodeURIComponent(memberId)}/meals`, { signal })
+          .get(`${teamPath(eventId)}/${encodeURIComponent(memberId)}/meals`, {
+            signal,
+            cache: "no-store",
+          })
           .json(),
       ),
     // One opening is one viewing: no refetch on a list invalidation or a focus, none once the data are held.
@@ -111,11 +117,17 @@ export async function createTeamMember(
 export async function updateTeamMember(
   eventId: string,
   memberId: string,
-  input: TeamMemberInput,
+  input: TeamMemberUpdate,
   confirmedRoomIds: string[] = [],
 ): Promise<TeamMember> {
-  // The dialog read the stored restrictions before it showed the form, so the server may overwrite them.
-  const json = { ...input, mealsKnown: true, ...(confirmedRoomIds.length && { confirmedRoomIds }) }
+  const { mealsVersion, mealOptionIds, allergies, ...details } = input
+  const json = {
+    ...details,
+    // Older servers reject this field. Without it they would clear restrictions on a contact-only edit.
+    mealsVersion: mealsVersion ?? null,
+    ...(mealsVersion !== undefined && { mealOptionIds, allergies }),
+    ...(confirmedRoomIds.length && { confirmedRoomIds }),
+  }
   return teamMemberSchema.parse(
     await api.patch(`${teamPath(eventId)}/${encodeURIComponent(memberId)}`, { json }).json(),
   )

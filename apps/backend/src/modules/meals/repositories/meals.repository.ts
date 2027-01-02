@@ -258,15 +258,16 @@ export class MealsRepository {
     return rows.map(({ id }) => id)
   }
 
-  /** The members of the organizing team who have one of the options ticked. */
-  async teamMembersWithMealOptions(
+  // Renames and cascading deletes bypass the member update, so invalidate open meal editors here.
+  async touchTeamMembersWithMealOptions(
     tx: Transaction,
     organizationId: string,
     eventId: string,
     optionIds: string[],
   ): Promise<{ id: string; name: string }[]> {
-    return prismaTransaction(tx).teamMember.findMany({
+    return prismaTransaction(tx).teamMember.updateManyAndReturn({
       where: { organizationId, eventId, mealOptions: { some: { id: { in: optionIds } } } },
+      data: { updatedAt: new Date() },
       select: { id: true, name: true },
     })
   }

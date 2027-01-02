@@ -2,6 +2,7 @@ import {
   TeamBedRequestDto,
   TeamMemberRequestDto,
   TeamRoomLockConfirmationDto,
+  UpdateTeamMemberRequestDto,
 } from "@/modules/team/controllers/dto/team.request.dto"
 import {
   TeamMemberMealsResponseDto,
@@ -17,6 +18,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   Param,
   Patch,
@@ -55,6 +57,7 @@ export class TeamController {
   }
 
   @Get(":memberId/meals")
+  @Header("Cache-Control", "private, no-store")
   @ApiOperation({
     summary: "Meal restrictions of a member for the edit dialog; the viewing is recorded",
   })
@@ -69,12 +72,16 @@ export class TeamController {
 
   @Patch(":memberId")
   @ApiOperation({ summary: "Edit a member; a term left takes the member's bed in it away" })
+  @ApiResponse({
+    status: 409,
+    description: "TEAM_MEMBER_CHANGED if restrictions were not read or the member changed",
+  })
   @ApiResponse({ status: 200, type: TeamMemberResponseDto })
   async update(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("memberId") memberId: string,
-    @Body() body: TeamMemberRequestDto,
+    @Body() body: UpdateTeamMemberRequestDto,
   ): Promise<TeamMemberResponseDto> {
     return TeamMemberResponseDto.fromDomain(
       await this.team.update(user, eventId, memberId, body, body.confirmedRoomIds),

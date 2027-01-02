@@ -4,16 +4,14 @@ import {
   exceedsTermCapacityForTeamBed,
 } from "@/modules/applications/domain/capacity"
 import { hasUnconfirmedRoomLock } from "@/modules/events/domain/room-assignment"
-import {
-  hasMealRestriction,
-  mealsWrite,
-  type HealthAccessKind,
-} from "@/modules/health-access/domain/health-access"
 import { HealthAccessService } from "@/modules/health-access/services/health-access.service"
 import type { Team, TeamMember } from "@/modules/team/domain/team"
 import { decideTeamBed } from "@/modules/team/domain/team-bed"
 import {
   decideTeamMember,
+  hasMemberMeals,
+  memberMealsWrite,
+  planMemberMealsUpdate,
   type TeamMemberData,
   type TeamMemberInput,
 } from "@/modules/team/domain/team-member"
@@ -54,7 +52,7 @@ export class TeamService {
     user: Identity,
     eventId: string,
     memberId: string,
-    input: TeamMemberInput,
+    input: TeamMemberInput & { mealsVersion?: string | null },
     confirmedRoomIds: string[] = [],
   ): Promise<TeamMember> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
@@ -63,10 +61,14 @@ export class TeamService {
       const before = await this.team.findOne(tx, scope, memberId)
       if (!before) throw this.forbidden()
       const validated = await this.validateMember(tx, scope, input)
-      // A form that never saw the stored restrictions (an older client, a list without them) must not clear them.
-      const data = input.mealsKnown
-        ? validated
-        : { ...validated, mealOptionIds: before.mealOptionIds, allergies: before.allergies }
+      const meals = planMemberMealsUpdate(before, input, validated)
+      if (meals === "conflict") {
+        throw new AppException(HttpStatus.CONFLICT, "TEAM_MEMBER_CHANGED")
+      }
+      const data =
+        meals === "keep"
+          ? { ...validated, mealOptionIds: before.mealOptionIds, allergies: before.allergies }
+          : validated
       this.assertBedReleasesConfirmed(
         before.terms.filter(({ termId }) => !data.termIds.includes(termId)),
         confirmedRoomIds,
@@ -90,18 +92,12 @@ export class TeamService {
     user: Identity,
     eventId: string,
     memberId: string,
-  ): Promise<Pick<TeamMember, "mealOptionIds" | "allergies">> {
+  ): Promise<Pick<TeamMember, "mealOptionIds" | "allergies"> & { version: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     return this.unitOfWork.forEvent(eventId, async (tx) => {
       const member = await this.team.findOne(tx, { eventId, organizationId }, memberId)
       if (!member) throw this.forbidden()
-      if (
-        hasMealRestriction({
-          optionIds: member.mealOptionIds,
-          allergies: member.allergies,
-          specialRequest: null,
-        })
-      ) {
+      if (hasMemberMeals(member)) {
         await this.healthAccess.record(
           user,
           "VIEWED",
@@ -110,7 +106,11 @@ export class TeamService {
           tx,
         )
       }
-      return { mealOptionIds: member.mealOptionIds, allergies: member.allergies }
+      return {
+        mealOptionIds: member.mealOptionIds,
+        allergies: member.allergies,
+        version: member.updatedAt.toISOString(),
+      }
     })
   }
 
@@ -199,16 +199,7 @@ export class TeamService {
     before: TeamMember | null,
     tx: Transaction,
   ): Promise<void> {
-    const fields = (member: TeamMember) => ({
-      optionIds: member.mealOptionIds,
-      allergies: member.allergies,
-      specialRequest: null,
-      noRestrictions: false,
-    })
-    const kind: HealthAccessKind | null = mealsWrite(
-      before ? fields(before) : { ...fields(after), optionIds: [], allergies: null },
-      fields(after),
-    )
+    const kind = memberMealsWrite(before, after)
     if (!kind) return
     await this.healthAccess.record(
       user,

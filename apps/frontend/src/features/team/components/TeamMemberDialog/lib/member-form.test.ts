@@ -49,7 +49,11 @@ describe("member defaults", () => {
       hasMealRestriction: true,
       terms: [],
     }
-    const defaults = memberDefaults(member, undefined, { mealOptionIds: ["o1"], allergies: "nuts" })
+    const defaults = memberDefaults(member, undefined, {
+      mealOptionIds: ["o1"],
+      allergies: "nuts",
+      version: "v1",
+    })
     expect(defaults.mealOptionIds).toEqual(["o1"])
     expect(defaults.allergies).toBe("nuts")
     expect(memberDefaults(member).allergies).toBe("")

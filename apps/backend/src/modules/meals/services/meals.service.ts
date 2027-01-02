@@ -87,7 +87,7 @@ export class MealsService {
         : []
       // Removing an option takes it from the team members who had it ticked, with no edit of the member.
       const affectedMembers = changedIds.length
-        ? await this.meals.teamMembersWithMealOptions(tx, organizationId, eventId, changedIds)
+        ? await this.meals.touchTeamMembersWithMealOptions(tx, organizationId, eventId, changedIds)
         : []
       await this.meals.replaceOptions(tx, organizationId, eventId, options, removedIds)
       await this.access.record(

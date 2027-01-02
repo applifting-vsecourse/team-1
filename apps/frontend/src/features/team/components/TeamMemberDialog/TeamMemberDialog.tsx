@@ -15,7 +15,6 @@ import {
 import { Form } from "@/components/ui/form"
 
 import type { TeamMealOption, TeamMember, TeamTerm } from "@/features/team/api/team"
-import { useMemberMeals } from "@/features/team/components/TeamMemberDialog/hooks/useMemberMeals"
 import { useTeamMemberForm } from "@/features/team/components/TeamMemberDialog/hooks/useTeamMemberForm"
 import { TeamMemberFields } from "@/features/team/components/TeamMemberDialog/TeamMemberFields"
 import { TeamRoomLockNotice } from "@/features/team/components/TeamRoomLockNotice"
@@ -40,16 +39,13 @@ export function TeamMemberDialog({
   onClose,
 }: TeamMemberDialogProps) {
   const { t } = useTranslation(["team", "common"])
-  // The restrictions are read after the dialog opens, and the form stays mounted meanwhile: whatever the
-  // organizer typed is not lost when they arrive.
-  const mealsRead = useMemberMeals(eventId, member)
-  const { form, submit, error, isPending, affectedRooms, submitLabel } = useTeamMemberForm({
-    eventId,
-    terms,
-    member,
-    meals: mealsRead.meals,
-    onSaved: onClose,
-  })
+  const { form, submit, error, isPending, affectedRooms, submitLabel, mealsRead } =
+    useTeamMemberForm({
+      eventId,
+      terms,
+      member,
+      onSaved: onClose,
+    })
 
   return (
     <Dialog

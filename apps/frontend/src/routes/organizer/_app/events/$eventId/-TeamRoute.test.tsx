@@ -11,6 +11,8 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { notify } from "@/lib/notify"
 import { Route } from "@/routes/organizer/_app/events/$eventId/team"
 
+import { teamMemberSchema } from "@/features/team/api/team"
+
 const terms = [
   { id: "t1", name: "Letní týden", startsOn: "2027-07-03", endsOn: "2027-07-10" },
   { id: "t2", name: null, startsOn: "2027-07-17", endsOn: "2027-07-24" },
@@ -67,9 +69,12 @@ function renderTeam(members: unknown[] = [jana], log: unknown = emptyLog) {
       return new Response(JSON.stringify(log), { headers: { "Content-Type": "application/json" } })
     }
     if (request.url.includes("/meals")) {
-      return new Response(JSON.stringify({ mealOptionIds: [], allergies: "Ořechy" }), {
-        headers: { "Content-Type": "application/json" },
-      })
+      return new Response(
+        JSON.stringify({ mealOptionIds: [], allergies: "Ořechy", version: "v1" }),
+        {
+          headers: { "Content-Type": "application/json" },
+        },
+      )
     }
     return new Response(JSON.stringify({ terms, members: listed }), {
       headers: { "Content-Type": "application/json" },
@@ -84,6 +89,7 @@ function renderTeam(members: unknown[] = [jana], log: unknown = emptyLog) {
 }
 
 afterEach(() => {
+  focusManager.setFocused(undefined)
   onlineManager.setOnline(true)
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -162,6 +168,7 @@ describe("Organizing team section", () => {
     )
     const dialog = await screen.findByRole("dialog", { name: "Access to health data" })
     expect(await within(dialog).findAllByText("Viewed: meal restriction")).toHaveLength(20)
+    expect(within(dialog).getByText("1–20 / 21")).toBeInTheDocument()
     expect(within(dialog).queryByText(/Entries: 21/)).not.toBeInTheDocument()
     expect(within(dialog).getByText("Zdravotnice")).toBeInTheDocument()
   })
@@ -198,6 +205,16 @@ describe("Organizing team section", () => {
     expect(within(dialog).getByText(/Eva Malá/)).toBeInTheDocument()
   })
 
+  it("rejects a legacy list entry instead of assuming it has no restrictions", () => {
+    const legacy = {
+      ...jana,
+      hasMealRestriction: undefined,
+      mealOptionIds: [],
+      allergies: "Ořechy",
+    }
+    expect(teamMemberSchema.safeParse(legacy).success).toBe(false)
+  })
+
   it("reads the restrictions only when the edit dialog of a member who has them opens", async () => {
     renderTeam([{ ...jana, hasMealRestriction: true }])
     await screen.findByRole("table", { name: "Organizing team" })
@@ -220,9 +237,18 @@ describe("Organizing team section", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(sent[0]).toMatchObject({
       method: "PATCH",
-      body: { allergies: "Ořechy", mealsKnown: true },
+      body: { phone: "+420 777 000 111" },
     })
+    expect(sent[0]?.body).not.toHaveProperty("allergies")
+    expect(sent[0]?.body).not.toHaveProperty("mealOptionIds")
     expect(fetched.filter((url) => url.includes("/team/m1/meals"))).toHaveLength(1)
+
+    await userEvent.click(screen.getByRole("button", { name: "Edit member Jana Nováková" }))
+    await userEvent.clear(await screen.findByDisplayValue("Ořechy"))
+    await userEvent.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(sent[1]).toMatchObject({ body: { allergies: "", mealsVersion: "v1" } })
+    expect(fetched.filter((url) => url.includes("/team/m1/meals"))).toHaveLength(2)
   })
 
   it("keeps what was typed when the restrictions turn up while the dialog is open", async () => {
@@ -238,6 +264,44 @@ describe("Organizing team section", () => {
     focusManager.setFocused(true)
     expect(await within(dialog).findByDisplayValue("Ořechy")).toBeInTheDocument()
     expect(within(dialog).getByLabelText(/Phone/)).toHaveValue("+420 777 000 111")
+  })
+
+  it("does not count saving the first restriction as viewing it", async () => {
+    renderTeam()
+    await userEvent.click(await screen.findByRole("button", { name: "Edit member Jana Nováková" }))
+    await userEvent.type(screen.getByLabelText(/Allergies/), "Ořechy")
+    listed = [{ ...jana, hasMealRestriction: true }]
+    await userEvent.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(sent[0]).toMatchObject({ body: { allergies: "Ořechy", mealsVersion: null } })
+    expect(fetched.some((url) => url.includes("/meals"))).toBe(false)
+  })
+
+  it("does not authorize clearing a restriction it never loaded when saving contact details", async () => {
+    renderTeam()
+    await userEvent.click(await screen.findByRole("button", { name: "Edit member Jana Nováková" }))
+    await userEvent.type(screen.getByLabelText(/Phone/), "9")
+    await userEvent.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(sent[0]?.body).toMatchObject({ mealsVersion: null })
+    expect(sent[0]?.body).not.toHaveProperty("allergies")
+    expect(sent[0]?.body).not.toHaveProperty("mealOptionIds")
+  })
+
+  it("keeps a draft first allergy separate from a concurrent entry on refresh", async () => {
+    renderTeam()
+    await userEvent.click(await screen.findByRole("button", { name: "Edit member Jana Nováková" }))
+    await userEvent.type(screen.getByLabelText(/Allergies/), "Celer")
+    listed = [{ ...jana, hasMealRestriction: true, name: "Jana Změněná" }]
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+    await screen.findByText("Jana Změněná")
+    expect(screen.getByLabelText(/Allergies/)).toHaveValue("Celer")
+    await userEvent.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() =>
+      expect(sent[0]?.body).toMatchObject({ allergies: "Celer", mealsVersion: null }),
+    )
+    expect(fetched.some((url) => url.includes("/meals"))).toBe(false)
   })
 
   it("does not read anything for a member without restrictions", async () => {

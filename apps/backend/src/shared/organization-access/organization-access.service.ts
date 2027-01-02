@@ -51,7 +51,7 @@ export class OrganizationAccessService {
   ): Promise<{ organizationId: string }> {
     const organizationId = await this.repository.findTeamMemberOrganizationId(teamMemberId)
     // Same status and body as a member of another organization, so the answer never says whether the id exists.
-    if (!organizationId) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    if (!organizationId) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Forbidden")
     await this.assertCanAccessOrganization(user, organizationId)
     return { organizationId }
   }

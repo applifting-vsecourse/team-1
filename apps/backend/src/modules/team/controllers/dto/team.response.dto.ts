@@ -1,4 +1,5 @@
 import type { Team, TeamMember, TeamMemberStay } from "@/modules/team/domain/team"
+import { hasMemberMeals } from "@/modules/team/domain/team-member"
 import { Gender } from "@/shared/domain/gender"
 import { ApiProperty } from "@nestjs/swagger"
 
@@ -37,12 +38,21 @@ export class TeamMemberResponseDto {
   @ApiProperty({ type: [TeamMemberStayDto] }) terms!: TeamMemberStay[]
 
   static fromDomain(member: TeamMember): TeamMemberResponseDto {
-    const { mealOptionIds, allergies, ...rest } = member
-    return { ...rest, hasMealRestriction: mealOptionIds.length > 0 || allergies !== null }
+    return {
+      id: member.id,
+      name: member.name,
+      function: member.function,
+      email: member.email,
+      phone: member.phone,
+      gender: member.gender,
+      terms: member.terms,
+      hasMealRestriction: hasMemberMeals(member),
+    }
   }
 }
 
 export class TeamMemberMealsResponseDto {
+  @ApiProperty() version!: string
   @ApiProperty({ type: [String] }) mealOptionIds!: string[]
   @ApiProperty({ nullable: true, type: String }) allergies!: string | null
 }

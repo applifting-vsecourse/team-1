@@ -11,19 +11,19 @@ import {
  * Reads the meal restrictions of an edited member, which the server records as viewed. The opening of the dialog is
  * one viewing: the read has its own key and is never refetched, so saving the form does not record a second one.
  */
-export function useMemberMeals(eventId: string, member: TeamMember | null) {
+export function useMemberMeals(eventId: string, member: TeamMember | null, isEnabled: boolean) {
   const openingId = useId()
-  const hasRestriction = Boolean(member?.hasMealRestriction)
+  const shouldRead = Boolean(member?.hasMealRestriction) && isEnabled
   const query = useQuery({
     ...teamMemberMealsQueryOptions(eventId, member?.id ?? "", openingId),
-    enabled: hasRestriction,
+    enabled: shouldRead,
   })
   const meals: TeamMemberMeals | undefined = query.data
   return {
     meals,
     /** The member has restrictions the form does not hold yet: it must not be saved without them. */
-    isMissing: hasRestriction && !meals,
-    error: hasRestriction && !meals ? query.error : null,
+    isMissing: shouldRead && !meals,
+    error: shouldRead && !meals ? query.error : null,
     retry: () => void query.refetch(),
   }
 }
