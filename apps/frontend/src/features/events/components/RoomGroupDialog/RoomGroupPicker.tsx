@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
+import { AssignmentSaveError } from "@/features/events/components/AssignmentSaveError"
 import type { RoomGroupSteps } from "@/features/events/components/RoomGroupDialog/hooks/useRoomGroupSteps"
 import { RoomGroupStepsContent } from "@/features/events/components/RoomGroupDialog/RoomGroupStepsContent"
 import { RoomGroupSummary } from "@/features/events/components/RoomGroupDialog/RoomGroupSummary"
@@ -43,7 +44,7 @@ export function RoomGroupPicker({
   isConfirmationNeeded: boolean
   onToggle: (id: string, value: boolean) => void
   onSubmit: () => void
-  error: React.ReactNode
+  error: Error | null
   reloadLabel?: string
 }) {
   const { t } = useTranslation(["events", "common"])
@@ -71,7 +72,12 @@ export function RoomGroupPicker({
           onToggle={onToggle}
         />
         <div className="shrink-0 space-y-3 border-t border-border pt-3">
-          {isChoosingPeople && error}
+          {isChoosingPeople && error && (
+            <AssignmentSaveError
+              error={error}
+              hasMoreTerms
+            />
+          )}
           <RoomGroupSummary
             destinations={destinations}
             termCount={selectedTerms.size}

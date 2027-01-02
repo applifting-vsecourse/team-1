@@ -23,6 +23,7 @@ const stored: StoredEvent = {
   evaluationModePending: false,
   setupCompleted: false,
   registrationScheduleChanged: false,
+  registrationLaunchBackfilled: false,
   scheduledRegistrationAt: null,
   registrationLaunchedAt: new Date("2027-01-01T10:00:00Z"),
   registrationPausedAt: null,

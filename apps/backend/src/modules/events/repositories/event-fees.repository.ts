@@ -1,4 +1,5 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { Prisma } from "@/generated/prisma/client"
 import { FeeApplication, FeeSnapshot, FeeTerm } from "@/modules/applications/domain/event-fee"
 import { EventModules } from "@/modules/events/domain/event-modules"
 import { Injectable } from "@nestjs/common"
@@ -23,6 +24,20 @@ type ApplicationTermFacts = {
   eventId: string
   terms: FeeTerm[]
 }
+
+// Mirror wasConfirmed before loading the full history needed to date cancellations.
+const confirmedTerm = {
+  OR: [
+    { status: { in: ["CONFIRMED", "ARCHIVED"] } },
+    {
+      statusChanges: {
+        some: {
+          OR: [{ toStatus: "CONFIRMED" }, { fromStatus: { in: ["CONFIRMED", "ARCHIVED"] } }],
+        },
+      },
+    },
+  ],
+} satisfies Prisma.ApplicationTermWhereInput
 
 type ApplicationIdentity = Omit<FeeApplication, "terms">
 
@@ -80,11 +95,12 @@ export class EventFeesRepository {
   async findApplicationTermFacts(eventIds: string[]): Promise<ApplicationTermFacts[]> {
     if (eventIds.length === 0) return []
     const applications = await this.prisma.application.findMany({
-      where: { eventId: { in: eventIds } },
+      where: { eventId: { in: eventIds }, terms: { some: confirmedTerm } },
       select: {
         id: true,
         eventId: true,
         terms: {
+          where: confirmedTerm,
           select: {
             status: true,
             term: { select: { startsOn: true, cancelledAt: true } },
