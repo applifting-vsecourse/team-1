@@ -34,6 +34,10 @@
     "phone": "Telefon",
     "phonePlaceholder": "Např. +420 777 123 456",
     "saving": "Ukládám…",
+    "steps": {
+      "personal": "Osobní údaje",
+      "stay": "Termíny a strava"
+    },
     "submitAdd": "Přidat člena",
     "submitEdit": "Uložit",
     "terms": "Termíny"

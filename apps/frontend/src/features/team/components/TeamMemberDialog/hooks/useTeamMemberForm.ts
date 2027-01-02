@@ -7,6 +7,7 @@ import { notify } from "@/lib/notify"
 
 import type { TeamMember, TeamTerm } from "@/features/team/api/team"
 import { useMemberMeals } from "@/features/team/components/TeamMemberDialog/hooks/useMemberMeals"
+import { useMemberSteps } from "@/features/team/components/TeamMemberDialog/hooks/useMemberSteps"
 import {
   createMemberSchema,
   memberDefaults,
@@ -16,7 +17,7 @@ import {
 import { useCreateTeamMember, useUpdateTeamMember } from "@/features/team/hooks/useTeamMutations"
 import { lockedMemberRooms } from "@/features/team/lib/locked-member-rooms"
 
-/** The form of a new or edited member and the locked rooms the edit takes them out of. */
+/** The form of a new or edited member, its two steps and the locked rooms the edit takes them out of. */
 export function useTeamMemberForm({
   eventId,
   terms,
@@ -42,18 +43,21 @@ export function useTeamMemberForm({
   // A refresh must not attach another organizer's new version to a first entry already being typed.
   const mealsRead = useMemberMeals(eventId, member, !hasMealEdits && !update.isPending)
   const { meals } = mealsRead
-  const { resetField } = form
+  const { register, resetField } = form
   useEffect(() => {
     if (!meals) return
+    // `resetField` skips a field it does not know, and step 2 may not have been shown yet.
+    register("mealOptionIds")
+    register("allergies")
     resetField("mealOptionIds", { defaultValue: meals.mealOptionIds })
     resetField("allergies", { defaultValue: meals.allergies ?? "" })
-  }, [meals, resetField])
+  }, [meals, register, resetField])
 
   const selectedTermIds = useWatch({ control: form.control, name: "termIds" })
   const lockedRooms = (termIds: string[]) =>
     lockedMemberRooms(member?.terms.filter(({ termId }) => !termIds.includes(termId)) ?? [])
 
-  const onSubmit = (values: MemberFormValues) => {
+  const save = (values: MemberFormValues) => {
     if (mealsRead.isMissing) return
     const input = toMemberInput(values)
     const onSuccess = () => {
@@ -69,6 +73,16 @@ export function useTeamMemberForm({
     }
   }
 
+  const { step, setStep, canSave, submit } = useMemberSteps({
+    form,
+    isEditing: member !== null,
+    save,
+  })
+  const goBack = () => {
+    mutation.reset()
+    setStep(1)
+  }
+
   const affectedRooms = lockedRooms(selectedTermIds)
   const submitLabel = affectedRooms.length
     ? "form.confirmLockedEdit"
@@ -79,7 +93,11 @@ export function useTeamMemberForm({
   return {
     mealsRead,
     form,
-    submit: form.handleSubmit(onSubmit),
+    submit,
+    step,
+    setStep,
+    goBack,
+    canSave,
     error: mutation.error,
     isPending: mutation.isPending,
     affectedRooms,

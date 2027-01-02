@@ -34,6 +34,10 @@
     "phone": "Phone",
     "phonePlaceholder": "E.g. +420 777 123 456",
     "saving": "Saving…",
+    "steps": {
+      "personal": "Personal details",
+      "stay": "Terms and meals"
+    },
     "submitAdd": "Add member",
     "submitEdit": "Save",
     "terms": "Terms"
