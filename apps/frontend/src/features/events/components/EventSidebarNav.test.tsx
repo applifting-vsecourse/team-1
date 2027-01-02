@@ -256,7 +256,7 @@ describe("EventSidebarNav", () => {
       await user.click(confirm)
       await waitFor(() => expect(confirm).toBeDisabled())
       if (state === "unmounted") {
-        const notifyError = vi.spyOn(notify, "error").mockImplementation(() => undefined)
+        const notifyError = vi.spyOn(notify, "error").mockReturnValue("save-failed")
         view.unmount()
         save.resolve(Response.json({}, { status: 409 }))
         await waitFor(() => expect(notifyError).toHaveBeenCalledWith("Could not save the modules"))
