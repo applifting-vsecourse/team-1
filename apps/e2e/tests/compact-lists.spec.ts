@@ -30,6 +30,22 @@ async function disclose(button: Locator, touch: boolean) {
   await expect(button).toHaveAttribute("aria-expanded", "true")
 }
 
+async function checkParticipantPreview(page: Page, row: Locator, trigger: Locator, touch: boolean) {
+  const gender = row.getByRole("button", { name: "Woman", exact: true })
+  await expect(gender.getByRole("img", { name: "Woman", exact: true })).toBeVisible()
+  await expect(trigger).toHaveAccessibleDescription("Woman")
+  if (touch) await gender.tap()
+  else {
+    await trigger.focus()
+    await page.keyboard.press("Shift+Tab")
+    await expect(gender).toBeFocused()
+  }
+  await expect(page.getByRole("tooltip")).toHaveText("Woman")
+  await expect(trigger).toHaveAttribute("aria-expanded", "false")
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("tooltip")).toBeHidden()
+}
+
 async function clickCoveredPlace(page: Page, place: Locator, touch: boolean) {
   await place.scrollIntoViewIfNeeded()
   // Use physical coordinates because the disclosure covers the departure place.
@@ -146,6 +162,7 @@ for (const viewport of [
       const trigger = row.getByRole("button", { name: /^Participants · / })
       const actions = row.getByRole("button", { name: `Actions for ${participant}`, exact: true })
       await expectFitsViewport(page, row, menu, trigger)
+      await checkParticipantPreview(page, row, trigger, touch)
       if (touch) {
         const term = page.getByRole("combobox", { name: "Term" })
         const add = page.getByRole("button", { name: "Add room", exact: true })
@@ -184,6 +201,7 @@ for (const viewport of [
       const beds = card.getByRole("button", { name: `Beds · ${room.name} ·` })
       const person = card.locator("ul").getByRole("link", { name: participant, exact: true })
       await expectFitsViewport(page, beds)
+      await checkParticipantPreview(page, card, beds, touch)
       if (count > 1) await expect(beds).toContainText(`+${count - 1}`)
       else await expect(beds).toHaveText(participant)
       await expect(person).toBeHidden()

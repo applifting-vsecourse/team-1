@@ -9,6 +9,7 @@ import type {
   AssignmentSteps,
   AssignRoomDialogProps,
 } from "@/features/events/components/AssignRoomDialog/hooks/useAssignRoomSteps"
+import { ParticipantGenderIcon } from "@/features/events/components/ParticipantGenderIcon"
 import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
 import { termLine } from "@/features/events/lib/room-assignment-terms"
 
@@ -21,7 +22,7 @@ export function AssignmentStepContent({
   rooms,
 }: Pick<AssignRoomDialogProps, "target" | "term" | "rooms"> & { steps: AssignmentSteps }) {
   const { t } = useTranslation("events")
-  const { genderLabel, statusLabel, roomTitle } = useAssignmentLabels()
+  const { statusLabel, roomTitle } = useAssignmentLabels()
   const { selection, isChoosingTerms, isRoomStep } = steps
   const { selected, current, options, isMove } = selection
   const { contentRef, listRef, termsRef } = useAssignmentScroll(
@@ -48,13 +49,16 @@ export function AssignmentStepContent({
           isMove && "rounded-md",
         )}
       >
-        <span className="text-sm font-medium break-words">{target.name}</span>
+        <span className="flex items-center gap-2 text-sm font-medium">
+          <ParticipantGenderIcon gender={target.gender} />
+          <span className="min-w-0 wrap-anywhere">{target.name}</span>
+        </span>
         <span className="text-sm text-muted-foreground">
           {isChoosingTerms ? (
             termLine(term) + " · " + current?.name + " → " + selected?.name
           ) : (
             <>
-              {genderLabel(target.gender)} · {statusLabel(target.status)}
+              {statusLabel(target.status)}
               {current ? ` · ${t("roomAssignments.nowIn", { room: roomTitle(current) })}` : ""}
             </>
           )}
