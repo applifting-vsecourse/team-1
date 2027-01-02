@@ -14,7 +14,6 @@ type Summary = {
   capacity: number | null
   exceededBy: number
   exceededByNextChoice: number
-  absent: { applicationId: string; reason: string; at: string | null }[]
 }
 type TermListing = { termId: string; transports: Summary[] }
 type Listing = { terms: TermListing[] }
@@ -451,17 +450,9 @@ describe("transport (integration)", () => {
         capacity: null,
         exceededBy: 0,
         exceededByNextChoice: 0,
-        absent: [],
       })
       expect((await edit(added.id, { ...ride, capacity: 1 })).status).toBe(204)
-      expect(
-        listed.absent.map(({ applicationId, reason, at }) => [applicationId, reason, at]),
-      ).toEqual([
-        [late.id, "LATE_ARRIVAL", "2037-07-13T09:00"],
-        [own.id, "OWN_TRANSPORT", null],
-        [none.id, "NOT_CHOSEN", null],
-      ])
-      expect(listed.absent[0]).not.toHaveProperty("phone")
+      expect(listed).not.toHaveProperty("absent")
       const participants = (query: string): Promise<Participants> =>
         send(`${base()}/${added.id}/participants${query}`, organizer).then((response) =>
           response.json(),
@@ -469,9 +460,13 @@ describe("transport (integration)", () => {
       // The people who will not be on the ride, with phones, are for the printed list only.
       const printed = await participants("?forPrint=true")
       expect(printed).toMatchObject({ capacity: 1, taken: 2, exceededBy: 1 })
-      expect(printed.absent.map(({ applicationId }) => applicationId)).toEqual(
-        listed.absent.map(({ applicationId }) => applicationId),
-      )
+      expect(
+        printed.absent.map(({ applicationId, reason, at }) => [applicationId, reason, at]),
+      ).toEqual([
+        [late.id, "LATE_ARRIVAL", "2037-07-13T09:00"],
+        [own.id, "OWN_TRANSPORT", null],
+        [none.id, "NOT_CHOSEN", null],
+      ])
       expect(printed.absent[0]).toHaveProperty("phone")
       expect(await participants("")).toMatchObject({ capacity: 1, exceededBy: 1, absent: [] })
       // Once the term is over there is nothing to solve: no warning anywhere.
