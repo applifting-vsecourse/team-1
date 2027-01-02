@@ -24,25 +24,29 @@ export function TeamMealsField({
     <FormField
       control={form.control}
       name="mealOptionIds"
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel className={FIELD_LABEL_CLASS}>{t("form.meals")}</FormLabel>
-          <div className="flex flex-col">
-            {mealOptions.map((option) => (
-              <CheckboxRow
-                key={option.id}
-                id={`team-meal-${option.id}`}
-                label={option.name}
-                checked={field.value.includes(option.id)}
-                disabled={isPending}
-                onCheckedChange={(checked) =>
-                  field.onChange(toggleId(field.value, option.id, checked === true))
-                }
-              />
-            ))}
-          </div>
-        </FormItem>
-      )}
+      render={({ field }) => {
+        // Keep the field registered: the member can already have an option missing from a stale list.
+        if (mealOptions.length === 0) return <></>
+        return (
+          <FormItem>
+            <FormLabel className={FIELD_LABEL_CLASS}>{t("form.meals")}</FormLabel>
+            <div className="flex flex-col">
+              {mealOptions.map((option) => (
+                <CheckboxRow
+                  key={option.id}
+                  id={`team-meal-${option.id}`}
+                  label={option.name}
+                  checked={field.value.includes(option.id)}
+                  disabled={isPending}
+                  onCheckedChange={(checked) =>
+                    field.onChange(toggleId(field.value, option.id, checked === true))
+                  }
+                />
+              ))}
+            </div>
+          </FormItem>
+        )
+      }}
     />
   )
 }

@@ -187,7 +187,6 @@ Organizátor (jen ORGANIZER, jinak 403)
   /organizer/events/$eventId/meals/options         varianty stravování
   /organizer/events/$eventId/program               program akce (US-66)
   /organizer/events/$eventId/transport             doprava (US-65)
-  /organizer/events/$eventId/transport/$transportId/participants  účastníci dopravy
   /organizer/account
 
 Přihlašovatel (jen PARTICIPANT)

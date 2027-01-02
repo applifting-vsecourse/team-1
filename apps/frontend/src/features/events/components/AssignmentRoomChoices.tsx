@@ -45,9 +45,8 @@ export function AssignmentRoomChoices({
         const isFull = freeBedCount(room) === 0
         const isSelected = room.id === selectedRoomId
         return (
-          <Label
+          <div
             key={room.id}
-            htmlFor={`assign-room-${room.id}`}
             className={cn(
               "flex items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-base font-normal",
               isMove && "min-h-15.5 rounded-md",
@@ -57,31 +56,38 @@ export function AssignmentRoomChoices({
               isSelected && (isMove || !isFull) && "bg-accent text-accent-foreground",
             )}
           >
-            <RadioGroupItem
-              id={`assign-room-${room.id}`}
-              value={room.id}
-              disabled={isCurrent}
-            />
-            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-medium break-words">{room.name}</span>
-              {room.gender ? <NightlyRoomIcon gender={room.gender} /> : null}
-              {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
-              {room.extraBeds > 0 ? (
-                <Badge
-                  variant="info"
-                  className={washBadge}
-                >
-                  {t("roomAssignments.extraBeds", { count: room.extraBeds })}
-                </Badge>
-              ) : null}
-            </span>
-            <Badge
-              variant={isCurrent || isFull ? "secondary" : "success"}
-              className={isCurrent || isFull ? washBadge : undefined}
+            <Label
+              htmlFor={`assign-room-${room.id}`}
+              className="min-w-0 flex-1 gap-3 text-base font-normal"
             >
-              {isCurrent ? t("roomAssignments.currentBadge") : freeBedsLabel(room)}
-            </Badge>
-          </Label>
+              <RadioGroupItem
+                id={`assign-room-${room.id}`}
+                value={room.id}
+                disabled={isCurrent}
+              />
+              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-medium break-words">{room.name}</span>
+                {room.individual ? (
+                  <Badge variant="secondary">{t("rooms.individual")}</Badge>
+                ) : null}
+                {room.extraBeds > 0 ? (
+                  <Badge
+                    variant="info"
+                    className={washBadge}
+                  >
+                    {t("roomAssignments.extraBeds", { count: room.extraBeds })}
+                  </Badge>
+                ) : null}
+              </span>
+              <Badge
+                variant={isCurrent || isFull ? "secondary" : "success"}
+                className={isCurrent || isFull ? washBadge : undefined}
+              >
+                {isCurrent ? t("roomAssignments.currentBadge") : freeBedsLabel(room)}
+              </Badge>
+            </Label>
+            {room.gender ? <NightlyRoomIcon gender={room.gender} /> : null}
+          </div>
         )
       })}
     </RadioGroup>

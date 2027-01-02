@@ -70,6 +70,20 @@ export class TeamMemberRequestDto extends TeamRoomLockConfirmationDto {
   allergies?: string | null
 }
 
+export class UpdateTeamMemberRequestDto extends TeamMemberRequestDto {
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    type: String,
+    description:
+      "Version from the meals endpoint or null for a first entry. Omit both meal fields to keep the stored restrictions.",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  mealsVersion?: string | null
+}
+
 export class TeamBedRequestDto extends TeamRoomLockConfirmationDto {
   @ApiProperty({ nullable: true, description: "Room of the term; null takes the bed away" })
   @ValidateIf((_, value) => value !== null)

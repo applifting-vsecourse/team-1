@@ -3,19 +3,24 @@ import { Locale } from "@/core/email/locale"
 import type { ApplicationChangeProps } from "@/core/email/templates/application-change"
 import type { ConfirmationWithdrawnProps } from "@/core/email/templates/application-change-confirmation-withdrawn"
 import type { ConfirmationApplicationProps } from "@/core/email/templates/application-confirmation"
-import { SavedApplication } from "@/modules/applications/domain/application-submission"
+import {
+  ConfirmationEvent,
+  SavedApplication,
+} from "@/modules/applications/domain/application-submission"
+import { buildPaymentDetails } from "@/modules/applications/domain/payment-details"
 import {
   computePayableAmount,
   computeSelectionPrice,
   computeTermDue,
 } from "@/modules/applications/domain/pricing"
-import { formatTermDates, termLabel } from "@/modules/applications/domain/term-label"
+import { formatDay, formatTermDates, termLabel } from "@/modules/applications/domain/term-label"
 import { variableSymbol } from "@/modules/applications/domain/variable-symbol"
 import {
   ApplicationChange,
   SubmissionConfirmation,
   SubmittedApplication,
 } from "@/modules/participants/domain/submission-confirmation"
+import { toPragueWallTime } from "@/shared/domain/prague-wall-time"
 
 /** The applicant's confirmation page of one application (US-25). */
 export const confirmationUrl = (frontendUrl: string, accessToken: string): string =>
@@ -43,6 +48,9 @@ function paymentOf(
   )
   if (confirmed.length === 0) return null
   const [first] = confirmed
+  const deadline = confirmed
+    .flatMap((term) => (term.paymentDeadline ? [term.paymentDeadline] : []))
+    .sort()[0]
   const termNumber =
     confirmed.length === 1 && first.owedCzk !== undefined ? first.termNumber : undefined
   return {
@@ -52,6 +60,8 @@ function paymentOf(
     ),
     bankAccount,
     variableSymbol: variableSymbol(application.number, termNumber),
+    // Several debts: the nearest date, as "Moje přihláška" shows it.
+    dueDate: deadline ? formatDay(toPragueWallTime(new Date(deadline)).slice(0, 10), locale) : null,
     terms:
       confirmed.length > 1
         ? confirmed.map((term) => ({
@@ -197,12 +207,7 @@ export function buildTermNoticeProps(
  * however many participants were signed up.
  */
 export function buildSubmissionConfirmation(input: {
-  event: {
-    name: string
-    organizationName: string
-    bankAccount: string | null
-    terms: { id: string; name: string | null; startsOn: string; endsOn: string; number: number }[]
-  }
+  event: ConfirmationEvent
   email: string
   locale: Locale
   mustSetPassword: boolean
@@ -219,23 +224,45 @@ export function buildSubmissionConfirmation(input: {
     organizationName: event.organizationName,
     bankAccount: event.bankAccount,
     mustSetPassword,
-    applications: saved.map((application) => ({
-      number: application.number,
-      firstName: application.firstName,
-      lastName: lastNames.get(application.accessToken) ?? "",
-      accessToken: application.accessToken,
-      terms: application.terms.map((term) => {
+    applications: saved.map((application) => {
+      const eventTerms = application.terms.map((term) => {
         const eventTerm = termsById.get(term.termId)
         // A missing term must not fall back to number 0 (= the summary variable symbol).
         if (!eventTerm) throw new Error(`Term ${term.termId} is missing in the event`)
-        return {
+        return { term, eventTerm }
+      })
+      // The function "Moje přihláška" and the page after sending use: nothing is computed twice.
+      const deadlines = new Map(
+        buildPaymentDetails(
+          application.number,
+          "",
+          eventTerms.map(({ term, eventTerm }) => ({
+            termId: term.termId,
+            termNumber: eventTerm.number,
+            startsOn: eventTerm.startsOn,
+            status: term.status,
+            priceCzk: term.priceCzk,
+            payments: [],
+            confirmedAt: application.submittedAt,
+            fixedPaymentDate: eventTerm.fixedPaymentDate,
+          })),
+          event.paymentPeriod,
+        )?.terms.map(({ termId, paymentDeadline }) => [termId, paymentDeadline] as const) ?? [],
+      )
+      return {
+        number: application.number,
+        firstName: application.firstName,
+        lastName: lastNames.get(application.accessToken) ?? "",
+        accessToken: application.accessToken,
+        terms: eventTerms.map(({ term, eventTerm }) => ({
           name: termLabel(eventTerm, locale),
           dates: formatTermDates(eventTerm.startsOn, eventTerm.endsOn, locale),
           termNumber: eventTerm.number,
           status: term.status,
           priceCzk: term.priceCzk,
-        }
-      }),
-    })),
+          paymentDeadline: deadlines.get(term.termId)?.toISOString() ?? null,
+        })),
+      }
+    }),
   }
 }

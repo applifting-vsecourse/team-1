@@ -38,8 +38,9 @@ type DateFieldProps = Omit<
   onChange: (value: string) => void
   /** Earliest / latest day that can be picked, `yyyy-MM-dd`. */
   min?: string
-  unavailablePeriod?: { startsOn: string; endsOn: string }
   max?: string
+  /** Term days shown for context beyond the last selectable payment day. */
+  unavailablePeriod?: { startsOn: string; endsOn: string }
   /** The day marked as today, `yyyy-MM-dd`; by default the one of the browser's time zone. */
   today?: string
   /** Replaces the texts under the calendar grid. */
@@ -127,9 +128,10 @@ export function DateField({
     selected?.getFullYear() ?? thisYear,
   )
   const preferredMonth = selected ?? (openOn ? isoToLocalDate(openOn) : undefined) ?? today
+  const lastVisible = period?.to ?? maxDate
   const opensOn =
-    maxDate && preferredMonth > maxDate
-      ? maxDate
+    lastVisible && preferredMonth > lastVisible
+      ? lastVisible
       : minDate && preferredMonth < minDate
         ? minDate
         : preferredMonth
@@ -244,7 +246,7 @@ export function DateField({
           month={month}
           onMonthChange={setMonth}
           startMonth={minDate ?? new Date(firstYear, 0, 1)}
-          endMonth={period?.to ?? maxDate ?? new Date(lastYear, 11, 1)}
+          endMonth={lastVisible ?? new Date(lastYear, 11, 1)}
           unavailablePeriod={period}
           footer={footer}
           min={minDate}

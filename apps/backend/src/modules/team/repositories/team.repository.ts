@@ -29,6 +29,7 @@ const memberInclude = {
 function toMember(row: Prisma.TeamMemberGetPayload<{ include: typeof memberInclude }>): TeamMember {
   return {
     id: row.id,
+    updatedAt: row.updatedAt,
     name: row.name,
     function: row.function,
     email: row.email,

@@ -14,7 +14,11 @@ const application = (payableCzk: number | null): SubmittedApplication => ({
   payment:
     payableCzk === null
       ? null
-      : { bankAccount: "123456789/0800", summary: { variableSymbol: "1000", payableCzk } },
+      : {
+          bankAccount: "123456789/0800",
+          summary: { variableSymbol: "1000", payableCzk },
+          terms: [],
+        },
 })
 
 describe("hasPayableAmount", () => {
