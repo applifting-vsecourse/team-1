@@ -18,6 +18,8 @@ import {
   waitForBlockedQuery,
 } from "@/test/integration/test-api"
 
+type PaymentHistoryEntry = { kind: string; amountCzk?: number; author: string | null; at: string }
+
 type Summary = {
   bankAccount: string
   variableSymbol: string
@@ -102,9 +104,12 @@ describe("organizer payments (US-44)", () => {
     })
   const summary = async (): Promise<Summary> => (await request("GET")).json()
 
-  const asSecondOrganizer = async (action: (auth: string) => Promise<void>) => {
+  const asSecondOrganizer = async (
+    action: (auth: string) => Promise<void>,
+  ): Promise<{ id: string; name: string }> => {
     const colleague = await prisma.user.findUniqueOrThrow({
       where: { email: "organizator2@example.com" },
+      select: { id: true, name: true },
     })
     const member = await prisma.organizationMember.create({
       data: { organizationId, userId: colleague.id },
@@ -117,12 +122,12 @@ describe("organizer payments (US-44)", () => {
     return colleague
   }
 
-  const paymentHistory = async () => {
+  const paymentHistory = async (): Promise<PaymentHistoryEntry[]> => {
     const response = await fetch(api(`/organizer/applications/${applicationId}/history`), {
       headers: { Cookie: cookie },
     })
     expect(response.status).toBe(200)
-    const entries: { kind: string; amountCzk?: number }[] = await response.json()
+    const entries: PaymentHistoryEntry[] = await response.json()
     return entries.filter(({ kind }) => kind === "PAYMENT" || kind === "PAYMENT_CANCELLED")
   }
 
