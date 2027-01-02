@@ -50,7 +50,10 @@ export function ParticipantBedRow({
         roomId={roomId}
         onMove={controls?.canEdit ? () => controls.onMove(participant) : undefined}
       >
-        <ParticipantGenderIcon gender={participant.gender} />
+        <ParticipantGenderIcon
+          gender={participant.gender}
+          isPrintOnly={!controls}
+        />
         {controls ? (
           <RoomApplicationName
             eventId={controls.term.eventId}

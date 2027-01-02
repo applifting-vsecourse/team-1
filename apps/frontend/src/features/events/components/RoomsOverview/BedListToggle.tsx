@@ -37,26 +37,31 @@ export function BedListToggle({
     summary = count > 1 ? t("roomAssignments.listPreview", { first: name, count: count - 1 }) : name
   }
   return (
-    <Button
-      variant="ghost"
-      size="lg"
-      className="mx-3 mb-1 h-auto min-h-control justify-between py-2 print:hidden"
-      aria-label={t("roomAssignments.listLabel", {
-        list: `${t("roomOverview.beds")} · ${room.name}`,
-        summary,
-      })}
-      aria-description={previewGender && genderLabel(previewGender)}
-      aria-expanded={isOpen}
-      aria-controls={listIds.join(" ")}
-      data-beds-open={isOpen}
-      onClick={onToggle}
-    >
+    <div className="mx-3 mb-1 flex items-center print:hidden">
       {previewGender && <ParticipantGenderIcon gender={previewGender} />}
-      <span className="min-w-0 flex-1 text-left wrap-anywhere whitespace-normal">{summary}</span>
-      <ChevronDown
-        aria-hidden
-        className={cn("size-4", isOpen && "rotate-180")}
-      />
-    </Button>
+      <Button
+        variant="ghost"
+        size="lg"
+        className={cn(
+          "h-auto min-h-control min-w-0 flex-1 justify-between py-2",
+          previewGender && "has-[>svg]:pl-2",
+        )}
+        aria-label={t("roomAssignments.listLabel", {
+          list: `${t("roomOverview.beds")} · ${room.name}`,
+          summary,
+        })}
+        aria-description={previewGender && genderLabel(previewGender)}
+        aria-expanded={isOpen}
+        aria-controls={listIds.join(" ")}
+        data-beds-open={isOpen}
+        onClick={onToggle}
+      >
+        <span className="min-w-0 flex-1 text-left wrap-anywhere whitespace-normal">{summary}</span>
+        <ChevronDown
+          aria-hidden
+          className={cn("size-4", isOpen && "rotate-180")}
+        />
+      </Button>
+    </div>
   )
 }

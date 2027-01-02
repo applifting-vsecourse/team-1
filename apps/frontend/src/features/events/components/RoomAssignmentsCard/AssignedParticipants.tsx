@@ -46,17 +46,21 @@ export function AssignedParticipants({
       onValueChange={onToggleParticipants}
     >
       <AccordionItem value={room.id}>
-        <AccordionTrigger
-          className="min-h-control items-center gap-2 py-2"
-          aria-label={t("roomAssignments.listLabel", {
-            list: t("roomAssignments.participantsColumn"),
-            summary,
-          })}
-          aria-description={previewGender && genderLabel(previewGender)}
-        >
+        <div className="flex items-center gap-2">
           {previewGender && <ParticipantGenderIcon gender={previewGender} />}
-          <span className="min-w-0 flex-1 wrap-anywhere">{summary}</span>
-        </AccordionTrigger>
+          <div className="min-w-0 flex-1">
+            <AccordionTrigger
+              className="min-h-control items-center gap-2 py-2"
+              aria-label={t("roomAssignments.listLabel", {
+                list: t("roomAssignments.participantsColumn"),
+                summary,
+              })}
+              aria-description={previewGender && genderLabel(previewGender)}
+            >
+              <span className="min-w-0 flex-1 wrap-anywhere">{summary}</span>
+            </AccordionTrigger>
+          </div>
+        </div>
         <AccordionContent className="pb-2">
           <RoomPeopleChips
             room={room}

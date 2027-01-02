@@ -1,7 +1,19 @@
+import { TouchHelpTooltip } from "@/components/molecules/TouchHelpTooltip"
+
 import type { Gender } from "@/features/events/lib/room-assignment-labels"
 
-export function GenderIcon({ gender, label }: { gender: Gender; label: string }) {
-  return (
+export function GenderIcon({
+  gender,
+  label,
+  isPrintOnly = false,
+  tooltipClassName,
+}: {
+  gender: Gender
+  label: string
+  isPrintOnly?: boolean
+  tooltipClassName?: string
+}) {
+  const icon = (
     <svg
       role="img"
       aria-label={label}
@@ -25,5 +37,23 @@ export function GenderIcon({ gender, label }: { gender: Gender; label: string })
         }
       />
     </svg>
+  )
+  if (isPrintOnly) return icon
+  return (
+    <>
+      <TouchHelpTooltip
+        icon={icon}
+        label={label}
+        text={label}
+        className="size-5 p-0 print:hidden"
+        contentClassName={tooltipClassName}
+      />
+      <span
+        aria-hidden
+        className="hidden print:contents"
+      >
+        {icon}
+      </span>
+    </>
   )
 }
