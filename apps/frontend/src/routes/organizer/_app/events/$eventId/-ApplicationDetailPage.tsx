@@ -13,6 +13,7 @@ import { useEventModules } from "@/lib/event-modules"
 import { applicationHistoryQueryOptions } from "@/features/event-overview/api/applicationHistory"
 import { healthAccessLogQueryOptions } from "@/features/event-overview/api/healthAccessLog"
 import { paymentQueryOptions } from "@/features/event-overview/api/payments"
+import { reminderRefetchInterval } from "@/features/event-overview/api/reminderDelivery"
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
 import { ApplicationHeader } from "@/features/event-overview/components/ApplicationHeader"
 import { ApplicationParticipant } from "@/features/event-overview/components/ApplicationParticipant"
@@ -42,7 +43,10 @@ export function ApplicationDetailPage({
 }) {
   const { t } = useTranslation(["eventOverview", "participant"])
   const modules = useEventModules(eventId)
-  const payment = useQuery(paymentQueryOptions(applicationId))
+  const payment = useQuery({
+    ...paymentQueryOptions(applicationId),
+    refetchInterval: modules.payments ? reminderRefetchInterval : false,
+  })
   const transport = useQuery({
     ...applicationTransportQueryOptions(applicationId, "organizer"),
     enabled: modules.documentsLogistics,

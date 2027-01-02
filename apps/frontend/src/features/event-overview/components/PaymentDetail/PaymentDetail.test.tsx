@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { HTTPError, NetworkError } from "ky"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -20,6 +20,7 @@ import {
   paymentQueryOptions,
   type PaymentApplication,
 } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { ApplicationHeader } from "@/features/event-overview/components/ApplicationHeader"
 import { ParticipantDetails } from "@/features/event-overview/components/ParticipantDetails"
 import { PaymentDetail } from "@/features/event-overview/components/PaymentDetail/PaymentDetail"
@@ -134,6 +135,7 @@ const application = (
     phone: "+420777123456",
     pronouns: null,
     isEditable: true,
+    nextReminderAttemptInMs: null,
     paymentReminderDisabledAt: null,
     paymentReminderDisabledByName: null,
     bankAccount: "123456789/0000",
@@ -354,6 +356,28 @@ describe("PaymentDetail", () => {
     expect(
       screen.queryByRole("button", { name: "Edit details: Adam Test" }),
     ).not.toBeInTheDocument()
+  })
+
+  it("keeps a draft correction open when refreshing payment details fails", async () => {
+    respondWith(() =>
+      application(
+        [{ ...first, paidCzk: 500 }],
+        [receipt("p1", "2027-03-10T12:00:00Z", [{ termId: "t1", amountCzk: 500 }])],
+      ),
+    )
+    const client = setup()
+    const user = userEvent.setup()
+    await pickAction(user, await screen.findByRole("list", { name: "Payment history" }), "Edit")
+    const amount = screen.getByRole("textbox", { name: "New amount *" })
+    await user.clear(amount)
+    await user.type(amount, "60")
+
+    get.mockReturnValue({ json: () => Promise.reject(new Error("offline")) })
+    const queryKey = overviewKeys.paymentsOf("a1")
+    await act(() => client.refetchQueries({ queryKey, exact: true }))
+    expect(client.getQueryState(queryKey)?.status).toBe("error")
+    await user.type(amount, "0")
+    expect(screen.getByRole("textbox", { name: "New amount *" })).toHaveValue("600")
   })
 
   it("prefills a payment correction and submits the replacement for a different term", async () => {
