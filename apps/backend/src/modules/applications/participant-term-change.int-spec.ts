@@ -15,17 +15,26 @@ describe("participant changes before cancellation starts (integration)", () => {
 
   const options = (id = applicationId, auth = cookie): Promise<Response> =>
     fetch(api(`/participant/applications/${id}/change-options`), { headers: { Cookie: auth } })
-  const change = (termIds: string[], id = applicationId, auth = cookie): Promise<Response> =>
+  const change = (
+    termIds: string[],
+    id = applicationId,
+    expectedOutcomes?: { termId: string; status: string }[],
+    expectedCurrentTermIds?: string[],
+  ): Promise<Response> =>
     fetch(api(`/participant/applications/${id}/terms`), {
       method: "PUT",
-      headers: { Cookie: auth, "Content-Type": "application/json" },
-      body: JSON.stringify({ termIds }),
+      headers: { Cookie: cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ termIds, expectedOutcomes, expectedCurrentTermIds }),
     })
-  const requestChange = (termIds: string[], id = applicationId): Promise<Response> =>
+  const requestChange = (
+    termIds: string[],
+    id = applicationId,
+    expectedCurrentTermIds?: string[],
+  ): Promise<Response> =>
     fetch(api(`/participant/applications/${id}/change-requests`), {
       method: "POST",
       headers: { Cookie: cookie, "Content-Type": "application/json" },
-      body: JSON.stringify({ termIds }),
+      body: JSON.stringify({ termIds, expectedCurrentTermIds }),
     })
   const approveChange = (id: string): Promise<Response> =>
     fetch(api(`/organizer/events/${eventId}/change-requests/${id}/approve`), {
@@ -210,6 +219,34 @@ describe("participant changes before cancellation starts (integration)", () => {
     }
   })
 
+  it.each([false, true])(
+    "protects a different remaining term before a refetch, approval=%s",
+    async (approval) => {
+      const { organizationId } = await prisma.event.update({
+        where: { id: eventId },
+        data: { cancellationStartsOn: approval ? todayInPrague(new Date()) : null },
+      })
+      const id = await createUnpaidApplication(organizationId, secondId)
+      try {
+        const response = approval
+          ? await requestChange([], id, [firstId])
+          : await change([], id, [], [firstId])
+        expect(response.status).toBe(409)
+        expect(await response.json()).toMatchObject({ code: "TERM_SELECTION_CHANGED" })
+        expect(await prisma.changeRequest.count({ where: { applicationId: id } })).toBe(0)
+        expect(
+          await prisma.applicationTerm.findMany({
+            where: { applicationId: id },
+            select: { termId: true, status: true },
+          }),
+        ).toEqual([{ termId: secondId, status: "CONFIRMED" }])
+      } finally {
+        await prisma.application.delete({ where: { id } })
+        await prisma.event.update({ where: { id: eventId }, data: { cancellationStartsOn: null } })
+      }
+    },
+  )
+
   it("without a date immediately replaces terms, records the cancellation and keeps the payment", async () => {
     expect(await (await options()).json()).toMatchObject({
       canChangeImmediately: true,
@@ -235,7 +272,12 @@ describe("participant changes before cancellation starts (integration)", () => {
         },
       ],
     })
-    const response = await change([secondId])
+    const unconfirmed = await change([secondId])
+    expect(unconfirmed.status).toBe(409)
+    expect(await unconfirmed.json()).toMatchObject({ code: "TERM_CHANGE_OUTCOME_CHANGED" })
+    const response = await change([secondId], applicationId, [
+      { termId: secondId, status: "CONFIRMED" },
+    ])
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ addedTerms: [{ termId: secondId, owedCzk: 2000 }] })
     const terms = await prisma.applicationTerm.findMany({
@@ -372,14 +414,31 @@ describe("participant changes before cancellation starts (integration)", () => {
         const target = preview.terms.find((term: { id: string }) => term.id === secondId)
         if (approval) expect(target).not.toHaveProperty("statusAfterChange")
         else expect(target.statusAfterChange).toBe(fillAfterPreview ? "CONFIRMED" : status)
-        if (fillAfterPreview) await fillTarget()
         if (approval) {
           const response = await requestChange([secondId], id)
           expect(response.status).toBe(201)
           const request = await response.json()
           expect((await approveChange(request.id)).status).toBe(204)
         } else {
-          const response = await change([secondId], id)
+          let outcome = target.statusAfterChange
+          if (fillAfterPreview) {
+            await fillTarget()
+            const stale = await change([secondId], id, [{ termId: secondId, status: outcome }])
+            expect(stale.status).toBe(409)
+            expect(await stale.json()).toMatchObject({ code: "TERM_CHANGE_OUTCOME_CHANGED" })
+            expect(
+              await prisma.applicationTerm.findMany({
+                where: { applicationId: id },
+                select: { termId: true, status: true },
+              }),
+            ).toEqual([{ termId: firstId, status: "CONFIRMED" }])
+            const refreshed = await (await options(id)).json()
+            outcome = refreshed.terms.find(
+              (term: { id: string }) => term.id === secondId,
+            ).statusAfterChange
+            expect(outcome).toBe("WAITLISTED")
+          }
+          const response = await change([secondId], id, [{ termId: secondId, status: outcome }])
           expect(response.status).toBe(200)
           expect(await response.json()).toEqual({
             addedTerms: [{ termId: secondId, owedCzk: owed }],

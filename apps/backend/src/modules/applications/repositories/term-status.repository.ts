@@ -16,8 +16,8 @@ import {
 } from "@/modules/applications/domain/change-request"
 import { findDuplicate } from "@/modules/applications/domain/duplicate-application"
 import {
-  ApplicationTermStatus,
   evaluateApplication,
+  EvaluatedTerm,
   isAssignable,
 } from "@/modules/applications/domain/evaluation"
 import {
@@ -95,6 +95,8 @@ type ChangeTermsInput = {
   where: Prisma.ApplicationWhereInput
   applicationId: string
   selectedIds: string[]
+  checkCurrent?: (currentIds: string[]) => void
+  checkOutcomes?: (evaluated: EvaluatedTerm[]) => void
   approvedRequest?: { id: string; reviewerId: string }
   organizer?: {
     actorId: string
@@ -332,12 +334,16 @@ export class TermStatusRepository {
     userId: string,
     applicationId: string,
     selectedIds: string[],
+    checkCurrent: (currentIds: string[]) => void,
+    checkOutcomes: (evaluated: EvaluatedTerm[]) => void,
     fillFreedBeds: FillFreedBeds,
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
       where: { id: applicationId, userId },
       applicationId,
       selectedIds,
+      checkCurrent,
+      checkOutcomes,
       fillFreedBeds,
     })
   }
@@ -551,6 +557,8 @@ export class TermStatusRepository {
       where,
       applicationId,
       selectedIds,
+      checkCurrent,
+      checkOutcomes,
       approvedRequest,
       organizer,
       fillFreedBeds,
@@ -587,6 +595,7 @@ export class TermStatusRepository {
       })
       const active = current.filter((row) => row.status !== "CANCELLED")
       const activeIds = new Set(active.map((row) => row.termId))
+      checkCurrent?.([...activeIds])
       if (approvedRequest) {
         const request = await tx.changeRequest.findFirst({
           where: {
@@ -711,23 +720,7 @@ export class TermStatusRepository {
         }
       }
 
-      for (const row of removed) {
-        await tx.applicationTerm.update({
-          where: { id: row.id },
-          data: { status: "CANCELLED", roomWishes: [], noRoomWishes: false },
-        })
-        await releaseAssignments(tx, { applicationTermId: row.id })
-        await tx.applicationTermStatusChange.create({
-          data: {
-            organizationId: application.organizationId,
-            applicationTermId: row.id,
-            fromStatus: row.status,
-            toStatus: "CANCELLED",
-            changedById: organizer?.actorId ?? approvedRequest?.reviewerId ?? application.userId,
-          },
-        })
-      }
-
+      let evaluated: EvaluatedTerm[] = []
       if (addedIds.length > 0) {
         const [rooms, confirmed] = await Promise.all([
           tx.room.findMany({
@@ -751,7 +744,6 @@ export class TermStatusRepository {
             confirmed.filter((row) => row.termId === term.id).map((row) => row.application.gender),
           ),
         }))
-        let evaluated: { termId: string; status: ApplicationTermStatus; priceCzk: number }[]
         if (organizer) {
           const decided = organizerChangeStatuses(
             application.gender,
@@ -776,6 +768,27 @@ export class TermStatusRepository {
             policy.evaluationMode,
           )
         }
+      }
+      checkOutcomes?.(evaluated)
+
+      for (const row of removed) {
+        await tx.applicationTerm.update({
+          where: { id: row.id },
+          data: { status: "CANCELLED", roomWishes: [], noRoomWishes: false },
+        })
+        await releaseAssignments(tx, { applicationTermId: row.id })
+        await tx.applicationTermStatusChange.create({
+          data: {
+            organizationId: application.organizationId,
+            applicationTermId: row.id,
+            fromStatus: row.status,
+            toStatus: "CANCELLED",
+            changedById: organizer?.actorId ?? approvedRequest?.reviewerId ?? application.userId,
+          },
+        })
+      }
+
+      if (evaluated.length > 0) {
         hasNewConfirmation = evaluated.some((term) => term.status === "CONFIRMED")
         for (const term of evaluated) {
           if (!organizer) addedTerms.push({ termId: term.termId, owedCzk: computeTermDue(term) })

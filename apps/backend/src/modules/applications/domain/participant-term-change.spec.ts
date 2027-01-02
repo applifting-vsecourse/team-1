@@ -1,4 +1,8 @@
-import { cancellationPaymentImpact, participantChangeAllowed } from "./participant-term-change"
+import {
+  cancellationPaymentImpact,
+  matchesTermChangePreview,
+  participantChangeAllowed,
+} from "./participant-term-change"
 
 describe("participant change approval boundary (Prague calendar day)", () => {
   const beforeMidnight = new Date("2027-06-30T21:59:59Z")
@@ -15,6 +19,24 @@ describe("participant change approval boundary (Prague calendar day)", () => {
 
   it("requires approval from midnight in Prague on the start date", () => {
     expect(participantChangeAllowed(start, midnight)).toBe(false)
+  })
+})
+
+describe("matching a term change preview", () => {
+  const first = { termId: "t1", status: "CONFIRMED" } as const
+  const second = { termId: "t2", status: "WAITLISTED" } as const
+
+  it("matches the outcome of each new term independently of order", () => {
+    expect(matchesTermChangePreview([first, second], [second, first])).toBe(true)
+    expect(matchesTermChangePreview([], [])).toBe(true)
+  })
+
+  it("rejects a missing, extra or changed outcome in either direction", () => {
+    expect(matchesTermChangePreview([], [first])).toBe(false)
+    expect(matchesTermChangePreview([first], [])).toBe(false)
+    expect(matchesTermChangePreview([first], [{ ...first, termId: "t2" }])).toBe(false)
+    expect(matchesTermChangePreview([first], [{ ...first, status: "WAITLISTED" }])).toBe(false)
+    expect(matchesTermChangePreview([second], [{ ...second, status: "CONFIRMED" }])).toBe(false)
   })
 })
 

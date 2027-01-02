@@ -500,7 +500,10 @@ describe("filling a freed bed with a substitute (integration)", () => {
       const response = await fetch(api(`/participant/applications/${moving.id}/terms`), {
         method: "PUT",
         headers: { Cookie: participantCookie, "Content-Type": "application/json" },
-        body: JSON.stringify({ termIds: [secondId] }),
+        body: JSON.stringify({
+          termIds: [secondId],
+          expectedOutcomes: [{ termId: secondId, status: "CONFIRMED" }],
+        }),
       })
 
       expect(response.status).toBeLessThan(300)

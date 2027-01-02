@@ -42,6 +42,8 @@ export function ParticipantTermChange({
     mode,
     isImmediate,
     selectedIds: selection.selectedIds,
+    currentIds: selection.currentIds,
+    target: mode === "change" ? selection.target : undefined,
     onSaved: onClose,
   })
 
@@ -82,7 +84,11 @@ export function ParticipantTermChange({
             isImmediate={isImmediate}
             isReady={!options.isPending && !options.isError}
             isPending={mutation.isPending}
-            canSubmit={selection.canSubmit && !options.isFetching}
+            canSubmit={
+              selection.canSubmit &&
+              !options.isFetching &&
+              (mode === "cancel" || !isImmediate || Boolean(selection.target?.statusAfterChange))
+            }
             onClose={onClose}
             onSubmit={() => mutation.mutate()}
           />

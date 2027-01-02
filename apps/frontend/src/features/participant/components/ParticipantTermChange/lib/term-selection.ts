@@ -11,8 +11,8 @@ type Choice = {
   /** What the applicant picked; the first possible term stands in until then. */
   sourceId: string | undefined
   targetId: string | undefined
-  /** A term id, `all`, or an empty string until the applicant chooses. */
-  cancelId: string
+  /** Only the initial single term can skip the field (`undefined`). An empty field needs a choice. */
+  cancelId: string | undefined
 }
 
 /** Which terms leave and join the application with the current choice in the dialog. */
@@ -35,7 +35,7 @@ export function termSelection({
   const target = available.find((term) => term.id === targetId) ?? available[0]
   const removed =
     mode === "cancel"
-      ? active.length === 1 || cancelId === "all"
+      ? cancelId === "all" || (cancelId === undefined && active.length === 1)
         ? active
         : active.filter((term) => term.id === cancelId)
       : source
@@ -65,6 +65,7 @@ export function termSelection({
     removed,
     hasRemovedBed,
     hasPaid,
+    currentIds: [...archivedIds, ...active.map((term) => term.id)],
     selectedIds,
     canSubmit,
   }

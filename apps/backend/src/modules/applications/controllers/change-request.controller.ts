@@ -45,7 +45,7 @@ export class ParticipantChangeRequestController {
     @Param("applicationId") applicationId: string,
     @Body() body: ParticipantTermChangeRequestDto,
   ): Promise<ChangeRequest> {
-    return this.requests.submit(user, applicationId, body.termIds)
+    return this.requests.submit(user, applicationId, body.termIds, body.expectedCurrentTermIds)
   }
 }
 

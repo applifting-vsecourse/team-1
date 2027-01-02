@@ -45,11 +45,12 @@ export const participantChangeRequestsQueryOptions = (applicationId: string) =>
 export async function submitChangeRequest(
   applicationId: string,
   termIds: string[],
+  expectedCurrentTermIds: string[],
 ): Promise<ChangeRequest> {
   return changeRequestSchema.parse(
     await api
       .post(`participant/applications/${encodeURIComponent(applicationId)}/change-requests`, {
-        json: { termIds },
+        json: { termIds, expectedCurrentTermIds },
       })
       .json(),
   )

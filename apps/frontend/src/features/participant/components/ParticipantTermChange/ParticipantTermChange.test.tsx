@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { MyApplication } from "@/features/participant/api/applications"
+import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
 import { ParticipantTermChange } from "@/features/participant/components/ParticipantTermChange/ParticipantTermChange"
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
@@ -66,10 +67,9 @@ function setup(
   get.mockReturnValue({
     json: () => Promise.resolve({ canChangeImmediately: isImmediate, terms }),
   })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <ParticipantTermChange
         application={{
           ...withStatus(status),
@@ -80,6 +80,7 @@ function setup(
       />
     </QueryClientProvider>,
   )
+  return client
 }
 
 describe("ParticipantTermChange", () => {
@@ -151,6 +152,64 @@ describe("ParticipantTermChange", () => {
     await userEvent.click(select)
     await userEvent.click(await screen.findByRole("option", { name: "Whole application" }))
     expect(screen.getByRole("button", { name: button })).toBeEnabled()
+  })
+
+  it.each([
+    [true, "Confirm cancellation"],
+    [false, "Send request"],
+  ] as const)(
+    "never transfers a cancellation to the last remaining term, immediate=%s",
+    async (isImmediate, button) => {
+      const user = userEvent.setup()
+      const client = setup([term("t1", true), term("t2", true)], { mode: "cancel", isImmediate })
+      const select = await screen.findByRole("combobox", { name: "What do you want to cancel?" })
+      await user.click(select)
+      await user.click(await screen.findByRole("option", { name: "Only t1" }))
+      const submit = screen.getByRole("button", { name: button })
+      expect(submit).toBeEnabled()
+
+      client.setQueryData(participantApplicationKeys.changeOptions(application.id), {
+        canChangeImmediately: isImmediate,
+        terms: [term("t2", true)],
+      })
+      await waitFor(() => expect(submit).toBeDisabled())
+      expect(select).toHaveAttribute("data-placeholder")
+      expect(screen.queryByText(/t2 · /)).toBeNull()
+
+      await user.click(select)
+      await user.click(await screen.findByRole("option", { name: "Only t2" }))
+      expect(submit).toBeEnabled()
+      expect(screen.getByText(/t2 · /)).toBeVisible()
+    },
+  )
+
+  it("includes the dates of identically named terms in the cancellation menu", async () => {
+    setup(
+      [
+        { ...term("t1", true), name: "Camp" },
+        { ...term("t2", true), name: "Camp", startsOn: "2027-07-11", endsOn: "2027-07-17" },
+        term("t3", true),
+      ],
+      { mode: "cancel" },
+    )
+    await userEvent.click(
+      await screen.findByRole("combobox", { name: "What do you want to cancel?" }),
+    )
+    expect(await screen.findByRole("option", { name: "Only Camp · 4–10 Jul 2027" })).toBeVisible()
+    expect(screen.getByRole("option", { name: "Only Camp · 11–17 Jul 2027" })).toBeVisible()
+    expect(screen.getByRole("option", { name: "Only t3" })).toBeVisible()
+  })
+
+  it("only skips the cancellation choice for the original single term", async () => {
+    const client = setup([term("t1", true)], { mode: "cancel", isImmediate: true })
+    const submit = await screen.findByRole("button", { name: "Confirm cancellation" })
+    expect(submit).toBeEnabled()
+    client.setQueryData(participantApplicationKeys.changeOptions(application.id), {
+      canChangeImmediately: true,
+      terms: [term("t2", true)],
+    })
+    expect(await screen.findByRole("combobox")).toHaveAttribute("data-placeholder")
+    expect(submit).toBeDisabled()
   })
 
   it("shows no payment impact when the event has no Platby module", async () => {

@@ -59,6 +59,7 @@ export class ChangeRequestRepository {
     applicantId: string,
     applicationId: string,
     requestedTermIds: string[],
+    checkCurrent: (currentIds: string[]) => void,
   ): Promise<ChangeRequest> {
     return this.prisma.$transaction(async (tx) => {
       const application = await tx.application.findFirst({
@@ -83,6 +84,7 @@ export class ChangeRequestRepository {
         throw new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION")
       }
       const activeIds = current.filter((row) => row.status !== "CANCELLED").map((row) => row.termId)
+      checkCurrent(activeIds)
       if (activeIds.length === 0 || sameSelection(activeIds, requestedTermIds)) {
         throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
       }

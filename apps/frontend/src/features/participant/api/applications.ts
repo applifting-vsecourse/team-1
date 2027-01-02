@@ -197,11 +197,19 @@ const termChangeResultSchema = z.object({
   addedTerms: z.array(z.object({ termId: z.string(), owedCzk: z.number().int() })),
 })
 
-export async function changeParticipantTerms(id: string, termIds: string[]) {
+export async function changeParticipantTerms(
+  id: string,
+  termIds: string[],
+  expectedCurrentTermIds: string[],
+  target: ParticipantChangeOptions["terms"][number] | undefined,
+) {
+  const expectedOutcomes = target?.statusAfterChange
+    ? [{ termId: target.id, status: target.statusAfterChange }]
+    : undefined
   return termChangeResultSchema.parse(
     await api
       .put(`participant/applications/${encodeURIComponent(id)}/terms`, {
-        json: { termIds },
+        json: { termIds, expectedCurrentTermIds, expectedOutcomes },
       })
       .json(),
   )

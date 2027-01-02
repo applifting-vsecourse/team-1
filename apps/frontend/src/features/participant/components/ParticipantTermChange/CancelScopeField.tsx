@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { termTitle } from "@/lib/term-label"
+import { termLine, termName, termTitle } from "@/lib/term-label"
 
 import type { ParticipantChangeOptions } from "@/features/participant/api/applications"
 
@@ -18,12 +18,13 @@ export function CancelScopeField({
   active,
   onChange,
 }: {
-  value: string
+  value: string | undefined
   active: ParticipantChangeOptions["terms"]
   onChange: (value: string) => void
 }) {
   const { t } = useTranslation("participant")
-  if (active.length <= 1) return null
+  if (active.length === 0 || value === undefined) return null
+  const byName = Map.groupBy(active, termName)
 
   return (
     <div className="flex flex-col gap-2">
@@ -39,14 +40,16 @@ export function CancelScopeField({
           <SelectValue placeholder={t("change.cancelScopeHint")} />
         </SelectTrigger>
         <SelectContent position="popper">
-          <SelectItem value="all">{t("change.allTerms")}</SelectItem>
+          {active.length > 1 ? <SelectItem value="all">{t("change.allTerms")}</SelectItem> : null}
           {active.map((term) => (
             <SelectItem
               key={term.id}
               value={term.id}
               className="wrap-anywhere"
             >
-              {t("change.onlyTerm", { term: termTitle(term) })}
+              {t("change.onlyTerm", {
+                term: byName.get(termName(term))?.length === 1 ? termTitle(term) : termLine(term),
+              })}
             </SelectItem>
           ))}
         </SelectContent>

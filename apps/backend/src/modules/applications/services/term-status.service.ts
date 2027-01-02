@@ -1,10 +1,13 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
+import { sameSelection } from "@/modules/applications/domain/change-request"
 import { TermChangeImpact } from "@/modules/applications/domain/organizer-term-change"
 import { WithdrawalImpact } from "@/modules/applications/domain/organizer-withdrawal"
 import {
+  matchesTermChangePreview,
   ParticipantChangeOptions,
   ParticipantTermChangeResult,
   ParticipantTermOption,
+  TermChangeOutcome,
 } from "@/modules/applications/domain/participant-term-change"
 import {
   applicationDecisionEmail,
@@ -79,6 +82,15 @@ function decideStatusChange(
   }
 }
 
+// The client sends the terms to keep. A concurrent addition would otherwise be cancelled too.
+export function checkCurrentTerms(expectedIds?: string[]) {
+  return (currentIds: string[]) => {
+    if (expectedIds && !sameSelection(expectedIds, currentIds)) {
+      throw new AppException(HttpStatus.CONFLICT, "TERM_SELECTION_CHANGED")
+    }
+  }
+}
+
 /**
  * The one service that changes the status of an application in a term (US-28).
  * Later stories (waitlist, cancellation, manual add) call `applyChange` too,
@@ -114,11 +126,19 @@ export class TermStatusService {
     user: Identity,
     applicationId: string,
     termIds: string[],
+    expectedOutcomes: TermChangeOutcome[],
+    expectedCurrentTermIds?: string[],
   ): Promise<ParticipantTermChangeResult> {
     const change = await this.repository.changeParticipantTerms(
       user.id,
       applicationId,
       termIds,
+      checkCurrentTerms(expectedCurrentTermIds),
+      (evaluated) => {
+        if (!matchesTermChangePreview(expectedOutcomes, evaluated)) {
+          throw new AppException(HttpStatus.CONFLICT, "TERM_CHANGE_OUTCOME_CHANGED")
+        }
+      },
       (beds, within) => this.fillFreedBeds(beds, within),
     )
     if (change === undefined) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")

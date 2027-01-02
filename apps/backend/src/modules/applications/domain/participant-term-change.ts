@@ -1,6 +1,6 @@
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { canChangeImmediately } from "@/modules/events/domain/cancellation-start"
-import { ApplicationTermStatus, EvaluationStatus } from "./evaluation"
+import { ApplicationTermStatus, EvaluatedTerm, EvaluationStatus } from "./evaluation"
 import {
   computeAmountOwed,
   computeRefundableAmount,
@@ -28,6 +28,19 @@ export type ParticipantTermOption = {
 export type ParticipantChangeOptions = {
   canChangeImmediately: boolean
   terms: ParticipantTermOption[]
+}
+
+export type TermChangeOutcome = Pick<EvaluatedTerm, "termId" | "status">
+
+export function matchesTermChangePreview(
+  expected: readonly TermChangeOutcome[],
+  evaluated: readonly TermChangeOutcome[],
+): boolean {
+  const byTerm = new Map(expected.map(({ termId, status }) => [termId, status]))
+  return (
+    expected.length === evaluated.length &&
+    evaluated.every(({ termId, status }) => byTerm.get(termId) === status)
+  )
 }
 
 /** Payment impact of newly added terms, calculated in the write transaction. */

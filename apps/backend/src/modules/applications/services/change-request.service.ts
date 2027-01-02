@@ -6,7 +6,10 @@ import {
 } from "@/modules/applications/domain/change-request"
 import { ChangeRequestRepository } from "@/modules/applications/repositories/change-request.repository"
 import { TermStatusRepository } from "@/modules/applications/repositories/term-status.repository"
-import { TermStatusService } from "@/modules/applications/services/term-status.service"
+import {
+  checkCurrentTerms,
+  TermStatusService,
+} from "@/modules/applications/services/term-status.service"
 import { HealthAccessService } from "@/modules/health-access/services/health-access.service"
 import { decideHealth, HealthInput } from "@/modules/health/domain/health"
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
@@ -27,8 +30,18 @@ export class ChangeRequestService {
     private readonly healthAccess: HealthAccessService,
   ) {}
 
-  async submit(user: Identity, applicationId: string, termIds: string[]): Promise<ChangeRequest> {
-    const request = await this.requests.create(user.id, applicationId, termIds)
+  async submit(
+    user: Identity,
+    applicationId: string,
+    termIds: string[],
+    expectedCurrentTermIds?: string[],
+  ): Promise<ChangeRequest> {
+    const request = await this.requests.create(
+      user.id,
+      applicationId,
+      termIds,
+      checkCurrentTerms(expectedCurrentTermIds),
+    )
     this.emailQueue.kick()
     return request
   }
