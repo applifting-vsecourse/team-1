@@ -6,8 +6,8 @@ import { formatDateRange } from "@/lib/date"
 import type { EventChangeRequest } from "@/features/event-overview/api/changeRequests"
 import type { TermOccupancy } from "@/features/event-overview/api/occupancy"
 import {
-  freePlaces,
   requestCaption,
+  requestedPlaces,
   requestSummary,
   termLabels,
 } from "@/features/event-overview/components/ChangeRequestsPanel/lib/change-requests"
@@ -64,8 +64,13 @@ describe("change requests", () => {
       roomCount: 2,
       byGender: { FEMALE: { ...figures, free: 1 }, MALE: figures },
     }
-    expect(freePlaces([term], "FEMALE", "t1")).toBe(1)
-    expect(freePlaces([{ ...term, byGender: null }], "FEMALE", "t1")).toBe(2)
-    expect(freePlaces(undefined, "FEMALE", "t1")).toBeUndefined()
+    expect(requestedPlaces({ ...request, requestedTermIds: ["t1", "t2"] }, [term])).toEqual([
+      { id: "t2", free: undefined, gender: null },
+    ])
+    const target = { ...term, id: "t2" }
+    expect(requestedPlaces(request, [target])).toEqual([{ id: "t2", gender: "FEMALE", free: 1 }])
+    expect(requestedPlaces(request, [{ ...target, byGender: null }])).toEqual([
+      { id: "t2", gender: null, free: 2 },
+    ])
   })
 })

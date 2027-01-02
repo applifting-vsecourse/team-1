@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { applicationKeys } from "@/lib/queryKeys"
+import { apiError } from "@/test/api-error"
 import { renderTestRoute } from "@/test/render-test-route"
 
 import { ChangeRequestsPanel } from "@/features/event-overview/components/ChangeRequestsPanel/ChangeRequestsPanel"
@@ -80,6 +81,9 @@ beforeEach(() => {
   }))
 })
 
+const fullMessage =
+  "This term is full, so you can’t approve the request right now. The original participation remains valid for now."
+
 describe("ChangeRequestsPanel", () => {
   it.each([
     [-5, "Over capacity: 5"],
@@ -108,6 +112,11 @@ describe("ChangeRequestsPanel", () => {
     expect(await screen.findByText(/0 free beds/)).toBeInTheDocument()
     expect(screen.queryByText(/-5/)).not.toBeInTheDocument()
     const dialog = screen.getByRole("dialog")
+    expect(within(dialog).getByText(/Free beds for men in/)).toBeInTheDocument()
+    expect(within(dialog).getByText(fullMessage)).toBeInTheDocument()
+    expect(within(dialog).queryByText(/The original term is released/)).toBeNull()
+    expect(within(dialog).getByRole("button", { name: "Approve request" })).toBeDisabled()
+    expect(within(dialog).getByRole("button", { name: "Decline request" })).toBeEnabled()
     // The start of the request, which is in sight also when the dialog scrolls.
     expect(within(dialog).getByRole("heading", { name: /Adam Test/ })).toHaveFocus()
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
@@ -118,6 +127,29 @@ describe("ChangeRequestsPanel", () => {
         within(dialog).queryByRole("button", { name: /Over capacity/ }),
       ).not.toBeInTheDocument()
     }
+  })
+
+  it("keeps a raced request open until a refresh finds a free bed", async () => {
+    patch.mockRejectedValueOnce(apiError("CAPACITY_EXCEEDED"))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    renderTestRoute(
+      <QueryClientProvider client={client}>
+        <ChangeRequestsPanel eventId="e1" />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("heading", { name: "Adam Test" }))
+    const approve = screen.getByRole("button", { name: "Approve request" })
+    await waitFor(() => expect(approve).toBeEnabled())
+    await user.click(approve)
+    expect(await screen.findByText(fullMessage)).toBeInTheDocument()
+    expect(screen.queryByText(/1 free bed/)).not.toBeInTheDocument()
+    expect(approve).toBeDisabled()
+    await user.click(screen.getByRole("button", { name: "Refresh request" }))
+    await waitFor(() => expect(approve).toBeEnabled())
+    expect(screen.queryByText(fullMessage)).not.toBeInTheDocument()
+    await user.click(approve)
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(2))
   })
 
   it("opens the review dialog and approves the request", async () => {

@@ -16,13 +16,17 @@ export const termLabels = (request: EventChangeRequest, ids: string[]) =>
     .join(", ")
 
 /** Free places for the participant of a request: of their gender when the term's rooms are gendered. */
-export function freePlaces(
-  terms: TermOccupancy[] | undefined,
-  gender: EventChangeRequest["participantGender"],
-  termId: string,
+export function requestedPlaces(
+  request: EventChangeRequest,
+  occupancy: TermOccupancy[] | undefined,
 ) {
-  const term = terms?.find((term) => term.id === termId)
-  return term?.byGender ? term.byGender[gender].free : term?.free
+  return request.requestedTermIds
+    .filter((id) => !request.currentTermIds.includes(id))
+    .map((id) => {
+      const term = occupancy?.find((item) => item.id === id)
+      const gender = term?.byGender ? request.participantGender : null
+      return { id, gender, free: gender ? term?.byGender?.[gender].free : term?.free }
+    })
 }
 
 /** What a request asks for, with its terms. */
