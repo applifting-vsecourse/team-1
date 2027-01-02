@@ -38,7 +38,6 @@ const summarySchema = optionSchema.extend({
   ...reportShape,
   /** `exceededBy` if one more person chose it. */
   exceededByNextChoice: z.number().int(),
-  absent: z.array(z.object(absentShape)),
 })
 const termSchema = z.object({
   termId: z.string(),
@@ -110,7 +109,7 @@ export type ApplicationTransport = z.infer<typeof applicationTransportSchema>
 
 export type StayChange = z.infer<typeof stayChangeSchema>
 
-export type AbsentParticipant = z.infer<typeof summarySchema>["absent"][number]
+export type AbsentParticipant = z.infer<typeof participantsSchema>["absent"][number]
 export type TransportSummary = z.infer<typeof summarySchema>
 export type TransportOption = z.infer<typeof optionSchema>
 export type TermTransport = z.infer<typeof eventTransportSchema>["terms"][number]

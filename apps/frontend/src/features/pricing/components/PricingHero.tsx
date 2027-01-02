@@ -6,8 +6,8 @@ import TermsIllustration from "@/assets/illustrations/terms.svg?react"
 import { PriceTag } from "@/components/atoms/PriceTag"
 import { Button } from "@/components/ui/button"
 
-// Figma (Design system v2): Úvod ceníku / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28383-92842
-// Figma (Design system v2): Úvod ceníku / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28383-93137
+// Figma (Design system v2): Úvod ceníku / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28424-57745
+// Figma (Design system v2): Úvod ceníku / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28424-58006
 export function PricingHero({ className }: { className: string }) {
   const { t } = useTranslation("pricing", { keyPrefix: "hero" })
 

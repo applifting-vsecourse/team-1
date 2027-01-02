@@ -29,7 +29,7 @@ export type AbsenceReason = "LATE_ARRIVAL" | "EARLY_DEPARTURE" | "OWN_TRANSPORT"
 export type AbsentParticipant = {
   applicationId: string
   name: string
-  /** `null` when the person has none or the phone was not read (only the printed list needs it). */
+  /** `null` when the person has none. */
   phone: string | null
   reason: AbsenceReason
   /** The late arrival or early departure; `null` for the other reasons. */
@@ -40,8 +40,6 @@ type TransportReport = {
   capacity: number | null
   /** People over capacity; 0 while they fit, without a capacity or once the term is over. */
   exceededBy: number
-  /** Participants of the term who will not be on this ride. */
-  absent: AbsentParticipant[]
 }
 
 export type TransportSummary = TransportOption &
@@ -85,7 +83,7 @@ type StayChangeSource = {
 }
 
 export type TermStay = StayChangeSource & {
-  application: { phone?: string | null }
+  application: { phone: string | null }
   /** The kind of the chosen transport; `null` when none is chosen. */
   chosenKind: TransportKind | null
 }
@@ -152,7 +150,7 @@ export function absentFromRide(
       if (!absence) return []
       const { applicationId, application } = stay
       const name = fullName(application.firstName, application.lastName)
-      return [{ applicationId, name, phone: application.phone ?? null, ...absence }]
+      return [{ applicationId, name, phone: application.phone, ...absence }]
     })
     .sort(
       (a, b) =>
@@ -261,6 +259,8 @@ export type TransportParticipants = TermInfo &
     /** Empty for own transport (the frontend translates it). */
     name: string
     kind: TransportKind
+    /** Participants of the term who will not be on this ride. */
+    absent: AbsentParticipant[]
     /** Who chose the ride, counted like the card and `exceededBy`; 0 without a capacity. */
     taken: number
     participants: TransportParticipant[]

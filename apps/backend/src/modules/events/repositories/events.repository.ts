@@ -167,7 +167,19 @@ export class EventsRepository {
     return rows.map((row) => toStored(row, backfill))
   }
 
-  private async registrationBackfillWindow(): Promise<MigrationWindow | undefined> {
+  // Legacy launches have no provenance column. A real launch during the migration can
+  // therefore look backfilled. The completed migration is immutable for this process.
+  private backfillWindow?: Promise<MigrationWindow | undefined>
+
+  private registrationBackfillWindow(): Promise<MigrationWindow | undefined> {
+    this.backfillWindow ??= this.readBackfillWindow().catch((error: unknown) => {
+      this.backfillWindow = undefined
+      throw error
+    })
+    return this.backfillWindow
+  }
+
+  private async readBackfillWindow(): Promise<MigrationWindow | undefined> {
     // The backfill wrote CURRENT_TIMESTAMP while applying this migration. Round its bounds
     // to the precision of the event column on the same clock that supplied that timestamp.
     const windows = await this.prisma.$queryRaw<MigrationWindow[]>`
