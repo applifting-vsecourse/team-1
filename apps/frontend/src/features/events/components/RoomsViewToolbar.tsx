@@ -29,9 +29,9 @@ export type RoomsViewToolbarProps = {
   isPrintDisabled?: boolean
 }
 
-// Figma: Rozřazování · přepínač pohledů a tisk · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-12992 (360 px: 28222-13324)
-// Figma: Přepínač pohledů Ubytování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28345-25190 (360 px: 28345-25541)
-// Figma: Přání bez tisku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-32472 (360 px: 28352-32649)
+// Figma (Design system v2): Rozřazování · přepínač pohledů a tisk · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-12992 (360 px: 28222-13324)
+// Figma (Design system v2): Přepínač pohledů Ubytování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28345-25190 (360 px: 28345-25541)
+// Figma (Design system v2): Přání bez tisku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-32472 (360 px: 28352-32649)
 export function RoomsViewToolbar({
   view,
   onSelectView,
@@ -89,18 +89,22 @@ export function RoomsViewToolbar({
         </ViewToggleGroup>
         {isPrintDisabled !== undefined ? (
           <Button
-            variant={hasCompactPrint ? "secondary" : "outline"}
-            size={hasCompactPrint ? "icon-lg" : "lg"}
-            className={
+            variant="outline"
+            size="lg"
+            className={cn(
+              "max-xl:w-11 max-xl:px-0",
               hasCompactPrint
                 ? "col-start-2 row-start-2 justify-self-end lg:row-start-1"
-                : "lg:ml-auto"
-            }
-            aria-label={hasCompactPrint ? printLabel : undefined}
+                : "lg:ml-auto",
+            )}
+            aria-label={printLabel}
+            tooltip={printLabel}
+            tooltipClassName="xl:hidden"
             disabled={isPrintDisabled}
             onClick={() => window.print()}
           >
-            {hasCompactPrint ? <Printer aria-hidden /> : printLabel}
+            <Printer aria-hidden />
+            <span className="max-xl:sr-only">{printLabel}</span>
           </Button>
         ) : null}
       </div>

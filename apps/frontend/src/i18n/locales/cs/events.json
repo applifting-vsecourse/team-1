@@ -697,7 +697,7 @@
     "includingExtra_other": "včetně {{count}} přistýlek",
     "mixed": "Smíšený",
     "occupied": "Obsazeno",
-    "print": "Vytisknout přehled",
+    "print": "Vytisknout",
     "printExtraBeds": "přistýlka +{{count}}",
     "printed": "Vytištěno {{date}}",
     "rooms": "Pokoje",

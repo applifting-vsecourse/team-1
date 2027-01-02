@@ -15,6 +15,7 @@ import { participantName } from "@/features/events/lib/room-assignment-labels"
 
 import type { RoomControls } from "./types"
 
+// Figma (Design system v2): Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-103726 (360 px: 28384-103838)
 export function ParticipantBedMenu({
   participant,
   controls,
@@ -28,13 +29,13 @@ export function ParticipantBedMenu({
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          size="icon-lg"
-          className="-my-1.5 shrink-0 print:hidden"
+          size="icon-sm"
+          className="shrink-0 print:hidden"
           aria-label={t("roomAssignments.participantMenu", {
             name: participantName(participant),
           })}
         >
-          <MoreHorizontal />
+          <MoreHorizontal aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

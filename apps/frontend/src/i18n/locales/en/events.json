@@ -697,7 +697,7 @@
     "includingExtra_other": "including {{count}} extra beds",
     "mixed": "Mixed",
     "occupied": "Occupied",
-    "print": "Print overview",
+    "print": "Print",
     "printExtraBeds": "extra bed +{{count}}",
     "printed": "Printed {{date}}",
     "rooms": "Rooms",
