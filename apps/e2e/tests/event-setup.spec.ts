@@ -275,6 +275,17 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await expect(
         originalRoom.getByRole("button", { name: "Locked in room · " + person }),
       ).toBeVisible()
+      await expect(originalRoom.getByRole("img", { name: "Woman", exact: true })).toBeVisible()
+      await expect(
+        originalRoom.getByRole("button", { name: "Individual · " + person }),
+      ).toBeVisible()
+      const nameLink = originalRoom.getByRole("link", { name: person, exact: true })
+      const lines = await nameLink.evaluate((link) => {
+        const range = document.createRange()
+        range.selectNodeContents(link)
+        return range.getClientRects().length
+      })
+      expect(lines).toBeLessThanOrEqual(2)
       await openRoomAction(page, actions, "Move to another room…")
       await page
         .getByRole("dialog", { name: "Move locked assignment?" })

@@ -46,14 +46,19 @@ const person = (
   id: string,
   firstName: string,
   lastName: string,
-  over: { status?: "CONFIRMED" | "TO_EVALUATE"; individual?: boolean; year?: number } = {},
+  over: {
+    gender?: "FEMALE" | "MALE"
+    status?: "CONFIRMED" | "TO_EVALUATE"
+    individual?: boolean
+    year?: number
+  } = {},
 ) => ({
   applicationTermId: id,
   applicationId: `a-${id}`,
   firstName,
   lastName,
   birthYear: over.year ?? 2011,
-  gender: "FEMALE" as const,
+  gender: over.gender ?? ("FEMALE" as const),
   individualAccommodation: over.individual ?? false,
   accommodationRequest: null as string | null,
   status: over.status ?? ("CONFIRMED" as const),
@@ -264,7 +269,7 @@ describe("RoomsOverview (US-36)", () => {
         "r3",
         "Family room",
         4,
-        [person("p6", "Petra", "Rodinná"), person("p7", "Pavel", "Rodinný")],
+        [person("p6", "Petra", "Rodinná"), person("p7", "Pavel", "Rodinný", { gender: "MALE" })],
         0,
         null,
         true,
@@ -272,6 +277,8 @@ describe("RoomsOverview (US-36)", () => {
     )
     renderOverview()
     const family = within(await roomCard("Family room"))
+    expect(family.getByRole("img", { name: "Woman" })).toHaveAttribute("title", "Woman")
+    expect(family.getByRole("img", { name: "Man" })).toHaveAttribute("src", "/room-male.svg")
     expect(family.getByText("Petra Rodinná")).toBeInTheDocument()
     expect(family.getByText("Pavel Rodinný")).toBeInTheDocument()
     expect(family.getByText("2 / 4")).toBeInTheDocument()

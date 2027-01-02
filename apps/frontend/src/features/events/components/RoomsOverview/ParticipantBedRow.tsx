@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 
 import type { AssignmentParticipant } from "@/features/events/api/room-assignments"
+import { ParticipantGenderIcon } from "@/features/events/components/ParticipantGenderIcon"
 import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
 import { RoomStatusIcon } from "@/features/events/components/RoomStatusIcon"
 import {
@@ -49,6 +50,7 @@ export function ParticipantBedRow({
         roomId={roomId}
         onMove={controls?.canEdit ? () => controls.onMove(participant) : undefined}
       >
+        <ParticipantGenderIcon gender={participant.gender} />
         {controls ? (
           <RoomApplicationName
             eventId={controls.term.eventId}
