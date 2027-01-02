@@ -435,8 +435,8 @@ describe("buildSubmissionConfirmation", () => {
       {
         id: "t1",
         name: "1. týden",
-        startsOn: "2027-07-04",
-        endsOn: "2027-07-10",
+        startsOn: new Date("2027-07-04"),
+        endsOn: new Date("2027-07-10"),
         number: 3,
         fixedPaymentDate: { paymentDueOn: null, paymentDateChanges: [] },
       },

@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 
 import { NightlyOccupancyPrint } from "@/features/events/components/NightlyView/NightlyOccupancyPrint"
 
+// jsdom checks the markup and selector contract but does not apply print media or paginate.
 it("prints every room, night, stay marker and total across printable column groups", () => {
   const nights = Array.from({ length: 13 }, (_, index) => ({
     startsOn: `2027-07-${10 + index}`,
@@ -46,6 +47,10 @@ it("prints every room, night, stay marker and total across printable column grou
   )
   expect(dates).toEqual(nights.map((night) => night.startsOn))
   for (const group of groups) {
+    expect(group.parentElement).toHaveAttribute("data-slot", "table-container")
+    expect(group.parentElement?.parentElement).toHaveClass(
+      "print:[&>[data-slot=table-container]]:overflow-visible",
+    )
     expect(within(group).getByRole("rowheader", { name: /Blue room/ })).toContainElement(
       within(group).getByRole("img", { name: "Women's" }),
     )

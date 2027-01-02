@@ -1,7 +1,7 @@
 // US-25: the page after sending is reached by the secret access token and shows every
 // participant of the submission, never a place in the queue.
-import { createHmac } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
 type Gender = "FEMALE" | "MALE"
@@ -25,7 +25,7 @@ type StatusBody = {
 
 describe("submission status (integration)", () => {
   let prisma: PrismaService
-  let publicToken: string
+  const publicToken = "us-25-event"
   let termIds: string[]
   let counter = 0
 
@@ -37,18 +37,22 @@ describe("submission status (integration)", () => {
     termIds: terms,
   })
 
-  const post = (participants: object[]): Promise<Response> =>
-    fetch(api(`/public/events/${publicToken}/applications`), {
+  const post = (
+    participants: object[],
+    token = publicToken,
+    email = `status-${++counter}@example.com`,
+  ): Promise<Response> =>
+    fetch(api(`/public/events/${token}/applications`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: `status-${++counter}@example.com`,
-        consent: true,
-        participants,
-      }),
+      body: JSON.stringify({ email, consent: true, participants }),
     })
-  const submit = async (participants: object[]): Promise<{ accessToken: string }> => {
-    const response = await post(participants)
+  const submit = async (
+    participants: object[],
+    token = publicToken,
+    email?: string,
+  ): Promise<{ accessToken: string }> => {
+    const response = await post(participants, token, email)
     expect(response.status).toBe(201)
     return response.json()
   }
@@ -56,21 +60,20 @@ describe("submission status (integration)", () => {
   const status = (accessToken: string): Promise<Response> =>
     fetch(api(`/public/applications/${accessToken}`))
 
-  beforeAll(async () => {
-    prisma = await connectTestPrisma()
-    await resetAndSeed(prisma)
+  const createEvent = async (token: string, names: string[]): Promise<string[]> => {
     const organization = await prisma.organization.findFirstOrThrow({
       where: { name: "Letní kemp z. s." },
     })
-    publicToken = "us-25-event"
+    const today = todayInPrague(new Date())
+    const inDays = (days: number): Date => new Date(today.getTime() + days * 86_400_000)
     const event = await prisma.event.create({
       data: {
         organizationId: organization.id,
         name: "US-25",
-        publicToken,
+        publicToken: token,
         registrationLaunchedAt: new Date(),
         terms: {
-          create: ["T1", "T2"].map((name, index) => ({
+          create: names.map((name, index) => ({
             organizationId: organization.id,
             number: index + 1,
             name,
@@ -81,15 +84,21 @@ describe("submission status (integration)", () => {
                 { organizationId: organization.id, name: "B", capacity: 1, gender: "MALE" },
               ],
             },
-            startsOn: new Date(`2027-07-0${index + 1}`),
-            endsOn: new Date(`2027-07-0${index + 2}`),
+            startsOn: inDays(30 + index),
+            endsOn: inDays(31 + index),
             priceCzk: 1000 * (index + 1),
           })),
         },
       },
       include: { terms: { orderBy: { name: "asc" } } },
     })
-    termIds = event.terms.map((term) => term.id)
+    return event.terms.map((term) => term.id)
+  }
+
+  beforeAll(async () => {
+    prisma = await connectTestPrisma()
+    await resetAndSeed(prisma)
+    termIds = await createEvent(publicToken, ["T1", "T2"])
   })
 
   afterAll(async () => {
@@ -130,73 +139,16 @@ describe("submission status (integration)", () => {
   })
 
   it("gives the due date the applicant sees after signing in (D-363)", async () => {
-    const organization = await prisma.organization.findFirstOrThrow({
-      where: { name: "Letní kemp z. s." },
-    })
-    const event = await prisma.event.create({
-      data: {
-        organizationId: organization.id,
-        name: "Due date",
-        publicToken: "due-date-event",
-        registrationLaunchedAt: new Date(),
-        terms: {
-          create: {
-            organizationId: organization.id,
-            number: 1,
-            name: "T1",
-            rooms: {
-              create: [{ organizationId: organization.id, name: "A", capacity: 1, gender: "MALE" }],
-            },
-            startsOn: new Date("2027-07-01"),
-            endsOn: new Date("2027-07-02"),
-            priceCzk: 1000,
-          },
-        },
-      },
-      include: { terms: true },
-    })
-    const created = await fetch(api("/public/events/due-date-event/applications"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: "due-date@example.com",
-        consent: true,
-        participants: [participant("Dana", "MALE", [event.terms[0].id])],
-      }),
-    })
-    expect(created.status).toBe(201)
-    const { accessToken } = (await created.json()) as { accessToken: string }
+    const token = "due-date-event"
+    const [termId] = await createEvent(token, ["T1"])
+    const email = "ucastnik@example.com"
+    const { accessToken } = await submit([participant("Dana", "FEMALE", [termId])], token, email)
     const [shown] = ((await (await status(accessToken)).json()) as StatusBody).applications
     expect(shown.payment?.terms[0].paymentDeadline).toEqual(expect.any(String))
 
-    const application = await prisma.application.findUniqueOrThrow({
-      where: { accessToken },
-      include: { user: true },
-    })
-    // The account has no password yet; the signed-in view is what this test compares with.
-    await prisma.user.update({
-      where: { id: application.user!.id },
-      data: { mustSetPassword: false },
-    })
-    const token = `session-due-${application.id}`
-    const now = new Date()
-    await prisma.session.create({
-      data: {
-        id: token,
-        token,
-        userId: application.user!.id,
-        expiresAt: new Date(now.getTime() + 3_600_000),
-        createdAt: now,
-        updatedAt: now,
-      },
-    })
-    const signature = encodeURIComponent(
-      createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "")
-        .update(token)
-        .digest("base64"),
-    )
-    const mine = await fetch(api(`/participant/applications/${application.id}`), {
-      headers: { Cookie: `better-auth.session_token=${token}.${signature}` },
+    const cookie = await signIn(email, "password4")
+    const mine = await fetch(api(`/participant/applications/${shown.id}`), {
+      headers: { Cookie: cookie },
     })
     expect(mine.status).toBe(200)
     const detail = (await mine.json()) as {
@@ -208,56 +160,6 @@ describe("submission status (integration)", () => {
     )
   })
 
-  it("has no due date for a waitlisted application", async () => {
-    // Its own event with one women's bed, taken first: the test does not depend on the others.
-    const organization = await prisma.organization.findFirstOrThrow({
-      where: { name: "Letní kemp z. s." },
-    })
-    const event = await prisma.event.create({
-      data: {
-        organizationId: organization.id,
-        name: "Waitlist",
-        publicToken: "waitlist-due-event",
-        registrationLaunchedAt: new Date(),
-        terms: {
-          create: {
-            organizationId: organization.id,
-            number: 1,
-            name: "T1",
-            rooms: {
-              create: [
-                { organizationId: organization.id, name: "A", capacity: 1, gender: "FEMALE" },
-              ],
-            },
-            startsOn: new Date("2027-07-01"),
-            endsOn: new Date("2027-07-02"),
-            priceCzk: 1000,
-          },
-        },
-      },
-      include: { terms: true },
-    })
-    const apply = async (firstName: string, email: string): Promise<{ accessToken: string }> => {
-      const response = await fetch(api("/public/events/waitlist-due-event/applications"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          consent: true,
-          participants: [participant(firstName, "FEMALE", [event.terms[0].id])],
-        }),
-      })
-      expect(response.status).toBe(201)
-      return response.json()
-    }
-    await apply("Jana", "waitlist-first@example.com")
-    const { accessToken } = await apply("Wanda", "waitlist-second@example.com")
-    const [shown] = ((await (await status(accessToken)).json()) as StatusBody).applications
-
-    expect(shown.terms[0].status).toBe("WAITLISTED")
-    expect(shown.payment).toBeNull()
-  })
-
   it("opens from the token of any participant and does not mix in other submissions", async () => {
     const [, t2] = termIds
     const first = await submit([participant("Eva", "FEMALE", [t2])])
@@ -266,10 +168,11 @@ describe("submission status (integration)", () => {
     expect(own.applications.map((a) => a.firstName)).toEqual(["Eva"])
   })
 
-  it("shows no payment details and no queue position when everything is waitlisted", async () => {
-    const [t1] = termIds
-    // The women's bed of T1 is taken by Jana above.
-    const { accessToken } = await submit([participant("Zuzana", "FEMALE", [t1])])
+  it("has no due date for a waitlisted application and reveals no queue position", async () => {
+    const token = "waitlist-event"
+    const [termId] = await createEvent(token, ["T1"])
+    await submit([participant("Jana", "FEMALE", [termId])], token)
+    const { accessToken } = await submit([participant("Wanda", "FEMALE", [termId])], token)
 
     const raw = await (await status(accessToken)).text()
     const body = JSON.parse(raw) as StatusBody

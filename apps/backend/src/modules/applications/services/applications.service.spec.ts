@@ -1,5 +1,6 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
+  ConfirmationEvent,
   SavedApplication,
   SubmissionEvent,
 } from "@/modules/applications/domain/application-submission"
@@ -20,21 +21,22 @@ const event: SubmissionEvent = {
   registrationPaused: false,
   id: "e1",
   organizationId: "o1",
+  termsWithoutRooms: 0,
+  evaluationModePending: false,
+  terms: [{ id: "t1", startsOn: "2027-07-04", endsOn: "2027-07-10", priceCzk: 4500 }],
+}
+const confirmationEvent: ConfirmationEvent = {
   organizationName: "Alpine Collective",
   name: "Letní kemp",
   bankAccount: "2900123456/2010",
-  evaluationMode: "AUTOMATIC",
-  termsWithoutRooms: 0,
-  evaluationModePending: false,
   paymentPeriod: { days: 14, changes: [] },
   terms: [
     {
       id: "t1",
       name: "1. týden",
-      startsOn: "2027-07-04",
-      endsOn: "2027-07-10",
+      startsOn: new Date("2027-07-04"),
+      endsOn: new Date("2027-07-10"),
       number: 1,
-      priceCzk: 4500,
       fixedPaymentDate: { paymentDueOn: null, paymentDateChanges: [] },
     },
   ],
@@ -65,8 +67,7 @@ describe("ApplicationsService", () => {
   let unitOfWork: MockProxy<UnitOfWork>
   let service: ApplicationsService
   let savedResult: SavedApplication[]
-  // What the repository reads under the event lock; unset: the event as loaded before it.
-  let lockedPaymentPeriod: SubmissionEvent["paymentPeriod"] | undefined
+  let lockedEvent: ConfirmationEvent
   const confirmation = (index = 0): SubmissionConfirmation => {
     const job = queued[index]
     if (job?.template !== "SUBMISSION_CONFIRMATION") throw new Error("No confirmation queued")
@@ -74,9 +75,9 @@ describe("ApplicationsService", () => {
   }
 
   beforeEach(() => {
-    lockedPaymentPeriod = undefined
     jest.useFakeTimers({ now: new Date("2026-11-29T12:00:00Z") })
     savedResult = [savedApplication]
+    lockedEvent = confirmationEvent
     repository = mock<ApplicationsRepository>()
     accounts = mock<ParticipantAccountsService>()
     emailQueue = mock<QueuedEmailDispatcher>()
@@ -100,32 +101,13 @@ describe("ApplicationsService", () => {
       const userId = applications[0].userId
       if (typeof userId === "function") await userId()
       const saved = savedResult
-      queued.push(
-        make(saved, event.bankAccount, {
-          paymentPeriod: lockedPaymentPeriod ?? event.paymentPeriod,
-          fixedPaymentDates: new Map(),
-        }),
-      )
+      queued.push(make(saved, lockedEvent))
       return saved
     })
   })
 
   afterEach(() => {
     jest.useRealTimers()
-  })
-
-  it("dates the e-mail by the payment period read under the event lock, not the one loaded before it", async () => {
-    // The period was lengthened from 14 to 20 days while the submission waited for the lock.
-    lockedPaymentPeriod = { days: 20, changes: [] }
-    const publicEvent = { ...event, paymentPeriod: { days: 14, changes: [] } }
-    repository.findEventForSubmission.mockResolvedValue(publicEvent)
-    repository.findSubmissionUnderLock.mockResolvedValue(publicEvent)
-
-    await service.submit("link", { email: "a@example.com", participants: [participant] }, "cs")
-
-    expect(confirmation().applications[0].terms).toEqual([
-      expect.objectContaining({ paymentDeadline: "2026-12-19T12:00:00.000Z" }),
-    ])
   })
 
   it("sends the ordinary confirmation and access e-mail after an organizer adds an application", async () => {
@@ -266,11 +248,27 @@ describe("ApplicationsService", () => {
     )
   })
 
+  it("uses the fixed date set while a public submission waited for the event lock", async () => {
+    lockedEvent = {
+      ...confirmationEvent,
+      terms: [
+        {
+          ...confirmationEvent.terms[0],
+          fixedPaymentDate: { paymentDueOn: new Date("2026-12-10"), paymentDateChanges: [] },
+        },
+      ],
+    }
+
+    await service.submit("link", { email: "a@example.com", participants: [participant] }, "cs")
+
+    expect(confirmation().applications[0].terms[0].paymentDeadline).toBe("2026-12-10T22:59:59.999Z")
+  })
+
   it("names a term without a name by its dates in the e-mail", async () => {
-    repository.findEventForSubmission.mockResolvedValue({
-      ...event,
-      terms: [{ ...event.terms[0], name: null }],
-    })
+    lockedEvent = {
+      ...confirmationEvent,
+      terms: [{ ...confirmationEvent.terms[0], name: null }],
+    }
 
     await service.submit("link", { email: "a@example.com", participants: [participant] }, "cs")
 

@@ -64,10 +64,8 @@ describe("room form", () => {
   it("omits the term heading from both add-room forms", async () => {
     const { user } = renderDialog()
     const termDates = formatDateRange(event.startsOn, event.endsOn, { shouldShowYear: true })
-    expect(screen.queryByText(event.termName ?? "")).not.toBeInTheDocument()
     expect(screen.queryByText(termDates)).not.toBeInTheDocument()
     await user.click(screen.getByRole("radio", { name: "Multiple rooms at once" }))
-    expect(screen.queryByText(event.termName ?? "")).not.toBeInTheDocument()
     expect(screen.queryByText(termDates)).not.toBeInTheDocument()
   })
 

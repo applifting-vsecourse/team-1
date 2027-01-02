@@ -9,7 +9,6 @@ import type { Room, TermRooms } from "@/features/events/api/rooms"
 import { BulkRoomsForm } from "@/features/events/components/BulkRoomsForm"
 import { SingleRoomForm } from "@/features/events/components/SingleRoomForm"
 
-// Room of one term; the form is the one of the earlier iteration, only the term is new.
 // Figma (Design system v2): US-145 / Přidat individuální pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-3908 (mobile 24910-4362), Změnit příznak po vyhodnocení · 24910-4737
 // Figma (Design system v2): Přidat pokoj · Jeden pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-27894 (360 px: 28222-28179)
 // Figma (Design system v2): Přidat pokoj · Více pokojů najednou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-28378 (360 px: 28222-28671)

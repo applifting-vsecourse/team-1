@@ -37,7 +37,7 @@ describe("ApplicationsRepository deferred account creation", () => {
         findUniqueOrThrow: jest.fn().mockResolvedValue({
           paymentsEnabled: true,
           organization: { bankAccount: null },
-          paymentPeriodDays: 14,
+          paymentPeriodDays: 10,
           paymentPeriodChanges: [],
           terms: [],
         }),

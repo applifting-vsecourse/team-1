@@ -61,7 +61,7 @@ const person = (
           terms: [
             {
               owedCzk: amountCzk,
-              paymentDeadline: amountCzk > 0 ? (deadline ?? "2027-01-10T12:00:00.000Z") : null,
+              paymentDeadline: amountCzk > 0 ? (deadline ?? "2027-01-10T22:59:59.999Z") : null,
             },
           ],
         }
@@ -211,7 +211,7 @@ describe("SubmissionStatus", () => {
       expect(within(summary).getByText("10 Jan 2027")).toBeVisible()
     })
 
-    it("shows each participant's own due date", async () => {
+    it("shows each participant's own due date on either side of Prague midnight", async () => {
       await renderStatus(
         data({
           applications: [
@@ -224,14 +224,14 @@ describe("SubmissionStatus", () => {
               "2027-08-02",
               "2027-08-08",
               7400,
-              "2027-01-12T12:00:00.000Z",
+              "2027-01-10T23:00:00.000Z",
             ),
           ],
         }),
       )
 
       expect(within(summaryOf("Jana")).getByText("10 Jan 2027")).toBeVisible()
-      expect(within(summaryOf("Matěj")).getByText("12 Jan 2027")).toBeVisible()
+      expect(within(summaryOf("Matěj")).getByText("11 Jan 2027")).toBeVisible()
     })
 
     it("shows the day in Prague, not in the browser's time zone", async () => {

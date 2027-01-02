@@ -34,6 +34,7 @@ const stored: StoredEvent = {
   evaluationModePending: false,
   setupCompleted: false,
   registrationScheduleChanged: false,
+  registrationLaunchBackfilled: false,
   scheduledRegistrationAt: null,
   registrationLaunchedAt: null,
   registrationPausedAt: null,

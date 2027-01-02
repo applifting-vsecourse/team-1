@@ -10,7 +10,6 @@ import {
   freeEventId,
   groupAdminFees,
   OrganizationEvents,
-  wasConfirmed,
 } from "@/modules/applications/domain/event-fee"
 import { EventModules } from "@/modules/events/domain/event-modules"
 import {
@@ -123,13 +122,8 @@ export class EventFeesService {
   private async findApplicationTerms(eventIds: string[]): Promise<Map<string, FeeApplication[]>> {
     const byEvent = new Map<string, FeeApplication[]>(eventIds.map((id) => [id, []]))
     const facts = await this.repository.findApplicationTermFacts(eventIds)
-    // Applications that were never confirmed contribute nothing. A formerly confirmed
-    // term can affect another application by the same participant, so keep its identity.
-    const relevant = facts
-      .map(({ terms, ...application }) => ({ ...application, terms: terms.filter(wasConfirmed) }))
-      .filter(({ terms }) => terms.length > 0)
-    const identities = await this.repository.findApplicationIdentities(relevant.map(({ id }) => id))
-    for (const { id, eventId, terms } of relevant) {
+    const identities = await this.repository.findApplicationIdentities(facts.map(({ id }) => id))
+    for (const { id, eventId, terms } of facts) {
       const identity = identities.get(id)
       if (identity) byEvent.get(eventId)?.push({ ...identity, terms })
     }

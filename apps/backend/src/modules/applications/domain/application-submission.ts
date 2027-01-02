@@ -1,34 +1,38 @@
 import { Locale } from "@/core/email/locale"
 import { Gender } from "@/shared/domain/gender"
 import { EvaluatedTerm } from "./evaluation"
-import { EvaluationMode } from "./evaluation-mode"
 import type { FixedPaymentDate, PaymentPeriod } from "./payment-deadline"
 
 /** The event behind an application link, with what a submission needs to know. */
 export type SubmissionEvent = {
   id: string
   organizationId: string
-  organizationName: string
-  name: string
-  /** `null` while the event has payments off (D-320): no payment details are given. */
-  bankAccount: string | null
-  /** How a new application is evaluated; fixed once applications open (US-101). */
-  evaluationMode: EvaluationMode
   /** Active terms that have no room; the link is closed while any does (US-99). */
   termsWithoutRooms: number
   /** The organizer has not chosen the evaluation mode yet; the link stays closed (US-560). */
   evaluationModePending: boolean
   registrationPaused: boolean
-  /** With the term's start it gives the due date of the payment (D-363). */
+  terms: {
+    id: string
+    startsOn: string
+    endsOn: string
+    priceCzk: number
+  }[]
+}
+
+/** The confirmation uses the settings in force when the application was saved. */
+export type ConfirmationEvent = {
+  name: string
+  organizationName: string
+  /** Payments off: the confirmation must omit payment details. */
+  bankAccount: string | null
   paymentPeriod: PaymentPeriod
   terms: {
     id: string
     name: string | null
-    /** ISO dates, `2027-07-04`. */
-    startsOn: string
-    endsOn: string
+    startsOn: Date
+    endsOn: Date
     number: number
-    priceCzk: number
     fixedPaymentDate: FixedPaymentDate
   }[]
 }
