@@ -29,7 +29,7 @@ export function DetailsStep({
   isSubmitting: boolean
   hasEntries: boolean
   onGoToFirstError: () => void
-  onClear: () => void
+  onClear: (button: HTMLButtonElement) => void
 }) {
   const { t } = useTranslation(["applicationForm", "errors"])
   const { fields, removed, add, removeAt, undoRemove } = participants
@@ -92,7 +92,7 @@ export function DetailsStep({
           size="lg"
           className="w-full sm:w-auto sm:self-start"
           disabled={isSubmitting}
-          onClick={onClear}
+          onClick={(event) => onClear(event.currentTarget)}
         >
           <RotateCcw aria-hidden />
           {t("form.clear")}

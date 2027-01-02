@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**386 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**388 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -36,6 +36,8 @@ _Nic._
 | [D-394](#d-394) | Požadované dokumenty akce: tištěné i nahrané online | `docs/LEGAL.md` | záznam otevření nahraných dokumentů |
 | [D-395](#d-395) | Opakování údajů z předchozí obrazovky v dialozích a podstránkách | `DESIGN.md` | pravidlo pro opakování údajů v oddílu Copy |
 | [D-397](#d-397) | Požadované dokumenty: po kom se chtějí a co jde smazat | `docs/PROJEKT.md` | po kom se požadovaný dokument chce a co jde smazat |
+| [D-405](#d-405) | Auditní log zdravotních údajů organizačního týmu | `docs/PROJEKT.md` | auditní log i pro organizační tým, uchování po smazání člena |
+| [D-405](#d-405) | Auditní log zdravotních údajů organizačního týmu | `docs/LEGAL.md` | jméno smazaného člena týmu zůstává v auditním logu |
 
 ## Změny dřívějších rozhodnutí
 
@@ -315,6 +317,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-404](#d-404) | Splatnost po odeslání přihlášky a v e-mailu o přijetí | 2027-01-02 | `pm` | produkt |
 | [D-385](#d-385) | Import výpisu z jakékoli banky: měna, vadné řádky, uložené přiřazení | 2026-12-24 | `pm` | produkt |
 | [D-383](#d-383) | Posun začátku termínu: nové datum splatnosti v dalším kroku kalendáře | 2026-12-23 | `pm` | produkt |
 | [D-382](#d-382) | Pevné datum splatnosti nejpozději den před začátkem termínu | 2026-12-22 | `pm` | produkt |
@@ -372,6 +375,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-405](#d-405) | Auditní log zdravotních údajů organizačního týmu | 2027-01-02 | `pm` | byznys |
 | [D-402](#d-402) | Zapnutí modulu se vždy potvrzuje dialogem s cenou | 2026-12-31 | `pm` | produkt |
 | [D-393](#d-393) | Vyúčtování poplatku: zaokrouhlení DPH, konec akce, pozdější změny a účet | 2026-12-30 | `pm` | byznys |
 | [D-391](#d-391) | Fakturační údaje organizace: uložit jde jen s názvem a úplnou adresou | 2026-12-29 | `pm` | byznys |
@@ -5014,3 +5018,25 @@ _Nic._
 - **Dotčené US:** [#1543](https://github.com/applifting-vsecourse/team-1/issues/1543)
 - **Zdroj:** [UX pilot, nálezy N04 a N08, rozhodnutí PM 1. 1. 2027, #1543](https://github.com/applifting-vsecourse/team-1/issues/1543)
 - **Mění:** [D-044](#d-044), [D-154](#d-154), [D-318](#d-318)
+
+<a id="d-404"></a>
+
+### D-404 – Splatnost po odeslání přihlášky a v e-mailu o přijetí
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2027-01-02 · **Rozhodl:** `pm`
+- **Text:** Nepotvrzená přihláška v ručním vyhodnocování splatnost na stránce po odeslání ani v e-mailu o přijetí neuvádí. U přihlášky vytvořené organizátorem ji e-mail uvádí stejně jako u veřejné. Při více potvrzených termínech s jednou částkou se ukazuje nejbližší splatnost.
+- **Dotčené US:** [#1547](https://github.com/applifting-vsecourse/team-1/issues/1547)
+- **Zdroj:** [PM rutina 2. 1. 2027, #1547](https://github.com/applifting-vsecourse/team-1/issues/1547)
+
+<a id="d-405"></a>
+
+### D-405 – Auditní log zdravotních údajů organizačního týmu
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** platforma
+- **Datum:** 2027-01-02 · **Rozhodl:** `pm`
+- **Text:** Záznamy zůstávají i po smazání člena týmu, se jménem člena a organizátora. Zobrazení se zapisuje při otevření editoru člena, který má nějaké omezení; seznam členů alergie při načtení nevrací. Souhrn pro kuchyni (zobrazení, tisk, export) se zapisuje u každého člena s omezením ve zvoleném termínu. Záznamy se otevírají ikonou Historie ve sloupci Akce, na mobilu z menu člena; prázdný stav je jako u záznamů přihlášky.
+- **Dotčené US:** [#1396](https://github.com/applifting-vsecourse/team-1/issues/1396)
+- **Zdroj:** [PM rutina 2. 1. 2027, #1396](https://github.com/applifting-vsecourse/team-1/issues/1396)
+- **Dokumentace:** `docs/PROJEKT.md`: ceka, auditní log i pro organizační tým, uchování po smazání člena
+- **Dokumentace:** `docs/LEGAL.md`: ceka, jméno smazaného člena týmu zůstává v auditním logu

@@ -1,12 +1,13 @@
 import { useTranslation } from "react-i18next"
 
 import { MoneyAmount } from "@/components/atoms/MoneyAmount"
-import { Button } from "@/components/ui/button"
 import { formatDateTime } from "@/lib/date"
-import { termLine } from "@/lib/term-label"
+import { formatCzk } from "@/lib/money"
+import { termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import type { Payment, PaymentTerm } from "@/features/event-overview/api/payments"
+import { RowActionsMenu } from "@/features/event-overview/components/RowActionsMenu"
 
 /** One line per term a receipt was split to: type and amount, the term, who recorded it and when. */
 export function PaymentHistory({
@@ -19,8 +20,8 @@ export function PaymentHistory({
   label: string
   payments: Payment[]
   terms: PaymentTerm[]
-  onCancel: (payment: Payment) => void
-  onCorrect: (payment: Payment) => void
+  onCancel: (payment: Payment, trigger: HTMLElement) => void
+  onCorrect: (payment: Payment, trigger: HTMLElement) => void
 }) {
   const { t } = useTranslation("eventOverview")
   const lines = payments.flatMap((payment) =>
@@ -40,11 +41,11 @@ export function PaymentHistory({
         <li
           key={`${payment.id}-${term?.termId ?? amountCzk}`}
           className={cn(
-            "flex flex-col gap-2 border-t py-3 first:border-t-0 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between",
+            "flex items-center justify-between gap-3 border-t py-3 first:border-t-0 first:pt-0 last:pb-0",
             payment.cancelledAt && "text-muted-foreground",
           )}
         >
-          <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1 wrap-anywhere">
             <p>
               {t(amountCzk < 0 ? "payment.refundMethod" : "payment.manual")} ·{" "}
               <MoneyAmount
@@ -74,20 +75,24 @@ export function PaymentHistory({
             </p>
           </div>
           {payment.cancelledAt ? null : (
-            <div className="flex shrink-0 items-center gap-2">
-              <Button
-                variant="outline"
-                onClick={() => onCorrect(payment)}
-              >
-                {t("payment.correctRecord")}
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={() => onCancel(payment)}
-              >
-                {t("payment.cancelRecord")}
-              </Button>
-            </div>
+            <RowActionsMenu
+              label={t("rowActions", {
+                name: [
+                  `${t(amountCzk < 0 ? "payment.refundMethod" : "payment.manual")} · ${formatCzk(amountCzk)}`,
+                  ...(term ? [termTitle(term)] : []),
+                ].join(" · "),
+              })}
+              actions={[
+                {
+                  label: t("payment.correctRecord"),
+                  onSelect: (trigger) => onCorrect(payment, trigger),
+                },
+              ]}
+              destructive={{
+                label: t("payment.cancelRecord"),
+                onSelect: (trigger) => onCancel(payment, trigger),
+              }}
+            />
           )}
         </li>
       ))}

@@ -175,6 +175,7 @@ describe("ApplicationForm draft in sessionStorage", () => {
     // Keeping it changes nothing.
     await userEvent.click(within(dialog).getByRole("button", { name: "Keep it" }))
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole("button", { name: "Start over" })).toHaveFocus())
     expect(screen.getByLabelText("Contact e-mail *")).toHaveValue("rodic@example.com")
     expect(window.sessionStorage.getItem(KEY)).not.toBeNull()
 

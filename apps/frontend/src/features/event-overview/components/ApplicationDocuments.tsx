@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import { ErrorState } from "@/components/molecules/ErrorState"
 
 import { applicationDocumentsQueryOptions } from "@/features/event-overview/api/documents"
-import { ApplicationDocumentRow } from "@/features/event-overview/components/ApplicationDocumentRow"
+import { ApplicationDocumentRow } from "@/features/event-overview/components/ApplicationDocumentRow/ApplicationDocumentRow"
 
 /** The required documents of the event as rows for the application's „Logistika“ list; nothing when the event asks for none. */
 export function ApplicationDocuments({ applicationId }: { applicationId: string }) {

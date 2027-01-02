@@ -6,7 +6,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Form } from "@/components/ui/form"
 import { useRepeatedPressGuard } from "@/hooks/useRepeatedPressGuard"
 import { formatDateTime } from "@/lib/date"
-import { termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import type {
@@ -81,11 +80,6 @@ export function TransportDialog({
           isAdding && "max-sm:p-5 max-sm:[&_[data-slot=dialog-close]]:right-5",
         )}
       >
-        {isAdding || isRideEdit ? null : (
-          <p className="pr-dialog-close text-xs font-medium wrap-anywhere text-muted-foreground uppercase">
-            {termTitle({ ...term, name: term.termName })}
-          </p>
-        )}
         <DialogHeader>
           <DialogTitle className={cn(isAdding && "text-xl")}>{title}</DialogTitle>
         </DialogHeader>

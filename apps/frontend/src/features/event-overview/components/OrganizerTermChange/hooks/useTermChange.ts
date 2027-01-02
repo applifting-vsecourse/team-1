@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useEffectEvent, useState } from "react"
+import { useIsFetching, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { apiErrorCode } from "@/lib/api-client"
@@ -26,24 +26,34 @@ export function useTermChange({
   applicationId,
   term,
   existingTermIds,
+  isSourceGone,
+  onClose,
+  onSaved,
 }: {
   applicationId: string
   term: TermStatusDetail | null
   existingTermIds: string[]
+  isSourceGone?: boolean
+  onClose?: () => boolean
+  onSaved?: () => void
 }) {
   const { t } = useTranslation("eventOverview")
   const client = useQueryClient()
-  const options = useQuery(termChangeOptionsQueryOptions(applicationId)).data ?? []
+  const options = useQuery(termChangeOptionsQueryOptions(applicationId))
+  const fetchingTerms = useIsFetching({ queryKey: overviewKeys.termStatuses(applicationId) })
   const action = termChangeAction(term)
   const isAddOnly = action !== "swap"
-  const [isOpen, setIsOpen] = useState(false)
+  const [dialog, setDialog] = useState<"open" | "closed" | "lost">("open")
+  const isOpen = dialog === "open"
   const [nextId, setNextId] = useState("")
   const [isOverCapacityConfirmed, setIsOverCapacityConfirmed] = useState(false)
   const [shouldShowCapacityError, setShowCapacityError] = useState(false)
 
-  const candidates = termChangeCandidates(options, term, existingTermIds)
+  const candidates = isSourceGone
+    ? []
+    : termChangeCandidates(options.data ?? [], term, existingTermIds)
   const next = candidates.find((row) => row.id === (action === "restore" ? term?.termId : nextId))
-  const termIds = nextTermIds(options, term, next?.id)
+  const termIds = nextTermIds(options.data ?? [], term, next?.id)
   const preview = useQuery({
     ...termChangePreviewQueryOptions(applicationId, termIds, isAddOnly),
     enabled: isOpen && termIds.length > 0,
@@ -54,19 +64,14 @@ export function useTermChange({
     shouldConfirmCapacity && shouldShowCapacityError && !isOverCapacityConfirmed
 
   const close = () => {
-    setIsOpen(false)
-    setIsOverCapacityConfirmed(false)
-    setShowCapacityError(false)
+    setDialog("closed")
+    return onClose?.() ?? true
   }
   const mutation = useMutation({
     mutationFn: () => changeTerms(applicationId, termIds, isOverCapacityConfirmed, isAddOnly),
     onSuccess: async () => {
-      close()
-      setNextId("")
-      if (isAddOnly) {
-        notify.success(t(`termChange.${action}.done`))
-      } else {
-        notify.success(t("termChange.done.title"))
+      if (close()) {
+        notify.success(t(isAddOnly ? `termChange.${action}.done` : "termChange.done.title"))
       }
       await Promise.all([
         client.invalidateQueries({ queryKey: overviewKeys.all() }),
@@ -75,6 +80,7 @@ export function useTermChange({
           queryKey: applicationKeys.transport(applicationId, "organizer"),
         }),
       ])
+      onSaved?.()
     },
     onError: async (error) => {
       if (apiErrorCode(error) !== "CAPACITY_EXCEEDED") return
@@ -101,15 +107,27 @@ export function useTermChange({
     }
   }
 
+  // Wait for both reloads so focus lands on the menu that survives the change.
+  const isOfferGone =
+    isOpen &&
+    options.data !== undefined &&
+    candidates.length === 0 &&
+    !mutation.isPending &&
+    !options.isFetching &&
+    fetchingTerms === 0
+  if (isOfferGone) setDialog("lost")
+  const reportLostOffer = useEffectEvent(() => {
+    onClose?.()
+    onSaved?.()
+  })
+  useEffect(() => {
+    if (dialog === "lost") reportLostOffer()
+  }, [dialog])
+
   return {
     action,
     candidates,
     isOpen,
-    open: () => {
-      mutation.reset()
-      setNextId("")
-      setIsOpen(true)
-    },
     close,
     nextId,
     selectTerm,

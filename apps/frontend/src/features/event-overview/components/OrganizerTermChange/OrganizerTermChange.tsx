@@ -1,15 +1,12 @@
-import { ArrowLeftRight, RotateCcw } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog } from "@/components/ui/dialog"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { useTermChange } from "@/features/event-overview/components/OrganizerTermChange/hooks/useTermChange"
 import { TermAddDialog } from "@/features/event-overview/components/OrganizerTermChange/TermAddDialog"
 import { TermSwapDialog } from "@/features/event-overview/components/OrganizerTermChange/TermSwapDialog"
-import { TermActionButton } from "@/features/event-overview/components/TermActionButton"
 
 /**
  * Organizer changes share a preview and mutation. Adding and restoring confirm capacity in place.
@@ -19,21 +16,29 @@ export function OrganizerTermChange({
   application,
   term,
   existingTermIds = [],
-  triggerClassName,
-  isIconTrigger = false,
+  isSourceGone,
+  onClose,
+  onSaved,
 }: {
   applicationId: string
   application: Pick<PaymentApplication, "firstName" | "lastName" | "code"> | undefined
   /** A current term to swap, a cancelled term to restore, or null to add a new term. */
   term: TermStatusDetail | null
   existingTermIds?: string[]
-  triggerClassName?: string
-  isIconTrigger?: boolean
+  isSourceGone?: boolean
+  onClose?: () => boolean
+  onSaved?: () => void
 }) {
   const { t } = useTranslation("eventOverview")
-  const change = useTermChange({ applicationId, term, existingTermIds })
+  const change = useTermChange({
+    applicationId,
+    term,
+    existingTermIds,
+    isSourceGone,
+    onClose,
+    onSaved,
+  })
   const { action, candidates, isPending } = change
-  const isRestore = action === "restore"
   const actionLabel = t(action === "swap" ? "termChange.trigger" : `termChange.${action}.label`)
 
   if (candidates.length === 0) return null
@@ -42,25 +47,9 @@ export function OrganizerTermChange({
     <Dialog
       open={change.isOpen}
       onOpenChange={(isNowOpen) => {
-        if (isNowOpen) change.open()
-        else if (!isPending) change.close()
+        if (!isNowOpen && !isPending) change.close()
       }}
     >
-      <DialogTrigger asChild>
-        {isIconTrigger ? (
-          <TermActionButton label={actionLabel}>
-            {isRestore ? <RotateCcw aria-hidden /> : <ArrowLeftRight aria-hidden />}
-          </TermActionButton>
-        ) : (
-          <Button
-            variant={action === "swap" ? "ghost" : "outline"}
-            size="lg"
-            className={triggerClassName}
-          >
-            {actionLabel}
-          </Button>
-        )}
-      </DialogTrigger>
       {term && action === "swap" ? (
         <TermSwapDialog
           description={

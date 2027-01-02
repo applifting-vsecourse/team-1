@@ -21,7 +21,6 @@ export type HealthAccessRow = {
 export type HealthAccessPage = {
   total: number
   items: HealthAccessRow[]
-  nextCursor: string | null
 }
 
 @Injectable()
@@ -32,36 +31,56 @@ export class HealthAccessRepository {
     await recordHealthAccess(tx ? prismaTransaction(tx) : this.prisma, entries)
   }
 
-  /** Newest first; the cursor is the id of the last row seen, so rows added meanwhile do not repeat. */
+  /**
+   * Newest first; `page` starts at 1. `upTo` pins the pages to what existed when the first one was
+   * read, so a record written meanwhile does not push rows onto the next page. Null when `upTo` is
+   * not a record of this application.
+   */
   async page(
     organizationId: string,
     applicationId: string,
-    cursor: string | undefined,
-  ): Promise<HealthAccessPage> {
-    const where = { organizationId, applicationId }
-    const [total, rows] = await Promise.all([
-      this.prisma.healthAccessLog.count({ where }),
-      this.prisma.healthAccessLog.findMany({
-        where,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        take: HEALTH_ACCESS_PAGE_SIZE + 1,
-        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-        select: {
-          id: true,
-          kind: true,
-          subject: true,
-          actorName: true,
-          createdAt: true,
-          term: { select: { name: true, startsOn: true, endsOn: true } },
-        },
+    page: number,
+    upTo?: string,
+  ): Promise<HealthAccessPage | null> {
+    const scope = { organizationId, applicationId }
+    const newest =
+      upTo === undefined
+        ? undefined
+        : await this.prisma.healthAccessLog.findFirst({
+            where: { ...scope, id: upTo },
+            select: { id: true, createdAt: true },
+          })
+    if (newest === null) return null
+    const where = {
+      ...scope,
+      ...(newest && {
+        OR: [
+          { createdAt: { lt: newest.createdAt } },
+          { createdAt: newest.createdAt, id: { lte: newest.id } },
+        ],
       }),
-    ])
-    const items = rows.slice(0, HEALTH_ACCESS_PAGE_SIZE)
-    return {
-      total,
-      items,
-      nextCursor:
-        rows.length > HEALTH_ACCESS_PAGE_SIZE ? (items[items.length - 1]?.id ?? null) : null,
     }
+    // One snapshot: the count alone decides whether there is a next page.
+    const [total, items] = await this.prisma.$transaction(
+      [
+        this.prisma.healthAccessLog.count({ where }),
+        this.prisma.healthAccessLog.findMany({
+          where,
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          take: HEALTH_ACCESS_PAGE_SIZE,
+          skip: (page - 1) * HEALTH_ACCESS_PAGE_SIZE,
+          select: {
+            id: true,
+            kind: true,
+            subject: true,
+            actorName: true,
+            createdAt: true,
+            term: { select: { name: true, startsOn: true, endsOn: true } },
+          },
+        }),
+      ],
+      { isolationLevel: "RepeatableRead" },
+    )
+    return { total, items }
   }
 }

@@ -10,12 +10,14 @@ export function ProgramDayHeaders({
   days,
   columns,
   highlightedDay,
+  isMovePending,
   onCopyDay,
 }: {
   term: { startsOn: string; endsOn: string; blocks: ProgramBlock[] }
   days: string[]
   columns: string
   highlightedDay?: string
+  isMovePending: boolean
   onCopyDay?: CopyDayAction
 }) {
   return (
@@ -49,7 +51,7 @@ export function ProgramDayHeaders({
               <ProgramDayMenu
                 isCompact
                 day={day}
-                canCopy={term.blocks.some((block) => block.date === day)}
+                canCopy={!isMovePending && term.blocks.some((block) => block.date === day)}
                 onCopy={onCopyDay}
               />
             )}

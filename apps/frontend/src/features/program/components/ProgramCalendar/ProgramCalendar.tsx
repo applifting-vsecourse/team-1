@@ -30,6 +30,7 @@ export function ProgramCalendar({
     compactView ?? (
       <ProgramDayAgenda
         term={props.term}
+        movingBlockId={props.movingBlockId}
         onSelect={props.onSelect}
         selectedDay={shownDay ?? selectedDay}
         onAction={props.onAction}

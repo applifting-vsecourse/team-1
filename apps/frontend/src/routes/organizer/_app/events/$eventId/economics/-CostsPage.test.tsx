@@ -391,7 +391,7 @@ describe("CostsPage", () => {
     ])
     expect(cards.getByText("Plan: CZK 57,000 · Paid: CZK 0")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Add item" }).parentElement).toHaveClass(
-      "max-lg:flex-1",
+      "max-lg:*:w-full",
     )
   })
 
@@ -410,14 +410,14 @@ describe("CostsPage", () => {
     renderPage({ overview: answering(empty) })
 
     await screen.findByRole("heading", { name: "No costs yet" })
-    expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1)
+    expect(screen.getByRole("button", { name: "Add item" }).querySelectorAll("svg")).toHaveLength(1)
     expect(screen.queryByRole("table")).not.toBeInTheDocument()
     expect(screen.queryByText(/Items:/)).not.toBeInTheDocument()
     expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument()
   })
 
   it.each([false, true])(
-    "keeps one primary action and a single menu on a phone (has reserve: %s)",
+    "shows the three costs actions directly on a phone (has reserve: %s)",
     async (hasReserve) => {
       const user = userEvent.setup()
       window.innerWidth = 360
@@ -430,24 +430,29 @@ describe("CostsPage", () => {
         overview: answering(hasReserve ? { ...empty, reserve: reserveOf(100) } : empty),
       })
 
-      const more = await screen.findByRole("button", { name: "More actions" })
-      const add = screen.getByRole("button", { name: "Add item" })
-      expect(add.parentElement?.nextElementSibling).toBe(more)
-      expect(screen.getByRole("button", { name: "Record expense" }).parentElement).toHaveClass(
-        "max-lg:hidden",
+      const record = await screen.findByRole("button", { name: "Record expense" })
+      expect(record.querySelector("svg")).toBeNull()
+      const secondary = record.parentElement!
+      expect(secondary).toHaveClass("max-lg:flex-col")
+      expect(secondary).not.toHaveClass("max-lg:hidden")
+      expect(secondary.parentElement).toHaveClass("max-lg:flex-col", "print:hidden")
+      expect(
+        screen.getByRole("button", { name: "Manage categories" }).querySelector("svg"),
+      ).toBeNull()
+      expect(screen.getByRole("button", { name: "Add item" }).querySelectorAll("svg")).toHaveLength(
+        1,
       )
-      await user.click(more)
-      const items = await screen.findAllByRole("menuitem")
-      expect(texts(items)).toEqual([
-        "Record expense",
-        "Manage categories",
-        ...(hasReserve ? [] : ["Add reserve"]),
-      ])
-      for (const action of items) expect(action.querySelector("svg")).toBeNull()
-      await user.click(items[0]!)
+      if (hasReserve) {
+        expect(screen.queryByRole("button", { name: "More actions" })).toBeNull()
+      } else {
+        await user.click(screen.getByRole("button", { name: "More actions" }))
+        expect(texts(await screen.findAllByRole("menuitem"))).toEqual(["Add reserve"])
+        await user.keyboard("{Escape}")
+      }
+      await user.click(record)
       await screen.findByRole("dialog", { name: "Record expense" })
       await user.keyboard("{Escape}")
-      await waitFor(() => expect(more).toHaveFocus())
+      await waitFor(() => expect(record).toHaveFocus())
     },
   )
 
@@ -765,8 +770,13 @@ describe("CostsPage · changing an item", () => {
     const user = userEvent.setup()
     const cards = within(await screen.findByRole("group", { name: "Costs" }))
 
-    await user.click(cards.getByRole("button", { name: "More actions: Bus" }))
-    await user.click(await screen.findByRole("menuitem", { name: "Edit" }))
+    const more = cards.getByRole("button", { name: "More actions: Bus" })
+    expect(more).toHaveAttribute("data-size", "icon-sm")
+    await user.click(more)
+    const actions = await screen.findAllByRole("menuitem")
+    expect(texts(actions)).toEqual(["Record expense", "Edit", "Close item", "Delete"])
+    for (const action of actions) expect(action.querySelector("svg")).toBeNull()
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }))
 
     const dialog = within(await screen.findByRole("dialog", { name: "Edit item" }))
     expect(dialog.getByLabelText("Name *")).toHaveValue("Bus")
