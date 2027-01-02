@@ -13,7 +13,7 @@ test.describe("Payments", () => {
       .getByRole("navigation", { name: "Event sections" })
       .getByRole("link", { name: "Applications" })
       .click()
-    await page.getByRole("combobox", { name: "Payment", exact: true }).click()
+    await page.getByRole("combobox", { name: "Payment status", exact: true }).click()
     await page.getByRole("option", { name: "Unpaid", exact: true }).click()
     await page
       .getByRole("link", { name: /^Application detail · / })
@@ -145,7 +145,7 @@ test("organizer resolves an unmatched statement payment when recording a receipt
     .getByRole("navigation", { name: "Event sections" })
     .getByRole("link", { name: "Applications" })
     .click()
-  await page.getByRole("combobox", { name: "Payment", exact: true }).click()
+  await page.getByRole("combobox", { name: "Payment status", exact: true }).click()
   await page.getByRole("option", { name: "Unpaid", exact: true }).click()
   await page
     .getByRole("link", { name: /^Application detail · / })

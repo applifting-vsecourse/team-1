@@ -25,6 +25,7 @@ export function PaymentEditorActions({
   onClose: () => void
 }) {
   const { t } = useTranslation("eventOverview")
+  const warning = isRefund ? t("payment.uncertainRecord") : t("payment.uncertainPayment")
   return (
     <>
       {error ? (
@@ -32,9 +33,7 @@ export function PaymentEditorActions({
           {isRefund && !isUncertain ? (
             <AlertTitle className="line-clamp-none">{t("payment.refundFailed")}</AlertTitle>
           ) : null}
-          <AlertDescription>
-            {isUncertain ? t("payment.uncertainRecord") : error.message}
-          </AlertDescription>
+          <AlertDescription>{isUncertain ? warning : error.message}</AlertDescription>
         </Alert>
       ) : null}
       <DialogFooter>
