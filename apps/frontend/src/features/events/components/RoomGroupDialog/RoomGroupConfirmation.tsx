@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next"
 
+import { AssignmentSaveError } from "@/features/events/components/AssignmentSaveError"
 import { RoomAssignmentConfirmation } from "@/features/events/components/RoomAssignmentConfirmation"
 import { joinList, termLine } from "@/features/events/lib/room-assignment-terms"
 import type { GroupDestination } from "@/features/events/lib/room-group-selection"
@@ -20,7 +21,7 @@ export function RoomGroupConfirmation({
   roomName: string
   destinations: GroupDestination[]
   isPending: boolean
-  error: React.ReactNode
+  error: Error | null
   reloadLabel?: string
   onNext: () => void
   onBack: () => void
@@ -83,7 +84,14 @@ export function RoomGroupConfirmation({
       onClose={onBack}
       isPending={isPending}
       onCloseAutoFocus={onCloseAutoFocus}
-      error={error}
+      error={
+        error && (
+          <AssignmentSaveError
+            error={error}
+            hasMoreTerms
+          />
+        )
+      }
     />
   )
 }

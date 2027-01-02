@@ -278,7 +278,7 @@ export function readStatement(input: string): AutomaticCsv | GenericCsv {
   if (header) {
     // The short generic format shares Fio's four required labels.
     const fio =
-      header.currencies.all.length > 0 ||
+      rows[header.index].some((value) => normalize(value) === "měna") ||
       rows.slice(0, header.index).some((row) => row.some((value) => /\bfio\b/i.test(value)))
     return { kind: "automatic", rows, header, delimiter: ";", fio }
   }
