@@ -254,6 +254,7 @@
       "description": "Popis akce",
       "heading": "Základní údaje",
       "location": "Místo konání",
+      "modulesStep": "Moduly",
       "name": "Název akce *",
       "nameRequired": "Vyplňte název akce.",
       "organization": "Organizace *",

@@ -64,20 +64,25 @@ const earlierEvent = {
 
 function renderPage(
   events: OrganizerEvent[] = [earlierEvent],
-  created?: OrganizerEvent,
+  created?: OrganizerEvent | "fails",
   isFirstEventEligible = true,
+  organizations = [{ id: "o1", name: "Kemp Lipno", firstEventEligible: isFirstEventEligible }],
 ) {
   const bodies: unknown[] = []
   const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
     if (request.method === "POST") {
       bodies.push(await request.clone().json())
+      if (created === "fails") {
+        return new Response(JSON.stringify({ statusCode: 500, code: "INTERNAL", message: "" }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        })
+      }
       if (created) return json(created)
     }
     if (request.url.endsWith("/organizer/events") && request.method === "GET") return json(events)
-    return json({
-      organizations: [{ id: "o1", name: "Kemp Lipno", firstEventEligible: isFirstEventEligible }],
-    })
+    return json({ organizations })
   })
   const root = createRootRoute()
   const page = createRoute({ getParentRoute: () => root, path: "/", component: NewEventPage })
@@ -94,18 +99,115 @@ function renderPage(
   return { fetchMock, bodies }
 }
 
+/** Fills in the name, the only field the first step asks for, and goes on to the modules. */
+async function goToModules(name = "Kemp") {
+  await userEvent.type(await screen.findByLabelText("Event name *"), name)
+  await userEvent.click(screen.getByRole("button", { name: "Next" }))
+  await screen.findByText("Step 2 of 2 · Modules")
+}
+
+const postsOf = (fetchMock: ReturnType<typeof renderPage>["fetchMock"]) =>
+  fetchMock.mock.calls.filter(([request]) => (request as Request).method === "POST")
+
 afterEach(() => vi.restoreAllMocks())
 
 describe("NewEventPage", () => {
-  it("asks for the name and sends nothing until it is filled in", async () => {
+  it("asks for the name and stays in the first step until it is filled in", async () => {
     const { fetchMock } = renderPage()
 
-    await userEvent.click(await screen.findByRole("button", { name: "Create event" }))
+    expect(await screen.findByText("Step 1 of 2 · Basic details")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Next" }))
 
     expect(await screen.findByText("Enter the event name.")).toBeInTheDocument()
     expect(screen.getByLabelText("Event name *")).toHaveAttribute("aria-invalid", "true")
-    const posts = fetchMock.mock.calls.filter(([request]) => (request as Request).method === "POST")
-    expect(posts).toHaveLength(0)
+    expect(screen.getByText("Step 1 of 2 · Basic details")).toBeInTheDocument()
+    expect(postsOf(fetchMock)).toHaveLength(0)
+  })
+
+  it("creates the event only after the second step is confirmed", async () => {
+    const { fetchMock, bodies } = renderPage()
+
+    await goToModules()
+    expect(screen.queryByLabelText("Event name *")).not.toBeInTheDocument()
+    expect(screen.queryByText("* Required fields.")).not.toBeInTheDocument()
+    expect(postsOf(fetchMock)).toHaveLength(0)
+
+    await userEvent.click(screen.getByRole("button", { name: "Create event" }))
+    await waitFor(() => expect(bodies).toHaveLength(1))
+  })
+
+  it("does not create the event on a double click on Next", async () => {
+    const { fetchMock } = renderPage()
+
+    await userEvent.type(await screen.findByLabelText("Event name *"), "Kemp")
+    await userEvent.dblClick(screen.getByRole("button", { name: "Next" }))
+
+    expect(await screen.findByText("Step 2 of 2 · Modules")).toBeInTheDocument()
+    expect(postsOf(fetchMock)).toHaveLength(0)
+  })
+
+  it("keeps what both steps hold when going back", async () => {
+    const { bodies } = renderPage()
+
+    await userEvent.type(await screen.findByLabelText("Venue"), "Lipno")
+    await userEvent.type(screen.getByLabelText("Event description"), "A week by the lake")
+    await goToModules()
+    await userEvent.click(screen.getByRole("checkbox", { name: "Economics" }))
+    await userEvent.click(screen.getByRole("button", { name: "Back" }))
+
+    expect(screen.getByLabelText("Event name *")).toHaveValue("Kemp")
+    expect(screen.getByLabelText("Venue")).toHaveValue("Lipno")
+    expect(screen.getByLabelText("Event description")).toHaveValue("A week by the lake")
+    await userEvent.click(screen.getByRole("button", { name: "Next" }))
+    expect(await screen.findByRole("checkbox", { name: "Economics" })).toBeChecked()
+
+    await userEvent.click(screen.getByRole("button", { name: "Create event" }))
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toEqual({
+      organizationId: "o1",
+      name: "Kemp",
+      location: "Lipno",
+      description: "A week by the lake",
+      modules: { payments: false, documentsLogistics: false, economics: true },
+    })
+  })
+
+  it("follows the organization chosen in the first step", async () => {
+    renderPage([earlierEvent], undefined, true, [
+      { id: "o1", name: "Kemp Lipno", firstEventEligible: false },
+      { id: "o2", name: "Oddíl Javor", firstEventEligible: true },
+    ])
+    const choose = async (name: string) => {
+      await userEvent.click(screen.getByRole("combobox", { name: "Organization *" }))
+      await userEvent.click(await screen.findByRole("option", { name }))
+      await userEvent.click(screen.getByRole("button", { name: "Next" }))
+      await screen.findByText("Step 2 of 2 · Modules")
+    }
+
+    await goToModules()
+    expect(screen.queryByText("Free")).not.toBeInTheDocument()
+    expect(screen.getByRole("checkbox", { name: "Payments" })).not.toBeChecked()
+
+    await userEvent.click(screen.getByRole("button", { name: "Back" }))
+    await choose("Oddíl Javor")
+    expect(screen.getByText("Free")).toBeInTheDocument()
+    expect(screen.getByRole("checkbox", { name: "Payments" })).toBeChecked()
+
+    await userEvent.click(screen.getByRole("button", { name: "Back" }))
+    await choose("Kemp Lipno")
+    expect(screen.queryByText("Free")).not.toBeInTheDocument()
+    expect(screen.getByRole("checkbox", { name: "Payments" })).not.toBeChecked()
+  })
+
+  it("shows a failed creation in the second step and drops it when going back", async () => {
+    renderPage([earlierEvent], "fails")
+
+    await goToModules()
+    await userEvent.click(screen.getByRole("button", { name: "Create event" }))
+    expect(await screen.findByRole("alert")).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole("button", { name: "Back" }))
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
   // Figma F5 (15398:322): no intro text under the title, only the required-fields note.
@@ -121,8 +223,9 @@ describe("NewEventPage", () => {
   // D-320: a new event starts with the base only; the other modules are the organizer's choice.
   it("lists the modules with the base on and the rest off", async () => {
     renderPage()
+    await goToModules()
 
-    expect(await screen.findByRole("checkbox", { name: "Base" })).toBeChecked()
+    expect(screen.getByRole("checkbox", { name: "Base" })).toBeChecked()
     expect(screen.getByRole("checkbox", { name: "Base" })).toBeDisabled()
     for (const name of ["Payments", "Documents and logistics", "Economics"]) {
       expect(screen.getByRole("checkbox", { name })).not.toBeChecked()
@@ -133,7 +236,7 @@ describe("NewEventPage", () => {
   it("sends the modules the organizer ticked", async () => {
     const { bodies } = renderPage()
 
-    await userEvent.type(await screen.findByLabelText("Event name *"), "Kemp")
+    await goToModules()
     await userEvent.click(screen.getByRole("checkbox", { name: "Economics" }))
     await userEvent.click(screen.getByRole("button", { name: "Create event" }))
 
@@ -146,11 +249,11 @@ describe("NewEventPage", () => {
 
   it("keeps optional modules editable when an older organization has no events", async () => {
     const { bodies } = renderPage([], undefined, false)
-    const economics = await screen.findByRole("checkbox", { name: "Economics" })
+    await goToModules()
+    const economics = screen.getByRole("checkbox", { name: "Economics" })
     expect(economics).not.toBeChecked()
     expect(screen.queryByText("Free")).not.toBeInTheDocument()
     await userEvent.click(economics)
-    await userEvent.type(screen.getByLabelText("Event name *"), "Kemp")
     await userEvent.click(screen.getByRole("button", { name: "Create event" }))
     await waitFor(() => expect(bodies).toHaveLength(1))
     expect(bodies[0]).toMatchObject({ modules: { economics: true } })
@@ -159,13 +262,13 @@ describe("NewEventPage", () => {
   // D-322: the first event of an organization is free and has every module.
   it("offers the first event of an organization free, with every module on", async () => {
     const { bodies } = renderPage([])
+    await goToModules()
 
     expect(await screen.findByText(/The first event of a new organization is free/)).toBeVisible()
     for (const checkbox of screen.getAllByRole("checkbox")) {
       expect(checkbox).toBeChecked()
     }
     expect(screen.getByText(/The fee for this event is/)).toHaveTextContent("CZK 0")
-    await userEvent.type(screen.getByLabelText("Event name *"), "Kemp")
     await userEvent.click(screen.getByRole("button", { name: "Create event" }))
 
     await waitFor(() => expect(bodies).toHaveLength(1))
@@ -177,7 +280,7 @@ describe("NewEventPage", () => {
     const warning = vi.spyOn(notify, "warning")
     renderPage([], { ...earlierEvent, isFree: false })
 
-    await userEvent.type(await screen.findByLabelText("Event name *"), "Kemp")
+    await goToModules()
     await userEvent.click(screen.getByRole("button", { name: "Create event" }))
 
     await waitFor(() => expect(warning).toHaveBeenCalledWith(expect.stringMatching(/paid one/)))

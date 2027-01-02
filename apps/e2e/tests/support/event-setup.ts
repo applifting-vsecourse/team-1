@@ -14,6 +14,7 @@ export async function createEventWithTerm(page: Page, name: string) {
   await page.goto("/organizer/events/new")
   const newEvent = page.getByRole("dialog")
   await newEvent.getByLabel("Event name").fill(name)
+  await newEvent.getByRole("button", { name: "Next" }).click()
   await newEvent.getByRole("button", { name: "Create event" }).click()
   await expect(page.getByText(`The event ${name} was created.`)).toBeVisible()
 

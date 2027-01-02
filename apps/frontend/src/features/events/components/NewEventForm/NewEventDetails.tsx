@@ -35,7 +35,7 @@ export function NewEventDetails() {
             <FormLabel>{t("new.form.description")}</FormLabel>
             <FormControl>
               <Textarea
-                className="min-h-32"
+                className="min-h-20 sm:min-h-32"
                 {...field}
               />
             </FormControl>
