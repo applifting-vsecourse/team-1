@@ -146,6 +146,8 @@ for (const viewport of [
       const trigger = row.getByRole("button", { name: /^Participants · / })
       const actions = row.getByRole("button", { name: `Actions for ${participant}`, exact: true })
       await expectFitsViewport(page, row, menu, trigger)
+      await expect(trigger.getByRole("img", { name: "Woman", exact: true })).toBeVisible()
+      await expect(trigger).toHaveAccessibleDescription("Woman")
       if (touch) {
         const term = page.getByRole("combobox", { name: "Term" })
         const add = page.getByRole("button", { name: "Add room", exact: true })
@@ -184,6 +186,8 @@ for (const viewport of [
       const beds = card.getByRole("button", { name: `Beds · ${room.name} ·` })
       const person = card.locator("ul").getByRole("link", { name: participant, exact: true })
       await expectFitsViewport(page, beds)
+      await expect(beds.getByRole("img", { name: "Woman", exact: true })).toBeVisible()
+      await expect(beds).toHaveAccessibleDescription("Woman")
       if (count > 1) await expect(beds).toContainText(`+${count - 1}`)
       else await expect(beds).toHaveText(participant)
       await expect(person).toBeHidden()

@@ -8,6 +8,8 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 
+import { ParticipantGenderIcon } from "@/features/events/components/ParticipantGenderIcon"
+import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
 import { occupiedBeds, participantName } from "@/features/events/lib/room-assignment-labels"
 
 import { RoomPeopleChips } from "./RoomPeopleChips"
@@ -22,6 +24,7 @@ export function AssignedParticipants({
 }: ComponentProps<typeof RoomPeopleChips> &
   Pick<AssignmentRoomProps, "isParticipantsOpen" | "onToggleParticipants">) {
   const { t } = useTranslation("events")
+  const { genderLabel } = useAssignmentLabels()
   const first = room.participants[0]
   const firstTeam = room.team?.[0]
   if (!first && !firstTeam) return null
@@ -29,6 +32,7 @@ export function AssignedParticipants({
   const name = first ? participantName(first) : (firstTeam?.name ?? "")
   const remaining = occupiedBeds(room) - 1
   const teamCount = room.team?.length ?? 0
+  const previewGender = !isParticipantsOpen && teamCount === 0 ? first?.gender : undefined
   const summary = teamCount
     ? t("roomAssignments.teamSummary", { participants: room.participants.length, team: teamCount })
     : remaining
@@ -48,8 +52,10 @@ export function AssignedParticipants({
             list: t("roomAssignments.participantsColumn"),
             summary,
           })}
+          aria-description={previewGender && genderLabel(previewGender)}
         >
-          <span className="min-w-0 wrap-anywhere">{summary}</span>
+          {previewGender && <ParticipantGenderIcon gender={previewGender} />}
+          <span className="min-w-0 flex-1 wrap-anywhere">{summary}</span>
         </AccordionTrigger>
         <AccordionContent className="pb-2">
           <RoomPeopleChips
