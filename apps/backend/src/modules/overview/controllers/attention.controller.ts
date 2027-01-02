@@ -16,7 +16,7 @@ export class AttentionController {
   constructor(private readonly attention: AttentionService) {}
 
   @Get("email-delivery-issues")
-  @ApiOperation({ summary: "Failed or unconfirmed e-mails from bulk actions in the event" })
+  @ApiOperation({ summary: "Failed, unconfirmed or returned e-mails in the event" })
   @ApiResponse({ status: 200, type: [EmailDeliveryIssueResponseDto] })
   async listEmailDeliveryIssues(
     @User() user: Identity,

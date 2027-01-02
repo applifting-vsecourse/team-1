@@ -10,6 +10,7 @@ class AttentionDebtDto {
 class EmailDeliveryIssueCountsDto {
   @ApiProperty() failed!: number
   @ApiProperty() uncertain!: number
+  @ApiProperty() returned!: number
 }
 
 class TransportOverCapacityDto {

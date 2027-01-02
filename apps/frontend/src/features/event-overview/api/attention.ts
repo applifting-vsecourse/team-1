@@ -17,7 +17,11 @@ const attentionSchema = z.object({
   missingDocumentCount: z.number().int(),
   /** `yyyy-MM-dd` of the nearest deadline among documents someone still owes; `null` = none. */
   nearestDocumentDue: z.string().nullable(),
-  emailDeliveryIssues: z.object({ failed: z.number().int(), uncertain: z.number().int() }),
+  emailDeliveryIssues: z.object({
+    failed: z.number().int(),
+    uncertain: z.number().int(),
+    returned: z.number().int().default(0),
+  }),
   transportOverCapacity: z.object({ count: z.number().int(), termId: z.string().nullable() }),
 })
 export type Attention = z.infer<typeof attentionSchema>

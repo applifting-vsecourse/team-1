@@ -13,7 +13,7 @@ describe("attentionCards", () => {
         changeRequestCount: 4,
         missingDocumentCount: 5,
         nearestDocumentDue: null,
-        emailDeliveryIssues: { failed: 0, uncertain: 0 },
+        emailDeliveryIssues: { failed: 0, uncertain: 0, returned: 0 },
         transportOverCapacity: { count: 0, termId: null },
       },
       i18n.getFixedT("en", "eventOverview"),

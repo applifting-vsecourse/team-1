@@ -7,6 +7,7 @@ const path = "/attention/email-delivery-issues"
 
 describe("organizer email delivery issues (US-857)", () => {
   const dayMs = 24 * 60 * 60 * 1000
+  let returnedAt: Date
   let recentAttempt: Date
   let nearCutoffAttempt: Date
   let prisma: PrismaService
@@ -46,6 +47,7 @@ describe("organizer email delivery issues (US-857)", () => {
 
     const now = Date.now()
     const hourMs = 60 * 60 * 1000
+    returnedAt = new Date(now - 2 * dayMs)
     recentAttempt = new Date(now - dayMs)
     nearCutoffAttempt = new Date(now - 30 * dayMs + hourMs)
     const expiredAttempt = new Date(now - 30 * dayMs - hourMs)
@@ -68,6 +70,22 @@ describe("organizer email delivery issues (US-857)", () => {
           lastError: EMAIL_JOB_OUTDATED,
           createdAt: expiredAttempt,
           updatedAt: nearCutoffAttempt,
+        },
+        {
+          ...jobFor(own),
+          dedupeKey: "test-returned",
+          status: "RETURNED",
+          createdAt: expiredAttempt,
+          returnedAt,
+          updatedAt: new Date(now - hourMs),
+        },
+        {
+          ...jobFor(own),
+          dedupeKey: "test-expired-returned",
+          status: "RETURNED",
+          createdAt: expiredAttempt,
+          returnedAt: expiredAttempt,
+          updatedAt: recentAttempt,
         },
         ...(["FAILED", "UNCERTAIN"] as const).map((status) => ({
           ...jobFor(own),
@@ -94,11 +112,11 @@ describe("organizer email delivery issues (US-857)", () => {
 
   afterAll(() => prisma.$disconnect())
 
-  it("counts and lists only genuine delivery issues last attempted in the past 30 days", async () => {
+  it("counts and lists only genuine delivery issues reported in the past 30 days", async () => {
     const response = await get()
     expect(response.status).toBe(200)
     const list = await response.json()
-    expect(list).toHaveLength(2)
+    expect(list).toHaveLength(3)
     expect(list[0]).toEqual({
       id: expect.any(String),
       applicationId,
@@ -111,6 +129,11 @@ describe("organizer email delivery issues (US-857)", () => {
     })
     expect(list[1]).toMatchObject({
       applicationId,
+      status: "RETURNED",
+      lastAttemptAt: returnedAt.toISOString(),
+    })
+    expect(list[2]).toMatchObject({
+      applicationId,
       status: "UNCERTAIN",
       template: "TERM_CANCELLED",
       lastAttemptAt: nearCutoffAttempt.toISOString(),
@@ -118,6 +141,7 @@ describe("organizer email delivery issues (US-857)", () => {
     expect((await (await get("/attention")).json()).emailDeliveryIssues).toEqual({
       failed: 1,
       uncertain: 1,
+      returned: 1,
     })
   })
 

@@ -126,7 +126,7 @@ describe("EventOverview", () => {
         changeRequestCount: 0,
         missingDocumentCount: 0,
         nearestDocumentDue: null,
-        emailDeliveryIssues: { failed: 0, uncertain: 0 },
+        emailDeliveryIssues: { failed: 0, uncertain: 0, returned: 0 },
         transportOverCapacity: { count: 0, termId: null },
       },
       undefined,
@@ -150,7 +150,7 @@ describe("EventOverview", () => {
         changeRequestCount: 0,
         missingDocumentCount: 4,
         nearestDocumentDue: "2027-06-15",
-        emailDeliveryIssues: { failed: 0, uncertain: 0 },
+        emailDeliveryIssues: { failed: 0, uncertain: 0, returned: 0 },
         transportOverCapacity: { count: 0, termId: null },
       },
       undefined,
@@ -172,7 +172,7 @@ describe("EventOverview", () => {
       changeRequestCount: 2,
       missingDocumentCount: 0,
       nearestDocumentDue: null,
-      emailDeliveryIssues: { failed: 3, uncertain: 1 },
+      emailDeliveryIssues: { failed: 3, uncertain: 1, returned: 2 },
       transportOverCapacity: { count: 0, termId: null },
     })
     const toEvaluate = await screen.findByRole("link", { name: /Awaiting evaluation: 12/ })
@@ -186,8 +186,8 @@ describe("EventOverview", () => {
     expect(debt.getAttribute("href")).toContain("payment=DEBT")
     const requests = screen.getByRole("link", { name: /Requests awaiting approval: 2/ })
     expect(requests.getAttribute("href")).toContain("view=CHANGE_REQUESTS")
-    const emails = screen.getByRole("link", { name: /Undelivered emails: 4/ })
-    expect(emails).toHaveTextContent("Not sent: 3 · Unconfirmed: 1")
+    const emails = screen.getByRole("link", { name: /Undelivered emails: 6/ })
+    expect(emails).toHaveTextContent("Not sent: 3 · Unconfirmed: 1 · Returned: 2")
     expect(emails).toHaveAttribute("href", "/organizer/events/e1/email-delivery-issues")
     expect(await screen.findByText(/^Summer week · /)).toBeVisible()
     expect(screen.getByRole("link", { name: "View waitlist" })).toHaveAttribute(
@@ -207,7 +207,7 @@ describe("EventOverview", () => {
         changeRequestCount: 0,
         missingDocumentCount: 0,
         nearestDocumentDue: null,
-        emailDeliveryIssues: { failed: 0, uncertain: 0 },
+        emailDeliveryIssues: { failed: 0, uncertain: 0, returned: 0 },
         transportOverCapacity: { count: 0, termId: null },
       },
       undefined,
@@ -240,7 +240,7 @@ describe("EventOverview", () => {
       changeRequestCount: 0,
       missingDocumentCount: 0,
       nearestDocumentDue: null,
-      emailDeliveryIssues: { failed: 0, uncertain: 0 },
+      emailDeliveryIssues: { failed: 0, uncertain: 0, returned: 0 },
       transportOverCapacity: { count: 0, termId: null },
     })
     const [applications] = await screen.findAllByRole("link", { name: "View applications" })
@@ -263,7 +263,7 @@ describe("EventOverview", () => {
       changeRequestCount: 0,
       missingDocumentCount: 0,
       nearestDocumentDue: null,
-      emailDeliveryIssues: { failed: 0, uncertain: 0 },
+      emailDeliveryIssues: { failed: 0, uncertain: 0, returned: 0 },
       transportOverCapacity: { count: 0, termId: null },
     })
     expect(await screen.findByRole("link", { name: /Awaiting evaluation: 0/ })).toBeVisible()
@@ -283,7 +283,7 @@ describe("EventOverview", () => {
     changeRequestCount: 0,
     missingDocumentCount: 0,
     nearestDocumentDue: null,
-    emailDeliveryIssues: { failed: 0, uncertain: 0 },
+    emailDeliveryIssues: { failed: 0, uncertain: 0, returned: 0 },
     transportOverCapacity: { count: 2, termId: "t2" },
   }
 
@@ -371,7 +371,7 @@ describe("EventOverview", () => {
         changeRequestCount: 0,
         missingDocumentCount: 0,
         nearestDocumentDue: null,
-        emailDeliveryIssues: { failed: 0, uncertain: 0 },
+        emailDeliveryIssues: { failed: 0, uncertain: 0, returned: 0 },
         transportOverCapacity: { count: 0, termId: null },
       },
       <p>Setup steps</p>,
@@ -390,7 +390,7 @@ describe("EventOverview", () => {
         changeRequestCount: 0,
         missingDocumentCount: 0,
         nearestDocumentDue: null,
-        emailDeliveryIssues: { failed: 0, uncertain: 0 },
+        emailDeliveryIssues: { failed: 0, uncertain: 0, returned: 0 },
         transportOverCapacity: { count: 0, termId: null },
       },
       undefined,
@@ -430,7 +430,7 @@ describe("EventOverview", () => {
       changeRequestCount: 0,
       missingDocumentCount: 0,
       nearestDocumentDue: null,
-      emailDeliveryIssues: { failed: 0, uncertain: 0 },
+      emailDeliveryIssues: { failed: 0, uncertain: 0, returned: 0 },
       transportOverCapacity: { count: 0, termId: null },
     })
     await screen.findByRole("link", { name: /Awaiting evaluation/ })

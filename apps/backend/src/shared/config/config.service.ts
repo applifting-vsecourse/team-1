@@ -86,6 +86,10 @@ export class Config {
   @IsOptional()
   readonly resendApiKey?: string
 
+  @Env("RESEND_WEBHOOK_SECRET")
+  @IsOptional()
+  readonly resendWebhookSecret?: string
+
   @Env("EMAIL_FROM", {
     expose: true,
     defaultValue: "Togena <onboarding@resend.dev>",

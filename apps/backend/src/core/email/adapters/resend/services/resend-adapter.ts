@@ -20,9 +20,15 @@ export class ResendAdapter implements EmailService {
     subject: string,
     html: string,
     options: SendEmailOptions = {},
-  ): Promise<void> {
-    const { error } = await this.client.emails.send(
-      { from: this.config.from, to, subject, html },
+  ): Promise<string> {
+    const { data, error } = await this.client.emails.send(
+      {
+        from: this.config.from,
+        to,
+        subject,
+        html,
+        tags: options.jobId ? [{ name: "togena_job_id", value: options.jobId }] : undefined,
+      },
       { idempotencyKey: options.idempotencyKey },
     )
 
@@ -31,6 +37,7 @@ export class ResendAdapter implements EmailService {
       this.logger.error(`Resend delivery failed (${outcome})`)
       throw new EmailDeliveryError(`Resend delivery failed: ${error.message}`, outcome)
     }
+    return data.id
   }
 }
 

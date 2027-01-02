@@ -45,6 +45,7 @@ export abstract class EmailJobRepository {
   abstract markSent(
     id: string,
     sentAt: Date,
+    providerMessageId: string | null,
     alsoInTransaction?: (tx: Prisma.TransactionClient) => Promise<void>,
   ): Promise<void>
   abstract scheduleRetry(

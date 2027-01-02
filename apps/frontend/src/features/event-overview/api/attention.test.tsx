@@ -33,7 +33,12 @@ describe("attentionQueryOptions", () => {
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     )
     const { result, unmount } = renderHook(() => useQuery(attentionQueryOptions("e1")), { wrapper })
-    await waitFor(() => expect(result.current.data).toEqual(attention))
+    await waitFor(() =>
+      expect(result.current.data).toEqual({
+        ...attention,
+        emailDeliveryIssues: { ...attention.emailDeliveryIssues, returned: 0 },
+      }),
+    )
 
     unmount()
 

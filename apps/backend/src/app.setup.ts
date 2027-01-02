@@ -51,6 +51,8 @@ export function configureApp(app: INestApplication): void {
   appInstance.use(requireAdminForApiDocs(betterAuth))
   // Express 5 (via NestJS 11) requires named wildcards — a bare `*` throws.
   appInstance.all("/api/auth/*splat", toNodeHandler(betterAuth))
+  // Resend signs the exact bytes, including whitespace. Only its endpoint bypasses JSON parsing.
+  appInstance.use("/api/webhooks/resend", express.raw({ type: "application/json" }))
   appInstance.use(express.json())
   // The photo of an event's public page is sent as the raw image (US-122). The limit is a bit above
   // the 2 MB the domain allows, so a slightly larger file gets the translated PHOTO_TOO_LARGE.

@@ -92,9 +92,11 @@ export class EmailQueueWorker {
       return
     }
 
+    let providerMessageId: string | void
     try {
-      await this.email.sendEmail(job.recipient, content.subject, content.html, {
+      providerMessageId = await this.email.sendEmail(job.recipient, content.subject, content.html, {
         idempotencyKey: job.dedupeKey,
+        jobId: job.id,
       })
     } catch (error) {
       const outcome = error instanceof EmailDeliveryError ? error.outcome : "UNKNOWN"
@@ -102,7 +104,9 @@ export class EmailQueueWorker {
       return
     }
     // Outside the try: when this write fails, the job stays claimed and counts as abandoned.
-    await this.jobs.markSent(job.id, now, (tx) => this.onSent(job, now, tx))
+    await this.jobs.markSent(job.id, now, providerMessageId ?? null, (tx) =>
+      this.onSent(job, now, tx),
+    )
   }
 
   private async dropOutdated(job: ClaimedEmailJob, mayHaveBeenSent: boolean): Promise<void> {

@@ -3,6 +3,7 @@ import { deliveryIssueNotification } from "./delivery-issue"
 
 describe("deliveryIssueNotification", () => {
   it.each([
+    ["RETURNED", null],
     ["FAILED", "Rejected"],
     ["UNCERTAIN", "Timeout"],
     ["UNCERTAIN", EMAIL_JOB_OUTDATED],

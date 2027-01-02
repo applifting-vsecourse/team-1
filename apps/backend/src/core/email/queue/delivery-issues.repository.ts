@@ -38,3 +38,26 @@ export async function notifyDeliveryIssue(
     DO UPDATE SET params = jsonb_set(EXCLUDED.params, '{count}', to_jsonb((notification.params->>'count')::int + 1))
   `
 }
+
+export async function finishReturnedJob(
+  tx: Transaction,
+  providerMessageId: string,
+  returnedAt: Date,
+): Promise<EventScope | undefined> {
+  const [job] = await prismaTransaction(tx).emailJob.updateManyAndReturn({
+    where: { providerMessageId, status: "SENT" },
+    data: { status: "RETURNED", returnedAt },
+    select: { organizationId: true, eventId: true },
+  })
+  return job
+}
+
+export async function findTaggedJob(
+  tx: Transaction,
+  id: string,
+): Promise<{ status: string; providerMessageId: string | null } | null> {
+  return prismaTransaction(tx).emailJob.findUnique({
+    where: { id },
+    select: { status: true, providerMessageId: true },
+  })
+}

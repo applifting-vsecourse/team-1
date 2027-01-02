@@ -69,20 +69,22 @@ export class PrismaEmailJobRepository extends EmailJobRepository {
   // `updateMany` below: the application, and with it the job, may be deleted meanwhile.
 
   async saveContent(id: string, content: EmailContent): Promise<void> {
-    await this.prisma.emailJob.updateMany({ where: { id }, data: content })
+    await this.prisma.emailJob.updateMany({ where: { id, status: "SENDING" }, data: content })
   }
 
   async markSent(
     id: string,
     sentAt: Date,
+    providerMessageId: string | null,
     alsoInTransaction?: (tx: Prisma.TransactionClient) => Promise<void>,
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      await tx.emailJob.updateMany({
-        where: { id },
+      const { count } = await tx.emailJob.updateMany({
+        where: { id, status: "SENDING" },
         data: {
           status: "SENT",
           sentAt,
+          providerMessageId,
           lockedAt: null,
           lastError: null,
           payload: Prisma.DbNull,
@@ -90,7 +92,7 @@ export class PrismaEmailJobRepository extends EmailJobRepository {
           html: null,
         },
       })
-      await alsoInTransaction?.(tx)
+      if (count) await alsoInTransaction?.(tx)
     })
   }
 
@@ -100,7 +102,7 @@ export class PrismaEmailJobRepository extends EmailJobRepository {
   ): Promise<void> {
     const { error, ...data } = retry
     await this.prisma.emailJob.updateMany({
-      where: { id },
+      where: { id, status: "SENDING" },
       data: { ...data, status: "PENDING", lockedAt: null, lastError: error },
     })
   }
