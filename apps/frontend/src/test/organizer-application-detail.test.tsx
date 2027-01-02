@@ -70,6 +70,7 @@ const application: PaymentApplication = {
   phone: null,
   pronouns: null,
   isEditable: true,
+  nextReminderAttemptInMs: null,
   paymentReminderDisabledAt: null,
   paymentReminderDisabledByName: null,
   bankAccount: "123456789/0000",

@@ -61,6 +61,9 @@ export function planPaymentPeriodChange(
   // A term that has begun takes no due date: it can't be earlier than today and before the start.
   const active = terms.filter((term) => !term.cancelled && term.startsOn > today)
   const requestedDates = new Map(input.paymentDates.map((date) => [date.termId, date.paymentDueOn]))
+  // A term may have started at midnight or been added since the form opened.
+  // Use one validation error for stale and incomplete forms: saving a partial set
+  // could leave a new term without a due date or change one that has already started.
   if (
     requestedDates.size !== active.length ||
     active.some((term) => !requestedDates.has(term.termId))

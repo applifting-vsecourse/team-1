@@ -39,8 +39,8 @@ export function PaymentDetail({
     action: CancellationFeeAction
   } | null>(null)
   if (isPending) return <LoadingState />
-  // A failed background refetch must not unmount the refund dialog: it holds an unverified write.
-  if (error && !(data && (fee?.action === "refund" || editor))) {
+  // The dialogs below also hold drafts and writes whose outcome is still being verified.
+  if (!data) {
     return (
       <ErrorState
         title={t("payment.errorTitle")}
