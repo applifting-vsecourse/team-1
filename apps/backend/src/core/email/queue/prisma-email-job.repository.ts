@@ -1,8 +1,6 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
 import { Injectable } from "@nestjs/common"
-import { notifyDeliveryIssue } from "./delivery-issues.repository"
-import { deliveryIssueNotification } from "./delivery-policy"
 import {
   ClaimedEmailJob,
   EmailContent,
@@ -104,26 +102,6 @@ export class PrismaEmailJobRepository extends EmailJobRepository {
     await this.prisma.emailJob.updateMany({
       where: { id },
       data: { ...data, status: "PENDING", lockedAt: null, lastError: error },
-    })
-  }
-
-  async giveUp(
-    id: string,
-    status: "FAILED" | "UNCERTAIN",
-    error: string,
-    alsoInTransaction?: (tx: Prisma.TransactionClient) => Promise<void>,
-  ): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      // A repeated report for a job already settled must not increment the bell a second time.
-      const [job] = await tx.emailJob.updateManyAndReturn({
-        where: { id, status: "SENDING" },
-        data: { status, lockedAt: null, lastError: error },
-        select: { organizationId: true, eventId: true },
-      })
-      if (!job) return
-      await alsoInTransaction?.(tx)
-      const notice = deliveryIssueNotification(status, error)
-      if (notice) await notifyDeliveryIssue(tx, job, notice)
     })
   }
 }

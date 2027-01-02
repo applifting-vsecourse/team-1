@@ -51,11 +51,4 @@ export abstract class EmailJobRepository {
     id: string,
     retry: { nextAttemptAt: Date; mayHaveBeenSent: boolean; error: string },
   ): Promise<void>
-  /** `alsoInTransaction` runs in the same transaction, so the end state and its side effect go together. */
-  abstract giveUp(
-    id: string,
-    status: "FAILED" | "UNCERTAIN",
-    error: string,
-    alsoInTransaction?: (tx: Prisma.TransactionClient) => Promise<void>,
-  ): Promise<void>
 }

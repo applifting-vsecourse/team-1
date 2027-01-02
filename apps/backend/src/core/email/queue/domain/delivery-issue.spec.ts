@@ -1,5 +1,5 @@
-import { deliveryIssueNotification } from "./delivery-policy"
-import { EMAIL_JOB_OUTDATED } from "./email-job.repository"
+import { EMAIL_JOB_OUTDATED } from "@/core/email/queue/email-job.repository"
+import { deliveryIssueNotification } from "./delivery-issue"
 
 describe("deliveryIssueNotification", () => {
   it.each([

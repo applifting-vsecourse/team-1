@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
+import { EmailFailureService } from "@/core/email/queue/email-failure.service"
 import { EMAIL_JOB_OUTDATED } from "@/core/email/queue/email-job.repository"
-import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
@@ -9,7 +9,7 @@ import { connectTestPrisma, resetAndSeed } from "@/test/integration/test-api"
 
 describe("organizer notifications for undelivered e-mails (integration)", () => {
   let prisma: PrismaService
-  let jobs: PrismaEmailJobRepository
+  let failures: EmailFailureService
   let bell: NotificationsRepository
   let organizationId: string
 
@@ -67,7 +67,7 @@ describe("organizer notifications for undelivered e-mails (integration)", () => 
 
   beforeEach(async () => {
     await resetAndSeed(prisma)
-    jobs = new PrismaEmailJobRepository(prisma)
+    failures = new EmailFailureService(new UnitOfWork(prisma))
     bell = new NotificationsRepository(prisma)
     const createOrg = (name: string) =>
       prisma.organization.create({ data: { name, bankAccount: "2900123456/2010" } })
@@ -82,9 +82,9 @@ describe("organizer notifications for undelivered e-mails (integration)", () => 
   })
 
   it("excludes outdated failures but includes uncertain delivery even with the same error", async () => {
-    await jobs.giveUp(await sending("Spring"), "FAILED", EMAIL_JOB_OUTDATED)
+    await failures.giveUp(await sending("Spring"), "FAILED", EMAIL_JOB_OUTDATED)
     expect(await bell.countUnread("alice")).toBe(0)
-    await jobs.giveUp(await sending("Spring"), "UNCERTAIN", EMAIL_JOB_OUTDATED)
+    await failures.giveUp(await sending("Spring"), "UNCERTAIN", EMAIL_JOB_OUTDATED)
     const event = await prisma.event.findUniqueOrThrow({ where: { publicToken: "Spring" } })
     for (const user of ["alice", "bob"]) {
       expect(await bell.listForUser(user)).toEqual([
@@ -104,22 +104,22 @@ describe("organizer notifications for undelivered e-mails (integration)", () => 
     const first = await sending("Summer")
     const second = await sending("Summer")
     await Promise.all([
-      jobs.giveUp(first, "FAILED", "Rejected"),
-      jobs.giveUp(second, "UNCERTAIN", "Timeout"),
+      failures.giveUp(first, "FAILED", "Rejected"),
+      failures.giveUp(second, "UNCERTAIN", "Timeout"),
     ])
-    await jobs.giveUp(first, "FAILED", "Rejected")
+    await failures.giveUp(first, "FAILED", "Rejected")
     const summer = async (user: string) =>
       (await bell.listForUser(user)).filter((row) => row.params.eventName === "Summer")
     const alerts = await summer("alice")
     expect(alerts).toMatchObject([{ params: { count: 2 }, readAt: null }])
     await bell.markRead("alice", alerts[0].id)
-    await jobs.giveUp(await sending("Summer"), "FAILED", "Rejected")
+    await failures.giveUp(await sending("Summer"), "FAILED", "Rejected")
     expect(await summer("alice")).toMatchObject([
       { params: { count: 1 }, readAt: null },
       { id: alerts[0].id, params: { count: 2 }, readAt: expect.any(Date) },
     ])
     expect(await summer("bob")).toMatchObject([{ params: { count: 3 }, readAt: null }])
-    await jobs.giveUp(await sending("Autumn"), "FAILED", "Rejected")
+    await failures.giveUp(await sending("Autumn"), "FAILED", "Rejected")
     expect(
       (await bell.listForUser("alice")).filter((row) => row.params.eventName === "Autumn"),
     ).toMatchObject([{ params: { count: 1 }, readAt: null }])
@@ -127,13 +127,28 @@ describe("organizer notifications for undelivered e-mails (integration)", () => 
   })
 
   it("clears the event alerts when an organizer loses access", async () => {
-    await jobs.giveUp(await sending("Camp"), "FAILED", "Rejected")
+    await failures.giveUp(await sending("Camp"), "FAILED", "Rejected")
     const members = new OrganizersRepository(prisma)
     await new UnitOfWork(prisma).forOrganization(organizationId, (tx) =>
       members.removeMember(tx, organizationId, "alice"),
     )
-    await jobs.giveUp(await sending("Camp"), "FAILED", "Rejected")
+    await failures.giveUp(await sending("Camp"), "FAILED", "Rejected")
     expect(await bell.listForUser("alice")).toEqual([])
     expect(await bell.listForUser("bob")).toMatchObject([{ params: { count: 2 } }])
+  })
+
+  it("rolls back both the job and the bell when releasing the reservation fails", async () => {
+    const id = await sending("Winter")
+    await expect(
+      failures.giveUp(id, "FAILED", "Rejected", async () => {
+        throw new Error("Reservation failed")
+      }),
+    ).rejects.toThrow("Reservation failed")
+    expect(await prisma.emailJob.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      status: "SENDING",
+      lastError: null,
+    })
+    expect(await bell.countUnread("alice")).toBe(0)
+    expect(await bell.countUnread("bob")).toBe(0)
   })
 })

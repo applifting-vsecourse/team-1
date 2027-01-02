@@ -1,5 +1,4 @@
 import { DeliveryOutcome } from "@/core/email/interfaces/email-delivery.error"
-import { EMAIL_JOB_OUTDATED } from "./email-job.repository"
 
 const MINUTE_MS = 60_000
 const HOUR_MS = 60 * MINUTE_MS
@@ -47,20 +46,4 @@ export function canSendSafely(input: {
   if (!input.mayHaveBeenSent) return true
   const age = input.now.getTime() - input.firstAttemptAt.getTime()
   return input.isProviderIdempotent && age < IDEMPOTENCY_WINDOW_MS
-}
-
-// Both the overview and the bell include a superseded message if it might already have gone out.
-export const DELIVERY_ISSUES = [
-  { status: "UNCERTAIN", excludedError: null },
-  { status: "FAILED", excludedError: EMAIL_JOB_OUTDATED },
-] as const
-
-export function deliveryIssueNotification(status: "FAILED" | "UNCERTAIN", error: string) {
-  if (!DELIVERY_ISSUES.some((rule) => rule.status === status && rule.excludedError !== error))
-    return null
-  return {
-    accountType: "ORGANIZER",
-    type: "EMAIL_DELIVERY",
-    kind: "EMAIL_DELIVERY_ISSUE",
-  } as const
 }

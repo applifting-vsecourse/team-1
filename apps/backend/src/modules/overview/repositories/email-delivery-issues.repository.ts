@@ -1,4 +1,4 @@
-import { DELIVERY_ISSUES } from "@/core/email/queue/delivery-policy"
+import { DELIVERY_ISSUES } from "@/core/email/queue/domain/delivery-issue"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { EmailJobTemplate, Prisma } from "@/generated/prisma/client"
 import { Injectable } from "@nestjs/common"

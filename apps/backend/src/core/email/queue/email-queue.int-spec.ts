@@ -1,6 +1,7 @@
 // #737: e-mails of bulk actions go through the queue instead of the HTTP request.
 import { EmailDeliveryError } from "@/core/email/interfaces/email-delivery.error"
 import { EmailService } from "@/core/email/interfaces/email-service.interface"
+import { EmailFailureService } from "@/core/email/queue/email-failure.service"
 import { EmailQueueWorker } from "@/core/email/queue/email-queue.worker"
 import { LEASE_MS, PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
@@ -169,6 +170,7 @@ describe("e-mail queue (integration)", () => {
     const worker = (email: EmailService) =>
       new EmailQueueWorker(
         new PrismaEmailJobRepository(prisma),
+        new EmailFailureService(new UnitOfWork(prisma)),
         email,
         async () => ({ subject: "Subject", html: "<p>Body</p>" }),
         0,
@@ -259,6 +261,7 @@ describe("e-mail queue (integration)", () => {
       const outdated = new QueuedEmailRepository(prisma)
       return new EmailQueueWorker(
         jobs(),
+        new EmailFailureService(new UnitOfWork(prisma)),
         { sendEmail },
         async (job) => ({ subject: (job.payload as QueuedEmail).template, html: "" }),
         0,
@@ -518,6 +521,7 @@ describe("e-mail queue (integration)", () => {
     const worker = (email: EmailService) =>
       new EmailQueueWorker(
         jobs(),
+        new EmailFailureService(new UnitOfWork(prisma)),
         email,
         async (job) => ({ subject: (job.payload as QueuedEmail).template, html: "" }),
         0,

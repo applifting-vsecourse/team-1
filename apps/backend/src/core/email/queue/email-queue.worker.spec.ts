@@ -75,7 +75,7 @@ describe("EmailQueueWorker", () => {
     html: job.recipient,
   }))
   const worker = (jobs: FakeJobs, isIdempotent = true) =>
-    new EmailQueueWorker(jobs, { isIdempotent, sendEmail } as EmailService, render, 0)
+    new EmailQueueWorker(jobs, jobs, { isIdempotent, sendEmail } as EmailService, render, 0)
   const recipients = () => sendEmail.mock.calls.map(([to]) => to)
 
   beforeEach(() => {
@@ -123,7 +123,15 @@ describe("EmailQueueWorker", () => {
           subject: "Confirmed",
           html: "Confirmed without a payment request",
         })
-      const liveWorker = new EmailQueueWorker(jobs, email, renderBalance, 0, undefined, () => true)
+      const liveWorker = new EmailQueueWorker(
+        jobs,
+        jobs,
+        email,
+        renderBalance,
+        0,
+        undefined,
+        () => true,
+      )
       sendEmail.mockRejectedValueOnce(new EmailDeliveryError("outage", outcome))
 
       await liveWorker.drain(() => START)
@@ -208,9 +216,14 @@ describe("EmailQueueWorker", () => {
     const jobs = new FakeJobs(["a@example.com", "b@example.com"])
     const email = { isIdempotent: true, sendEmail } as EmailService
 
-    await new EmailQueueWorker(jobs, email, render, 0, async (job) => job.id === "job-0").drain(
-      () => START,
-    )
+    await new EmailQueueWorker(
+      jobs,
+      jobs,
+      email,
+      render,
+      0,
+      async (job) => job.id === "job-0",
+    ).drain(() => START)
 
     expect(recipients()).toEqual(["b@example.com"])
     expect(jobs.rows[0]).toMatchObject({
