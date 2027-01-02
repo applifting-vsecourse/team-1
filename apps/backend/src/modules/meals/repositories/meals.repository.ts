@@ -258,6 +258,19 @@ export class MealsRepository {
     return rows.map(({ id }) => id)
   }
 
+  /** The members of the organizing team who have one of the options ticked. */
+  async teamMembersWithMealOptions(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    optionIds: string[],
+  ): Promise<{ id: string; name: string }[]> {
+    return prismaTransaction(tx).teamMember.findMany({
+      where: { organizationId, eventId, mealOptions: { some: { id: { in: optionIds } } } },
+      select: { id: true, name: true },
+    })
+  }
+
   async replaceOptions(
     tx: Transaction,
     organizationId: string,
@@ -338,7 +351,10 @@ export class MealsRepository {
     )
   }
 
-  /** Those of `ids` that are members of the organizing team of this event of this organization. */
+  /**
+   * Those of `ids` that are members of the organizing team of this event of this organization. A printed or exported
+   * summary names its members itself, so the server checks they belong to the event before it writes their records.
+   */
   async teamMemberIdsOfEvent(
     organizationId: string,
     eventId: string,

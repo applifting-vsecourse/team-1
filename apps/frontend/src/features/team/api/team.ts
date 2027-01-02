@@ -37,7 +37,7 @@ export const teamMemberSchema = z.object({
   phone: z.string().nullable(),
   gender: teamGenderSchema,
   /** The restrictions themselves are read on opening the edit dialog, which records the viewing. */
-  hasMealRestriction: z.boolean().default(false),
+  hasMealRestriction: z.boolean(),
   terms: z.array(memberTermSchema),
 })
 export type TeamMember = z.infer<typeof teamMemberSchema>
@@ -83,20 +83,20 @@ export const teamQueryOptions = (eventId: string) =>
 
 /**
  * `GET /api/organizer/events/:eventId/team/:memberId/meals` — the meal restrictions of a member. Reading them is the
- * viewing the audit log records, so nothing is kept once the dialog is gone and every opening asks again.
+ * viewing the audit log records, so nothing is kept once the dialog is gone and every opening asks again, once.
  */
-export const teamMemberMealsQueryOptions = (eventId: string, memberId: string) =>
+export const teamMemberMealsQueryOptions = (eventId: string, memberId: string, openingId: string) =>
   queryOptions({
-    queryKey: teamKeys.meals(eventId, memberId),
+    queryKey: teamKeys.meals(eventId, memberId, openingId),
     queryFn: async ({ signal }) =>
       memberMealsSchema.parse(
         await api
           .get(`${teamPath(eventId)}/${encodeURIComponent(memberId)}/meals`, { signal })
           .json(),
       ),
+    // One opening is one viewing: no refetch on a list invalidation or a focus, none once the data are held.
     gcTime: 0,
-    staleTime: 0,
-    refetchOnWindowFocus: false,
+    staleTime: "static",
   })
 
 /** `POST /api/organizer/events/:eventId/team`. */
@@ -114,7 +114,8 @@ export async function updateTeamMember(
   input: TeamMemberInput,
   confirmedRoomIds: string[] = [],
 ): Promise<TeamMember> {
-  const json = confirmedRoomIds.length ? { ...input, confirmedRoomIds } : input
+  // The dialog read the stored restrictions before it showed the form, so the server may overwrite them.
+  const json = { ...input, mealsKnown: true, ...(confirmedRoomIds.length && { confirmedRoomIds }) }
   return teamMemberSchema.parse(
     await api.patch(`${teamPath(eventId)}/${encodeURIComponent(memberId)}`, { json }).json(),
   )

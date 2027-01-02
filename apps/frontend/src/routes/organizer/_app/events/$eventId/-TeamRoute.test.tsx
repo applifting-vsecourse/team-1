@@ -1,4 +1,9 @@
-import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+  focusManager,
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query"
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -17,6 +22,7 @@ const jana = {
   email: "jana@example.cz",
   phone: "+420 777 123 456",
   gender: "FEMALE",
+  hasMealRestriction: false,
   terms: [
     { termId: "t1", roomName: "101" },
     { termId: "t2", roomName: null },
@@ -36,7 +42,11 @@ const entry = (id: string, kind: string, author: string, at: string) => ({
   author,
 })
 
+// What the list answers; a test changes it to let another organizer's edit show on the next refresh.
+let listed: unknown[] = []
+
 function renderTeam(members: unknown[] = [jana], log: unknown = emptyLog) {
+  listed = members
   sent.length = 0
   fetched.length = 0
   vi.spyOn(Route, "useParams").mockReturnValue({ eventId: "e1" })
@@ -61,7 +71,7 @@ function renderTeam(members: unknown[] = [jana], log: unknown = emptyLog) {
         headers: { "Content-Type": "application/json" },
       })
     }
-    return new Response(JSON.stringify({ terms, members }), {
+    return new Response(JSON.stringify({ terms, members: listed }), {
       headers: { "Content-Type": "application/json" },
     })
   })
@@ -142,6 +152,20 @@ describe("Organizing team section", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
   })
 
+  it("shows the number of records once: in the pagination when there are several pages", async () => {
+    const items = Array.from({ length: 20 }, (_, index) =>
+      entry(`l${index}`, "VIEWED", "Eva Malá", "2026-12-11T09:41:00.000Z"),
+    )
+    renderTeam([jana], { total: 21, items })
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Access to health data of Jana Nováková" }),
+    )
+    const dialog = await screen.findByRole("dialog", { name: "Access to health data" })
+    expect(await within(dialog).findAllByText("Viewed: meal restriction")).toHaveLength(20)
+    expect(within(dialog).queryByText(/Entries: 21/)).not.toBeInTheDocument()
+    expect(within(dialog).getByText("Zdravotnice")).toBeInTheDocument()
+  })
+
   it("says so when nobody has entered or viewed a member's restrictions", async () => {
     renderTeam()
     await userEvent.click(
@@ -182,6 +206,38 @@ describe("Organizing team section", () => {
     const dialog = await screen.findByRole("dialog", { name: "Edit organizing team member" })
     expect(await within(dialog).findByDisplayValue("Ořechy")).toBeInTheDocument()
     expect(fetched.filter((url) => url.includes("/team/m1/meals"))).toHaveLength(1)
+  })
+
+  it("reads the restrictions once per opening, not again after the list is refreshed by saving", async () => {
+    renderTeam([{ ...jana, hasMealRestriction: true }])
+    await userEvent.click(await screen.findByRole("button", { name: "Edit member Jana Nováková" }))
+    const dialog = await screen.findByRole("dialog", { name: "Edit organizing team member" })
+    expect(await within(dialog).findByDisplayValue("Ořechy")).toBeInTheDocument()
+    const phone = within(dialog).getByLabelText(/Phone/)
+    await userEvent.clear(phone)
+    await userEvent.type(phone, "+420 777 000 111")
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(sent[0]).toMatchObject({
+      method: "PATCH",
+      body: { allergies: "Ořechy", mealsKnown: true },
+    })
+    expect(fetched.filter((url) => url.includes("/team/m1/meals"))).toHaveLength(1)
+  })
+
+  it("keeps what was typed when the restrictions turn up while the dialog is open", async () => {
+    renderTeam()
+    await userEvent.click(await screen.findByRole("button", { name: "Edit member Jana Nováková" }))
+    const dialog = await screen.findByRole("dialog", { name: "Edit organizing team member" })
+    const phone = within(dialog).getByLabelText(/Phone/)
+    await userEvent.clear(phone)
+    await userEvent.type(phone, "+420 777 000 111")
+    // Another organizer entered the first allergy; the list is refreshed when the tab gets attention again.
+    listed = [{ ...jana, hasMealRestriction: true }]
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+    expect(await within(dialog).findByDisplayValue("Ořechy")).toBeInTheDocument()
+    expect(within(dialog).getByLabelText(/Phone/)).toHaveValue("+420 777 000 111")
   })
 
   it("does not read anything for a member without restrictions", async () => {

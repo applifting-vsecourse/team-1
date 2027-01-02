@@ -68,6 +68,15 @@ export class TeamMemberRequestDto extends TeamRoomLockConfirmationDto {
   @IsString()
   @MaxLength(TEAM_ALLERGIES_MAX_LENGTH)
   allergies?: string | null
+
+  @ApiProperty({
+    required: false,
+    description:
+      "The editor knew the stored meal restrictions when it sent the form. Without it an edit leaves them as they are, so a client that never saw them cannot wipe them.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  mealsKnown?: boolean
 }
 
 export class TeamBedRequestDto extends TeamRoomLockConfirmationDto {

@@ -85,12 +85,23 @@ export class MealsService {
       const affected = changedIds.length
         ? await this.meals.applicationsWithMealOptions(tx, organizationId, eventId, changedIds)
         : []
+      // Removing an option takes it from the team members who had it ticked, with no edit of the member.
+      const affectedMembers = changedIds.length
+        ? await this.meals.teamMembersWithMealOptions(tx, organizationId, eventId, changedIds)
+        : []
       await this.meals.replaceOptions(tx, organizationId, eventId, options, removedIds)
       await this.access.record(
         user,
         "CHANGED",
         "MEALS",
-        affected.map((applicationId) => ({ organizationId, applicationId })),
+        [
+          ...affected.map((applicationId) => ({ organizationId, applicationId })),
+          ...affectedMembers.map(({ id, name }) => ({
+            organizationId,
+            teamMemberId: id,
+            teamMemberName: name,
+          })),
+        ],
         tx,
       )
       return this.meals.listOptions(organizationId, eventId, tx)

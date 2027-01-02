@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useEffect, useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -26,7 +26,7 @@ export function useTeamMemberForm({
   eventId: string
   terms: TeamTerm[]
   member: TeamMember | null
-  /** What the member's restrictions were when the dialog opened; read by the dialog, not part of the list. */
+  /** The member's restrictions, read after the dialog opened; not part of the list. */
   meals?: TeamMemberMeals
   onSaved: () => void
 }) {
@@ -34,8 +34,15 @@ export function useTeamMemberForm({
   const schema = useMemo(() => createMemberSchema(t), [t])
   const form = useForm<MemberFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: memberDefaults(member, new Set(terms.map(({ id }) => id)), meals),
+    defaultValues: memberDefaults(member, new Set(terms.map(({ id }) => id))),
   })
+  // Only the meal fields are set when the restrictions arrive; the rest of the form keeps what was typed.
+  const { resetField } = form
+  useEffect(() => {
+    if (!meals) return
+    resetField("mealOptionIds", { defaultValue: meals.mealOptionIds })
+    resetField("allergies", { defaultValue: meals.allergies ?? "" })
+  }, [meals, resetField])
   const create = useCreateTeamMember(eventId)
   const update = useUpdateTeamMember(eventId, member?.id ?? "")
   const mutation = member ? update : create

@@ -28,7 +28,6 @@ export type HealthAccessPage = z.infer<typeof pageSchema>
 
 export const HEALTH_ACCESS_PAGE_SIZE = 20
 
-/** Whose records: an application, or a member of the organizing team. */
 export type HealthAccessOwner = { applicationId: string } | { teamMemberId: string }
 
 /**
@@ -37,14 +36,14 @@ export type HealthAccessOwner = { applicationId: string } | { teamMemberId: stri
  * underlying restrictions. `page` starts at 0 here; `upTo` is the newest record of the first page, which later
  * pages are counted from.
  */
-export const healthAccessPageQueryOptions = (owner: HealthAccessOwner, page = 0, upTo?: string) => {
-  const [ownerId, path] =
-    "applicationId" in owner
-      ? [owner.applicationId, "applications"]
-      : [owner.teamMemberId, "team-members"]
-  return queryOptions({
-    queryKey: [...eventOverviewKeys.healthAccessLogPage(ownerId, page, upTo), path, owner] as const,
+export const healthAccessPageQueryOptions = (owner: HealthAccessOwner, page = 0, upTo?: string) =>
+  queryOptions({
+    queryKey: eventOverviewKeys.healthAccessLogPage(owner, page, upTo),
     queryFn: async ({ client, signal }) => {
+      const [path, ownerId] =
+        "applicationId" in owner
+          ? (["applications", owner.applicationId] as const)
+          : (["team-members", owner.teamMemberId] as const)
       try {
         return pageSchema.parse(
           await api
@@ -71,7 +70,6 @@ export const healthAccessPageQueryOptions = (owner: HealthAccessOwner, page = 0,
     // taken away, or with an outdated total.
     gcTime: 0,
   })
-}
 
 export const healthAccessLogQueryOptions = (applicationId: string, page = 0, upTo?: string) =>
   healthAccessPageQueryOptions({ applicationId }, page, upTo)

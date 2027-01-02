@@ -1,5 +1,6 @@
 import { Identity } from "@/shared/auth/domain/identity"
-import { ForbiddenException, Injectable } from "@nestjs/common"
+import { AppException } from "@/shared/errors/app.exception"
+import { ForbiddenException, HttpStatus, Injectable } from "@nestjs/common"
 import { OrganizationAccessRepository } from "./organization-access.repository"
 
 /**
@@ -49,7 +50,8 @@ export class OrganizationAccessService {
     teamMemberId: string,
   ): Promise<{ organizationId: string }> {
     const organizationId = await this.repository.findTeamMemberOrganizationId(teamMemberId)
-    if (!organizationId) throw new ForbiddenException()
+    // Same status and body as a member of another organization, so the answer never says whether the id exists.
+    if (!organizationId) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     await this.assertCanAccessOrganization(user, organizationId)
     return { organizationId }
   }

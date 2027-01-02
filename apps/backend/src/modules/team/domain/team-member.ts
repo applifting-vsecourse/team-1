@@ -14,6 +14,8 @@ export type TeamMemberInput = {
   /** Ticked meal restrictions of the event, as of an application; optional. */
   mealOptionIds?: string[]
   allergies?: string | null
+  /** The editor knew the stored restrictions; when not, an edit keeps them whatever the form carries. */
+  mealsKnown?: boolean
 }
 
 /** What is stored: trimmed, blank optional values turned into `null`, each id once. */

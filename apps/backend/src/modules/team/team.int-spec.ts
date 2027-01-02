@@ -410,6 +410,9 @@ describe("organizing team (integration)", () => {
         headers: { Cookie: session },
       })
 
+    // What the edit dialog sends: it has read the stored restrictions before the form.
+    const known = (overrides: object = {}) => member({ mealsKnown: true, ...overrides })
+
     it("records entering and changing the restrictions at the member, never the data", async () => {
       const applicationRecords = await prisma.healthAccessLog.count()
       const created = await addMember({ allergies: ALLERGIES })
@@ -423,7 +426,7 @@ describe("organizing team (integration)", () => {
       expect(sameAgain.status).toBe(200)
       expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS"])
 
-      await request(`/team/${created.id}`, "PATCH", member({ allergies: "Celer" }))
+      await request(`/team/${created.id}`, "PATCH", known({ allergies: "Celer" }))
       expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS", "CHANGED:MEALS"])
 
       const rows = await logOf(created.id)
@@ -432,9 +435,52 @@ describe("organizing team (integration)", () => {
       expect(await prisma.healthAccessLog.count()).toBe(applicationRecords + 2)
     })
 
+    it("keeps the stored restrictions when an edit comes from a client that never read them", async () => {
+      const created = await addMember({ allergies: ALLERGIES })
+      // An older client, or a form built from a list without the restrictions, sends them empty and without the flag.
+      const response = await request(
+        `/team/${created.id}`,
+        "PATCH",
+        member({ phone: "+420 777 000 111", allergies: "", mealOptionIds: [] }),
+      )
+      expect(response.status).toBe(200)
+      expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS"])
+      const stored = await prisma.teamMember.findUniqueOrThrow({ where: { id: created.id } })
+      expect(stored).toMatchObject({ allergies: ALLERGIES, phone: "+420 777 000 111" })
+
+      const cleared = await request(`/team/${created.id}`, "PATCH", known({ allergies: "" }))
+      expect(cleared.status).toBe(200)
+      expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS", "CHANGED:MEALS"])
+      expect(
+        (await prisma.teamMember.findUniqueOrThrow({ where: { id: created.id } })).allergies,
+      ).toBeNull()
+    })
+
+    it("records a change at the members who lose a withdrawn meal option", async () => {
+      const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId } })
+      const option = await prisma.mealOption.create({
+        data: { organizationId: event.organizationId, eventId, name: "Test option", position: 99 },
+      })
+      const created = await addMember({ mealOptionIds: [option.id] })
+      const other = await addMember({ name: "Petr Jiný", email: "petr@example.cz" })
+      const original = await prisma.mealOption.findMany({
+        where: { eventId, id: { not: option.id } },
+        orderBy: { position: "asc" },
+        select: { id: true, name: true },
+      })
+      const response = await fetch(api(`/organizer/events/${eventId}/meals/options`), {
+        method: "PUT",
+        headers: { Cookie: cookie, "Content-Type": "application/json" },
+        body: JSON.stringify({ options: original }),
+      })
+      expect(response.status).toBe(200)
+      expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS", "CHANGED:MEALS"])
+      expect(await logOf(other.id)).toEqual([])
+    })
+
     it("records nothing for a member without restrictions", async () => {
       const created = await addMember()
-      await request(`/team/${created.id}`, "PATCH", member({ name: "Jana Nová" }))
+      await request(`/team/${created.id}`, "PATCH", known({ name: "Jana Nová" }))
       expect(await logOf(created.id)).toEqual([])
       const response = await request(`/team/${created.id}/meals`)
       expect(response.status).toBe(200)
@@ -506,7 +552,7 @@ describe("organizing team (integration)", () => {
 
     it("lists the records of a member newest first, for the organizers of its organization only", async () => {
       const created = await addMember({ allergies: ALLERGIES })
-      await request(`/team/${created.id}`, "PATCH", member({ allergies: "Celer" }))
+      await request(`/team/${created.id}`, "PATCH", known({ allergies: "Celer" }))
       await request(`/team/${created.id}/meals`)
 
       const response = await logPage(created.id)

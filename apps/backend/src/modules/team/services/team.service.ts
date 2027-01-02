@@ -62,7 +62,11 @@ export class TeamService {
     return this.unitOfWork.forEvent(eventId, async (tx) => {
       const before = await this.team.findOne(tx, scope, memberId)
       if (!before) throw this.forbidden()
-      const data = await this.validateMember(tx, scope, input)
+      const validated = await this.validateMember(tx, scope, input)
+      // A form that never saw the stored restrictions (an older client, a list without them) must not clear them.
+      const data = input.mealsKnown
+        ? validated
+        : { ...validated, mealOptionIds: before.mealOptionIds, allergies: before.allergies }
       this.assertBedReleasesConfirmed(
         before.terms.filter(({ termId }) => !data.termIds.includes(termId)),
         confirmedRoomIds,

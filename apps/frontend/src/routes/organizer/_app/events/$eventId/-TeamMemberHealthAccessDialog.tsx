@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
+import { HEALTH_ACCESS_PAGE_SIZE } from "@/features/event-overview/api/healthAccessLog"
 import { HealthAccessPages } from "@/features/event-overview/components/HealthAccessPages"
 import { useHealthAccessPages } from "@/features/event-overview/hooks/useHealthAccessPages"
 import type { TeamMember } from "@/features/team/api/team"
@@ -45,7 +46,8 @@ export function TeamMemberHealthAccessDialog({
         <div className="flex flex-col gap-0.5 wrap-anywhere">
           <span className="text-sm font-semibold">{member.name}</span>
           <span className="text-xs text-muted-foreground">
-            {isAllowed
+            {/* With several pages the pagination already says how many there are. */}
+            {isAllowed && (pages.data?.total ?? 0) <= HEALTH_ACCESS_PAGE_SIZE
               ? t("team:healthAccess.subtitle", {
                   function: member.function,
                   count: pages.data?.total ?? 0,
