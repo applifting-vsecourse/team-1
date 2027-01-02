@@ -20,10 +20,12 @@ type TeamListProps = {
   terms: TeamTerm[]
   onEdit: (member: TeamMember) => void
   onRemove: (member: TeamMember) => void
+  onHealthAccess: (member: TeamMember) => void
 }
 
 // Figma (Design system v2): Organizační tým · Seznam · mobil 360 px · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-26958
-export function TeamCards({ members, terms, onEdit, onRemove }: TeamListProps) {
+// Figma (Design system v2): #1396 Organizační tým · menu člena / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28427-61239
+export function TeamCards({ members, terms, onEdit, onRemove, onHealthAccess }: TeamListProps) {
   const { t } = useTranslation("team")
   return (
     <ul
@@ -53,13 +55,20 @@ export function TeamCards({ members, terms, onEdit, onRemove }: TeamListProps) {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
-                  className="min-h-control px-3 text-base"
+                  className="min-h-control px-3 text-sm font-semibold"
                   onSelect={() => onEdit(member)}
                 >
                   {t("list.editShort")}
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  className="min-h-control px-3 text-base"
+                  className="min-h-control px-3 text-sm font-semibold"
+                  onSelect={() => onHealthAccess(member)}
+                >
+                  {t("list.healthAccessShort")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  variant="destructive"
+                  className="min-h-control px-3 text-sm font-semibold"
                   onSelect={() => onRemove(member)}
                 >
                   {t("list.removeShort")}
