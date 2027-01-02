@@ -42,7 +42,7 @@ export function RoomsViewToolbar({
   isPrintDisabled,
 }: RoomsViewToolbarProps) {
   const { t } = useTranslation("events")
-  const hasCompactPrint = view === "assignment" || view === "overview"
+  const hasCompactPrint = view === "assignment" || view === "overview" || view === "nightly"
   const printLabel = t("roomOverview.print")
   return (
     <div

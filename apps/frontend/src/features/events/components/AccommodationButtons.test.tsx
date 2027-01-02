@@ -43,6 +43,9 @@ describe("Accommodation buttons", () => {
       expect(print).toHaveClass("max-xl:w-11", "max-xl:px-0")
       expect(print.querySelector("span")).toHaveClass("max-xl:sr-only")
       expect(print.querySelector("span")).toHaveTextContent("Print")
+      // Term select and print share one row, also on a phone.
+      expect(print).toHaveClass("col-start-2", "row-start-2")
+      expect(screen.getByRole("combobox")).toHaveClass("col-start-1", "row-start-2")
     })
   })
 
