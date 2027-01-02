@@ -101,6 +101,26 @@ function renderPage(
 afterEach(() => vi.restoreAllMocks())
 
 describe("ApplicationTransport", () => {
+  it("focuses the linked term when only the hash changes and tolerates a stale link", async () => {
+    const { router } = renderPage({
+      ...offer,
+      terms: [...offer.terms, { ...offer.terms[0]!, termId: "term2", termName: "Second" }],
+    })
+    await screen.findByRole("dialog")
+    await router.navigate({ to: "/", hash: "transport-term2" })
+    await waitFor(() => expect(document.getElementById("transport-term2")).toHaveFocus())
+    await router.navigate({ to: "/", hash: "transport-removed" })
+    expect(await screen.findByText(/no longer available for the selected term/)).toBeVisible()
+  })
+
+  it("identifies the other term when the linked term no longer has a choice", async () => {
+    const { router } = renderPage(offer)
+    await screen.findByRole("combobox")
+    await router.navigate({ to: "/", hash: "transport-removed" })
+    expect(await screen.findByText(/no longer available for the selected term/)).toBeVisible()
+    expect(screen.getByRole("heading", { name: /Letní týden/ })).not.toHaveClass("sr-only")
+  })
+
   it("closes with Escape without saving the selection", async () => {
     const { fetchMock } = renderPage()
     await screen.findByRole("dialog", { name: "Choose transport" })

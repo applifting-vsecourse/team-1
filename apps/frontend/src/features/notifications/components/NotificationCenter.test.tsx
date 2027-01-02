@@ -1,16 +1,17 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query"
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { NotificationFeed } from "@/components/organisms/NotificationPanel"
+import { applicationKeys, participantKeys } from "@/lib/queryKeys"
 
 import type { AppNotification } from "@/features/notifications/api/notifications"
 import { NotificationCenter } from "@/features/notifications/components/NotificationCenter"
 
 const { get, post, navigate } = vi.hoisted(() => ({
-  get: vi.fn<(path: string) => { json: () => Promise<unknown> }>(),
-  post: vi.fn<(path: string) => Promise<unknown>>(() => Promise.resolve({})),
+  get: vi.fn<(path: string, options?: unknown) => { json: () => Promise<unknown> }>(),
+  post: vi.fn<(path: string, options?: unknown) => Promise<unknown>>(() => Promise.resolve({})),
   navigate: vi.fn<(options: unknown) => Promise<void>>(() => Promise.resolve()),
 }))
 vi.mock("@/lib/api-client", () => ({ api: { get, post } }))
@@ -46,16 +47,16 @@ function serve(list: AppNotification[] | Error) {
 }
 
 function renderCenter(additionalFeed?: NotificationFeed, area?: "participant" | "organizer") {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <NotificationCenter
         additionalFeed={additionalFeed}
         area={area}
       />
     </QueryClientProvider>,
   )
+  return client
 }
 
 const open = async () => {
@@ -79,6 +80,9 @@ describe("NotificationCenter", () => {
     renderCenter()
 
     expect(await screen.findByRole("button", { name: "Notifications, 2 unread" })).toBeVisible()
+    expect(get).toHaveBeenCalledWith("notifications/unread-count", {
+      searchParams: { transportRemoved: true },
+    })
   })
 
   const requestFeed = (): NotificationFeed => ({
@@ -154,7 +158,9 @@ describe("NotificationCenter", () => {
     renderCenter(feed)
     const panel = within(await open())
     await userEvent.click(await panel.findByRole("button", { name: "Mark all as read" }))
-    expect(post).toHaveBeenCalledWith("notifications/read-all")
+    expect(post).toHaveBeenCalledWith("notifications/read-all", {
+      searchParams: { transportRemoved: true },
+    })
     expect(feed.onMarkAllRead).toHaveBeenCalled()
   })
 
@@ -165,7 +171,9 @@ describe("NotificationCenter", () => {
     const panel = within(await open())
     await userEvent.click(await panel.findByRole("button", { name: "Try again" }))
     expect(feed.onRetry).toHaveBeenCalled()
-    expect(get).toHaveBeenCalledWith("notifications")
+    expect(get).toHaveBeenCalledWith("notifications", {
+      searchParams: { transportRemoved: true },
+    })
   })
 
   it("hides the number when everything is read", async () => {
@@ -243,7 +251,9 @@ describe("NotificationCenter", () => {
 
     await userEvent.click(await panel.findByRole("button", { name: "Mark all as read" }))
 
-    expect(post).toHaveBeenCalledWith("notifications/read-all")
+    expect(post).toHaveBeenCalledWith("notifications/read-all", {
+      searchParams: { transportRemoved: true },
+    })
   })
 
   it("opens the application, marking the notification as read", async () => {
@@ -259,6 +269,126 @@ describe("NotificationCenter", () => {
       params: { applicationId: "app-7" },
     })
   })
+
+  it("opens the right application for namesakes on the same ride", async () => {
+    serve(
+      ["LKL-0048", "LKL-0049"].map((applicationCode, index) =>
+        notification(`notice-${index}`, {
+          type: "REQUEST",
+          kind: "TRANSPORT_REMOVED",
+          applicationId: `app-${index}`,
+          params: {
+            ...notification("n1").params,
+            applicationCode,
+            termId: "term-1",
+            transportName: "Bus",
+            departurePlace: "Praha",
+            departureAt: new Date(2027, 6, 12, 8, 30).toISOString(),
+          },
+        }),
+      ),
+    )
+    renderCenter()
+    const panel = within(await open())
+    expect(await panel.findAllByText("Departure: Praha · 12 Jul 2027, 08:30")).toHaveLength(2)
+    await userEvent.click(panel.getByRole("button", { name: /Adam Dvořák \(LKL-0049\)/ }))
+    expect(navigate).toHaveBeenCalledWith({
+      to: "/participant/applications/$applicationId/transport",
+      params: { applicationId: "app-1" },
+      hash: "transport-term-1",
+    })
+  })
+
+  it("discards a cached ride and its pending refresh before opening the transport choice", async () => {
+    serve([
+      notification("removed", {
+        type: "REQUEST",
+        kind: "TRANSPORT_REMOVED",
+        params: { ...notification("removed").params, termId: "term-1" },
+      }),
+    ])
+    const client = renderCenter()
+    const transportKey = applicationKeys.transport("app-1")
+    const detailKey = participantKeys.application("app-1")
+    const oldOffer = { selectedTransportId: "deleted" }
+    client.setQueryData(transportKey, oldOffer)
+    client.setQueryData(detailKey, { transportDecided: true })
+    const unsubscribe = new QueryObserver(client, {
+      queryKey: detailKey,
+      staleTime: Infinity,
+      queryFn: () => ({ transportDecided: false }),
+    }).subscribe(vi.fn())
+    const stale = Promise.withResolvers<typeof oldOffer>()
+    const aborted = vi.fn()
+    const refresh = client.prefetchQuery({
+      queryKey: transportKey,
+      queryFn: ({ signal }) => {
+        signal.addEventListener("abort", aborted)
+        return stale.promise
+      },
+    })
+    const panel = within(await open())
+    await userEvent.click(await panel.findByRole("button", { name: /Choose transport/ }))
+
+    expect(post).toHaveBeenCalledWith("notifications/removed/read")
+    expect(navigate).toHaveBeenCalledWith({
+      to: "/participant/applications/$applicationId/transport",
+      params: { applicationId: "app-1" },
+      hash: "transport-term-1",
+    })
+    expect(aborted).toHaveBeenCalledOnce()
+    expect(client.getQueryData(transportKey)).toBeUndefined()
+    await waitFor(() => expect(client.getQueryData(detailKey)).toEqual({ transportDecided: false }))
+    unsubscribe()
+
+    const freshOffer = { selectedTransportId: null }
+    await client.fetchQuery({ queryKey: transportKey, queryFn: () => freshOffer })
+    stale.resolve(oldOffer)
+    await refresh
+    expect(client.getQueryData(transportKey)).toEqual(freshOffer)
+  })
+
+  it.each([
+    [
+      { termName: "Swimming", termNumber: 7 },
+      { termName: "Climbing", termNumber: 3 },
+      "Term 7 “Swimming”",
+      /Term\s3 “Climbing”.*Choose transport/,
+    ],
+    [{ termNumber: 7 }, { termNumber: 3 }, "Term 7", /Term\s3.*Choose transport/],
+    [
+      { termNumber: 7 },
+      { termName: "Term 7", termNumber: 9 },
+      "Term 7",
+      /Term\s9 “Term 7”.*Choose transport/,
+    ],
+  ] as const)(
+    "distinguishes removed own transport on same-date terms %s and %s",
+    async (first, second, firstLabel, secondLabel) => {
+      serve(
+        [first, second].map((term, index) =>
+          notification(`n${index + 1}`, {
+            type: "REQUEST",
+            kind: "TRANSPORT_REMOVED",
+            params: { ...notification("n1").params, termId: `term-${index + 1}`, ...term },
+          }),
+        ),
+      )
+      renderCenter()
+      const panel = within(await open())
+      expect(
+        await panel.findByText(
+          `Adam Dvořák · 12–18 Jul 2027 · ${firstLabel} · Letní kemp Lipno 2027`,
+        ),
+      ).toBeVisible()
+      await userEvent.click(panel.getByRole("button", { name: secondLabel }))
+      expect(navigate).toHaveBeenCalledWith({
+        to: "/participant/applications/$applicationId/transport",
+        params: { applicationId: "app-1" },
+        hash: "transport-term-2",
+      })
+    },
+  )
 
   it("opens an edited application in the organizer area", async () => {
     serve([

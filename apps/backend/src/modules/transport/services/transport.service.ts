@@ -16,6 +16,7 @@ import {
   TransportKind,
   TransportParticipants,
 } from "@/modules/transport/domain/transport"
+import { decideTransportRemoval } from "@/modules/transport/domain/transport-removal"
 import { TransportRepository } from "@/modules/transport/repositories/transport.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
@@ -192,15 +193,17 @@ export class TransportService {
   /** With participants on it, the deletion has to be confirmed (they fall back to "not chosen"). */
   async remove(user: Identity, eventId: string, id: string, isConfirmed: boolean): Promise<void> {
     const scope = await this.scope(user, eventId)
-    if (!(await this.repository.termOfTransport(scope, id))) {
-      throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    }
-    if (!(await this.repository.remove(scope, id, isConfirmed))) {
-      const { participants } = await this.repository.participants(scope, id)
-      throw new AppException(HttpStatus.CONFLICT, "TRANSPORT_HAS_PARTICIPANTS", undefined, {
-        count: String(participants.length),
-      })
-    }
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const ride = await this.repository.lockForRemoval(tx, scope, id)
+      if (!ride) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      const decision = decideTransportRemoval(ride, isConfirmed)
+      if (!decision.allowed) {
+        throw new AppException(HttpStatus.CONFLICT, "TRANSPORT_HAS_PARTICIPANTS", undefined, {
+          count: String(decision.count),
+        })
+      }
+      await this.repository.remove(tx, scope, id, decision.notices)
+    })
   }
 
   async participants(

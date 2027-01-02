@@ -14,7 +14,7 @@ const base = (kind: AppNotification["kind"]): AppNotification => ({
     ? "PAYMENT"
     : kind.startsWith("BOARD")
       ? "BOARD"
-      : kind.startsWith("REQUEST")
+      : kind.startsWith("REQUEST") || kind === "TRANSPORT_REMOVED" || kind === "APPLICATION_EDITED"
         ? "REQUEST"
         : "STATUS_CHANGED",
   kind,
@@ -38,6 +38,71 @@ const compose = (kind: AppNotification["kind"], language: "en" | "cs") =>
   composeNotification(base(kind), i18n.getFixedT(language, "notifications"), language)
 
 describe("composeNotification", () => {
+  it("identifies own transport and named rides in both languages", () => {
+    const notice = base("TRANSPORT_REMOVED")
+    const unnamed = compose("TRANSPORT_REMOVED", "cs")
+    expect(unnamed.title).toContain("vlastní doprava")
+    expect(unnamed.note).toBeUndefined()
+    expect(unnamed.context).toBe("12.–18. 7. 2027 · Letní kemp Lipno 2027")
+    expect(compose("TRANSPORT_REMOVED", "en").title).toContain("own transport")
+    notice.params.transportName = "Bus Praha"
+    notice.params.termName = "Lezení"
+    for (const language of ["cs", "en"] as const) {
+      const text = composeNotification(notice, i18n.getFixedT(language, "notifications"), language)
+      expect(text.title).toContain("Bus Praha")
+      expect(text.note).toBeUndefined()
+      expect(text.participant).toBe("Adam Dvořák")
+      expect(text.context).toContain("2027 · Lezení · Letní kemp Lipno 2027")
+    }
+  })
+
+  it.each([
+    ["cs", "Odjezd: Praha · 12. 7. 2027 8:30"],
+    ["en", "Departure: Praha · 12 Jul 2027, 08:30"],
+  ] as const)("identifies namesakes and departures in %s", (language, departure) => {
+    const notice = base("TRANSPORT_REMOVED")
+    const t = i18n.getFixedT(language, "notifications")
+    notice.params = {
+      ...notice.params,
+      applicationCode: "LKL-0048",
+      transportName: "Bus",
+      departurePlace: "Praha",
+      departureAt: new Date(2027, 6, 12, 8, 30).toISOString(),
+    }
+    const first = composeNotification(notice, t, language)
+    expect(first.participant).toBe("Adam Dvořák (LKL-0048)")
+    expect(first.note).toBe(departure)
+
+    notice.params.applicationCode = "LKL-0049"
+    notice.params.departureAt = new Date(2027, 6, 12, 9, 15).toISOString()
+    const second = composeNotification(notice, t, language)
+    expect(second.participant).toBe("Adam Dvořák (LKL-0049)")
+    expect(second.note).toMatch(/9:15$/)
+  })
+
+  it("localizes the number of an otherwise indistinguishable term", () => {
+    const notice = base("TRANSPORT_REMOVED")
+    notice.params.termNumber = 7
+    expect(composeNotification(notice, i18n.getFixedT("cs", "notifications"), "cs").context).toBe(
+      "12.–18. 7. 2027 · Termín\u00a07 · Letní kemp Lipno 2027",
+    )
+    expect(composeNotification(notice, i18n.getFixedT("en", "notifications"), "en").context).toBe(
+      "12–18 Jul 2027 · Term\u00a07 · Letní kemp Lipno 2027",
+    )
+  })
+
+  it("distinguishes a parallel term's number from a name that looks like a number", () => {
+    const notice = base("TRANSPORT_REMOVED")
+    notice.params.termNumber = 9
+    notice.params.termName = "Termín 7"
+    expect(
+      composeNotification(notice, i18n.getFixedT("cs", "notifications"), "cs").context,
+    ).toContain("Termín\u00a09 „Termín 7“")
+    expect(
+      composeNotification(notice, i18n.getFixedT("en", "notifications"), "en").context,
+    ).toContain("Term\u00a09 “Termín 7”")
+  })
+
   it("names the post and the event of a board notification", () => {
     const notification = {
       ...base("BOARD_POST_PUBLISHED"),

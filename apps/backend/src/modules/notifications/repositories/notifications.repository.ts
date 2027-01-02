@@ -25,16 +25,19 @@ const toDomain = (row: Row): Notification => ({
 })
 
 // Contextual notifications are read where they appear, independently of the bell.
-const bellOnly = {
-  kind: { not: { startsWith: "CONTEXT_" } },
-} satisfies Prisma.NotificationWhereInput
+const bellOnly = (excludedKinds: NotificationKind[] = []): Prisma.NotificationWhereInput => ({
+  kind: { not: { startsWith: "CONTEXT_" }, notIn: excludedKinds },
+})
 
 /**
  * What the user sees of the bell. A board post notification goes away from it once the account no
  * longer sees the post (its application was cancelled), so it never leads to a missing page.
  */
-const shownTo = (userId: string): Prisma.NotificationWhereInput => ({
-  ...bellOnly,
+const shownTo = (
+  userId: string,
+  excludedKinds: NotificationKind[],
+): Prisma.NotificationWhereInput => ({
+  ...bellOnly(excludedKinds),
   userId,
   OR: [
     { type: { not: "BOARD" } },
@@ -170,31 +173,36 @@ export class NotificationsRepository {
   }
 
   /** The user's notifications, newest first. */
-  async listForUser(userId: string): Promise<Notification[]> {
+  async listForUser(
+    userId: string,
+    excludedKinds: NotificationKind[] = [],
+  ): Promise<Notification[]> {
     const rows = await this.prisma.notification.findMany({
-      where: shownTo(userId),
+      where: shownTo(userId, excludedKinds),
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     })
     return rows.map(toDomain)
   }
 
-  async countUnread(userId: string): Promise<number> {
-    return this.prisma.notification.count({ where: { ...shownTo(userId), readAt: null } })
+  async countUnread(userId: string, excludedKinds: NotificationKind[] = []): Promise<number> {
+    return this.prisma.notification.count({
+      where: { ...shownTo(userId, excludedKinds), readAt: null },
+    })
   }
 
   /** Marks one of the user's notifications as read; false when it is not theirs or does not exist. */
   async markRead(userId: string, id: string): Promise<boolean> {
     const result = await this.prisma.notification.updateMany({
-      where: { ...bellOnly, id, userId, readAt: null },
+      where: { ...bellOnly(), id, userId, readAt: null },
       data: { readAt: new Date() },
     })
     if (result.count > 0) return true
-    return (await this.prisma.notification.count({ where: { ...bellOnly, id, userId } })) > 0
+    return (await this.prisma.notification.count({ where: { ...bellOnly(), id, userId } })) > 0
   }
 
-  async markAllRead(userId: string): Promise<void> {
+  async markAllRead(userId: string, excludedKinds: NotificationKind[] = []): Promise<void> {
     await this.prisma.notification.updateMany({
-      where: { ...bellOnly, userId, readAt: null },
+      where: { ...bellOnly(excludedKinds), userId, readAt: null },
       data: { readAt: new Date() },
     })
   }

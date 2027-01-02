@@ -20,9 +20,10 @@ export const NOTIFICATION_KINDS = [
   "PAYMENT_RECORDED",
   "PAYMENT_CANCELLED",
   "PAYMENT_REFUNDED",
-  // REQUEST — prepared, nothing raises it yet
+  // REQUEST — application changes
   "REQUEST_APPROVED",
   "APPLICATION_EDITED",
+  "TRANSPORT_REMOVED",
   // BOARD — a post on the event board
   "BOARD_POST_PUBLISHED",
   "EMAIL_DELIVERY_ISSUE",
@@ -42,6 +43,13 @@ const notificationSchema = z.object({
     count: z.number().int().positive().optional(),
     eventName: z.string(),
     participantName: z.string(),
+    applicationCode: z.string().optional(),
+    termId: z.string().optional(),
+    termName: z.string().optional(),
+    termNumber: z.number().int().positive().optional(),
+    transportName: z.string().optional(),
+    departurePlace: z.string().optional(),
+    departureAt: z.iso.datetime().optional(),
     /** ISO dates of the term the notification is about. */
     termStartsOn: z.string().optional(),
     termEndsOn: z.string().optional(),
@@ -65,12 +73,15 @@ export type AppNotification = z.infer<typeof notificationSchema>
 
 const unreadCountSchema = z.object({ count: z.number().int().nonnegative() })
 
+// Older tabs can't parse TRANSPORT_REMOVED, so the API only includes it on request.
+const bellOptions = { searchParams: { transportRemoved: true } }
+
 /** `GET /api/notifications` — the signed-in user's notifications, newest first. */
 export const notificationsQueryOptions = () =>
   queryOptions({
     queryKey: notificationKeys.list(),
     queryFn: async (): Promise<AppNotification[]> =>
-      z.array(notificationSchema).parse(await api.get("notifications").json()),
+      z.array(notificationSchema).parse(await api.get("notifications", bellOptions).json()),
   })
 
 /** `GET /api/notifications/unread-count` — the number in the header. */
@@ -78,7 +89,8 @@ export const unreadCountQueryOptions = () =>
   queryOptions({
     queryKey: notificationKeys.unreadCount(),
     queryFn: async (): Promise<number> =>
-      unreadCountSchema.parse(await api.get("notifications/unread-count").json()).count,
+      unreadCountSchema.parse(await api.get("notifications/unread-count", bellOptions).json())
+        .count,
   })
 
 /** `POST /api/notifications/:id/read` */
@@ -88,5 +100,5 @@ export async function markNotificationRead(id: string): Promise<void> {
 
 /** `POST /api/notifications/read-all` */
 export async function markAllNotificationsRead(): Promise<void> {
-  await api.post("notifications/read-all")
+  await api.post("notifications/read-all", bellOptions)
 }

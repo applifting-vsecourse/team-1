@@ -1,4 +1,5 @@
 import { PrismaModule } from "@/core/prisma/prisma.module"
+import { NotificationsModule } from "@/modules/notifications/notifications.module"
 import { AuthModule } from "@/shared/auth/auth.module"
 import { EventModulesModule } from "@/shared/event-modules/event-modules.module"
 import { OrganizationAccessModule } from "@/shared/organization-access/organization-access.module"
@@ -10,7 +11,13 @@ import { TransportRepository } from "./repositories/transport.repository"
 import { TransportService } from "./services/transport.service"
 
 @Module({
-  imports: [EventModulesModule, PrismaModule, AuthModule, OrganizationAccessModule],
+  imports: [
+    NotificationsModule,
+    EventModulesModule,
+    PrismaModule,
+    AuthModule,
+    OrganizationAccessModule,
+  ],
   controllers: [
     OrganizerTransportController,
     OrganizerApplicationTransportController,

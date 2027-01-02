@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next"
 
 import type { Language } from "@/i18n"
-import { formatDate, formatDateRange, formatTime } from "@/lib/date"
+import { formatDate, formatDateRange, formatDateTime, formatTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
 import type { AppNotification } from "@/features/notifications/api/notifications"
@@ -13,7 +13,7 @@ export type NotificationText = {
   participant: string
   /** Where: `12.–18. 7. 2027 · Letní kemp Lipno 2027`. */
   context: string
-  /** PAYMENT: what is still owed in the term, `Zbývá zaplatit: 4 400 Kč`. */
+  /** The outstanding balance or the departure that distinguishes same-named rides. */
   note?: string
   /** `11. 3. 2027 · 10:32` */
   time: string
@@ -48,13 +48,35 @@ export function composeNotification(
           language,
         })
       : null
+  const termLabel =
+    params.termNumber === undefined
+      ? params.termName
+      : params.termName
+        ? t("item.namedTerm", { number: params.termNumber, name: params.termName })
+        : t("item.termNumber", { number: params.termNumber })
   const text: NotificationText = {
-    title: t(`title.${kind}`, { amount }),
+    title:
+      kind === "TRANSPORT_REMOVED"
+        ? t("title.TRANSPORT_REMOVED", { name: params.transportName ?? t("item.ownTransport") })
+        : t(`title.${kind}`, { amount }),
     participant: params.participantName,
-    context: range ? `${range} · ${params.eventName}` : params.eventName,
+    context: [range, termLabel, params.eventName].filter(Boolean).join(" · "),
     time: `${formatDate(createdAt, language)} · ${formatTime(createdAt, language)}`,
   }
 
+  if (kind === "TRANSPORT_REMOVED") {
+    if (params.applicationCode) {
+      text.participant = `${params.participantName} (${params.applicationCode})`
+    }
+    const departure = [
+      params.departurePlace,
+      params.departureAt && formatDateTime(params.departureAt, language),
+    ]
+      .filter(Boolean)
+      .join(" · ")
+    if (departure) text.note = t("note.departure", { departure })
+    text.openLabel = t("item.openTransport")
+  }
   if (kind === "BOARD_POST_PUBLISHED") {
     // A post has no participant: its title takes that place of the line, then the event.
     text.participant = params.postTitle ?? ""

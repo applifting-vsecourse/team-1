@@ -4,13 +4,18 @@
     "labelUnread": "Upozornění, nepřečtených: {{count}}"
   },
   "item": {
+    "namedTerm": "Termín {{number}} „{{name}}“",
     "new": "Nové",
     "open": "Detail přihlášky",
     "openEmailDeliveryIssues": "Otevřít přehled nedoručených e-mailů",
     "openPost": "Otevřít příspěvek",
-    "read": "Přečtené"
+    "openTransport": "Vybrat dopravu",
+    "ownTransport": "vlastní doprava",
+    "read": "Přečtené",
+    "termNumber": "Termín {{number}}"
   },
   "note": {
+    "departure": "Odjezd: {{departure}}",
     "owed": "Zbývá zaplatit: {{owed}}"
   },
   "panel": {
@@ -39,6 +44,7 @@
     "REJECTED": "Přihláška byla zamítnuta",
     "REQUEST_APPROVED": "Žádost o změnu byla schválená",
     "TERM_CANCELLED": "Organizátor zrušil termín akce, přihláška v něm je zrušená",
+    "TRANSPORT_REMOVED": "Organizátor smazal dopravu „{{name}}“",
     "WAITLISTED": "Jste náhradník",
     "WAITLISTED_AFTER_CONFIRMED": "Potvrzení bylo odvoláno, jste náhradník"
   }

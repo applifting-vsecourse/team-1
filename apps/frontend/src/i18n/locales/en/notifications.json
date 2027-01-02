@@ -4,13 +4,18 @@
     "labelUnread": "Notifications, {{count}} unread"
   },
   "item": {
+    "namedTerm": "Term {{number}} “{{name}}”",
     "new": "New",
     "open": "Application detail",
     "openEmailDeliveryIssues": "Open undelivered emails",
     "openPost": "Open post",
-    "read": "Read"
+    "openTransport": "Choose transport",
+    "ownTransport": "own transport",
+    "read": "Read",
+    "termNumber": "Term {{number}}"
   },
   "note": {
+    "departure": "Departure: {{departure}}",
     "owed": "Left to pay: {{owed}}"
   },
   "panel": {
@@ -39,6 +44,7 @@
     "REJECTED": "Application rejected",
     "REQUEST_APPROVED": "Change request approved",
     "TERM_CANCELLED": "The organizer cancelled the event term, the application for it is cancelled",
+    "TRANSPORT_REMOVED": "The organizer removed “{{name}}”",
     "WAITLISTED": "You are a substitute",
     "WAITLISTED_AFTER_CONFIRMED": "Confirmation withdrawn, you are a substitute"
   }
