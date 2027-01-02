@@ -1,6 +1,6 @@
 # Opakované údaje v dialozích a podstránkách
 
-Podklad pro rozhodnutí PM v [#1349](https://github.com/applifting-vsecourse/team-1/issues/1349). Soupis vychází z implementace v revizi `8bf963d`. Prošel jsem dialogy a podstránky, které přebírají název či datum termínu, název akce nebo spoje, pokoj a jméno účastníka ze zdrojové obrazovky. Vycházím z vazeb v kódu a českých překladů. Viditelnost údajů v různých velikostech okna a na nasazené aplikaci jsem neověřoval.
+Podklad pro rozhodnutí PM v [#1349](https://github.com/applifting-vsecourse/team-1/issues/1349). Soupis je výběr z implementace v revizi `8bf963d`. V příkladu ze zadání #1349 zobrazuje dialog Přidat pokoj nad nadpisem rozsah dat vybraného termínu, nikoli jeho název. Prošel jsem dialogy a podstránky, které přebírají název či datum termínu, název akce nebo spoje, pokoj a jméno účastníka ze zdrojové obrazovky. Vycházím z vazeb v kódu a českých překladů. Viditelnost údajů v různých velikostech okna a na nasazené aplikaci jsem neověřoval.
 
 ## Návrh pravidla ke schválení PM
 
@@ -30,5 +30,12 @@ Při posouzení vycházet z otevřeného dialogu i na úzké obrazovce. Údaj za
 | Moje přihlášky → detail přihlášky → Upravit přihlášku      | Samostatná podstránka opakuje jméno účastníka a název akce z detailu.                                              | Ponechat jednou. Podstránka má vlastní adresu a údaje rozlišují, kterou přihlášku uživatel upravuje. [Podstránka](../apps/frontend/src/features/participant/components/EditApplicationPage.tsx)                                                                                                     |
 | Moje přihlášky → rozbalený termín → Přání spolubydlení     | Dialog opakuje název a data z rozbaleného termínu.                                                                 | Ponechat stručný termín. Na jedné přihlášce mohou být přání zadaná zvlášť pro každý termín. [Řádek](../apps/frontend/src/features/participant/components/RoomWishesLine.tsx), [dialog](../apps/frontend/src/features/participant/components/RoomWishesDialog.tsx)                                   |
 | Moje přihlášky → detail přihlášky → Nástěnka               | V podnadpisu se zobrazí název akce, pokud jsou všechny načtené příspěvky pro jednu akci.                           | Ponechat tam, kde pomáhá rozlišit nástěnku jedné akce od společného přehledu nástěnek. [Podstránka](../apps/frontend/src/features/board/components/BoardPage.tsx)                                                                                                                                   |
+
+Pokud PM schválí odstranění data v `RoomDialog`, je třeba upravit i rámce v Design system v2 uvedené v [komponentě](../apps/frontend/src/features/events/components/RoomDialog.tsx) a zkontrolovat jejich varianty pro úpravu pokoje.
+
+- [Přidat pokoj · Jeden pokoj](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-27894) a [360 px](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-28179)
+- [Přidat pokoj · Více pokojů najednou](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-28378) a [360 px](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-28671)
+- [Přidat individuální pokoj](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-3908) a [mobilní varianta](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-4362)
+- [Změnit příznak po vyhodnocení](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-4737)
 
 PM má schválit použití pravidla pro nové a měněné obrazovky a rozhodnout, zda se jako první sjednotí dialogy **Přidat pokoj / Upravit pokoj** a **Upravit vlastní dopravu**. Návrh vychází ze stávající zásady, že text má pomáhat při rozhodnutí nebo dalším kroku. [Designový manuál](../DESIGN.md#copy)
