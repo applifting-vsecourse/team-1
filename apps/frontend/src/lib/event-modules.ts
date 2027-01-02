@@ -28,6 +28,20 @@ export const NO_OPTIONAL_MODULES: EventModules = {
   economics: false,
 }
 
+/** Prices per participant in whole CZK, without VAT (D-321); the same as in the backend's `event-fee.ts`. */
+export const MODULE_PRICES_CZK = {
+  base: 30,
+  payments: 15,
+  documentsLogistics: 15,
+  economics: 20,
+} as const satisfies Record<"base" | EventModule, number>
+
+/** What a participant costs with the base and every paid module on. */
+export const ALL_MODULES_PRICE_CZK = Object.values(MODULE_PRICES_CZK).reduce(
+  (sum: number, price) => sum + price,
+  0,
+)
+
 export function modulesEqual(a: EventModules, b: EventModules): boolean {
   return EVENT_MODULE_LIST.every((module) => a[module] === b[module])
 }

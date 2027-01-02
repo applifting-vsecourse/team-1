@@ -247,6 +247,50 @@ describe("NewEventPage", () => {
     })
   })
 
+  // D-321: every paid module at once, for the sum of the prices and no discount.
+  it("switches every module on with one option that is off at first", async () => {
+    const { bodies } = renderPage()
+    await goToModules()
+
+    const all = screen.getByRole("checkbox", { name: "Enable all modules" })
+    expect(all).not.toBeChecked()
+    expect(screen.getAllByText("CZK 80 per participant, excluding VAT")).not.toHaveLength(0)
+
+    await userEvent.click(all)
+    expect(all).toBeChecked()
+    for (const name of ["Payments", "Documents and logistics", "Economics"]) {
+      expect(screen.getByRole("checkbox", { name })).toBeChecked()
+    }
+
+    await userEvent.click(screen.getByRole("button", { name: "Create event" }))
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toMatchObject({
+      modules: { payments: true, documentsLogistics: true, economics: true },
+    })
+  })
+
+  it("lets a module be switched off again and shows that only some are on", async () => {
+    renderPage()
+    await goToModules()
+    const all = screen.getByRole("checkbox", { name: "Enable all modules" })
+    const economics = screen.getByRole("checkbox", { name: "Economics" })
+
+    await userEvent.click(all)
+    await userEvent.click(economics)
+    expect(economics).not.toBeChecked()
+    expect(screen.getByRole("checkbox", { name: "Payments" })).toBeChecked()
+    expect(all).toBePartiallyChecked()
+
+    // From the mixed state the option turns the rest on, from the full one everything off.
+    await userEvent.click(all)
+    expect(all).toBeChecked()
+    expect(economics).toBeChecked()
+    await userEvent.click(all)
+    expect(all).not.toBeChecked()
+    expect(economics).not.toBeChecked()
+    expect(screen.getByRole("checkbox", { name: "Base" })).toBeChecked()
+  })
+
   it("keeps optional modules editable when an older organization has no events", async () => {
     const { bodies } = renderPage([], undefined, false)
     await goToModules()
@@ -268,6 +312,7 @@ describe("NewEventPage", () => {
     for (const checkbox of screen.getAllByRole("checkbox")) {
       expect(checkbox).toBeChecked()
     }
+    expect(screen.queryByText("Enable all modules")).not.toBeInTheDocument()
     expect(screen.getByText(/The fee for this event is/)).toHaveTextContent("CZK 0")
     await userEvent.click(screen.getByRole("button", { name: "Create event" }))
 

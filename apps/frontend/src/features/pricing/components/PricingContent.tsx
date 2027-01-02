@@ -2,19 +2,19 @@ import { Check } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Card } from "@/components/ui/card"
+import { ALL_MODULES_PRICE_CZK, MODULE_PRICES_CZK } from "@/lib/event-modules"
 import { formatCzk } from "@/lib/money"
 
 import { ModuleCard } from "@/features/pricing/components/ModuleCard"
 import { PricingHero } from "@/features/pricing/components/PricingHero"
 
 const ADDONS = [
-  { id: "payments", price: 15 },
-  { id: "logistics", price: 15 },
-  { id: "economics", price: 20 },
+  { id: "payments", price: MODULE_PRICES_CZK.payments },
+  { id: "logistics", price: MODULE_PRICES_CZK.documentsLogistics },
+  { id: "economics", price: MODULE_PRICES_CZK.economics },
 ] as const
 
-const BASE_PRICE = 30
-const FULL_PRICE = ADDONS.reduce((total, { price }) => total + price, BASE_PRICE)
+const BASE_PRICE = MODULE_PRICES_CZK.base
 const CONTENT = "mx-auto w-full max-w-312 px-4 md:px-6"
 
 // Figma (Design system v2): Ceník · první akce zdarma před cenami / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28424-57732
@@ -63,7 +63,7 @@ export function PricingContent() {
               <p className="text-muted-foreground lg:text-lg">{t("summary.benefit")}</p>
               <p className="flex flex-wrap items-baseline gap-x-3">
                 <strong className="text-5xl tracking-tight whitespace-nowrap lg:text-6xl">
-                  {formatCzk(FULL_PRICE)}
+                  {formatCzk(ALL_MODULES_PRICE_CZK)}
                 </strong>
                 <span className="text-muted-foreground lg:text-lg">{t("perParticipant")}</span>
               </p>
