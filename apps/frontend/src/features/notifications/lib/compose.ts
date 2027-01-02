@@ -48,13 +48,15 @@ export function composeNotification(
           language,
         })
       : null
+  const termNumber =
+    params.termNumber === undefined ? null : t("item.termNumber", { number: params.termNumber })
   const text: NotificationText = {
     title:
       kind === "TRANSPORT_REMOVED"
         ? t("title.TRANSPORT_REMOVED", { name: params.transportName ?? t("item.ownTransport") })
         : t(`title.${kind}`, { amount }),
     participant: params.participantName,
-    context: [range, params.termName, params.eventName].filter(Boolean).join(" · "),
+    context: [range, params.termName, termNumber, params.eventName].filter(Boolean).join(" · "),
     time: `${formatDate(createdAt, language)} · ${formatTime(createdAt, language)}`,
   }
 

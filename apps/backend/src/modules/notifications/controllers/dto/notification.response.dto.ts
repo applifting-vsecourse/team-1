@@ -12,6 +12,8 @@ export class NotificationParamsDto {
   @ApiProperty() participantName!: string
   @ApiProperty({ required: false }) termId?: string
   @ApiProperty({ required: false }) termName?: string
+  @ApiProperty({ required: false, description: "Term number when dates and name coincide" })
+  termNumber?: number
   @ApiProperty({ required: false, description: "Removed ride; omitted for own transport" })
   transportName?: string
   @ApiProperty({ required: false, description: "ISO day of the term, when this is about a term" })

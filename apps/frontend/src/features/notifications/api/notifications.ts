@@ -45,6 +45,7 @@ const notificationSchema = z.object({
     participantName: z.string(),
     termId: z.string().optional(),
     termName: z.string().optional(),
+    termNumber: z.number().int().positive().optional(),
     transportName: z.string().optional(),
     /** ISO dates of the term the notification is about. */
     termStartsOn: z.string().optional(),

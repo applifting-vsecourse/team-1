@@ -5,6 +5,8 @@ export type TransportRemoval = TermInfo & {
   kind: TransportKind
   name: string
   eventName: string
+  termNumber: number
+  otherTermNamesOnSameDates: (string | null)[]
   participants: { applicationId: string; userId: string | null; name: string }[]
 }
 
@@ -16,7 +18,10 @@ export function decideTransportRemoval(
   if (!isConfirmed && ride.participants.length > 0) {
     return { allowed: false, count: ride.participants.length }
   }
-  const termName = ride.termName?.trim()
+  const termName = ride.termName?.trim() ?? ""
+  const needsNumber = ride.otherTermNamesOnSameDates.some(
+    (name) => (name?.trim() ?? "") === termName,
+  )
   const notices = ride.participants.map(({ userId, applicationId, name }) =>
     buildNotification({
       userId,
@@ -27,6 +32,7 @@ export function decideTransportRemoval(
         participantName: name,
         termId: ride.termId,
         ...(termName ? { termName } : {}),
+        ...(needsNumber ? { termNumber: ride.termNumber } : {}),
         termStartsOn: ride.startsOn,
         termEndsOn: ride.endsOn,
         ...(ride.kind === "SCHEDULED" ? { transportName: ride.name } : {}),

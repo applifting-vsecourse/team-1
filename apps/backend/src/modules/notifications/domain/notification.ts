@@ -43,6 +43,7 @@ export type NotificationParams = {
   eventId?: string
   termId?: string
   termName?: string
+  termNumber?: number
   transportName?: string
   termStartsOn?: string
   termEndsOn?: string

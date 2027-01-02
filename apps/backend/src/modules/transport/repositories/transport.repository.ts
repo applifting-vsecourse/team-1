@@ -390,6 +390,7 @@ export class TransportRepository {
         term: {
           select: {
             id: true,
+            number: true,
             name: true,
             startsOn: true,
             endsOn: true,
@@ -399,6 +400,16 @@ export class TransportRepository {
       },
     })
     if (!ride) return null
+    const otherTerms = await db.term.findMany({
+      where: {
+        organizationId,
+        eventId,
+        id: { not: ride.term.id },
+        startsOn: ride.term.startsOn,
+        endsOn: ride.term.endsOn,
+      },
+      select: { name: true },
+    })
     const choices = await db.applicationTerm.findMany({
       where: {
         organizationId,
@@ -416,6 +427,8 @@ export class TransportRepository {
       name: ride.name,
       eventName: ride.term.event.name,
       ...termInfo(ride.term),
+      termNumber: ride.term.number,
+      otherTermNamesOnSameDates: otherTerms.map(({ name }) => name),
       participants: choices.map(({ application }) => ({
         applicationId: application.id,
         userId: application.userId,

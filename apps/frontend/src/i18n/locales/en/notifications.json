@@ -10,7 +10,8 @@
     "openPost": "Open post",
     "openTransport": "Choose transport",
     "ownTransport": "own transport",
-    "read": "Read"
+    "read": "Read",
+    "termNumber": "Term {{number}}"
   },
   "note": {
     "owed": "Left to pay: {{owed}}"

@@ -5,7 +5,9 @@ const ride: TransportRemoval = {
   name: "",
   eventName: "Summer camp",
   termId: "t1",
+  termNumber: 7,
   termName: null,
+  otherTermNamesOnSameDates: ["Swimming"],
   startsOn: "2027-07-12",
   endsOn: "2027-07-18",
   participants: [
@@ -35,6 +37,20 @@ describe("removing transport", () => {
           },
         },
       ],
+    })
+  })
+
+  it.each([
+    [null, "  "],
+    ["Climbing", "Climbing"],
+  ])("includes the stable number when dates and name (%s) coincide", (termName, otherName) => {
+    const result = decideTransportRemoval(
+      { ...ride, termName, otherTermNamesOnSameDates: [otherName] },
+      true,
+    )
+    expect(result).toMatchObject({
+      allowed: true,
+      notices: [null, { params: { termId: "t1", termNumber: 7 } }],
     })
   })
 

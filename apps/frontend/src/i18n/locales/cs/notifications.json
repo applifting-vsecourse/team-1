@@ -10,7 +10,8 @@
     "openPost": "Otevřít příspěvek",
     "openTransport": "Vybrat dopravu",
     "ownTransport": "vlastní doprava",
-    "read": "Přečtené"
+    "read": "Přečtené",
+    "termNumber": "Termín {{number}}"
   },
   "note": {
     "owed": "Zbývá zaplatit: {{owed}}"

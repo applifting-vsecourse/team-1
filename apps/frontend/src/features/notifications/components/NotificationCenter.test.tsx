@@ -260,26 +260,36 @@ describe("NotificationCenter", () => {
     })
   })
 
-  it("distinguishes removed own transport on same-date terms and opens the chosen term", async () => {
-    serve(
-      ["Swimming", "Climbing"].map((termName, index) =>
-        notification(`n${index + 1}`, {
-          type: "REQUEST",
-          kind: "TRANSPORT_REMOVED",
-          params: { ...notification("n1").params, termId: `term-${index + 1}`, termName },
-        }),
-      ),
-    )
-    renderCenter()
-    const panel = within(await open())
-    expect(await panel.findByText(/12–18 Jul 2027 · Swimming · Letní kemp Lipno/)).toBeVisible()
-    await userEvent.click(panel.getByRole("button", { name: /Climbing.*Choose transport/ }))
-    expect(navigate).toHaveBeenCalledWith({
-      to: "/participant/applications/$applicationId/transport",
-      params: { applicationId: "app-1" },
-      hash: "transport-term-2",
-    })
-  })
+  it.each([
+    [{ termName: "Swimming" }, { termName: "Climbing" }, "Swimming", /Climbing.*Choose transport/],
+    [{ termNumber: 7 }, { termNumber: 3 }, "Term 7", /Term\s3.*Choose transport/],
+  ] as const)(
+    "distinguishes removed own transport on same-date terms by %s",
+    async (first, second, firstLabel, secondLabel) => {
+      serve(
+        [first, second].map((term, index) =>
+          notification(`n${index + 1}`, {
+            type: "REQUEST",
+            kind: "TRANSPORT_REMOVED",
+            params: { ...notification("n1").params, termId: `term-${index + 1}`, ...term },
+          }),
+        ),
+      )
+      renderCenter()
+      const panel = within(await open())
+      expect(
+        await panel.findByText(
+          `Adam Dvořák · 12–18 Jul 2027 · ${firstLabel} · Letní kemp Lipno 2027`,
+        ),
+      ).toBeVisible()
+      await userEvent.click(panel.getByRole("button", { name: secondLabel }))
+      expect(navigate).toHaveBeenCalledWith({
+        to: "/participant/applications/$applicationId/transport",
+        params: { applicationId: "app-1" },
+        hash: "transport-term-2",
+      })
+    },
+  )
 
   it("opens an edited application in the organizer area", async () => {
     serve([

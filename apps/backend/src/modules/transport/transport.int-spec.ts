@@ -640,6 +640,67 @@ describe("transport (integration)", () => {
     }
   })
 
+  it("distinguishes two unnamed terms on the same dates when both lose own transport", async () => {
+    const { organizationId } = await prisma.application.findUniqueOrThrow({
+      where: { id: applicationId },
+      select: { organizationId: true },
+    })
+    const terms = await prisma.term.createManyAndReturn({
+      data: [992, 995].map((number) => ({
+        organizationId,
+        eventId,
+        number,
+        startsOn: new Date("2037-07-12"),
+        endsOn: new Date("2037-07-18"),
+        priceCzk: 100,
+      })),
+    })
+    try {
+      for (const { id } of terms) {
+        const own = await prisma.transport.create({
+          data: {
+            organizationId,
+            termId: id,
+            kind: "OWN",
+            name: "",
+            applicationTerms: {
+              create: {
+                organizationId,
+                applicationId,
+                termId: id,
+                status: "CONFIRMED",
+                priceCzk: 100,
+              },
+            },
+          },
+        })
+        expect((await send(`${base()}/${own.id}?confirmed=true`, organizer, "DELETE")).status).toBe(
+          204,
+        )
+      }
+      const notices: unknown = await (await send("/notifications", participant)).json()
+      for (const { id, number } of terms) {
+        expect(notices).toContainEqual(
+          expect.objectContaining({
+            kind: "TRANSPORT_REMOVED",
+            applicationId,
+            params: expect.objectContaining({ termId: id, termNumber: number }),
+          }),
+        )
+      }
+    } finally {
+      const ids = terms.map(({ id }) => id)
+      await prisma.notification.deleteMany({
+        where: {
+          applicationId,
+          kind: "TRANSPORT_REMOVED",
+          OR: ids.map((id) => ({ params: { path: ["termId"], equals: id } })),
+        },
+      })
+      await prisma.term.deleteMany({ where: { id: { in: ids } } })
+    }
+  })
+
   it("deletes a transport and leaves its participants with no transport chosen", async () => {
     await send(mine(), participant, "PUT", { termId, transportId })
     expect((await send(`${base()}/${transportId}`, otherOrganizer, "DELETE")).status).toBe(403)

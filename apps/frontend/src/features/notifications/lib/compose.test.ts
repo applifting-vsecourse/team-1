@@ -54,6 +54,17 @@ describe("composeNotification", () => {
     }
   })
 
+  it("localizes the number of an otherwise indistinguishable term", () => {
+    const notice = base("TRANSPORT_REMOVED")
+    notice.params.termNumber = 7
+    expect(composeNotification(notice, i18n.getFixedT("cs", "notifications"), "cs").context).toBe(
+      "12.–18. 7. 2027 · Termín\u00a07 · Letní kemp Lipno 2027",
+    )
+    expect(composeNotification(notice, i18n.getFixedT("en", "notifications"), "en").context).toBe(
+      "12–18 Jul 2027 · Term\u00a07 · Letní kemp Lipno 2027",
+    )
+  })
+
   it("names the post and the event of a board notification", () => {
     const notification = {
       ...base("BOARD_POST_PUBLISHED"),
