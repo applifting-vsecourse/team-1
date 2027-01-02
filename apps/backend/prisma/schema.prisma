@@ -803,6 +803,7 @@ model TeamMember {
   updatedAt      DateTime     @default(now()) @updatedAt
 
   terms TeamMemberTerm[]
+  healthAccessLogs HealthAccessLog[]
 
   @@index([organizationId])
   @@index([eventId])
@@ -950,8 +951,12 @@ model HealthAccessLog {
   id             String              @id @default(cuid())
   organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   organizationId String
-  application    Application         @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  applicationId  String
+  /// Exactly one of `applicationId` and `teamMemberId` is set (CHECK in the migration).
+  application    Application?        @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  applicationId  String?
+  /// The records of a member of the organizing team vanish with the member, like those of an application.
+  teamMember     TeamMember?         @relation(fields: [teamMemberId], references: [id], onDelete: Cascade)
+  teamMemberId   String?
   actor          User?               @relation(fields: [actorId], references: [id], onDelete: SetNull)
   actorId        String?
   actorName      String
@@ -964,6 +969,7 @@ model HealthAccessLog {
 
   @@index([organizationId])
   @@index([applicationId, createdAt, id])
+  @@index([teamMemberId, createdAt, id])
   @@map("health_access_log")
 }
 

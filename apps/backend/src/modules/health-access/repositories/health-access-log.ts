@@ -13,7 +13,8 @@ export async function recordHealthAccess(db: Db, entries: HealthAccessEntry[]): 
   await db.healthAccessLog.createMany({
     data: entries.map((entry) => ({
       organizationId: entry.organizationId,
-      applicationId: entry.applicationId,
+      applicationId: "applicationId" in entry ? entry.applicationId : null,
+      teamMemberId: "teamMemberId" in entry ? entry.teamMemberId : null,
       actorId: entry.actor.id,
       actorName: entry.actor.name,
       kind: entry.kind,

@@ -29,13 +29,22 @@ export class TeamMemberResponseDto {
   @ApiProperty({ nullable: true, type: String }) email!: string | null
   @ApiProperty({ nullable: true, type: String }) phone!: string | null
   @ApiProperty({ enum: ["FEMALE", "MALE"] }) gender!: Gender
-  @ApiProperty({ type: [String] }) mealOptionIds!: string[]
-  @ApiProperty({ nullable: true, type: String }) allergies!: string | null
+  @ApiProperty({
+    description:
+      "Whether the member has meal restrictions; the restrictions themselves come from the member's meals route, which records the viewing.",
+  })
+  hasMealRestriction!: boolean
   @ApiProperty({ type: [TeamMemberStayDto] }) terms!: TeamMemberStay[]
 
   static fromDomain(member: TeamMember): TeamMemberResponseDto {
-    return { ...member }
+    const { mealOptionIds, allergies, ...rest } = member
+    return { ...rest, hasMealRestriction: mealOptionIds.length > 0 || allergies !== null }
   }
+}
+
+export class TeamMemberMealsResponseDto {
+  @ApiProperty({ type: [String] }) mealOptionIds!: string[]
+  @ApiProperty({ nullable: true, type: String }) allergies!: string | null
 }
 
 export class TeamResponseDto {

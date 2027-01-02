@@ -7,6 +7,7 @@ import {
   MEAL_OPTIONS_MAX,
   mealRoster,
   namedApplicationIds,
+  namedTeamMemberIds,
   OrganizerMeals,
   planMealOptionReplacement,
 } from "@/modules/meals/domain/meals"
@@ -208,6 +209,26 @@ describe("kitchenSummary", () => {
     const [empty] = kitchenSummary([term([])], [])
     expect(namedApplicationIds(populated!)).toEqual(["a", "b", "c"])
     expect(namedApplicationIds(empty!)).toEqual([])
+  })
+
+  it("names the team members with a restriction by their member id, apart from the applications", () => {
+    const [summary] = kitchenSummary(
+      [
+        term([
+          person({ applicationId: "a", allergies: "Milk" }),
+          person({
+            applicationId: "team-m1",
+            teamMemberId: "m1",
+            isTeam: true,
+            allergies: "Nuts",
+          }),
+          person({ applicationId: "team-m2", teamMemberId: "m2", isTeam: true }),
+        ]),
+      ],
+      [],
+    )
+    expect(namedApplicationIds(summary!)).toEqual(["a"])
+    expect(namedTeamMemberIds(summary!)).toEqual(["m1"])
   })
 
   it("counts participants who confirmed having no restriction or did not answer as regular meal", () => {

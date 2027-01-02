@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next"
 
 import { notify } from "@/lib/notify"
 
-import type { TeamMember, TeamTerm } from "@/features/team/api/team"
+import type { TeamMember, TeamMemberMeals, TeamTerm } from "@/features/team/api/team"
 import {
   createMemberSchema,
   memberDefaults,
@@ -20,18 +20,21 @@ export function useTeamMemberForm({
   eventId,
   terms,
   member,
+  meals,
   onSaved,
 }: {
   eventId: string
   terms: TeamTerm[]
   member: TeamMember | null
+  /** What the member's restrictions were when the dialog opened; read by the dialog, not part of the list. */
+  meals?: TeamMemberMeals
   onSaved: () => void
 }) {
   const { t } = useTranslation("team")
   const schema = useMemo(() => createMemberSchema(t), [t])
   const form = useForm<MemberFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: memberDefaults(member, new Set(terms.map(({ id }) => id))),
+    defaultValues: memberDefaults(member, new Set(terms.map(({ id }) => id)), meals),
   })
   const create = useCreateTeamMember(eventId)
   const update = useUpdateTeamMember(eventId, member?.id ?? "")

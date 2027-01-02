@@ -36,11 +36,17 @@ export const teamMemberSchema = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   gender: teamGenderSchema,
-  mealOptionIds: z.array(z.string()).default([]),
-  allergies: z.string().nullable().default(null),
+  /** The restrictions themselves are read on opening the edit dialog, which records the viewing. */
+  hasMealRestriction: z.boolean().default(false),
   terms: z.array(memberTermSchema),
 })
 export type TeamMember = z.infer<typeof teamMemberSchema>
+
+const memberMealsSchema = z.object({
+  mealOptionIds: z.array(z.string()),
+  allergies: z.string().nullable(),
+})
+export type TeamMemberMeals = z.infer<typeof memberMealsSchema>
 
 const teamSchema = z.object({
   /** The event's active terms the members can be enrolled in. */
@@ -73,6 +79,24 @@ export const teamQueryOptions = (eventId: string) =>
     queryKey: teamKeys.list(eventId),
     queryFn: async ({ signal }) =>
       teamSchema.parse(await api.get(teamPath(eventId), { signal }).json()),
+  })
+
+/**
+ * `GET /api/organizer/events/:eventId/team/:memberId/meals` — the meal restrictions of a member. Reading them is the
+ * viewing the audit log records, so nothing is kept once the dialog is gone and every opening asks again.
+ */
+export const teamMemberMealsQueryOptions = (eventId: string, memberId: string) =>
+  queryOptions({
+    queryKey: teamKeys.meals(eventId, memberId),
+    queryFn: async ({ signal }) =>
+      memberMealsSchema.parse(
+        await api
+          .get(`${teamPath(eventId)}/${encodeURIComponent(memberId)}/meals`, { signal })
+          .json(),
+      ),
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
   })
 
 /** `POST /api/organizer/events/:eventId/team`. */

@@ -395,6 +395,145 @@ describe("organizing team (integration)", () => {
       assigned.rooms.find(({ id }) => id === femaleRoomId)!.team.map(({ name }) => name),
     ).toEqual(["Jana Nováková"])
   })
+
+  describe("access log of the meal restrictions", () => {
+    const ALLERGIES = "Ořechy, laktóza"
+    const logOf = (memberId: string) =>
+      prisma.healthAccessLog.findMany({
+        where: { teamMemberId: memberId },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      })
+    const kindsOf = async (memberId: string) =>
+      (await logOf(memberId)).map((row) => `${row.kind}:${row.subject}`)
+    const logPage = (memberId: string, session = cookie) =>
+      fetch(api(`/organizer/team-members/${memberId}/health-access-log`), {
+        headers: { Cookie: session },
+      })
+
+    it("records entering and changing the restrictions at the member, never the data", async () => {
+      const applicationRecords = await prisma.healthAccessLog.count()
+      const created = await addMember({ allergies: ALLERGIES })
+      expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS"])
+
+      const sameAgain = await request(
+        `/team/${created.id}`,
+        "PATCH",
+        member({ allergies: ALLERGIES }),
+      )
+      expect(sameAgain.status).toBe(200)
+      expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS"])
+
+      await request(`/team/${created.id}`, "PATCH", member({ allergies: "Celer" }))
+      expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS", "CHANGED:MEALS"])
+
+      const rows = await logOf(created.id)
+      expect(rows.every((row) => row.applicationId === null)).toBe(true)
+      expect(JSON.stringify(rows)).not.toMatch(/Ořechy|laktóza|Celer/)
+      expect(await prisma.healthAccessLog.count()).toBe(applicationRecords + 2)
+    })
+
+    it("records nothing for a member without restrictions", async () => {
+      const created = await addMember()
+      await request(`/team/${created.id}`, "PATCH", member({ name: "Jana Nová" }))
+      expect(await logOf(created.id)).toEqual([])
+      const response = await request(`/team/${created.id}/meals`)
+      expect(response.status).toBe(200)
+      expect(await logOf(created.id)).toEqual([])
+    })
+
+    it("keeps the restrictions out of the list and records the viewing when they are read", async () => {
+      const created = await addMember({ allergies: ALLERGIES })
+      const listed = (await team()).members.find(({ id }) => id === created.id)!
+      expect(listed).toMatchObject({ hasMealRestriction: true })
+      expect(JSON.stringify(listed)).not.toContain("Ořechy")
+
+      const response = await request(`/team/${created.id}/meals`)
+      expect(await response.json()).toEqual({ mealOptionIds: [], allergies: ALLERGIES })
+      expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS", "VIEWED:MEALS"])
+
+      const foreign = await signIn("organizator2@example.com", "password2")
+      expect((await request(`/team/${created.id}/meals`, "GET", undefined, foreign)).status).toBe(
+        403,
+      )
+      expect(await kindsOf(created.id)).toHaveLength(2)
+    })
+
+    it("records the kitchen summary, its printing and export at each member it names", async () => {
+      const named = await addMember({ allergies: ALLERGIES })
+      const quiet = await addMember({ name: "Petr Klidný", email: "petr@example.cz" })
+      const summary = await fetch(
+        api(`/organizer/events/${eventId}/meals/summary?termId=${termIds[0]}`),
+        { headers: { Cookie: cookie } },
+      )
+      const terms = (await summary.json()) as {
+        termId: string
+        snapshotProof: string | null
+        allergies: { applicationId: string }[]
+        specialRequests: { applicationId: string }[]
+        team: { id: string }[]
+      }[]
+      const term = terms.find(({ termId }) => termId === termIds[0])!
+      expect(term.team.map(({ id }) => id)).toEqual([named.id])
+      expect(await kindsOf(named.id)).toEqual(["ENTERED:MEALS", "VIEWED:KITCHEN_SUMMARY"])
+      expect(await logOf(quiet.id)).toEqual([])
+
+      const body = {
+        termId: term.termId,
+        snapshotProof: term.snapshotProof,
+        applicationIds: [
+          ...new Set([...term.allergies, ...term.specialRequests].map((a) => a.applicationId)),
+        ],
+        teamMemberIds: [named.id],
+      }
+      const print = (extra: object = {}, session = cookie) =>
+        fetch(api(`/organizer/events/${eventId}/meals/summary/access`), {
+          method: "POST",
+          headers: { Cookie: session, "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "PRINT", ...body, ...extra }),
+        })
+      expect((await print()).status).toBe(204)
+      expect((await print({ action: "EXPORT" })).status).toBe(204)
+      expect(await kindsOf(named.id)).toEqual([
+        "ENTERED:MEALS",
+        "VIEWED:KITCHEN_SUMMARY",
+        "PRINTED:KITCHEN_SUMMARY",
+        "EXPORTED:KITCHEN_SUMMARY",
+      ])
+      // A member that was not in the issued summary cannot be added to the record.
+      expect((await print({ teamMemberIds: [named.id, quiet.id] })).status).toBe(403)
+      expect(await kindsOf(quiet.id)).toEqual([])
+    })
+
+    it("lists the records of a member newest first, for the organizers of its organization only", async () => {
+      const created = await addMember({ allergies: ALLERGIES })
+      await request(`/team/${created.id}`, "PATCH", member({ allergies: "Celer" }))
+      await request(`/team/${created.id}/meals`)
+
+      const response = await logPage(created.id)
+      expect(response.status).toBe(200)
+      const page = (await response.json()) as {
+        total: number
+        items: { kind: string; subject: string; author: string }[]
+      }
+      expect(page.total).toBe(3)
+      expect(page.items.map(({ kind }) => kind)).toEqual(["VIEWED", "CHANGED", "ENTERED"])
+      expect(JSON.stringify(page)).not.toMatch(/Ořechy|Celer/)
+
+      expect((await logPage(created.id, "")).status).toBe(401)
+      const foreign = await signIn("organizator2@example.com", "password2")
+      expect((await logPage(created.id, foreign)).status).toBe(403)
+      expect((await logPage("missing")).status).toBe(403)
+      const participant = await signIn("ucastnik@example.com", "password4")
+      expect((await logPage(created.id, participant)).status).toBe(403)
+    })
+
+    it("removes the records with the member", async () => {
+      const created = await addMember({ allergies: ALLERGIES })
+      expect(await logOf(created.id)).toHaveLength(1)
+      expect((await request(`/team/${created.id}`, "DELETE", {})).status).toBe(204)
+      expect(await logOf(created.id)).toEqual([])
+    })
+  })
 })
 
 describe("organizing team in the automatic evaluation (integration)", () => {

@@ -338,6 +338,19 @@ export class MealsRepository {
     )
   }
 
+  /** Those of `ids` that are members of the organizing team of this event of this organization. */
+  async teamMemberIdsOfEvent(
+    organizationId: string,
+    eventId: string,
+    ids: string[],
+  ): Promise<string[]> {
+    const rows = await this.prisma.teamMember.findMany({
+      where: { id: { in: ids }, organizationId, eventId },
+      select: { id: true },
+    })
+    return rows.map(({ id }) => id)
+  }
+
   /** Those of `ids` that are applications of this event of this organization. */
   async applicationIdsOfEvent(
     organizationId: string,
@@ -468,6 +481,7 @@ export class MealsRepository {
         // The team eats too (D-372); nothing says they arrive late or leave early.
         ...term.teamMemberTerms.map(({ teamMember }) => ({
           applicationId: `team-${teamMember.id}`,
+          teamMemberId: teamMember.id,
           firstName: teamMember.name,
           lastName: "",
           email: teamMember.email ?? "",

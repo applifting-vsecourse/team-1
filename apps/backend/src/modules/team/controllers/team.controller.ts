@@ -4,6 +4,7 @@ import {
   TeamRoomLockConfirmationDto,
 } from "@/modules/team/controllers/dto/team.request.dto"
 import {
+  TeamMemberMealsResponseDto,
   TeamMemberResponseDto,
   TeamResponseDto,
 } from "@/modules/team/controllers/dto/team.response.dto"
@@ -51,6 +52,19 @@ export class TeamController {
     @Body() body: TeamMemberRequestDto,
   ): Promise<TeamMemberResponseDto> {
     return TeamMemberResponseDto.fromDomain(await this.team.create(user, eventId, body))
+  }
+
+  @Get(":memberId/meals")
+  @ApiOperation({
+    summary: "Meal restrictions of a member for the edit dialog; the viewing is recorded",
+  })
+  @ApiResponse({ status: 200, type: TeamMemberMealsResponseDto })
+  async meals(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("memberId") memberId: string,
+  ): Promise<TeamMemberMealsResponseDto> {
+    return this.team.meals(user, eventId, memberId)
   }
 
   @Patch(":memberId")

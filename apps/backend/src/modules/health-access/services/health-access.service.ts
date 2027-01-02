@@ -3,6 +3,7 @@ import { editorOf } from "@/modules/applications/domain/application-scope"
 import {
   HealthAccessEntry,
   HealthAccessKind,
+  HealthAccessOwner,
   HealthAccessSubject,
 } from "@/modules/health-access/domain/health-access"
 import {
@@ -14,9 +15,8 @@ import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
-export type AccessTarget = {
+export type AccessTarget = HealthAccessOwner & {
   organizationId: string
-  applicationId: string
   termId?: string | null
 }
 
@@ -45,7 +45,9 @@ export class HealthAccessService {
     const actor = editorOf(user)
     const entries: HealthAccessEntry[] = targets.map((target) => ({
       organizationId: target.organizationId,
-      applicationId: target.applicationId,
+      ...("teamMemberId" in target
+        ? { teamMemberId: target.teamMemberId }
+        : { applicationId: target.applicationId }),
       actor,
       kind,
       subject,
@@ -64,7 +66,30 @@ export class HealthAccessService {
       user,
       applicationId,
     )
-    const log = await this.log.page(organizationId, applicationId, page, upTo)
+    return this.pageOrForbidden(organizationId, { applicationId }, page, upTo)
+  }
+
+  /** The records of a member of the organizing team (D-372); another organization's member is a 403. */
+  async listForTeamMember(
+    user: Identity,
+    teamMemberId: string,
+    page: number,
+    upTo?: string,
+  ): Promise<HealthAccessPage> {
+    const { organizationId } = await this.organizationAccess.assertCanAccessTeamMember(
+      user,
+      teamMemberId,
+    )
+    return this.pageOrForbidden(organizationId, { teamMemberId }, page, upTo)
+  }
+
+  private async pageOrForbidden(
+    organizationId: string,
+    owner: HealthAccessOwner,
+    page: number,
+    upTo?: string,
+  ): Promise<HealthAccessPage> {
+    const log = await this.log.page(organizationId, owner, page, upTo)
     if (!log) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     return log
   }

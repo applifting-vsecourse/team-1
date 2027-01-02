@@ -19,11 +19,13 @@ import { TeamMemberDialog } from "@/features/team/components/TeamMemberDialog/Te
 import { TeamTable } from "@/features/team/components/TeamTable"
 import { useIsMobileTeamList } from "@/features/team/hooks/useIsMobileTeamList"
 
+import { TeamMemberHealthAccessDialog } from "./-TeamMemberHealthAccessDialog"
+
 export const Route = createFileRoute("/organizer/_app/events/$eventId/team")({
   component: TeamRoute,
 })
 
-type Dialog = { kind: "add" } | { kind: "edit" | "remove"; memberId: string }
+type Dialog = { kind: "add" } | { kind: "edit" | "remove" | "healthAccess"; memberId: string }
 
 // Figma: Organizační tým · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28311-140482
 // Empty states: 28319-28137 (desktop), 28319-28375 (mobile).
@@ -54,6 +56,8 @@ function TeamRoute() {
     terms,
     onEdit: (member: TeamMember) => setDialog({ kind: "edit", memberId: member.id }),
     onRemove: (member: TeamMember) => setDialog({ kind: "remove", memberId: member.id }),
+    onHealthAccess: (member: TeamMember) =>
+      setDialog({ kind: "healthAccess", memberId: member.id }),
   }
   const addButton = (size: "lg" | "xl") => (
     <Button
@@ -99,6 +103,12 @@ function TeamRoute() {
           terms={terms}
           mealOptions={mealOptions}
           member={selectedMember ?? null}
+          onClose={close}
+        />
+      ) : null}
+      {dialog?.kind === "healthAccess" && selectedMember ? (
+        <TeamMemberHealthAccessDialog
+          member={selectedMember}
           onClose={close}
         />
       ) : null}

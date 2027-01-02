@@ -12,9 +12,11 @@ export type SummaryAction = "PRINT" | "EXPORT"
 export const summaryActionKind = (action: SummaryAction): "PRINTED" | "EXPORTED" =>
   action === "PRINT" ? "PRINTED" : "EXPORTED"
 
-export type HealthAccessEntry = {
+/** Whose data it is: an application, or a member of the organizing team (never both). */
+export type HealthAccessOwner = { applicationId: string } | { teamMemberId: string }
+
+export type HealthAccessEntry = HealthAccessOwner & {
   organizationId: string
-  applicationId: string
   actor: { id: string; name: string }
   kind: HealthAccessKind
   subject: HealthAccessSubject

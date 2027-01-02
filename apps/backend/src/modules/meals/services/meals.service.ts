@@ -27,6 +27,7 @@ import {
   MealRosterFilter,
   MealSelectionScope,
   namedApplicationIds,
+  namedTeamMemberIds,
   OrganizerMeals,
   OwnMeals,
   planMealOptionReplacement,
@@ -171,17 +172,20 @@ export class MealsService {
     const summary = kitchenSummary(data.terms, data.options, data.meals, namedTermId)
     const named = summary.find((term) => term.termId === namedTermId)
     const applicationIds = named ? namedApplicationIds(named) : []
+    const teamMemberIds = named ? namedTeamMemberIds(named) : []
     // Record the view before handing the named data to the organizer.
-    await this.access.record(
-      user,
-      "VIEWED",
-      "KITCHEN_SUMMARY",
-      applicationIds.map((applicationId) => ({
+    await this.access.record(user, "VIEWED", "KITCHEN_SUMMARY", [
+      ...applicationIds.map((applicationId) => ({
         organizationId,
         applicationId,
         termId: namedTermId,
       })),
-    )
+      ...teamMemberIds.map((teamMemberId) => ({
+        organizationId,
+        teamMemberId,
+        termId: namedTermId,
+      })),
+    ])
     return summary.map((term) => ({
       ...term,
       snapshotProof:
@@ -192,6 +196,7 @@ export class MealsService {
               eventId,
               term.termId,
               applicationIds,
+              teamMemberIds,
             ).toString("hex")
           : null,
     }))
@@ -204,10 +209,18 @@ export class MealsService {
     termId: string,
     action: SummaryAction,
     applicationIds: string[],
+    teamMemberIds: string[],
     snapshotProof: string,
   ): Promise<void> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    const expected = this.summaryProof(user.id, organizationId, eventId, termId, applicationIds)
+    const expected = this.summaryProof(
+      user.id,
+      organizationId,
+      eventId,
+      termId,
+      applicationIds,
+      teamMemberIds,
+    )
     const provided = Buffer.from(snapshotProof, "hex")
     if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
       throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
@@ -216,15 +229,18 @@ export class MealsService {
       throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     }
     const known = await this.meals.applicationIdsOfEvent(organizationId, eventId, applicationIds)
-    if (known.length !== applicationIds.length) {
+    const knownMembers = await this.meals.teamMemberIdsOfEvent(
+      organizationId,
+      eventId,
+      teamMemberIds,
+    )
+    if (known.length !== applicationIds.length || knownMembers.length !== teamMemberIds.length) {
       throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     }
-    await this.access.record(
-      user,
-      summaryActionKind(action),
-      "KITCHEN_SUMMARY",
-      known.map((applicationId) => ({ organizationId, applicationId, termId })),
-    )
+    await this.access.record(user, summaryActionKind(action), "KITCHEN_SUMMARY", [
+      ...known.map((applicationId) => ({ organizationId, applicationId, termId })),
+      ...knownMembers.map((teamMemberId) => ({ organizationId, teamMemberId, termId })),
+    ])
   }
 
   private summaryProof(
@@ -233,9 +249,19 @@ export class MealsService {
     eventId: string,
     termId: string,
     applicationIds: string[],
+    teamMemberIds: string[],
   ): Buffer {
     return createHmac("sha256", this.summaryProofKey)
-      .update(JSON.stringify([userId, organizationId, eventId, termId, [...applicationIds].sort()]))
+      .update(
+        JSON.stringify([
+          userId,
+          organizationId,
+          eventId,
+          termId,
+          [...applicationIds].sort(),
+          [...teamMemberIds].sort(),
+        ]),
+      )
       .digest()
   }
 

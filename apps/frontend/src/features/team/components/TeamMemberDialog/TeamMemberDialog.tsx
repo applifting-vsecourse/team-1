@@ -1,110 +1,57 @@
-import { isNetworkError } from "ky"
-import { CircleAlert } from "lucide-react"
+import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
-import { PendingButton } from "@/components/atoms/PendingButton"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
+import { ErrorState } from "@/components/molecules/ErrorState"
+import { LoadingState } from "@/components/molecules/LoadingState"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+
+import { teamMemberMealsQueryOptions } from "@/features/team/api/team"
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { Form } from "@/components/ui/form"
+  TeamMemberFormDialog,
+  type TeamMemberDialogProps,
+} from "@/features/team/components/TeamMemberDialog/TeamMemberFormDialog"
 
-import type { TeamMealOption, TeamMember, TeamTerm } from "@/features/team/api/team"
-import { useTeamMemberForm } from "@/features/team/components/TeamMemberDialog/hooks/useTeamMemberForm"
-import { TeamMemberFields } from "@/features/team/components/TeamMemberDialog/TeamMemberFields"
-import { TeamRoomLockNotice } from "@/features/team/components/TeamRoomLockNotice"
-
-type TeamMemberDialogProps = {
-  eventId: string
-  terms: TeamTerm[]
-  mealOptions: TeamMealOption[]
-  /** The member being edited; without it the dialog adds a new one. */
-  member: TeamMember | null
-  onClose: () => void
-}
-
-// Figma (Design system v2): Přidat člena · Návrhy funkce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-32083 (mobile 28319-32545)
-// Figma (Design system v2): Přidat člena · Chyba validace · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-32840 (mobile 28319-33265)
-/** Adds or edits a member; the dialog is mounted only while open, so its form always starts fresh. */
-export function TeamMemberDialog({
-  eventId,
-  terms,
-  mealOptions,
-  member,
-  onClose,
-}: TeamMemberDialogProps) {
-  const { t } = useTranslation(["team", "common"])
-  const { form, submit, error, isPending, affectedRooms, submitLabel } = useTeamMemberForm({
-    eventId,
-    terms,
-    member,
-    onSaved: onClose,
+/**
+ * Adds or edits a member. The restrictions of an edited member are read on opening: that is when the
+ * organizer actually sees them, so it is what the audit log records.
+ */
+export function TeamMemberDialog(props: TeamMemberDialogProps) {
+  const { t } = useTranslation("team")
+  const { eventId, member, onClose } = props
+  const hasMeals = Boolean(member?.hasMealRestriction)
+  const meals = useQuery({
+    ...teamMemberMealsQueryOptions(eventId, member?.id ?? ""),
+    enabled: hasMeals,
   })
-
+  if (!hasMeals) return <TeamMemberFormDialog {...props} />
+  if (meals.data) {
+    return (
+      <TeamMemberFormDialog
+        {...props}
+        meals={meals.data}
+      />
+    )
+  }
   return (
     <Dialog
       open
       onOpenChange={(isOpen) => {
-        if (!isOpen && !isPending) onClose()
+        if (!isOpen) onClose()
       }}
     >
-      <DialogContent
-        className="gap-4 p-4 max-sm:px-3 sm:max-w-130 sm:p-6"
-        closeButtonDisabled={isPending}
-        onInteractOutside={(event) => event.preventDefault()}
-        onEscapeKeyDown={(event) => {
-          if (isPending) event.preventDefault()
-        }}
-      >
+      <DialogContent className="gap-4 p-4 max-sm:px-3 sm:max-w-130 sm:p-6">
         <DialogHeader>
-          <DialogTitle>{member ? t("form.editTitle") : t("form.addTitle")}</DialogTitle>
+          <DialogTitle>{t("form.editTitle")}</DialogTitle>
         </DialogHeader>
-        <Form {...form}>
-          <form
-            noValidate
-            onSubmit={submit}
-            className="flex flex-col gap-4"
-          >
-            <TeamMemberFields
-              mealOptions={mealOptions}
-              form={form}
-              terms={terms}
-              isPending={isPending}
-            />
-            <TeamRoomLockNotice names={affectedRooms.map(({ name }) => name)} />
-            {error ? (
-              <Alert variant="destructive">
-                <CircleAlert />
-                <AlertDescription>
-                  {isNetworkError(error) ? t("common:state.offline") : error.message}
-                </AlertDescription>
-              </Alert>
-            ) : null}
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                disabled={isPending}
-                onClick={onClose}
-              >
-                {t("form.cancel")}
-              </Button>
-              <PendingButton
-                type="submit"
-                size="lg"
-                isPending={isPending}
-              >
-                {isPending ? t("form.saving") : t(submitLabel)}
-              </PendingButton>
-            </DialogFooter>
-          </form>
-        </Form>
+        {meals.error ? (
+          <ErrorState
+            title={t("form.mealsErrorTitle")}
+            error={meals.error}
+            onRetry={() => void meals.refetch()}
+          />
+        ) : (
+          <LoadingState />
+        )}
       </DialogContent>
     </Dialog>
   )

@@ -42,4 +42,15 @@ export class OrganizationAccessService {
     await this.assertCanAccessOrganization(user, organizationId)
     return { organizationId }
   }
+
+  /** @returns the organization of a member of the organizing team, for scoping further queries. */
+  async assertCanAccessTeamMember(
+    user: Identity,
+    teamMemberId: string,
+  ): Promise<{ organizationId: string }> {
+    const organizationId = await this.repository.findTeamMemberOrganizationId(teamMemberId)
+    if (!organizationId) throw new ForbiddenException()
+    await this.assertCanAccessOrganization(user, organizationId)
+    return { organizationId }
+  }
 }

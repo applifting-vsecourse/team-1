@@ -24,9 +24,21 @@ const jana = {
 }
 
 const sent: { method: string; url: string; body: unknown }[] = []
+const fetched: string[] = []
 
-function renderTeam(members: unknown[] = [jana]) {
+const emptyLog = { total: 0, items: [] }
+const entry = (id: string, kind: string, author: string, at: string) => ({
+  id,
+  kind,
+  subject: "MEALS",
+  term: null,
+  at,
+  author,
+})
+
+function renderTeam(members: unknown[] = [jana], log: unknown = emptyLog) {
   sent.length = 0
+  fetched.length = 0
   vi.spyOn(Route, "useParams").mockReturnValue({ eventId: "e1" })
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
@@ -39,6 +51,15 @@ function renderTeam(members: unknown[] = [jana]) {
       return request.method === "DELETE"
         ? new Response(null, { status: 204 })
         : new Response(JSON.stringify(jana), { headers: { "Content-Type": "application/json" } })
+    }
+    fetched.push(request.url)
+    if (request.url.includes("/health-access-log")) {
+      return new Response(JSON.stringify(log), { headers: { "Content-Type": "application/json" } })
+    }
+    if (request.url.includes("/meals")) {
+      return new Response(JSON.stringify({ mealOptionIds: [], allergies: "Ořechy" }), {
+        headers: { "Content-Type": "application/json" },
+      })
     }
     return new Response(JSON.stringify({ terms, members }), {
       headers: { "Content-Type": "application/json" },
@@ -92,6 +113,82 @@ describe("Organizing team section", () => {
     await userEvent.click(screen.getByRole("button", { name: "Actions for member Jana Nováková" }))
     expect(await screen.findByRole("menuitem", { name: "Edit" })).toBeInTheDocument()
     expect(screen.getByRole("menuitem", { name: "Remove" })).toBeInTheDocument()
+  })
+
+  it("opens the access records of a member from the list, newest first, without the restrictions", async () => {
+    renderTeam([{ ...jana, hasMealRestriction: true }], {
+      total: 2,
+      items: [
+        entry("l2", "CHANGED", "Eva Malá", "2026-12-05T10:30:00.000Z"),
+        entry("l1", "ENTERED", "Eva Malá", "2026-12-02T09:10:00.000Z"),
+      ],
+    })
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Access to health data of Jana Nováková" }),
+    )
+    const dialog = await screen.findByRole("dialog", { name: "Access to health data" })
+    expect(await within(dialog).findByText("Changed: meal restriction")).toBeInTheDocument()
+    const texts = within(dialog)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent)
+    expect(texts[0]).toContain("Changed: meal restriction")
+    expect(texts[1]).toContain("Entered: meal restriction")
+    expect(within(dialog).getByText("Zdravotnice · Entries: 2")).toBeInTheDocument()
+    expect(within(dialog).queryByText(/Ořechy/)).not.toBeInTheDocument()
+    expect(fetched.some((url) => url.includes("/team-members/m1/health-access-log"))).toBe(true)
+    // The cross in the corner and the button under the records both close it.
+    const [, closeButton] = within(dialog).getAllByRole("button", { name: "Close" })
+    await userEvent.click(closeButton!)
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+  })
+
+  it("says so when nobody has entered or viewed a member's restrictions", async () => {
+    renderTeam()
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Access to health data of Jana Nováková" }),
+    )
+    const dialog = await screen.findByRole("dialog", { name: "Access to health data" })
+    expect(
+      await within(dialog).findByText(
+        "Nobody has entered or viewed a health or meal restriction yet.",
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it("puts the access records in the member menu on a phone", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(width < 48rem)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    renderTeam([jana], {
+      total: 1,
+      items: [entry("l1", "VIEWED", "Eva Malá", "2026-12-11T09:41:00.000Z")],
+    })
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Actions for member Jana Nováková" }),
+    )
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Access to health data" }))
+    const dialog = await screen.findByRole("dialog", { name: "Access to health data" })
+    expect(await within(dialog).findByText("Viewed: meal restriction")).toBeInTheDocument()
+    expect(within(dialog).getByText(/Eva Malá/)).toBeInTheDocument()
+  })
+
+  it("reads the restrictions only when the edit dialog of a member who has them opens", async () => {
+    renderTeam([{ ...jana, hasMealRestriction: true }])
+    await screen.findByRole("table", { name: "Organizing team" })
+    expect(fetched.some((url) => url.includes("/meals"))).toBe(false)
+    await userEvent.click(screen.getByRole("button", { name: "Edit member Jana Nováková" }))
+    const dialog = await screen.findByRole("dialog", { name: "Edit organizing team member" })
+    expect(await within(dialog).findByDisplayValue("Ořechy")).toBeInTheDocument()
+    expect(fetched.filter((url) => url.includes("/team/m1/meals"))).toHaveLength(1)
+  })
+
+  it("does not read anything for a member without restrictions", async () => {
+    renderTeam()
+    await userEvent.click(await screen.findByRole("button", { name: "Edit member Jana Nováková" }))
+    await screen.findByRole("dialog", { name: "Edit organizing team member" })
+    expect(fetched.some((url) => url.includes("/meals"))).toBe(false)
   })
 
   it("explains what is missing and sends nothing until the form is valid", async () => {
