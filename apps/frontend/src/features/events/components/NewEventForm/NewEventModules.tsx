@@ -6,6 +6,8 @@ import { formatCzk } from "@/lib/money"
 
 import { EventModuleList } from "@/features/events/components/EventModuleList"
 
+import { EnableAllModulesOption } from "./EnableAllModulesOption"
+
 // Figma (Design system v2): Vytvořit akci · krok 2 ze 2 Moduly · placená akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-73972 (360 px: 28474-74209; akce zdarma: 28474-74419 / 28474-74659)
 /** The paid modules of the new event; the first event of an organization has them all for free. */
 export function NewEventModules({
@@ -34,14 +36,23 @@ export function NewEventModules({
       <p className="text-sm text-muted-foreground">
         {isFree ? t("modules.freeIntro") : t("modules.intro")}
       </p>
-      <EventModuleList
-        idPrefix="new-event-modules"
-        value={isFree ? ALL_MODULES_ON : modules}
-        onChange={onChange}
-        lockedOn={isFree ? ALL_MODULES_ON : undefined}
-        isFree={isFree}
-        isDisabled={isDisabled}
-      />
+      <div>
+        {isFree ? null : (
+          <EnableAllModulesOption
+            modules={modules}
+            onChange={onChange}
+            isDisabled={isDisabled}
+          />
+        )}
+        <EventModuleList
+          idPrefix="new-event-modules"
+          value={isFree ? ALL_MODULES_ON : modules}
+          onChange={onChange}
+          lockedOn={isFree ? ALL_MODULES_ON : undefined}
+          isFree={isFree}
+          isDisabled={isDisabled}
+        />
+      </div>
       <p className="text-sm text-muted-foreground">
         {t("modules.vatNote")}{" "}
         {isFree ? t("modules.freeFee", { fee: formatCzk(0) }) : t("modules.creationNote")}

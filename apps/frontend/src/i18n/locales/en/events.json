@@ -224,6 +224,10 @@
       "name": "Economics",
       "price": "+CZK 20 per participant"
     },
+    "enableAll": {
+      "label": "Enable all modules",
+      "price": "{{price}} per participant, excluding VAT"
+    },
     "freeFee": "The fee for this event is {{fee}}.",
     "freeIntro": "The first event of a new organization is free with all modules, with no limit on participants, terms or how long you use it.",
     "freeLockReason": "A new organization’s first event is free with all modules, so the module cannot be switched off.",
