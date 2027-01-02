@@ -19,6 +19,8 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 
+import { NightlyRoomIcon } from "@/features/events/components/NightlyRoomIcon"
+
 const compactMenu = () => window.matchMedia?.("(width < 48rem)")
 
 function subscribe(onChange: () => void) {
@@ -36,6 +38,7 @@ type RoomAction = "toggleLock" | "edit" | "extraBeds" | "assignGroup" | "delete"
 export function RoomRowMenu({
   name,
   roomType,
+  gender,
   isLocked,
   isLockPending,
   canAssignGroup = false,
@@ -43,6 +46,7 @@ export function RoomRowMenu({
 }: {
   name: string
   roomType: string
+  gender: "FEMALE" | "MALE" | null
   isLocked?: boolean
   isLockPending: boolean
   canAssignGroup?: boolean
@@ -93,7 +97,9 @@ export function RoomRowMenu({
           onCloseAutoFocus={onClose}
         >
           <SheetTitle className="text-sm font-medium">{name}</SheetTitle>
-          <SheetDescription className="mt-1 mb-2">{roomType}</SheetDescription>
+          <SheetDescription className="mt-1 mb-2 flex items-center gap-2">
+            {gender ? <NightlyRoomIcon gender={gender} /> : roomType}
+          </SheetDescription>
           <div className="divide-y divide-border border-t border-border">
             {visibleItems.map(({ action, label }) => (
               <SheetClose

@@ -1,6 +1,30 @@
-import { newTermPaymentDate, planPaymentPeriodChange, TermPaymentDate } from "./payment-period"
+import {
+  needsNewPaymentDate,
+  newTermPaymentDate,
+  planPaymentPeriodChange,
+  TermPaymentDate,
+} from "./payment-period"
 
 const today = "2027-06-05"
+
+describe("needsNewPaymentDate", () => {
+  const term = { isPaymentDateFixed: true, startsOn: "2027-06-12", paymentDueOn: "2027-06-10" }
+
+  it("requires a replacement only when the old date is missing or no longer before the new start", () => {
+    expect(needsNewPaymentDate(term, "2027-06-11", today)).toBe(false)
+    expect(needsNewPaymentDate(term, "2027-06-10", today)).toBe(true)
+    expect(needsNewPaymentDate(term, "2027-06-09", today)).toBe(true)
+    expect(needsNewPaymentDate({ ...term, paymentDueOn: null }, "2027-06-13", today)).toBe(true)
+  })
+
+  it("skips unchanged starts, started terms and relative deadlines", () => {
+    expect(needsNewPaymentDate({ ...term, paymentDueOn: null }, term.startsOn, today)).toBe(false)
+    expect(needsNewPaymentDate(term, today, today)).toBe(false)
+    expect(needsNewPaymentDate({ ...term, isPaymentDateFixed: false }, "2027-06-09", today)).toBe(
+      false,
+    )
+  })
+})
 
 describe("planPaymentPeriodChange", () => {
   const terms: TermPaymentDate[] = [
