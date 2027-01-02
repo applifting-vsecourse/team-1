@@ -10,9 +10,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 
-import type { TeamMealOption, TeamTerm } from "@/features/team/api/team"
 import {
   FIELD_LABEL_CLASS,
   FIELD_MESSAGE_CLASS,
@@ -20,18 +18,15 @@ import {
 import { FunctionField } from "@/features/team/components/TeamMemberDialog/FunctionField"
 import type { MemberFormValues } from "@/features/team/components/TeamMemberDialog/lib/member-form"
 import { TeamGenderField } from "@/features/team/components/TeamMemberDialog/TeamGenderField"
-import { TeamMealsField } from "@/features/team/components/TeamMemberDialog/TeamMealsField"
-import { TeamTermsField } from "@/features/team/components/TeamMemberDialog/TeamTermsField"
 
-type TeamMemberFieldsProps = {
+/** Step 1 of the add / edit dialog, in the order Figma draws it. */
+export function TeamMemberPersonalFields({
+  form,
+  isPending,
+}: {
   form: UseFormReturn<MemberFormValues>
-  terms: TeamTerm[]
-  mealOptions: TeamMealOption[]
   isPending: boolean
-}
-
-/** The fields of the add / edit dialog, in the order Figma draws them. */
-export function TeamMemberFields({ form, terms, mealOptions, isPending }: TeamMemberFieldsProps) {
+}) {
   const { t } = useTranslation("team")
   return (
     <>
@@ -118,35 +113,6 @@ export function TeamMemberFields({ form, terms, mealOptions, isPending }: TeamMe
       <TeamGenderField
         form={form}
         isPending={isPending}
-      />
-      <TeamTermsField
-        form={form}
-        terms={terms}
-        isPending={isPending}
-      />
-      {mealOptions.length > 0 ? (
-        <TeamMealsField
-          form={form}
-          mealOptions={mealOptions}
-          isPending={isPending}
-        />
-      ) : null}
-      <FormField
-        control={form.control}
-        name="allergies"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel className={FIELD_LABEL_CLASS}>{t("form.allergies")}</FormLabel>
-            <FormControl>
-              <Textarea
-                rows={2}
-                disabled={isPending}
-                {...field}
-              />
-            </FormControl>
-            <FormMessage className={FIELD_MESSAGE_CLASS} />
-          </FormItem>
-        )}
       />
     </>
   )

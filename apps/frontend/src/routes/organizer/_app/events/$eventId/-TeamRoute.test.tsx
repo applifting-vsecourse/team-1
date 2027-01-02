@@ -52,6 +52,24 @@ function renderTeam(members: unknown[] = [jana]) {
   )
 }
 
+async function openAdd() {
+  await userEvent.click(await screen.findByRole("button", { name: "Add member" }))
+  return screen.findByRole("dialog", { name: "Add an organizing team member" })
+}
+
+async function openEdit() {
+  await userEvent.click(await screen.findByRole("button", { name: "Edit member Jana Nováková" }))
+  return screen.findByRole("dialog", { name: "Edit organizing team member" })
+}
+
+async function fillPersonal(dialog: HTMLElement) {
+  await userEvent.type(within(dialog).getByLabelText(/Full name/), "Jana Nováková")
+  await userEvent.click(within(dialog).getByRole("button", { name: "Suggested functions" }))
+  await userEvent.click(await screen.findByRole("button", { name: "Medic" }))
+  await userEvent.type(within(dialog).getByLabelText(/Phone/), "+420777123456")
+  await userEvent.click(within(dialog).getByRole("radio", { name: "Woman" }))
+}
+
 afterEach(() => {
   onlineManager.setOnline(true)
   vi.restoreAllMocks()
@@ -94,30 +112,57 @@ describe("Organizing team section", () => {
     expect(screen.getByRole("menuitem", { name: "Remove" })).toBeInTheDocument()
   })
 
-  it("explains what is missing and sends nothing until the form is valid", async () => {
+  it("checks the personal details before the second step", async () => {
     renderTeam([])
-    await userEvent.click(await screen.findByRole("button", { name: "Add member" }))
-    const dialog = await screen.findByRole("dialog", { name: "Add an organizing team member" })
-    await userEvent.click(within(dialog).getByRole("button", { name: "Add member" }))
+    const dialog = await openAdd()
+    expect(within(dialog).getByText("Step 1 of 2 · Personal details")).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole("button", { name: "Next" }))
+
     expect(await within(dialog).findByText("Enter the full name.")).toBeInTheDocument()
-    expect(within(dialog).getByText("Choose at least one term.")).toBeInTheDocument()
+    expect(within(dialog).getByText("Enter the function.")).toBeInTheDocument()
+    expect(within(dialog).getByText("Choose a gender.")).toBeInTheDocument()
     expect(
       within(dialog).getByText("Enter at least one contact: e-mail or phone."),
     ).toBeInTheDocument()
+    expect(within(dialog).getByText("Step 1 of 2 · Personal details")).toBeInTheDocument()
+    expect(within(dialog).getByLabelText(/Full name/)).toHaveFocus()
+    await userEvent.type(within(dialog).getByLabelText(/Full name/), "J")
+    await waitFor(() =>
+      expect(within(dialog).queryByText("Enter the full name.")).not.toBeInTheDocument(),
+    )
     expect(sent).toEqual([])
   })
 
-  it("adds a member with a suggested function and the chosen term", async () => {
+  it("asks for a term only when the second step is confirmed", async () => {
+    renderTeam([])
+    const dialog = await openAdd()
+    await fillPersonal(dialog)
+    await userEvent.click(within(dialog).getByRole("button", { name: "Next" }))
+    expect(await within(dialog).findByText("Step 2 of 2 · Terms and meals")).toBeInTheDocument()
+    expect(within(dialog).queryByText("Choose at least one term.")).not.toBeInTheDocument()
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add member" }))
+    expect(await within(dialog).findByText("Choose at least one term.")).toBeInTheDocument()
+    expect(sent).toEqual([])
+  })
+
+  it("adds a member after the second step and keeps both steps when going back", async () => {
     const success = vi.spyOn(notify, "success").mockReturnValue("t")
     renderTeam([])
-    await userEvent.click(await screen.findByRole("button", { name: "Add member" }))
-    const dialog = await screen.findByRole("dialog")
-    await userEvent.type(within(dialog).getByLabelText(/Full name/), "Jana Nováková")
-    await userEvent.click(within(dialog).getByRole("button", { name: "Suggested functions" }))
-    await userEvent.click(await screen.findByRole("button", { name: "Medic" }))
-    await userEvent.type(within(dialog).getByLabelText(/Phone/), "+420777123456")
-    await userEvent.click(within(dialog).getByRole("radio", { name: "Woman" }))
-    await userEvent.click(within(dialog).getByRole("checkbox", { name: /Letní týden/ }))
+    const dialog = await openAdd()
+    await fillPersonal(dialog)
+    await userEvent.click(within(dialog).getByRole("button", { name: "Next" }))
+    await userEvent.click(await within(dialog).findByRole("checkbox", { name: /Letní týden/ }))
+    await userEvent.type(within(dialog).getByLabelText(/Allergies/), "Nuts")
+    expect(sent).toEqual([])
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Back" }))
+    expect(within(dialog).getByLabelText(/Full name/)).toHaveValue("Jana Nováková")
+    expect(within(dialog).getByLabelText(/Function/)).toHaveValue("Medic")
+    expect(within(dialog).getByRole("radio", { name: "Woman" })).toBeChecked()
+    await userEvent.click(within(dialog).getByRole("button", { name: "Next" }))
+    expect(await within(dialog).findByRole("checkbox", { name: /Letní týden/ })).toBeChecked()
+    expect(within(dialog).getByLabelText(/Allergies/)).toHaveValue("Nuts")
     await userEvent.click(within(dialog).getByRole("button", { name: "Add member" }))
 
     await waitFor(() => expect(sent).toHaveLength(1))
@@ -130,18 +175,62 @@ describe("Organizing team section", () => {
         phone: "+420777123456",
         gender: "FEMALE",
         termIds: ["t1"],
+        allergies: "Nuts",
       },
     })
     await waitFor(() => expect(success).toHaveBeenCalledWith("Member added."))
   })
 
-  it("edits a member in the same dialog", async () => {
+  it("does not skip a step or save on a double click", async () => {
+    renderTeam([])
+    const dialog = await openAdd()
+    await fillPersonal(dialog)
+    await userEvent.dblClick(within(dialog).getByRole("button", { name: "Next" }))
+    expect(await within(dialog).findByText("Step 2 of 2 · Terms and meals")).toBeInTheDocument()
+    expect(within(dialog).queryByText("Choose at least one term.")).not.toBeInTheDocument()
+    await userEvent.dblClick(within(dialog).getByRole("button", { name: "Back" }))
+    expect(within(dialog).getByText("Step 1 of 2 · Personal details")).toBeInTheDocument()
+  })
+
+  it("edits a member and saves from the first step", async () => {
     renderTeam()
-    await userEvent.click(await screen.findByRole("button", { name: "Edit member Jana Nováková" }))
-    const dialog = await screen.findByRole("dialog", { name: "Edit organizing team member" })
+    const dialog = await openEdit()
     expect(within(dialog).getByLabelText(/Full name/)).toHaveValue("Jana Nováková")
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }))
     await waitFor(() => expect(sent[0]).toMatchObject({ method: "PATCH" }))
+  })
+
+  it("saves the changes of both steps from the second one", async () => {
+    renderTeam()
+    const dialog = await openEdit()
+    await userEvent.type(within(dialog).getByLabelText(/Full name/), " ml.")
+    await userEvent.click(within(dialog).getByRole("button", { name: "Terms and meals" }))
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: /Letní týden/ }))
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }))
+    await waitFor(() =>
+      expect(sent[0]).toMatchObject({
+        method: "PATCH",
+        body: { name: "Jana Nováková ml.", termIds: ["t2"] },
+      }),
+    )
+  })
+
+  it("switches to the step with the error when saving an edit", async () => {
+    renderTeam()
+    const dialog = await openEdit()
+    await userEvent.clear(within(dialog).getByLabelText(/Full name/))
+    await userEvent.click(within(dialog).getByRole("button", { name: "Terms and meals" }))
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }))
+    expect(await within(dialog).findByText("Enter the full name.")).toBeInTheDocument()
+    await waitFor(() => expect(within(dialog).getByLabelText(/Full name/)).toHaveFocus())
+
+    await userEvent.type(within(dialog).getByLabelText(/Full name/), "Jana")
+    await userEvent.click(within(dialog).getByRole("button", { name: "Terms and meals" }))
+    for (const checkbox of within(dialog).getAllByRole("checkbox")) await userEvent.click(checkbox)
+    await userEvent.click(within(dialog).getByRole("button", { name: "Personal details" }))
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }))
+    expect(await within(dialog).findByText("Choose at least one term.")).toBeInTheDocument()
+    expect(sent).toEqual([])
   })
 
   it("confirms the removal and says which bed it frees", async () => {
@@ -158,16 +247,18 @@ describe("Organizing team section", () => {
     await waitFor(() => expect(sent[0]).toMatchObject({ method: "DELETE" }))
   })
 
-  it("shows which room stays locked before removing a member's bed", async () => {
+  it("shows on both steps which room stays locked before removing a member's bed", async () => {
     renderTeam([
       {
         ...jana,
         terms: [{ ...jana.terms[0], roomId: "room-101", roomIsLocked: true }, jana.terms[1]],
       },
     ])
-    await userEvent.click(await screen.findByRole("button", { name: "Edit member Jana Nováková" }))
-    const dialog = await screen.findByRole("dialog", { name: "Edit organizing team member" })
+    const dialog = await openEdit()
+    await userEvent.click(within(dialog).getByRole("button", { name: "Terms and meals" }))
     await userEvent.click(within(dialog).getByRole("checkbox", { name: /Letní týden/ }))
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(/101.*locked/i)
+    await userEvent.click(within(dialog).getByRole("button", { name: "Personal details" }))
     expect(within(dialog).getByRole("alert")).toHaveTextContent(/101.*locked/i)
     expect(sent).toEqual([])
     await userEvent.click(within(dialog).getByRole("button", { name: "Save anyway" }))
