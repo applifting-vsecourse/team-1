@@ -15,6 +15,7 @@ export async function recordHealthAccess(db: Db, entries: HealthAccessEntry[]): 
       organizationId: entry.organizationId,
       applicationId: "applicationId" in entry ? entry.applicationId : null,
       teamMemberId: "teamMemberId" in entry ? entry.teamMemberId : null,
+      teamMemberName: "teamMemberId" in entry ? entry.teamMemberName : null,
       actorId: entry.actor.id,
       actorName: entry.actor.name,
       kind: entry.kind,

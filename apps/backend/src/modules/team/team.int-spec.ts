@@ -527,11 +527,18 @@ describe("organizing team (integration)", () => {
       expect((await logPage(created.id, participant)).status).toBe(403)
     })
 
-    it("removes the records with the member", async () => {
+    it("keeps the records, with the member's name, after the member is removed (D-405)", async () => {
       const created = await addMember({ allergies: ALLERGIES })
       expect(await logOf(created.id)).toHaveLength(1)
       expect((await request(`/team/${created.id}`, "DELETE", {})).status).toBe(204)
       expect(await logOf(created.id)).toEqual([])
+      const kept = await prisma.healthAccessLog.findMany({
+        where: { teamMemberName: created.name, teamMemberId: null },
+      })
+      expect(kept.map((row) => `${row.kind}:${row.subject}`)).toEqual(["ENTERED:MEALS"])
+      expect(kept[0]!.actorName).toBeTruthy()
+      expect(JSON.stringify(kept)).not.toContain("Ořechy")
+      expect((await logPage(created.id)).status).toBe(403)
     })
   })
 })

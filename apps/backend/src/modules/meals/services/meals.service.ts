@@ -180,9 +180,10 @@ export class MealsService {
         applicationId,
         termId: namedTermId,
       })),
-      ...teamMemberIds.map((teamMemberId) => ({
+      ...(named?.team ?? []).map((member) => ({
         organizationId,
-        teamMemberId,
+        teamMemberId: member.id,
+        teamMemberName: member.name,
         termId: namedTermId,
       })),
     ])
@@ -239,7 +240,12 @@ export class MealsService {
     }
     await this.access.record(user, summaryActionKind(action), "KITCHEN_SUMMARY", [
       ...known.map((applicationId) => ({ organizationId, applicationId, termId })),
-      ...knownMembers.map((teamMemberId) => ({ organizationId, teamMemberId, termId })),
+      ...knownMembers.map(({ id, name }) => ({
+        organizationId,
+        teamMemberId: id,
+        teamMemberName: name,
+        termId,
+      })),
     ])
   }
 

@@ -343,12 +343,11 @@ export class MealsRepository {
     organizationId: string,
     eventId: string,
     ids: string[],
-  ): Promise<string[]> {
-    const rows = await this.prisma.teamMember.findMany({
+  ): Promise<{ id: string; name: string }[]> {
+    return this.prisma.teamMember.findMany({
       where: { id: { in: ids }, organizationId, eventId },
-      select: { id: true },
+      select: { id: true, name: true },
     })
-    return rows.map(({ id }) => id)
   }
 
   /** Those of `ids` that are applications of this event of this organization. */

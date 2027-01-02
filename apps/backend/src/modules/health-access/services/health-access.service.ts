@@ -5,6 +5,7 @@ import {
   HealthAccessKind,
   HealthAccessOwner,
   HealthAccessSubject,
+  HealthAccessTarget,
 } from "@/modules/health-access/domain/health-access"
 import {
   HealthAccessPage,
@@ -15,7 +16,7 @@ import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
-export type AccessTarget = HealthAccessOwner & {
+export type AccessTarget = HealthAccessTarget & {
   organizationId: string
   termId?: string | null
 }
@@ -46,7 +47,7 @@ export class HealthAccessService {
     const entries: HealthAccessEntry[] = targets.map((target) => ({
       organizationId: target.organizationId,
       ...("teamMemberId" in target
-        ? { teamMemberId: target.teamMemberId }
+        ? { teamMemberId: target.teamMemberId, teamMemberName: target.teamMemberName }
         : { applicationId: target.applicationId }),
       actor,
       kind,

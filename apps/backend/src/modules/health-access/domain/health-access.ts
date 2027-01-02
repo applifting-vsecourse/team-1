@@ -15,7 +15,11 @@ export const summaryActionKind = (action: SummaryAction): "PRINTED" | "EXPORTED"
 /** Whose data it is: an application, or a member of the organizing team (never both). */
 export type HealthAccessOwner = { applicationId: string } | { teamMemberId: string }
 
-export type HealthAccessEntry = HealthAccessOwner & {
+/** What a record is written for; a member's name is kept because the records outlive the member (D-405). */
+export type HealthAccessTarget =
+  { applicationId: string } | { teamMemberId: string; teamMemberName: string }
+
+export type HealthAccessEntry = HealthAccessTarget & {
   organizationId: string
   actor: { id: string; name: string }
   kind: HealthAccessKind

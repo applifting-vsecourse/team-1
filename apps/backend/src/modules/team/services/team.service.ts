@@ -102,7 +102,7 @@ export class TeamService {
           user,
           "VIEWED",
           "MEALS",
-          [{ organizationId, teamMemberId: memberId }],
+          [{ organizationId, teamMemberId: memberId, teamMemberName: member.name }],
           tx,
         )
       }
@@ -210,7 +210,7 @@ export class TeamService {
       user,
       kind,
       "MEALS",
-      [{ organizationId, teamMemberId: after.id }],
+      [{ organizationId, teamMemberId: after.id, teamMemberName: after.name }],
       tx,
     )
   }
