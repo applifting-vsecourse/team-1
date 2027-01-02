@@ -46,14 +46,19 @@ const person = (
   id: string,
   firstName: string,
   lastName: string,
-  over: { status?: "CONFIRMED" | "TO_EVALUATE"; individual?: boolean; year?: number } = {},
+  over: {
+    gender?: "FEMALE" | "MALE"
+    status?: "CONFIRMED" | "TO_EVALUATE"
+    individual?: boolean
+    year?: number
+  } = {},
 ) => ({
   applicationTermId: id,
   applicationId: `a-${id}`,
   firstName,
   lastName,
   birthYear: over.year ?? 2011,
-  gender: "FEMALE" as const,
+  gender: over.gender ?? ("FEMALE" as const),
   individualAccommodation: over.individual ?? false,
   accommodationRequest: null as string | null,
   status: over.status ?? ("CONFIRMED" as const),
@@ -269,16 +274,27 @@ describe("RoomsOverview (US-36)", () => {
         "r3",
         "Family room",
         4,
-        [person("p6", "Petra", "Rodinná"), person("p7", "Pavel", "Rodinný")],
+        [person("p6", "Petra", "Rodinná"), person("p7", "Pavel", "Adamec", { gender: "MALE" })],
         0,
         null,
         true,
       ),
     )
-    renderOverview()
+    const user = renderOverview()
     const family = within(await roomCard("Family room"))
+    const preview = family.getByRole("button", { name: "Beds · Family room · Pavel Adamec +1" })
+    expect(preview).toHaveAccessibleDescription("Man")
+    const gender = within(preview.parentElement!).getByRole("button", { name: "Man" })
+    expect(within(gender).getByRole("img", { name: "Man" })).toBeVisible()
+    expect(within(preview).queryByRole("button")).not.toBeInTheDocument()
+    await user.click(gender)
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Man")
+    expect(preview).toHaveAttribute("aria-expanded", "false")
+    await user.click(preview)
+    expect(family.getByRole("img", { name: "Woman" })).toBeVisible()
+    expect(family.getByRole("img", { name: "Man" })).toHaveAttribute("stroke", "currentColor")
     expect(family.getByText("Petra Rodinná")).toBeInTheDocument()
-    expect(family.getByText("Pavel Rodinný")).toBeInTheDocument()
+    expect(family.getByText("Pavel Adamec")).toBeInTheDocument()
     expect(family.getByText("2 / 4")).toBeInTheDocument()
     expect(family.getByText("Individual")).toBeInTheDocument()
     expect(family.queryByText("Mixed")).not.toBeInTheDocument()
@@ -375,13 +391,22 @@ describe("RoomsOverview (US-36)", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Men's")
   })
 
+  it("keeps a team member's preview without a participant gender icon", async () => {
+    data.rooms = [{ ...room("r1", "Room A", 1), team: [member] }]
+    renderOverview()
+    const preview = await screen.findByRole("button", { name: "Beds · Room A · Marie Veselá" })
+    expect(within(preview.parentElement!).queryByRole("img")).not.toBeInTheDocument()
+    expect(preview).not.toHaveAccessibleDescription()
+  })
+
   it("shows every bed free when nobody is assigned", async () => {
     data.rooms = [room("r1", "Room A", 3), room("r2", "Room B", 2)]
     renderOverview()
     const a = within(await roomCard("Room A"))
-    expect(a.getByRole("button", { name: "Beds · Room A · Free beds: 3" })).toHaveTextContent(
-      "Free beds: 3",
-    )
+    const preview = a.getByRole("button", { name: "Beds · Room A · Free beds: 3" })
+    expect(preview).toHaveTextContent("Free beds: 3")
+    expect(within(preview.parentElement!).queryByRole("img")).not.toBeInTheDocument()
+    expect(preview).not.toHaveAccessibleDescription()
     expect(a.getAllByText("Free bed")).toHaveLength(3)
     expect(screen.getAllByText("Free bed")).toHaveLength(5)
   })

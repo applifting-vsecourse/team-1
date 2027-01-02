@@ -232,11 +232,21 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       const assign = page.getByRole("button", { name: "Assign " + person + " to a room" })
       const actions = page.getByRole("button", { name: "Actions for " + person, exact: true })
       const dialog = page.getByRole("dialog")
+      const checkDialogGender = async () => {
+        await expect(page.getByRole("tooltip")).toBeHidden()
+        await dialog.getByRole("button", { name: "Woman", exact: true }).tap()
+        await expect(page.getByRole("tooltip")).toHaveText("Woman")
+      }
       expect(await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth])).toEqual(
         [360, 360],
       )
+      const unassigned = page.getByRole("listitem").filter({ has: assign })
+      await unassigned.getByRole("button", { name: "Woman", exact: true }).tap()
+      await expect(page.getByRole("tooltip")).toHaveText("Woman")
+      await expect(dialog).toBeHidden()
       await assign.tap()
       expect(await dialog.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(328)
+      await checkDialogGender()
       await roomChoice(page, LAST_FREE_ROOM).tap()
       await expect(dialog.getByRole("button", { name: "Assign", exact: true })).toBeInViewport()
       await dialog.getByRole("button", { name: "Assign", exact: true }).tap()
@@ -263,6 +273,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await expect(roomChoice(page, LAST_FREE_ROOM)).toBeDisabled()
       await roomChoice(page, FULL_ROOM).tap()
       await dialog.getByRole("button", { name: "Continue", exact: true }).tap()
+      await checkDialogGender()
       await dialog.getByRole("button", { name: "Move", exact: true }).tap()
       const fullDialog = page.getByRole("dialog", { name: FULL_ROOM + " is full" })
       await expect(fullDialog.getByRole("button", { name: "Assign as an extra bed" })).toBeVisible()
@@ -275,6 +286,17 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await expect(
         originalRoom.getByRole("button", { name: "Locked in room · " + person }),
       ).toBeVisible()
+      await expect(originalRoom.getByRole("img", { name: "Woman", exact: true })).toBeVisible()
+      await expect(
+        originalRoom.getByRole("button", { name: "Individual · " + person }),
+      ).toBeVisible()
+      const nameLink = originalRoom.getByRole("link", { name: person, exact: true })
+      const lines = await nameLink.evaluate((link) => {
+        const range = document.createRange()
+        range.selectNodeContents(link)
+        return range.getClientRects().length
+      })
+      expect(lines).toBeLessThanOrEqual(2)
       await openRoomAction(page, actions, "Move to another room…")
       await page
         .getByRole("dialog", { name: "Move locked assignment?" })
@@ -282,6 +304,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
         .tap()
       await roomChoice(page, FIRST_ROOM).tap()
       await dialog.getByRole("button", { name: "Continue", exact: true }).tap()
+      await checkDialogGender()
       await dialog.getByRole("button", { name: "Move", exact: true }).tap()
       const destinationRoom = roomCard(page, FIRST_ROOM)
       await destinationRoom.getByRole("button", { name: /^Participants · / }).tap()

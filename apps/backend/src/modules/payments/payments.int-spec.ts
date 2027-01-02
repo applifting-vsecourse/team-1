@@ -18,6 +18,8 @@ import {
   waitForBlockedQuery,
 } from "@/test/integration/test-api"
 
+type PaymentHistoryEntry = { kind: string; amountCzk?: number; author: string | null; at: string }
+
 type Summary = {
   bankAccount: string
   variableSymbol: string
@@ -101,6 +103,33 @@ describe("organizer payments (US-44)", () => {
             ),
     })
   const summary = async (): Promise<Summary> => (await request("GET")).json()
+
+  const asSecondOrganizer = async (
+    action: (auth: string) => Promise<void>,
+  ): Promise<{ id: string; name: string }> => {
+    const colleague = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator2@example.com" },
+      select: { id: true, name: true },
+    })
+    const member = await prisma.organizationMember.create({
+      data: { organizationId, userId: colleague.id },
+    })
+    try {
+      await action(foreignCookie)
+    } finally {
+      await prisma.organizationMember.delete({ where: { id: member.id } })
+    }
+    return colleague
+  }
+
+  const paymentHistory = async (): Promise<PaymentHistoryEntry[]> => {
+    const response = await fetch(api(`/organizer/applications/${applicationId}/history`), {
+      headers: { Cookie: cookie },
+    })
+    expect(response.status).toBe(200)
+    const entries: PaymentHistoryEntry[] = await response.json()
+    return entries.filter(({ kind }) => kind === "PAYMENT" || kind === "PAYMENT_CANCELLED")
+  }
 
   beforeAll(async () => {
     prisma = await connectTestPrisma()
@@ -766,9 +795,15 @@ describe("organizer payments (US-44)", () => {
     const [original] = (await summary()).payments
     expect(original.rows).toHaveLength(2)
     const newId = randomUUID()
-    expect(
-      (await request("PATCH", `/${original.id}`, { requestId: newId, amountCzk: 16000 })).status,
-    ).toBe(204)
+    const colleague = await asSecondOrganizer(async (auth) => {
+      const result = await request(
+        "PATCH",
+        `/${original.id}`,
+        { requestId: newId, amountCzk: 16000 },
+        auth,
+      )
+      expect(result.status).toBe(204)
+    })
     const after = await summary()
     expect(after.payments).toHaveLength(2)
     expect(after.payments[0].cancelledAt).not.toBeNull()
@@ -780,6 +815,11 @@ describe("organizer payments (US-44)", () => {
     })
     expect(after.payments[1].rows.map((row) => row.amountCzk)).toEqual([6900, 9100])
     expect(after.terms.map((term) => term.owedCzk)).toEqual([0, 800])
+    expect(
+      (await paymentHistory()).filter((entry) => entry.kind === "PAYMENT_CANCELLED"),
+    ).toMatchObject([
+      { amountCzk: 10000, author: colleague.name, at: after.payments[0].cancelledAt },
+    ])
   })
 
   it("corrects a refund without creating a debt or e-mail", async () => {
@@ -910,6 +950,38 @@ describe("organizer payments (US-44)", () => {
   it("sends no e-mail 8 for a payment of a waitlisted term", async () => {
     await request("POST", "", { amountCzk: 100, termId: termIds[1] })
     expect(await hasSentNothingTo(applicantEmail)).toBe(true)
+  })
+
+  it("shows who recorded a refund and who cancelled it at the stored cancellation time", async () => {
+    await request("POST", "", { amountCzk: 7400, termId: firstTermId() })
+    await request("POST", "/refunds", { amountCzk: 400, termId: firstTermId() })
+    const refund = (await summary()).payments[1]
+    const colleague = await asSecondOrganizer(async (auth) => {
+      expect((await request("DELETE", `/${refund.id}`, undefined, auth)).status).toBe(204)
+    })
+    const row = await prisma.payment.findFirstOrThrow({ where: { receiptId: refund.id } })
+    expect(row.cancelledById).toBe(colleague.id)
+    expect(row.cancelledAt).not.toBeNull()
+    expect((await paymentHistory()).filter((entry) => entry.amountCzk === -400)).toMatchObject([
+      { kind: "PAYMENT_CANCELLED", author: colleague.name, at: row.cancelledAt?.toISOString() },
+      { kind: "PAYMENT", author: refund.recordedByName, at: row.createdAt.toISOString() },
+    ])
+  })
+
+  it("leaves the author unknown for a cancellation made before authors were tracked", async () => {
+    await request("POST", "", { amountCzk: 1000, termId: firstTermId() })
+    const cancelledAt = new Date("2026-01-02T03:04:05Z")
+    await prisma.payment.updateMany({
+      where: { receiptId: (await summary()).payments[0].id },
+      data: { cancelledAt },
+    })
+    expect(await paymentHistory()).toContainEqual(
+      expect.objectContaining({
+        kind: "PAYMENT_CANCELLED",
+        author: null,
+        at: cancelledAt.toISOString(),
+      }),
+    )
   })
 
   it("keeps each instalment in history and cancels only the selected receipt", async () => {

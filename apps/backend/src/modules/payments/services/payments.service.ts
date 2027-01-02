@@ -309,7 +309,7 @@ export class PaymentsService {
       throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     await this.unitOfWork.run(async (tx) => {
       await this.reopenBankReconciliation(tx, applicationId, organizationId, receiptId)
-      await this.repository.remove(tx, applicationId, organizationId, receiptId)
+      await this.repository.remove(tx, applicationId, organizationId, receiptId, user.id)
       await this.cancellationFees.assertPaymentsCoverFees(tx, applicationId)
     })
     this.emailQueue.kick()

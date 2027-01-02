@@ -842,7 +842,10 @@ describe("accommodation by term", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Unsaved proposal")
     expect(screen.getByRole("link", { name: "Jana Nováková" })).toBeVisible()
     expect(screen.queryByRole("button", { name: /Jana Nováková/ })).not.toBeInTheDocument()
-    expect(within(savedParticipant.closest("li")!).queryByRole("button")).not.toBeInTheDocument()
+    const savedRow = within(savedParticipant.closest("li")!)
+    expect(savedRow.getAllByRole("button")).toHaveLength(1)
+    await user.click(savedRow.getByRole("button", { name: "Woman" }))
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Woman")
     expect(
       screen.queryByRole("switch", { name: "Publish the room assignment" }),
     ).not.toBeInTheDocument()

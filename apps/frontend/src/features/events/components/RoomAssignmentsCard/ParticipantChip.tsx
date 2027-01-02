@@ -3,6 +3,7 @@ import { useDraggable } from "@dnd-kit/core"
 import { cn } from "@/lib/utils"
 
 import type { AssignmentParticipant, AssignmentRoom } from "@/features/events/api/room-assignments"
+import { ParticipantGenderIcon } from "@/features/events/components/ParticipantGenderIcon"
 import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
 import { RoomDragHandle } from "@/features/events/components/RoomDragHandle"
 import { RoomStatusIcon } from "@/features/events/components/RoomStatusIcon"
@@ -45,7 +46,7 @@ export function ParticipantChip({
       ref={setNodeRef}
       className={cn(
         assignmentChipClass,
-        isBlock && "min-h-control w-full justify-start",
+        isBlock && "min-h-control w-full flex-wrap justify-start",
         isDragging && "opacity-40",
       )}
     >
@@ -56,24 +57,26 @@ export function ParticipantChip({
         name={name}
         onClick={onMove}
       />
+      <ParticipantGenderIcon gender={participant.gender} />
       <RoomApplicationName
         applicationId={participant.applicationId}
         name={name}
+        className={isBlock ? "grow basis-24" : undefined}
       />
-      {participant.isLocked && (
-        <RoomStatusIcon
-          kind="participant"
-          name={name}
-        />
-      )}
-      {participant.individualAccommodation && (
-        <RoomStatusIcon
-          kind="individual"
-          name={name}
-          note={participant.accommodationRequest}
-        />
-      )}
-      <span className="ml-auto">
+      <span className="ml-auto inline-flex shrink-0 items-center gap-1.5">
+        {participant.isLocked && (
+          <RoomStatusIcon
+            kind="participant"
+            name={name}
+          />
+        )}
+        {participant.individualAccommodation && (
+          <RoomStatusIcon
+            kind="individual"
+            name={name}
+            note={participant.accommodationRequest}
+          />
+        )}
         <ParticipantChipMenu
           name={name}
           room={room}
