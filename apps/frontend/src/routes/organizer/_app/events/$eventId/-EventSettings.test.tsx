@@ -808,13 +808,13 @@ describe("Registration pause", () => {
   function renderRegistration({
     isPaused = false,
     isOverview = false,
-    allTermsStarted = false,
+    hasEveryTermStarted = false,
   } = {}) {
     const pausedAt = "2027-06-14T08:30:00.000Z"
     let current = {
       ...event,
-      applicationsOpen: !allTermsStarted,
-      allTermsStarted,
+      applicationsOpen: !hasEveryTermStarted,
+      allTermsStarted: hasEveryTermStarted,
       missing: [],
       registrationLaunchedAt: "2027-06-01T07:00:00.000Z",
       registrationPaused: isPaused,
@@ -877,7 +877,7 @@ describe("Registration pause", () => {
   it.each([true, false])(
     "shows closed after the last start even if paused=%s",
     async (isPaused) => {
-      renderRegistration({ isPaused, allTermsStarted: true })
+      renderRegistration({ isPaused, hasEveryTermStarted: true })
       expect(await screen.findByText("Registration closed")).toBeVisible()
       expect(screen.queryByText("Paused")).not.toBeInTheDocument()
       expect(screen.queryByText("Cabin unavailable")).not.toBeInTheDocument()

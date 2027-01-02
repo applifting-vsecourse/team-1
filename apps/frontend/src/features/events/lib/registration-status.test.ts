@@ -15,13 +15,13 @@ describe("getRegistrationStatus", () => {
     [null, true, false, false, "inactive"],
   ] as const)(
     "launch=%s, all started=%s, paused=%s, open=%s → %s",
-    (registrationLaunchedAt, allTermsStarted, registrationPaused, applicationsOpen, expected) => {
+    (registrationLaunchedAt, hasEveryTermStarted, isPaused, isOpen, expected) => {
       expect(
         getRegistrationStatus({
           registrationLaunchedAt,
-          allTermsStarted,
-          registrationPaused,
-          applicationsOpen,
+          allTermsStarted: hasEveryTermStarted,
+          registrationPaused: isPaused,
+          applicationsOpen: isOpen,
         }),
       ).toBe(expected)
     },
