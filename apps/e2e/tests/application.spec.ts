@@ -55,6 +55,8 @@ test.describe("Application from a link", { tag: "@mobile" }, () => {
     await page.goto(SUMMER_CAMP_LINK)
     const name = "Application for Letní kemp 2027"
     await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible()
+    const venue = page.getByText("Tábořiště Pod Lesem, Sázava").filter({ visible: true })
+    await expectFitsViewport(page, venue)
     const summary = page.getByRole("region", { name })
     if (mobile) await expect(summary).toHaveCount(0)
     else await expect(summary).toBeVisible()
