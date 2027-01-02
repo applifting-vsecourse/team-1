@@ -147,6 +147,10 @@ describe("ApplicationsService", () => {
         applications: [expect.objectContaining({ number: 7, firstName: "Eva" })],
       }),
     )
+    // Same due date as for a public application (D-404).
+    expect(confirmation().applications[0].terms).toEqual([
+      expect.objectContaining({ paymentDeadline: "2026-12-13T12:00:00.000Z" }),
+    ])
     expect(emailQueue.kick).toHaveBeenCalledTimes(1)
   })
 
