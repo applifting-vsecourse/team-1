@@ -540,7 +540,7 @@ describe("accommodation by term", () => {
       ).toBeVisible()
       expect(screen.getByRole("radio", { name: "Nightly occupancy" })).toBeChecked()
       expect(screen.queryByRole("combobox", { name: "Term" })).not.toBeInTheDocument()
-      expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: "Print" })).not.toBeInTheDocument()
       expect(document.querySelector("[data-print-area]")).not.toBeInTheDocument()
     } finally {
       vi.useRealTimers()
@@ -576,7 +576,7 @@ describe("accommodation by term", () => {
     expect(screen.getAllByRole("table")).toEqual([requestsTable])
     expect(within(requestsTable).getByRole("columnheader", { name: "Participant" })).toBeVisible()
     expect(within(requestsTable).getByRole("columnheader", { name: "Room" })).toBeVisible()
-    expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Print" })).not.toBeInTheDocument()
   })
 
   it("shows roommates and highlights the participant on their room page until the next click", async () => {
@@ -911,7 +911,7 @@ describe("accommodation by term", () => {
     const { user } = renderRooms("t2", "wishes", { failRooms: true, withWish: true })
     expect(await screen.findByText("Tereza Malá")).toBeVisible()
     expect(get).not.toHaveBeenCalledWith("organizer/events/e1/terms/t2/rooms")
-    expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Print" })).not.toBeInTheDocument()
     expect(document.querySelector("[data-print-area]")).not.toBeInTheDocument()
     expect(screen.getByRole("radio", { name: /^Roommate wishes/ })).toBeChecked()
     expect(screen.getByRole("combobox", { name: "Term" })).toBeVisible()
@@ -969,7 +969,7 @@ describe("accommodation by term", () => {
       const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
       const { user } = renderRooms("t2", view)
       await screen.findByRole("radiogroup", { name: "Accommodation view" })
-      const trigger = screen.getByRole("button", { name: "Print overview" })
+      const trigger = screen.getByRole("button", { name: "Print" })
       expect(trigger.closest(".print\\:hidden")).not.toBeNull()
       await vi.waitFor(() => expect(document.querySelectorAll("[data-print-area]")).toHaveLength(1))
       expect(document.querySelector("[data-print-area]")).toHaveTextContent("Shared room")
@@ -982,13 +982,13 @@ describe("accommodation by term", () => {
   it("cannot print a term without rooms", async () => {
     byTerm.t3 = termRooms("t3", [], "GENDERED")
     renderRooms("t3")
-    expect(await screen.findByRole("button", { name: "Print overview" })).toBeDisabled()
+    expect(await screen.findByRole("button", { name: "Print" })).toBeDisabled()
     delete byTerm.t3
   })
 
   it("keeps the Rooms print action visible and uses the mobile view grid", async () => {
     renderRooms("t1", "overview")
-    const print = await screen.findByRole("button", { name: "Print overview" })
+    const print = await screen.findByRole("button", { name: "Print" })
     // No primary action here, so the secondary is not hidden in a „⋯“ menu.
     expect(print).not.toHaveClass("w-full")
     expect(print.parentElement).not.toHaveClass("max-lg:hidden")
