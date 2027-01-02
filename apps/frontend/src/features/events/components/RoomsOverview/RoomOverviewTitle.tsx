@@ -38,7 +38,10 @@ export function RoomOverviewTitle({
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         <h3 className="font-semibold wrap-anywhere">{room.name}</h3>
         {room.gender && !room.individual ? (
-          <NightlyRoomIcon gender={room.gender} />
+          <NightlyRoomIcon
+            gender={room.gender}
+            isPrintOnly={!controls}
+          />
         ) : (
           <Badge
             variant="secondary"

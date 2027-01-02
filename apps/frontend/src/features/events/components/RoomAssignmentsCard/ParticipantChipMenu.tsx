@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/sheet"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
+import { NightlyRoomIcon } from "@/features/events/components/NightlyRoomIcon"
 import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
 
 export function ParticipantChipMenu({
@@ -65,7 +66,10 @@ export function ParticipantChipMenu({
           className="gap-0 rounded-t-xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
           <SheetTitle className="text-sm font-medium">{name}</SheetTitle>
-          <SheetDescription className="mt-1 mb-2">{roomTitle(room)}</SheetDescription>
+          <SheetDescription className="mt-1 mb-2 flex items-center gap-2">
+            {roomTitle({ ...room, gender: null })}
+            {room.gender && <NightlyRoomIcon gender={room.gender} />}
+          </SheetDescription>
           <div className="divide-y divide-border border-t border-border">
             <SheetClose asChild>
               <Button

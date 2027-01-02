@@ -29,14 +29,34 @@ describe("member defaults", () => {
       email: null,
       phone: "1",
       gender: "FEMALE" as const,
-      mealOptionIds: [],
-      allergies: null,
+      hasMealRestriction: false,
       terms: [
         { termId: "t1", roomName: null },
         { termId: "cancelled", roomName: null },
       ],
     }
     expect(memberDefaults(member, new Set(["t1"])).termIds).toEqual(["t1"])
+  })
+
+  it("takes the meal restrictions from what the dialog read, not from the list", () => {
+    const member = {
+      id: "m1",
+      name: "Jana",
+      function: "Medic",
+      email: null,
+      phone: "1",
+      gender: "FEMALE" as const,
+      hasMealRestriction: true,
+      terms: [],
+    }
+    const defaults = memberDefaults(member, undefined, {
+      mealOptionIds: ["o1"],
+      allergies: "nuts",
+      version: "v1",
+    })
+    expect(defaults.mealOptionIds).toEqual(["o1"])
+    expect(defaults.allergies).toBe("nuts")
+    expect(memberDefaults(member).allergies).toBe("")
   })
 })
 

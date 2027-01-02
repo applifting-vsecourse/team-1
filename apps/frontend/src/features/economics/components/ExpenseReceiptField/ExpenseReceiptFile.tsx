@@ -42,8 +42,8 @@ export function ExpenseReceiptFile({
     <Button
       type="button"
       variant="ghost"
-      size="icon"
-      className="shrink-0 text-muted-foreground hover:bg-card active:bg-card"
+      size="icon-sm"
+      className="relative shrink-0 text-muted-foreground hover:bg-card active:bg-card max-lg:size-8 max-lg:after:absolute max-lg:after:-inset-1.5"
       aria-label={t("receipt.removeFile", { fileName })}
       onClick={isStored ? undefined : removeFile}
       disabled={isDisabled}

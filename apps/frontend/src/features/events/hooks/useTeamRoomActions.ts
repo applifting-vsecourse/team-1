@@ -1,7 +1,9 @@
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
+import { useTranslation } from "react-i18next"
 
 import { apiErrorCode } from "@/lib/api-client"
+import { notify } from "@/lib/notify"
 
 import {
   setTeamBed,
@@ -23,6 +25,7 @@ export function useTeamRoomActions({
   refresh: () => Promise<void>
   notifyFailure: (error: Error) => void
 }) {
+  const { t } = useTranslation("events")
   const [team, setTeam] = useState<{
     member: AssignmentTeamMember
     currentRoomId: string | null
@@ -52,7 +55,7 @@ export function useTeamRoomActions({
       ),
     onSuccess: (_, { member, source, target }) => {
       if (target) confirmPlacement(target, member.name, Boolean(source))
-      else void refresh()
+      else void refresh().then(() => notify.success(t("roomAssignments.teamRemoved"), member.name))
     },
     onError: (error, { member, source, target, confirmedRoomIds }) => {
       if (target && apiErrorCode(error) === "TEAM_BED_OVER_CAPACITY") {
@@ -72,7 +75,10 @@ export function useTeamRoomActions({
     source?: AssignmentRoom,
     target?: AssignmentRoom,
   ) => {
-    if (teamBed.isPending) return
+    if (teamBed.isPending) {
+      notify.warning(t("roomAssignments.teamSaving"))
+      return
+    }
     confirmRoomChange(
       {
         rooms: [source, target],

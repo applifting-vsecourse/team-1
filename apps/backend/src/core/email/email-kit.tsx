@@ -37,6 +37,7 @@ export const paymentLabels = {
     account: "Bankovní účet",
     variableSymbol: "Variabilní symbol",
     applicationSymbol: "VS celé přihlášky",
+    dueDate: "Splatnost",
     termSymbol: (term: string): string => `VS termínu · ${term}`,
   },
   en: {
@@ -44,6 +45,7 @@ export const paymentLabels = {
     account: "Bank account",
     variableSymbol: "Variable symbol",
     applicationSymbol: "Whole application variable symbol",
+    dueDate: "Due date",
     termSymbol: (term: string): string => `Term variable symbol · ${term}`,
   },
 } satisfies Record<Locale, object>

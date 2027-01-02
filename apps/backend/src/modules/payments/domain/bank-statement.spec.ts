@@ -33,6 +33,12 @@ describe("parseBankStatement", () => {
     })
   })
 
+  it("reads a generic currency code without labelling the statement as Fio", () => {
+    const csv = "ID operace;Datum;Objem;VS;Kód měny\nA;2026-03-20;32;12001;EUR"
+    expect(readStatement(csv)).toMatchObject({ kind: "automatic", fio: false })
+    expect(parseBankStatement(csv).incoming[0].currency).toBe("EUR")
+  })
+
   it("reads the Fio export: skips the preamble, keeps incoming, ignores outgoing", () => {
     const { incoming, ignoredCount } = parseBankStatement(FIO)
     expect(ignoredCount).toBe(1)

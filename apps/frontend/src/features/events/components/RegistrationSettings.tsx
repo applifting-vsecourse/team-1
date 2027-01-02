@@ -21,6 +21,7 @@ import {
   REGISTRATION_SCHEDULE_ANCHOR,
   registrationDateTime,
 } from "@/features/events/lib/registration-launch"
+import { getRegistrationStatus } from "@/features/events/lib/registration-status"
 
 // Figma: Volba spuštění 28039-15400 / 28039-15877, Čas v minulosti 28047-17916 / 28047-18347,
 // Naplánované spuštění 28039-16074 / 28039-16540, Úprava času 28039-16726 / 28039-17203,
@@ -43,6 +44,7 @@ export function RegistrationSettings({
   const launched = event.registrationLaunchedAt
   const scheduled = event.scheduledRegistrationAt
   const date = launched ?? scheduled
+  const status = getRegistrationStatus(event)
 
   return (
     <Card
@@ -53,14 +55,16 @@ export function RegistrationSettings({
         icon={CalendarClock}
         title={t("registration.title")}
         aside={
-          event.registrationPaused ? (
+          status === "closed" ? (
+            <Badge variant="neutral">{t("list.statusRegistrationClosed")}</Badge>
+          ) : status === "paused" ? (
             <Badge variant="warning">{t("registrationPause.paused")}</Badge>
           ) : scheduled && !isEditing ? (
             <Badge variant="accent">{t("registration.scheduled")}</Badge>
           ) : null
         }
       />
-      {event.registrationPaused ? (
+      {status === "paused" ? (
         <PausedRegistrationDetails event={event} />
       ) : !launched && (!scheduled || isEditing) ? (
         <RegistrationScheduleForm
@@ -82,7 +86,7 @@ export function RegistrationSettings({
                 </p>
               )}
             </div>
-            {launched && <RegistrationPauseDialog eventId={event.id} />}
+            {launched && status !== "closed" && <RegistrationPauseDialog eventId={event.id} />}
             {scheduled && (
               <>
                 {(event.registrationOverdue || canLaunchNow(event)) && (
