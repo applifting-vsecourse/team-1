@@ -4,7 +4,7 @@ import { z } from "zod"
 
 import { Seo } from "@/components/atoms/Seo"
 
-import { EventList } from "@/features/events/components/EventList"
+import { EventList } from "@/features/events/components/EventList/EventList"
 
 export const Route = createFileRoute("/organizer/_app/events/")({
   // Set right after an event was created, to confirm it and highlight its row.

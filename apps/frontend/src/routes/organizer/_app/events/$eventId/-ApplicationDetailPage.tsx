@@ -1,10 +1,11 @@
 import { useEffect } from "react"
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { useLocation } from "@tanstack/react-router"
 import { CalendarDays, Route, User, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { AnchorNav } from "@/components/molecules/AnchorNav"
+import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 import { useEventModules } from "@/lib/event-modules"
@@ -12,6 +13,7 @@ import { useEventModules } from "@/lib/event-modules"
 import { applicationHistoryQueryOptions } from "@/features/event-overview/api/applicationHistory"
 import { healthAccessLogQueryOptions } from "@/features/event-overview/api/healthAccessLog"
 import { paymentQueryOptions } from "@/features/event-overview/api/payments"
+import { reminderRefetchInterval } from "@/features/event-overview/api/reminderDelivery"
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
 import { ApplicationHeader } from "@/features/event-overview/components/ApplicationHeader"
 import { ApplicationParticipant } from "@/features/event-overview/components/ApplicationParticipant"
@@ -39,9 +41,12 @@ export function ApplicationDetailPage({
   eventId: string
   applicationId: string
 }) {
-  const { t } = useTranslation("eventOverview")
+  const { t } = useTranslation(["eventOverview", "participant"])
   const modules = useEventModules(eventId)
-  const payment = useQuery(paymentQueryOptions(applicationId))
+  const payment = useQuery({
+    ...paymentQueryOptions(applicationId),
+    refetchInterval: modules.payments ? reminderRefetchInterval : false,
+  })
   const transport = useQuery({
     ...applicationTransportQueryOptions(applicationId, "organizer"),
     enabled: modules.documentsLogistics,
@@ -52,7 +57,7 @@ export function ApplicationDetailPage({
   })
   const termStatuses = useQuery(termStatusesQueryOptions(applicationId))
   const history = useQuery(applicationHistoryQueryOptions(applicationId))
-  const healthAccess = useInfiniteQuery({
+  const healthAccess = useQuery({
     ...healthAccessLogQueryOptions(applicationId),
     enabled: modules.documentsLogistics,
   })
@@ -68,10 +73,21 @@ export function ApplicationDetailPage({
   useEffect(() => {
     if (!isLoading && hash) document.getElementById(hash)?.scrollIntoView()
   }, [isLoading, hash])
-  if (isLoading) {
+  if (isLoading || payment.isPending) {
     return <LoadingState />
   }
+  // Without the application nothing else is shown: the other sections may hold what was read
+  // before the access was refused.
   const application = payment.data
+  if (!application) {
+    return (
+      <ErrorState
+        title={t("participant:detail.errorTitle")}
+        error={payment.error}
+        onRetry={() => void payment.refetch()}
+      />
+    )
+  }
   return (
     // Below lg the anchored sections must clear the sticky header and section switcher.
     <div className="flex flex-col gap-8 max-lg:[&_section[id]]:scroll-mt-32">
@@ -79,20 +95,18 @@ export function ApplicationDetailPage({
         query={payment}
         {...returnSearch}
       />
-      {application && termStatuses.data ? (
+      {termStatuses.data ? (
         <ApplicationSummary
           terms={termStatuses.data}
           application={application}
         />
       ) : null}
-      {application ? (
-        <AutoConfirmedNotice
-          applicationId={applicationId}
-          firstName={application.firstName}
-          gender={application.gender}
-          terms={termStatuses.data}
-        />
-      ) : null}
+      <AutoConfirmedNotice
+        applicationId={applicationId}
+        firstName={application.firstName}
+        gender={application.gender}
+        terms={termStatuses.data}
+      />
       <AnchorNav
         title={t("detail.anchors")}
         shouldStackOnMobile
@@ -121,13 +135,12 @@ export function ApplicationDetailPage({
         modules={modules}
         {...returnSearch}
       />
-      {application ? (
-        <ApplicationParticipant
-          application={application}
-          history={history}
-          healthAccess={modules.documentsLogistics ? healthAccess : undefined}
-        />
-      ) : null}
+      <ApplicationParticipant
+        application={application}
+        history={history}
+        healthAccess={modules.documentsLogistics ? healthAccess : undefined}
+        {...returnSearch}
+      />
       <ApplicationSubstituteRecords
         applicationId={applicationId}
         terms={termStatuses.data}

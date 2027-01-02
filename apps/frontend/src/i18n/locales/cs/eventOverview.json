@@ -422,7 +422,8 @@
       "transport": "Doprava"
     },
     "participant": {
-      "edit": "Upravit údaje"
+      "edit": "Upravit údaje",
+      "editNamed": "Upravit údaje: {{name}}"
     },
     "sections": {
       "logistics": "Logistika",
@@ -493,6 +494,12 @@
     "title": "Uvolnilo se nebo přibylo lůžko v termínu {{range}}"
   },
   "healthAccess": {
+    "back": "Zpět na přihlášku",
+    "column": {
+      "what": "Co",
+      "when": "Kdy",
+      "who": "Kdo"
+    },
     "count": "Záznamy: {{count}}",
     "empty": "Zdravotní ani stravovací omezení zatím nikdo nezadal ani nezobrazil.",
     "entry": "{{kind}}: {{subject}}",
@@ -504,8 +511,6 @@
       "PRINTED": "Tisk",
       "VIEWED": "Zobrazeno"
     },
-    "more": "Zobrazit další",
-    "remaining": "(zbývá {{count}})",
     "subject": {
       "DOCUMENT": "nahraný dokument",
       "HEALTH": "zdravotní omezení",
@@ -700,6 +705,7 @@
     "correctionAmount": "Nová částka *",
     "correctionDebt": "dluh",
     "correctionDecreases": "−",
+    "correctionDue": "Nová splatnost: {{date}}",
     "correctionHistory": "Oprava",
     "correctionIncreases": "+",
     "correctionOverpayment": "přeplatek",
@@ -710,6 +716,7 @@
     "correctionPreviewMove": "Dluh {{originalTerm}}: {{originalDirection}}{{old}} · Dluh {{targetTerm}}: {{targetDirection}}{{amount}}",
     "correctionPreviewRefund": "Vratka {{old}} → {{amount}}. {{balanceLabel}} v tomto termínu po opravě: {{owed}}.",
     "correctionPreviewTerm": "Platba {{old}} → {{amount}}. {{balanceLabel}} v tomto termínu po opravě: {{owed}}.",
+    "correctionRecorded": "zapsáno {{date}}",
     "correctionSaved": "Oprava je uložená.",
     "correctionUnchanged": "Zatím se nic nemění.",
     "currency": "Kč",
@@ -842,6 +849,7 @@
     "dueOn": "Splatnost",
     "empty": "Žádné přihlášky neodpovídají filtru",
     "error": "Platby se nepodařilo načíst",
+    "lastStatement": "Poslední výpis: {{date}}",
     "list": "Platby podle přihlášky a termínu",
     "noApplications": "Zatím nejsou potvrzené přihlášky",
     "overdueCount_few": "{{count}} přihlášky v termínu",
@@ -910,6 +918,7 @@
     "viewWaitlist": "Náhradníci",
     "views": "Pohledy přihlášek"
   },
+  "rowActions": "Další akce: {{name}}",
   "substituteRecord": {
     "history": "Historie obsazení",
     "skippedAmong_few": "Přeskočení náhradníci",

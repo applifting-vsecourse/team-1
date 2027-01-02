@@ -1,11 +1,14 @@
-import { keepPreviousData, queryOptions } from "@tanstack/react-query"
+import { keepPreviousData, queryOptions, type QueryFunctionContext } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
+import { readPaymentData } from "./readPaymentData"
+
 export const paymentApplicationSchema = z.object({
+  nextReminderAttemptInMs: z.number().int().nonnegative().nullable(),
   id: z.string(),
   eventId: z.string(),
   eventName: z.string(),
@@ -95,6 +98,7 @@ const correctionPreviewSchema = z.object({
       owedCzk: z.number().int(),
       changeCzk: z.number().int(),
       allocatedCzk: z.number().int().optional(),
+      newPaymentDueAt: z.string().datetime().nullish(),
     }),
   ),
 })
@@ -110,6 +114,9 @@ export const correctionPreviewQueryOptions = (
   queryOptions({
     queryKey: overviewKeys.correctionPreview(applicationId, receiptId, amountCzk, termId),
     retry: false,
+    // Money is confirmed against it, so a cached answer is never good enough.
+    staleTime: 0,
+    gcTime: 0,
     queryFn: async ({ signal }) =>
       correctionPreviewSchema.parse(
         await api
@@ -121,10 +128,27 @@ export const correctionPreviewQueryOptions = (
       ),
   })
 
+function readApplication(context: QueryFunctionContext, id: string) {
+  return readPaymentData(context, async () =>
+    paymentApplicationSchema.parse(await api.get(path(id)).json()),
+  )
+}
+
 export const paymentQueryOptions = (id: string) =>
   queryOptions({
     queryKey: overviewKeys.paymentsOf(id),
-    queryFn: async () => paymentApplicationSchema.parse(await api.get(path(id)).json()),
+    queryFn: (context) => readApplication(context, id),
+  })
+
+/**
+ * The same read for a page that only needs to know whose application it is. Cached apart from the
+ * detail's copy, which a refusal there can then remove while this one is on screen.
+ */
+export const applicationOwnerQueryOptions = (id: string) =>
+  queryOptions({
+    queryKey: overviewKeys.applicationOwner(id),
+    queryFn: (context) => readApplication(context, id),
+    gcTime: 0,
   })
 
 const paymentPreviewSchema = z.object({
@@ -223,12 +247,48 @@ export async function correctPayment(
   payment: Payment,
   requestId: string,
   amountCzk: number,
-  termId?: string,
+  termId: string | undefined,
+  preview: CorrectionPreview,
 ) {
+  const expectedDueDates = preview.terms.flatMap(({ termId, newPaymentDueAt }) =>
+    newPaymentDueAt ? [{ termId, dueAt: newPaymentDueAt }] : [],
+  )
   await api.patch(`${path(id)}/${encodeURIComponent(payment.id)}`, {
-    json: { requestId, amountCzk, ...(termId === undefined ? {} : { termId }) },
+    json: { requestId, amountCzk, expectedDueDates, ...(termId === undefined ? {} : { termId }) },
   })
 }
+
+const refundPreviewSchema = z.object({
+  overpaymentCzk: z.number().int(),
+  retainedCzk: z.number().int(),
+  fromRetainedCzk: z.number().int(),
+  overpaymentAfterCzk: z.number().int(),
+  retainedAfterCzk: z.number().int(),
+})
+export type RefundPreview = z.infer<typeof refundPreviewSchema>
+
+/** How the server splits a refund between the overpayment and the kept amount (D-392). */
+export const refundPreviewQueryOptions = (
+  applicationId: string,
+  amountCzk: number,
+  termId: string,
+) =>
+  queryOptions({
+    queryKey: overviewKeys.refundPreview(applicationId, amountCzk, termId),
+    retry: false,
+    // Money is confirmed against it, so a cached answer is never good enough.
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async ({ signal }) =>
+      refundPreviewSchema.parse(
+        await api
+          .get(`${path(applicationId)}/refund-preview`, {
+            signal,
+            searchParams: { amountCzk, termId },
+          })
+          .json(),
+      ),
+  })
 
 /** A refund is always taken from one term, so `termId` is required. */
 export async function recordRefund(
@@ -236,11 +296,23 @@ export async function recordRefund(
   requestId: string,
   amountCzk: number,
   termId: string,
-  /** Takes the refund from the kept amount of a cancelled term instead of its overpayment. */
-  isFromRetained = false,
+  /**
+   * Lets the refund continue into the kept amount once the overpayment is used up. Carries the
+   * balances of the confirmed preview; the server refuses the write when they changed.
+   */
+  confirmed?: { overpaymentCzk: number; retainedCzk: number },
 ) {
   await api.post(`${path(id)}/refunds`, {
-    json: { requestId, amountCzk, termId, ...(isFromRetained ? { fromRetained: true } : {}) },
+    json: {
+      requestId,
+      amountCzk,
+      termId,
+      ...(confirmed && {
+        fromRetained: true,
+        expectedOverpaymentCzk: confirmed.overpaymentCzk,
+        expectedRetainedCzk: confirmed.retainedCzk,
+      }),
+    },
   })
 }
 

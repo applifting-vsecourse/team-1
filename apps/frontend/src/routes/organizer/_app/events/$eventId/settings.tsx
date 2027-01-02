@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next"
 
 import { Seo } from "@/components/atoms/Seo"
 
-import { EventSettings } from "@/features/events/components/EventSettings"
 import { REGISTRATION_SCHEDULE_ANCHOR } from "@/features/events/lib/registration-launch"
+
+import { EventSettings } from "./-EventSettings"
 
 export const Route = createFileRoute("/organizer/_app/events/$eventId/settings")({
   component: EventSettingsPage,

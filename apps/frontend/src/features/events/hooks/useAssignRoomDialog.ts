@@ -7,15 +7,15 @@ import {
   type AssignmentParticipant,
   type AssignmentRoom,
 } from "@/features/events/api/room-assignments"
-import { freeBedCount } from "@/features/events/components/room-assignment-labels"
-import {
-  isMoveOfferCheckedByDefault,
-  otherTermOffers,
-} from "@/features/events/components/room-assignment-terms"
 import {
   useSaveRoomSelection,
   type RoomSelectionResult,
 } from "@/features/events/hooks/useSaveRoomSelection"
+import { freeBedCount } from "@/features/events/lib/room-assignment-labels"
+import {
+  isMoveOfferCheckedByDefault,
+  otherTermOffers,
+} from "@/features/events/lib/room-assignment-terms"
 
 export type AssignTarget = Pick<
   AssignmentParticipant,

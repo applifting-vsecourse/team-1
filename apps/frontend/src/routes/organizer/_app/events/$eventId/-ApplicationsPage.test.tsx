@@ -100,12 +100,21 @@ const occupancyTerms = application.terms.map(({ id, name, startsOn, endsOn }) =>
 }))
 function setup(
   rows: unknown = [application],
-  isError = false,
-  q?: string,
-  occupancy: { terms: unknown[] } | null = null,
-  initial?: ApplicationsSearch,
-  isAutomatic = false,
-  statuses: unknown = [],
+  {
+    isError = false,
+    q,
+    occupancy = null,
+    initial,
+    isAutomatic = false,
+    statuses = [],
+  }: {
+    isError?: boolean
+    q?: string
+    occupancy?: { terms: unknown[] } | null
+    initial?: ApplicationsSearch
+    isAutomatic?: boolean
+    statuses?: unknown
+  } = {},
 ) {
   get.mockImplementation((path: string) => ({
     json: () =>
@@ -182,7 +191,7 @@ describe("ApplicationsPage", () => {
       terms: [{ ...application.terms[0], status: index === 0 ? "ARCHIVED" : "CONFIRMED" }],
     }))
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
-    setup(rows, false, undefined, null, { term: "t1", q: "Participant", page: 2 })
+    setup(rows, { initial: { term: "t1", q: "Participant", page: 2 } })
 
     const button = await screen.findByRole("button", { name: "Print" })
     await waitFor(() => expect(button).toBeEnabled())
@@ -214,7 +223,10 @@ describe("ApplicationsPage", () => {
 
   it("chooses a term for printing without changing the application filters", async () => {
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
-    const onFiltersChange = setup([application], false, undefined, { terms: occupancyTerms }, {})
+    const onFiltersChange = setup([application], {
+      occupancy: { terms: occupancyTerms },
+      initial: {},
+    })
     await screen.findAllByText("Jana Test")
     await userEvent.click(screen.getByRole("button", { name: "Print" }))
 
@@ -237,7 +249,7 @@ describe("ApplicationsPage", () => {
 
   it("prints the only term immediately when no filter is set", async () => {
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
-    setup([application], false, undefined, null, {})
+    setup([application], { initial: {} })
     await screen.findAllByText("Jana Test")
     await userEvent.click(screen.getByRole("button", { name: "Print" }))
     await waitFor(() => expect(print).toHaveBeenCalledOnce())
@@ -261,7 +273,7 @@ describe("ApplicationsPage", () => {
     try {
       const notifyError = vi.spyOn(notify, "error").mockImplementation(() => "")
       const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
-      setup([], false, undefined, { terms: [] }, { term: "old-term" })
+      setup([], { occupancy: { terms: [] }, initial: { term: "old-term" } })
       await userEvent.click(await screen.findByRole("button", { name: action }))
       expect(notifyError).toHaveBeenCalledWith(reason)
       expect(print).not.toHaveBeenCalled()
@@ -372,7 +384,7 @@ describe("ApplicationsPage", () => {
   }
 
   it("uses the prepared list after changing views and sorts by Czech surname then name", async () => {
-    setup([application], false, undefined, null, {})
+    setup([application], { initial: {} })
     const pending = deferPrintRows()
     const capturedNames: string[] = []
     const print = vi.spyOn(window, "print").mockImplementation(() => {
@@ -403,7 +415,7 @@ describe("ApplicationsPage", () => {
   })
 
   it("explains a failed print fetch and re-enables printing", async () => {
-    setup([application], false, undefined, null, {})
+    setup([application], { initial: {} })
     const pending = deferPrintRows()
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
     const error = vi.spyOn(notify, "error").mockImplementation(() => "")
@@ -418,7 +430,7 @@ describe("ApplicationsPage", () => {
   })
 
   it("cancels a pending print when the connection drops", async () => {
-    setup([application], false, undefined, null, {})
+    setup([application], { initial: {} })
     const pending = deferPrintRows()
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
     const error = vi.spyOn(notify, "error").mockImplementation(() => "")
@@ -459,7 +471,11 @@ describe("ApplicationsPage", () => {
         firstName: "Eva",
         submittedAt: "2026-11-17T12:00:00Z",
       }
-      setup([application, older], false, undefined, { terms: [shared] }, { term: "t1" }, true)
+      setup([application, older], {
+        occupancy: { terms: [shared] },
+        initial: { term: "t1" },
+        isAutomatic: true,
+      })
       expect(await screen.findByText("Shared capacity: 2 / 2")).toBeVisible()
       const rows = within(screen.getByRole("list", { name: "Applications" })).getAllByRole(
         "listitem",
@@ -470,7 +486,11 @@ describe("ApplicationsPage", () => {
 
     it("shows only the numbers while a bed is free", async () => {
       const term = { ...shared, ...figures(2, 1) }
-      setup([application], false, undefined, { terms: [term] }, { term: "t1" }, true)
+      setup([application], {
+        occupancy: { terms: [term] },
+        initial: { term: "t1" },
+        isAutomatic: true,
+      })
       const title = await screen.findByText("Shared capacity: 1 / 2")
       expect(title.parentElement).toHaveTextContent(/^Shared capacity: 1 \/ 2$/)
     })
@@ -482,7 +502,11 @@ describe("ApplicationsPage", () => {
         ...figures(100, 98),
         byGender: { FEMALE: figures(50, 50), MALE: figures(50, 48) },
       }
-      setup([application], false, undefined, { terms: [term] }, { term: "t1" }, true)
+      setup([application], {
+        occupancy: { terms: [term] },
+        initial: { term: "t1" },
+        isAutomatic: true,
+      })
       expect(await screen.findByText("Women: 50 / 50 · Men: 48 / 50")).toBeVisible()
       expect(screen.getByText(/Women’s capacity is full/)).toBeVisible()
     })
@@ -494,7 +518,11 @@ describe("ApplicationsPage", () => {
       const pool = { ...figures(10, 9), team: 1, free: 0 }
       const byGender = roomMode === "GENDERED" ? { FEMALE: pool, MALE: pool } : null
       const term = { ...shared, ...pool, roomMode, byGender }
-      setup([application], false, undefined, { terms: [term] }, { term: "t1" }, true)
+      setup([application], {
+        occupancy: { terms: [term] },
+        initial: { term: "t1" },
+        isAutomatic: true,
+      })
       expect(await screen.findByText(numbers)).toBeVisible()
     })
 
@@ -505,7 +533,11 @@ describe("ApplicationsPage", () => {
         ...figures(20, 20),
         byGender: { FEMALE: figures(10, 10), MALE: figures(10, 10) },
       }
-      setup([application], false, undefined, { terms: [term] }, { term: "t1" }, true)
+      setup([application], {
+        occupancy: { terms: [term] },
+        initial: { term: "t1" },
+        isAutomatic: true,
+      })
       const sentence = "Capacity is full. The next application joins the waitlist."
       const help = await screen.findByRole("button", { name: sentence })
       expect(screen.queryByText(sentence)).not.toBeInTheDocument()
@@ -536,7 +568,7 @@ describe("ApplicationsPage", () => {
     })
 
     it("leaves a manual event’s order and heading in place", async () => {
-      setup([application], false, undefined, { terms: [shared] }, { term: "t1" })
+      setup([application], { occupancy: { terms: [shared] }, initial: { term: "t1" } })
       await screen.findAllByText("Jana Test")
       expect(screen.queryByText("Shared capacity: 2 / 2")).not.toBeInTheDocument()
       expect(screen.getByText("Newest first")).toBeVisible()
@@ -554,14 +586,14 @@ describe("ApplicationsPage", () => {
 
     it("filters the list by individual accommodation, keeping the other filters", async () => {
       const user = userEvent.setup()
-      const change = setup([application], false, undefined, null, { term: "t1" })
+      const change = setup([application], { initial: { term: "t1" } })
       await user.click(await screen.findByRole("combobox", { name: "Accommodation" }))
       await user.click(screen.getByRole("option", { name: "Individual" }))
       expect(change).toHaveBeenLastCalledWith({ term: "t1", accommodation: "INDIVIDUAL" })
     })
 
     it("sends the filter to the server", async () => {
-      setup([application], false, undefined, null, { accommodation: "INDIVIDUAL" })
+      setup([application], { initial: { accommodation: "INDIVIDUAL" } })
       await screen.findAllByText("Jana Test")
       const calls = get.mock.calls as [string, { searchParams: URLSearchParams }][]
       const listCall = calls.find(([path]) => path.endsWith("/applications"))
@@ -569,7 +601,7 @@ describe("ApplicationsPage", () => {
     })
 
     it("says nobody has asked for it when the filter finds nothing", async () => {
-      setup([], false, undefined, null, { accommodation: "INDIVIDUAL" })
+      setup([], { initial: { accommodation: "INDIVIDUAL" } })
       expect(
         await screen.findByRole("heading", {
           name: "Nobody has asked for individual accommodation yet",
@@ -579,7 +611,7 @@ describe("ApplicationsPage", () => {
     })
 
     it("keeps the general message when other filters are set too", async () => {
-      setup([], false, undefined, null, { accommodation: "INDIVIDUAL", term: "t1" })
+      setup([], { initial: { accommodation: "INDIVIDUAL", term: "t1" } })
       expect(
         await screen.findByText("We found no applications matching this selection."),
       ).toBeVisible()
@@ -587,7 +619,7 @@ describe("ApplicationsPage", () => {
   })
 
   it("applies a mobile selection immediately and keeps it after closing the panel", async () => {
-    const change = setup([application], false, "Jana")
+    const change = setup([application], { q: "Jana" })
     const user = userEvent.setup()
     await user.click(await screen.findByRole("button", { name: "Filters (4)" }))
     const dialog = screen.getByRole("dialog", { name: "Filters" })
@@ -619,7 +651,7 @@ describe("ApplicationsPage", () => {
   })
 
   it("counts active filters and removes individual criteria while preserving the search", async () => {
-    const change = setup([application], false, "Jana")
+    const change = setup([application], { q: "Jana" })
     const user = userEvent.setup()
     expect(await screen.findByRole("button", { name: "Filters (4)" })).toBeInTheDocument()
     const chips = screen.getByRole("group", { name: "Active filters" })
@@ -638,7 +670,7 @@ describe("ApplicationsPage", () => {
   })
 
   it("opens a modal bottom sheet, clears all criteria immediately and restores trigger focus on close", async () => {
-    const change = setup([application], false, "Jana")
+    const change = setup([application], { q: "Jana" })
     const user = userEvent.setup()
     const trigger = await screen.findByRole("button", { name: "Filters (4)" })
     await user.click(trigger)
@@ -694,7 +726,7 @@ describe("ApplicationsPage", () => {
     expect(input).toHaveValue("")
   })
   it("restores a URL search and searches variable symbols with leading zeros immediately", async () => {
-    const change = setup([application], false, "old query")
+    const change = setup([application], { q: "old query" })
     const input = await screen.findByRole("searchbox", { name: "Search applications" })
     expect(input).toHaveValue("old query")
     const user = userEvent.setup()
@@ -730,19 +762,19 @@ describe("ApplicationsPage", () => {
     })
 
     it("shows the page the URL holds, as after a reload or a shared link", async () => {
-      setup(rows, false, undefined, null, { page: 3 })
+      setup(rows, { initial: { page: 3 } })
       expect(await screen.findByText("41–41 / 41")).toBeInTheDocument()
     })
 
     it("returns to the first page when a filter or the search changes", async () => {
-      const change = setup(rows, false, undefined, null, { term: "t1", page: 2 })
+      const change = setup(rows, { initial: { term: "t1", page: 2 } })
       const user = userEvent.setup()
       await user.type(await screen.findByRole("searchbox"), "j")
       expect(change).toHaveBeenLastCalledWith({ term: "t1", q: "j" })
     })
 
     it("falls back to the last existing page when the page is past the end", async () => {
-      const change = setup(rows, false, undefined, null, { page: 9 })
+      const change = setup(rows, { initial: { page: 9 } })
       expect(await screen.findByText("41–41 / 41")).toBeInTheDocument()
       await waitFor(() => expect(change).toHaveBeenCalledWith({ page: 3 }, { isPush: false }))
     })
@@ -781,15 +813,12 @@ describe("ApplicationsPage", () => {
       substituteRecords: [],
     })
     const prepare = (views: ReturnType<typeof term>[], isAutomatic = false) =>
-      setup(
-        [{ ...application, terms: views }],
-        false,
-        undefined,
-        { terms: occupancyTerms },
-        {},
+      setup([{ ...application, terms: views }], {
+        occupancy: { terms: occupancyTerms },
+        initial: {},
         isAutomatic,
-        views,
-      )
+        statuses: views,
+      })
 
     it("preselects only the terms awaiting evaluation and requires consent for each selected full term", async () => {
       const user = userEvent.setup()
@@ -880,15 +909,11 @@ describe("ApplicationsPage", () => {
     it("keeps the rejection explanation open when the application no longer matches the filter", async () => {
       const views = [term(0, "TO_EVALUATE")]
       const rows = [{ ...application, terms: views }]
-      setup(
-        rows,
-        false,
-        undefined,
-        { terms: occupancyTerms },
-        { status: "TO_EVALUATE" },
-        false,
-        views,
-      )
+      setup(rows, {
+        occupancy: { terms: occupancyTerms },
+        initial: { status: "TO_EVALUATE" },
+        statuses: views,
+      })
       const user = userEvent.setup()
       apiErrorCode.mockReturnValueOnce("INVALID_STATUS_TRANSITION")
       const message =
@@ -946,9 +971,11 @@ describe("ApplicationsPage", () => {
       gender,
       terms: [{ ...application.terms[1], waitlistPosition: position }],
     })
-    setup([waiting("a1", "FEMALE", 1), waiting("a2", "MALE", 2)], false, undefined, null, {
-      term: "t2",
-      status: "WAITLISTED",
+    setup([waiting("a1", "FEMALE", 1), waiting("a2", "MALE", 2)], {
+      initial: {
+        term: "t2",
+        status: "WAITLISTED",
+      },
     })
     expect((await screen.findAllByText(/Waitlisted · 1/)).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Waitlisted · 2/).length).toBeGreaterThan(0)
@@ -962,9 +989,11 @@ describe("ApplicationsPage", () => {
       gender,
       terms: [{ ...application.terms[1], waitlistPosition: position }],
     })
-    setup([waiting("a1", "FEMALE", 1), waiting("a2", "MALE", 2)], false, undefined, null, {
-      status: "WAITLISTED",
-      waitlist: "FREE_BED",
+    setup([waiting("a1", "FEMALE", 1), waiting("a2", "MALE", 2)], {
+      initial: {
+        status: "WAITLISTED",
+        waitlist: "FREE_BED",
+      },
     })
     expect((await screen.findAllByText(/Waitlisted · 1/)).length).toBeGreaterThan(0)
     expect(screen.getByRole("radio", { name: "Waitlisted" })).toBeChecked()
@@ -979,9 +1008,11 @@ describe("ApplicationsPage", () => {
     )
   })
   it("leaves the free-bed filter of the card when another view is chosen (#397)", async () => {
-    const onFilters = setup([application], false, undefined, null, {
-      status: "WAITLISTED",
-      waitlist: "FREE_BED",
+    const onFilters = setup([application], {
+      initial: {
+        status: "WAITLISTED",
+        waitlist: "FREE_BED",
+      },
     })
     await screen.findByRole("radio", { name: "Waitlisted" })
     await userEvent.setup().click(screen.getByRole("radio", { name: "All applications" }))
@@ -1029,7 +1060,7 @@ describe("ApplicationsPage", () => {
     expect(screen.queryByText("Application detail page")).not.toBeInTheDocument()
   })
   it("clears search and every filter from an empty result and distinguishes an event with no applications", async () => {
-    const change = setup([], false, "Nobody")
+    const change = setup([], { q: "Nobody" })
     expect(
       await screen.findByText("We found no applications matching this selection."),
     ).toBeInTheDocument()
@@ -1043,12 +1074,12 @@ describe("ApplicationsPage", () => {
     ).not.toBeInTheDocument()
   })
   it("offers retry after a failed request", async () => {
-    setup([], true)
+    setup([], { isError: true })
     expect(await screen.findByText("Could not load applications")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /Try again/i })).toBeInTheDocument()
   })
   it("offers the five payment states and sends the chosen one to the API", async () => {
-    const change = setup([application], false, undefined, null, {})
+    const change = setup([application], { initial: {} })
     const user = userEvent.setup()
     await screen.findByRole("link", { name: "Jana Test" })
     await user.click(screen.getAllByRole("combobox", { name: "Payment" })[0]!)
@@ -1081,7 +1112,7 @@ describe("ApplicationsPage", () => {
   )
   describe("clickable row", () => {
     it("opens the detail when the row is clicked", async () => {
-      setup([application], false, undefined, null, {})
+      setup([application], { initial: {} })
       const row = (await screen.findByRole("link", { name: "Jana Test" })).closest("li")!
       await userEvent.setup().click(within(row).getByText("Confirmed", { exact: true }))
       expect(await screen.findByText("Application detail page")).toBeInTheDocument()
@@ -1096,10 +1127,7 @@ describe("ApplicationsPage", () => {
             paymentStatus: "OVERPAID",
           },
         ],
-        false,
-        undefined,
-        null,
-        {},
+        { initial: {} },
       )
       const row = (await screen.findByRole("link", { name: "Jana Test" })).closest("li")!
       expect(within(row).getByText("Paid", { exact: true })).toBeVisible()
@@ -1111,7 +1139,7 @@ describe("ApplicationsPage", () => {
       expect(screen.queryByText("Application detail page")).not.toBeInTheDocument()
     })
     it("keeps the detail link as the keyboard path", async () => {
-      setup([application], false, undefined, null, {})
+      setup([application], { initial: {} })
       const user = userEvent.setup()
       const link = await screen.findByRole("link", { name: "Jana Test" })
       await user.tab()
@@ -1120,7 +1148,7 @@ describe("ApplicationsPage", () => {
       expect(await screen.findByText("Application detail page")).toBeInTheDocument()
     })
     it("does not open the detail when a row is selected", async () => {
-      setup([application], false, undefined, null, { status: "TO_EVALUATE" })
+      setup([application], { initial: { status: "TO_EVALUATE" } })
       const user = userEvent.setup()
       await screen.findByRole("link", { name: "Jana Test" })
       const checkbox = screen.getAllByRole("checkbox", {
@@ -1154,7 +1182,7 @@ describe("ApplicationsPage", () => {
       },
     ],
   ])("says the event is unfinished instead of empty with %s", async (_name, occupancy) => {
-    setup([], false, undefined, occupancy, {})
+    setup([], { occupancy, initial: {} })
     expect(await screen.findByText("The event is not finished yet")).toBeInTheDocument()
     expect(screen.queryByText("No applications have been received yet.")).not.toBeInTheDocument()
   })
@@ -1169,7 +1197,7 @@ describe("ApplicationsPage", () => {
     }
 
     it("lists who is waiting, oldest first", async () => {
-      setup([waiting], false, undefined, null, { status: "TO_EVALUATE" })
+      setup([waiting], { initial: { status: "TO_EVALUATE" } })
       const row = (await screen.findByRole("link", { name: "Jana Test" })).closest("li")!
       expect(within(row).getByRole("link", { name: "Jana Test" })).toBeVisible()
       expect(within(row).getByText("Awaiting evaluation")).toBeInTheDocument()
@@ -1184,7 +1212,7 @@ describe("ApplicationsPage", () => {
       ["TO_EVALUATE", "Awaiting evaluation"],
       ["WAITLISTED", "Waitlisted"],
     ] as const)("fixes the status filter to the %s view", async (status, label) => {
-      setup([waiting], false, undefined, null, { status })
+      setup([waiting], { initial: { status } })
       const select = (await screen.findAllByRole("combobox", { name: "Status" }))[0]!
       expect(select).toBeDisabled()
       expect(select).toHaveTextContent(label)
@@ -1195,7 +1223,7 @@ describe("ApplicationsPage", () => {
     })
 
     it("clears mobile filters while keeping the evaluation view", async () => {
-      const change = setup([waiting], false, undefined, null, { status: "TO_EVALUATE", term: "t1" })
+      const change = setup([waiting], { initial: { status: "TO_EVALUATE", term: "t1" } })
       const user = userEvent.setup()
       await user.click(await screen.findByRole("button", { name: "Filters (1)" }))
       const sheet = within(screen.getByRole("dialog", { name: "Filters" }))
@@ -1210,7 +1238,7 @@ describe("ApplicationsPage", () => {
       ["TO_EVALUATE", "Awaiting evaluation"],
       ["WAITLISTED", "Waitlisted"],
     ] as const)("keeps the %s view when clearing an empty result", async (status, view) => {
-      const change = setup([], false, undefined, null, { status, payment: "UNPAID" })
+      const change = setup([], { initial: { status, payment: "UNPAID" } })
       const reset = await screen.findByRole("button", { name: "Clear search and filters" })
       await userEvent.setup().click(reset)
 
@@ -1221,12 +1249,12 @@ describe("ApplicationsPage", () => {
     })
 
     it("says so when nothing waits", async () => {
-      setup([], false, undefined, null, { status: "TO_EVALUATE" })
+      setup([], { initial: { status: "TO_EVALUATE" } })
       expect(await screen.findByText("All applications are evaluated.")).toBeInTheDocument()
     })
 
     it("keeps All applications lit for a status picked in the filter, and clears it on a press", async () => {
-      const change = setup([application], false, undefined, null, { status: "CONFIRMED" })
+      const change = setup([application], { initial: { status: "CONFIRMED" } })
       const user = userEvent.setup()
       const all = await screen.findByRole("radio", { name: "All applications" })
       expect(all).toBeChecked()
@@ -1235,7 +1263,7 @@ describe("ApplicationsPage", () => {
     })
 
     it("opens the queue from the view chips", async () => {
-      const change = setup([application], false, undefined, null, {})
+      const change = setup([application], { initial: {} })
       const user = userEvent.setup()
       await user.click(await screen.findByRole("radio", { name: "Awaiting evaluation" }))
       expect(change).toHaveBeenLastCalledWith({ status: "TO_EVALUATE" })
@@ -1263,13 +1291,9 @@ describe("ApplicationsPage with a lot of content (#726, #727)", () => {
   const longEmail = `${"a".repeat(100)}@${"b".repeat(40)}.example.com`
 
   it("lets a long name and e-mail wrap inside a bounded participant column (#726)", async () => {
-    setup(
-      [{ ...application, firstName: longName, lastName: "Novák", email: longEmail }],
-      false,
-      undefined,
-      null,
-      {},
-    )
+    setup([{ ...application, firstName: longName, lastName: "Novák", email: longEmail }], {
+      initial: {},
+    })
     const trigger = (await screen.findAllByRole("button", { name: new RegExp(longName) }))[0]!
     const name = screen.getByRole("link", { name: `${longName} Novák` })
     expect(name).toHaveClass("wrap-anywhere")
@@ -1280,7 +1304,7 @@ describe("ApplicationsPage with a lot of content (#726, #727)", () => {
 
   it("collapses a hundred terms to three, a summary and a button to show them all (#727)", async () => {
     const user = userEvent.setup()
-    setup([{ ...application, terms: manyTerms(100) }], false, undefined, null, {})
+    setup([{ ...application, terms: manyTerms(100) }], { initial: {} })
     const toggle = (await screen.findAllByRole("button", { name: "Show all (100)" }))[0]!
     const list = document.getElementById(toggle.getAttribute("aria-controls")!)!
     expect(toggle).toHaveAttribute("aria-expanded", "false")
@@ -1296,13 +1320,13 @@ describe("ApplicationsPage with a lot of content (#726, #727)", () => {
   })
 
   it("keeps a row with up to three terms as it was, without a summary (#727)", async () => {
-    setup([{ ...application, terms: manyTerms(3) }], false, undefined, null, {})
+    setup([{ ...application, terms: manyTerms(3) }], { initial: {} })
     await screen.findByRole("link", { name: "Jana Test" })
     expect(screen.queryByRole("button", { name: /Show all/ })).not.toBeInTheDocument()
   })
 
   it("always shows the term the list is filtered by, even when it is the 77th (#727)", async () => {
-    setup([{ ...application, terms: manyTerms(100) }], false, undefined, null, { term: "t77" })
+    setup([{ ...application, terms: manyTerms(100) }], { initial: { term: "t77" } })
     const toggle = (await screen.findAllByRole("button", { name: "Show all (100)" }))[0]!
     const list = document.getElementById(toggle.getAttribute("aria-controls")!)!
     expect(list.children).toHaveLength(3)
@@ -1327,7 +1351,7 @@ it("exports every filtered application across pages with the allowed fields", as
     healthNotes: "private health note",
     allergies: "private allergy",
   }))
-  setup(apps, false, undefined, null, { term: "t2", status: "CANCELLED", page: 2 })
+  setup(apps, { initial: { term: "t2", status: "CANCELLED", page: 2 } })
   await userEvent.click(await screen.findByRole("button", { name: "Export" }))
 
   await waitFor(() => expect(saveFile).toHaveBeenCalledWith("Applications.xlsx"))

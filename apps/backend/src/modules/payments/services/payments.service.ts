@@ -8,9 +8,11 @@ import {
   computePaymentPreview,
   PaymentPreview,
 } from "@/modules/applications/domain/payment-preview"
+import { RefundSource } from "@/modules/economics/domain/cancellation-fee"
 import { CancellationFeeService } from "@/modules/economics/services/cancellation-fee.service"
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { paymentSummary, PaymentSummary } from "@/modules/payments/domain/payment"
+import { matchesPaymentDueDates } from "@/modules/payments/domain/payment-due-dates"
 import {
   canReopenReconciliation,
   isManualReceiptId,
@@ -70,6 +72,20 @@ export class PaymentsService {
     return result
   }
 
+  async previewRefund(user: Identity, applicationId: string, amountCzk: number, termId?: string) {
+    const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
+    const application = await this.repository.find(applicationId, organizationId)
+    if (!application) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const term = paymentSummary(application).terms.find((row) => row.termId === termId)
+    if (!term) {
+      // A term of another organization is refused like any foreign record.
+      if (termId !== undefined && !(await this.repository.hasTerm(termId, organizationId)))
+        throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      throw new AppException(HttpStatus.BAD_REQUEST, "PAYMENT_TERM_NOT_IN_APPLICATION")
+    }
+    return this.cancellationFees.previewRefund(term.refundableCzk, term.retainedCzk ?? 0, amountCzk)
+  }
+
   async previewCorrection(
     user: Identity,
     applicationId: string,
@@ -86,6 +102,8 @@ export class PaymentsService {
     if (original.cancelledAt !== null)
       throw new AppException(HttpStatus.CONFLICT, "PAYMENT_RECEIPT_ALREADY_CANCELLED")
     const result = computePaymentCorrectionPreview({
+      paymentPeriod: application.paymentPeriod,
+      previewedAt: new Date(),
       terms: application.terms.map((term) => ({
         ...term,
         payments: term.payments.filter((row) => row.cancelledAt === null),
@@ -229,6 +247,7 @@ export class PaymentsService {
     amountCzk: number,
     termId?: string,
     fromRetained = false,
+    confirmed?: Partial<RefundSource>,
   ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
     const input = {
@@ -246,11 +265,22 @@ export class PaymentsService {
       return
     }
     if (termId === undefined) throw new AppException(HttpStatus.BAD_REQUEST, "REFUND_TERM_REQUIRED")
+    const { overpaymentCzk, retainedCzk } = confirmed ?? {}
+    if (overpaymentCzk === undefined || retainedCzk === undefined)
+      throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
     await this.unitOfWork.run(async (tx) => {
       // The kept amount is read under the application lock before the refund row lands.
       const term = await this.cancellationFees.lockTerm(tx, applicationId, termId, organizationId)
       const created = await this.repository.recordInTransaction(tx, input)
-      if (created) await this.cancellationFees.refundRetained(tx, term, amountCzk, user.id)
+      // A retry of a recorded refund is not judged again: the balances already moved.
+      if (created)
+        await this.cancellationFees.refundRetained(
+          tx,
+          term,
+          amountCzk,
+          { overpaymentCzk, retainedCzk },
+          user.id,
+        )
     })
   }
 
@@ -292,6 +322,7 @@ export class PaymentsService {
     requestId: string,
     amountCzk: number,
     termId?: string,
+    expectedDueDates?: { termId: string; dueAt: string }[],
   ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
     const application = await this.repository.find(applicationId, organizationId)
@@ -315,6 +346,12 @@ export class PaymentsService {
         isRefund: original.amountCzk < 0,
       })
       if (!result) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if (
+        expectedDueDates &&
+        !result.replayed &&
+        !matchesPaymentDueDates(expectedDueDates, result.debt?.terms ?? [])
+      )
+        throw new AppException(HttpStatus.CONFLICT, "PAYMENT_DUE_DATE_CHANGED")
       await this.cancellationFees.assertPaymentsCoverFees(tx, applicationId)
     })
     this.emailQueue.kick()

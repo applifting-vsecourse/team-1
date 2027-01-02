@@ -3,8 +3,8 @@ import { ChevronDown, MapPin } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
+import { BackLink } from "@/components/atoms/BackLink"
 import { CopyButton } from "@/components/atoms/CopyButton"
-import { BackLink } from "@/components/molecules/BackLink"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 

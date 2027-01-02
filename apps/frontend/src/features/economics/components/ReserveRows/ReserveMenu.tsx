@@ -41,7 +41,7 @@ export function ReserveMenu({
         <Button
           data-reserve-menu
           variant="ghost"
-          size="icon"
+          size="icon-sm"
           className={className}
           aria-label={t("actions.menu", { name })}
         >

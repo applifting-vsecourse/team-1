@@ -107,6 +107,7 @@
     "typescript-eslint": "catalog:lint"
   },
   "jest": {
+    "preset": "./jest-preset.js",
     "moduleFileExtensions": [
       "js",
       "json",
@@ -118,9 +119,6 @@
       "node_modules"
     ],
     "testRegex": "\\.spec\\.ts$",
-    "transform": {
-      "^.+\\.(t|j)sx?$": "ts-jest"
-    },
     "collectCoverageFrom": [
       "**/*.ts"
     ],

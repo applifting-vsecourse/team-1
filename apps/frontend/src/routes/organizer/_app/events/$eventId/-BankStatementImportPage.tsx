@@ -15,7 +15,7 @@ import { useStatementImport } from "@/features/event-overview/hooks/useStatement
 // Mobil https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-67901
 export function BankStatementImportPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation("eventOverview")
-  const { upload, select, error, statement, cancel } = useStatementImport(eventId)
+  const { upload, select, error, statement, cancel, onAssigned } = useStatementImport(eventId)
   return (
     <section className="flex flex-col gap-6">
       <Seo title={t("bankStatement.title")} />
@@ -59,7 +59,10 @@ export function BankStatementImportPage({ eventId }: { eventId: string }) {
           fileName={statement.file.name}
         />
       )}
-      <UnmatchedTransactions eventId={eventId} />
+      <UnmatchedTransactions
+        eventId={eventId}
+        onAssigned={onAssigned}
+      />
     </section>
   )
 }

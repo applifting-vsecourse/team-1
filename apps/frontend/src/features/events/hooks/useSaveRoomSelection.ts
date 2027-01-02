@@ -4,8 +4,8 @@ import { apiErrorCode } from "@/lib/api-client"
 import { eventKeys } from "@/lib/queryKeys"
 
 import { assignRoom, type AssignmentRoom } from "@/features/events/api/room-assignments"
-import { toRoomMove, type OtherTermOffer } from "@/features/events/components/room-assignment-terms"
 import { useRoomLockConfirmation } from "@/features/events/hooks/useRoomLockConfirmation"
+import { toRoomMove, type OtherTermOffer } from "@/features/events/lib/room-assignment-terms"
 
 export type RoomSelectionResult = { room: AssignmentRoom; isMoved: boolean; termCount: number }
 

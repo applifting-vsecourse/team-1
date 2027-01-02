@@ -38,20 +38,21 @@ export function TermAddDialog({
     <DialogContent
       className="sm:max-w-130 [&>[data-slot=dialog-close]]:top-6 [&>[data-slot=dialog-close]]:text-muted-foreground"
       closeButtonDisabled={isPending}
+      {...(restoredTerm ? null : { "aria-describedby": undefined })}
     >
       <DialogHeader className="min-h-control justify-center">
         <DialogTitle>{title}</DialogTitle>
       </DialogHeader>
-      <DialogDescription className="flex flex-col gap-1">
-        {application ? (
-          <span className="font-semibold">
-            {application.firstName} {application.lastName}
-          </span>
-        ) : null}
-        {restoredTerm ? (
+      {restoredTerm ? (
+        <DialogDescription className="flex flex-col gap-1">
+          {application ? (
+            <span className="font-semibold">
+              {application.firstName} {application.lastName}
+            </span>
+          ) : null}
           <span className="text-sm text-muted-foreground">{termLine(restoredTerm)}</span>
-        ) : null}
-      </DialogDescription>
+        </DialogDescription>
+      ) : null}
       {!restoredTerm ? (
         <TermAddSelect
           candidates={change.candidates}

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { notify } from "@/lib/notify"
 
 import {
+  eventProgramQueryOptions,
   programKeys,
   saveProgramBlock,
   type ProgramBlock,
@@ -12,8 +13,12 @@ import {
 } from "@/features/program/api/program"
 import { useMovedBlockFocus } from "@/features/program/hooks/useMovedBlockFocus"
 import type { CopyHighlight } from "@/features/program/hooks/useProgramCopyResult"
+import { withMovedBlock } from "@/features/program/lib/moved-block"
 
-/** Saves a block dragged or keyboard-moved to another time and keeps focus and highlight with it. */
+/**
+ * Saves a block dragged or keyboard-moved to another time and keeps focus and highlight with it.
+ * `movingBlock` is the block in its new place until the saved program is loaded.
+ */
 export function useMoveProgramBlock({
   eventId,
   terms,
@@ -49,7 +54,16 @@ export function useMoveProgramBlock({
         { date, startTime, endTime, name, place: place ?? "", description: description ?? "" },
         { id },
       ),
-    onSuccess: async () => {
+    onSuccess: async (_result, moved) => {
+      // The reload below can fail; the saved move must not look undone then.
+      queryClient.setQueryData(
+        eventProgramQueryOptions(eventId).queryKey,
+        (program) =>
+          program && {
+            ...program,
+            terms: program.terms.map((term) => withMovedBlock(term, moved)),
+          },
+      )
       await queryClient.invalidateQueries({ queryKey: programKeys.event(eventId) })
       notify.success(t("saved"))
     },
@@ -68,8 +82,16 @@ export function useMoveProgramBlock({
         if (isKeyboardMove) focusMovedBlock(block)
         else if (copyHighlight?.id === block.id) focusMovedBlock(block, false)
       },
+      onError: () => {
+        // The block goes back to where it was, and the focus with it.
+        const original = terms?.flatMap(({ blocks }) => blocks).find(({ id }) => id === block.id)
+        if (isKeyboardMove && original) focusMovedBlock(original)
+      },
     })
   }
 
-  return { move, isSaving: mutation.isPending }
+  return {
+    move,
+    movingBlock: mutation.isPending ? mutation.variables : undefined,
+  }
 }

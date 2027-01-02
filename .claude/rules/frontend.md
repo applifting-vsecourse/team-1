@@ -15,7 +15,7 @@ paths:
 
 ## Component size and structure
 
-The rules below apply to new code and to a component when a story next changes it; nobody splits untouched files just to follow them. ESLint raises the sign as a warning (`max-lines-per-function`, `react/no-multi-comp`), the review asks the question.
+The rules below apply to new code and to a component when a story next changes it; nobody splits untouched files just to follow them. ESLint raises the length as a warning (`max-lines-per-function`) and the review asks the question; a second component in a file is an error (`react/no-multi-comp`).
 
 - **A component or hook body rarely goes over 100 lines.** Past ~100 lines ask what it is responsible for and split it, in this order ([playbook: General Principles](https://applifting.github.io/frontend-playbook/getting-started/general-principles/), [Pure Functions](https://applifting.github.io/frontend-playbook/coding-patterns/pure-functions/)):
   1. derived values and helpers → pure functions outside the component (in `lib/`, with a unit test),

@@ -23,10 +23,12 @@ export type OnBlockAction = (
 // Figma (Design system v2): Menu bloku · mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27775-9538
 export function ProgramBlockMenu({
   block,
+  isDisabled,
   onAction,
   size = "icon-lg",
 }: {
   block: ProgramBlock
+  isDisabled: boolean
   onAction: OnBlockAction
   size?: "icon-xs" | "icon-sm" | "icon-lg"
 }) {
@@ -40,7 +42,10 @@ export function ProgramBlockMenu({
 
   return (
     <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
+      <DropdownMenuTrigger
+        asChild
+        disabled={isDisabled}
+      >
         <Button
           ref={trigger}
           type="button"

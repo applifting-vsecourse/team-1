@@ -16,7 +16,19 @@ export type CancellationFeeTerm = {
 export const termOverpayment = (term: CancellationFeeTerm): number =>
   computeRefundableAmount(computeTermDue(term), term.paidCzk, term.retainedCzk)
 
-export type FeeCheck = { ok: true } | { ok: false; error: ErrorCode; maximum?: number }
+// Both are compared with the confirmed preview: the sum can stay while the part a refund takes
+// from the kept amount changes.
+export type RefundSource = { overpaymentCzk: number; retainedCzk: number }
+
+export type FeeCheck =
+  | { ok: true }
+  | {
+      ok: false
+      error: ErrorCode
+      maximum?: number
+      /** What the maximum of a refund adds up from: the same sum can be split anew meanwhile. */
+      source?: RefundSource
+    }
 
 /**
  * A kept amount is written for a cancelled term and at most up to its overpayment, counting the
@@ -33,22 +45,48 @@ export function checkCancellationFee(term: CancellationFeeTerm, amountCzk: numbe
   return { ok: true }
 }
 
-/**
- * A refund of the kept amount. While the term still has an overpayment, a refund goes there first
- * (the design proposal, not yet confirmed by the PM), so the kept amount is returned only after.
- */
-export function checkRetainedRefund(term: CancellationFeeTerm, amountCzk: number): FeeCheck {
-  if (term.retainedCzk === 0) return { ok: false, error: "CANCELLATION_FEE_NOT_FOUND" }
-  if (termOverpayment(term) > 0) return { ok: false, error: "CANCELLATION_FEE_OVERPAYMENT_FIRST" }
+export type RefundSplit = RefundSource & {
+  fromRetainedCzk: number
+  overpaymentAfterCzk: number
+  retainedAfterCzk: number
+}
+
+export function checkRefundSource(current: RefundSource, confirmed: RefundSource): FeeCheck {
+  if (
+    current.overpaymentCzk !== confirmed.overpaymentCzk ||
+    current.retainedCzk !== confirmed.retainedCzk
+  )
+    return { ok: false, error: "REFUND_SPLIT_CHANGED" }
+  return { ok: true }
+}
+
+/** One refund of a term with a kept amount: the overpayment goes first, then the kept amount (D-392). */
+export function splitRefund(
+  overpaymentCzk: number,
+  retainedCzk: number,
+  amountCzk: number,
+): ({ ok: true } & RefundSplit) | Extract<FeeCheck, { ok: false }> {
+  if (retainedCzk === 0) return { ok: false, error: "CANCELLATION_FEE_NOT_FOUND" }
   if (!Number.isInteger(amountCzk) || amountCzk <= 0)
     return { ok: false, error: "VALIDATION_FAILED" }
-  if (amountCzk > term.retainedCzk)
+  const maximum = overpaymentCzk + retainedCzk
+  if (amountCzk > maximum)
     return {
       ok: false,
-      error: "CANCELLATION_FEE_REFUND_EXCEEDS_RETAINED",
-      maximum: term.retainedCzk,
+      error: "CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE",
+      maximum,
+      source: { overpaymentCzk, retainedCzk },
     }
-  return { ok: true }
+  const fromOverpaymentCzk = Math.min(amountCzk, overpaymentCzk)
+  const fromRetainedCzk = amountCzk - fromOverpaymentCzk
+  return {
+    ok: true,
+    overpaymentCzk,
+    retainedCzk,
+    fromRetainedCzk,
+    overpaymentAfterCzk: overpaymentCzk - fromOverpaymentCzk,
+    retainedAfterCzk: retainedCzk - fromRetainedCzk,
+  }
 }
 
 export type FeeEntryKind = "WRITTEN" | "EDITED" | "DELETED" | "REFUNDED"

@@ -11,9 +11,10 @@ import {
 } from "@/components/ui/dialog"
 
 import type { AssignmentRoom, AssignmentTeamMember } from "@/features/events/api/room-assignments"
-import { AssignmentRoomChoices } from "@/features/events/components/AssignmentRoomChoices"
-import { useAssignmentLabels } from "@/features/events/components/room-assignment-labels"
+import { useAssignmentLabels } from "@/features/events/hooks/useAssignmentLabels"
 import { useTeamBedAssignment } from "@/features/events/hooks/useTeamBedAssignment"
+
+import { AssignmentRoomChoices } from "./AssignmentRoomChoices"
 
 /**
  * Puts a member of the organizing team into a room, or moves them. A room without a free bed is

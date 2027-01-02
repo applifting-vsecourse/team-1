@@ -55,6 +55,7 @@ const MODULE_OF_SEGMENT: Record<string, EventModule> = {
   payments: "payments",
   economics: "economics",
   health: "documentsLogistics",
+  "health-access": "documentsLogistics",
   transport: "documentsLogistics",
   meals: "documentsLogistics",
   program: "documentsLogistics",
