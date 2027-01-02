@@ -33,7 +33,12 @@ export class ApplicationHistoryRepository {
           select: {
             term: { select: { id: true, name: true, startsOn: true, endsOn: true } },
             statusChanges: { include: { changedBy: { select: { name: true } } } },
-            payments: { include: { recordedBy: { select: { name: true } } } },
+            payments: {
+              include: {
+                recordedBy: { select: { name: true } },
+                cancelledBy: { select: { name: true } },
+              },
+            },
             cancellationFeeEntries: { include: { createdBy: { select: { name: true } } } },
           },
         },
@@ -92,6 +97,7 @@ export class ApplicationHistoryRepository {
           recordedByName: payment.recordedBy.name,
           createdAt: payment.createdAt,
           cancelledAt: payment.cancelledAt,
+          cancelledByName: payment.cancelledBy?.name ?? null,
         })),
       ),
     }

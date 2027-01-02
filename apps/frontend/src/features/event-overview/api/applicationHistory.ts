@@ -69,6 +69,11 @@ const historyEntrySchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     ...base,
+    kind: z.literal("PAYMENT_CANCELLED"),
+    amountCzk: z.number().int(),
+  }),
+  z.object({
+    ...base,
     kind: z.literal("CANCELLATION_FEE"),
     /** What happened to the amount a cancelled term keeps (D-266). */
     change: z.enum(["WRITTEN", "EDITED", "DELETED", "REFUNDED"]),

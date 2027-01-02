@@ -504,7 +504,7 @@ describe("e-mail queue (integration)", () => {
       })
       if (isRemoved)
         await new UnitOfWork(prisma).run((tx) =>
-          payments().remove(tx, application.id, organizationId, receiptId),
+          payments().remove(tx, application.id, organizationId, receiptId, actorId),
         )
 
       await drain()
@@ -656,7 +656,7 @@ describe("e-mail queue (integration)", () => {
         requestId: receiptId,
       })
       await new UnitOfWork(prisma).run((tx) =>
-        payments.remove(tx, application.id, organizationId, receiptId),
+        payments.remove(tx, application.id, organizationId, receiptId, actorId),
       )
 
       const queued = await jobsOf([application])

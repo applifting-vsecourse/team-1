@@ -39,9 +39,9 @@ export const test = base.extend<{ assignment: Assignment }>({
         [termId, organizationId],
       )
       await client.query(
-        `INSERT INTO "application" (id, "organizationId", "eventId", "accessToken", "firstName", "lastName", "birthDate", gender, email, "consentAt")
-         VALUES ($1, $3, $4, $1, 'Alex', 'Assignment', '2010-01-01', 'FEMALE', $1 || '@example.com', now()),
-                ($2, $3, $4, $2, 'Robin', 'Occupant', '2010-01-01', 'FEMALE', $2 || '@example.com', now())`,
+        `INSERT INTO "application" (id, "organizationId", "eventId", "accessToken", "firstName", "lastName", "birthDate", gender, email, "consentAt", "individualAccommodation")
+         VALUES ($1, $3, $4, $1, 'Alex', 'Assignment', '2010-01-01', 'FEMALE', $1 || '@example.com', now(), true),
+                ($2, $3, $4, $2, 'Robin', 'Occupant', '2010-01-01', 'FEMALE', $2 || '@example.com', now(), false)`,
         [personId, occupantId, organizationId, eventId],
       )
       await client.query(
