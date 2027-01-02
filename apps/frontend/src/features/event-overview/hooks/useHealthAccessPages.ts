@@ -1,10 +1,13 @@
 import { useState } from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
-import { healthAccessLogQueryOptions } from "@/features/event-overview/api/healthAccessLog"
+import {
+  healthAccessPageQueryOptions,
+  type HealthAccessOwner,
+} from "@/features/event-overview/api/healthAccessLog"
 
 /** The pages of the access records, kept consistent while new records are written. */
-export function useHealthAccessPages(applicationId: string) {
+export function useHealthAccessPages(owner: HealthAccessOwner) {
   // `upTo` and `total` are what the first page showed when it was left.
   const [{ page, upTo, total }, setView] = useState<{
     page: number
@@ -12,7 +15,7 @@ export function useHealthAccessPages(applicationId: string) {
     total?: number
   }>({ page: 0 })
   const query = useQuery({
-    ...healthAccessLogQueryOptions(applicationId, page, upTo),
+    ...healthAccessPageQueryOptions(owner, page, upTo),
     placeholderData: keepPreviousData,
   })
   const { data, isFetching, isPlaceholderData } = query

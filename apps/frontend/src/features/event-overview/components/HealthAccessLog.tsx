@@ -17,7 +17,7 @@ export function HealthAccessLog({
   subtitle?: ReactNode
 }) {
   const { t } = useTranslation("eventOverview")
-  const pages = useHealthAccessPages(applicationId)
+  const pages = useHealthAccessPages({ applicationId })
   // A retry after an error has no data of its own, so the page left behind returns as a placeholder.
   const isRetry = pages.isPlaceholderData && pages.errorUpdateCount > 0
   const isAllowed = Boolean(pages.data) && !pages.error && !isRetry

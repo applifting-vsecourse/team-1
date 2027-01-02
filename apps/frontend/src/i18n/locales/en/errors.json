@@ -156,6 +156,7 @@
   "STAY_DEPARTURE_OUTSIDE_TERM": "The departure must be on a day of the term.",
   "STAY_NOT_AVAILABLE": "Arrival and departure can't be set for this term.",
   "TEAM_BED_OVER_CAPACITY": "The assignment exceeds the bed capacity. Confirm the warning.",
+  "TEAM_MEMBER_CHANGED": "The member’s details have changed. Reopen the member editor.",
   "TEAM_MEMBER_CONTACT_REQUIRED": "Enter at least one contact: e-mail or phone.",
   "TEAM_MEMBER_FUNCTION_REQUIRED": "Enter the function.",
   "TEAM_MEMBER_MEAL_OPTION_INVALID": "The chosen meal restriction does not belong to this event.",

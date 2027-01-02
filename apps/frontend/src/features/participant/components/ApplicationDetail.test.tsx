@@ -89,7 +89,7 @@ const application = (overrides: Partial<MyApplication> = {}): MyApplication => (
         paidCzk: 2000,
         owedCzk: 2500,
         paymentStatus: "PARTIALLY_PAID" as const,
-        paymentDeadline: "2026-11-15T00:00:00.000Z",
+        paymentDeadline: "2026-11-14T23:30:00.000Z",
       },
     ],
   },
@@ -741,7 +741,7 @@ describe("ApplicationDetail", () => {
     const card = await screen.findByRole("region", { name: "Still to arrange" })
     const tasks = within(card)
     expect(tasks.getByText("Pay CZK 2,500")).toBeInTheDocument()
-    expect(tasks.getByText(/^1\. týden · due /)).toBeInTheDocument()
+    expect(tasks.getByText("1. týden · due 15 Nov 2026")).toBeInTheDocument()
     const action = tasks.getByRole("link", { name: /^Arrange: Pay/ })
     expect(action).toHaveAttribute("href", "#payments")
 

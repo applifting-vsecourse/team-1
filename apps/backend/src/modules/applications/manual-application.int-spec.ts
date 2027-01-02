@@ -1,5 +1,6 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { computeOverviewPaymentDeadline } from "@/modules/applications/domain/payment-deadline"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import {
   api,
   connectTestPrisma,
@@ -54,6 +55,9 @@ describe("organizer adds an application (US-83)", () => {
     })
     organizerId = organizer.id
     const organizationId = organizer.memberships[0].organizationId
+    // Both payment periods must fit before the term, or the same cap hides a stale period.
+    const today = todayInPrague(new Date())
+    const inDays = (days: number): Date => new Date(today.getTime() + days * 86_400_000)
     const event = await prisma.event.create({
       data: {
         organizationId,
@@ -64,8 +68,8 @@ describe("organizer adds an application (US-83)", () => {
             organizationId,
             name,
             number: index + 1,
-            startsOn: new Date(`2027-07-0${index + 1}`),
-            endsOn: new Date(`2027-07-0${index + 2}`),
+            startsOn: inDays(30 + index),
+            endsOn: inDays(31 + index),
             priceCzk: index === 0 ? 4900 : 5600,
             rooms: { create: [{ organizationId, name: "A", capacity: 1, gender: "FEMALE" }] },
           })),
@@ -316,7 +320,10 @@ describe("organizer adds an application (US-83)", () => {
     }
   })
 
-  it("uses the new period when manual confirmation waits for the event lock", async () => {
+  async function createWhileChangingPaymentPeriod(): Promise<{
+    applicationId: string
+    changedAt: Date
+  }> {
     let creation!: Promise<Response>
     const changedAt = await prisma.$transaction(
       async (tx) => {
@@ -341,6 +348,23 @@ describe("organizer adds an application (US-83)", () => {
     const response = await creation
     expect(response.status).toBe(201)
     const { applicationId } = (await response.json()) as Created
+    return { applicationId, changedAt }
+  }
+
+  it("uses the new period when manual confirmation waits for the event lock", async () => {
+    const { applicationId, changedAt, payload } = await prisma.$transaction(
+      async (tx) => {
+        // Hold the new account's magic link write so delivery cannot clear the queued payload yet.
+        await tx.$executeRaw`LOCK TABLE verification IN SHARE MODE`
+        const created = await createWhileChangingPaymentPeriod()
+        const { payload } = await tx.emailJob.findFirstOrThrow({
+          where: { applicationId: created.applicationId, template: "SUBMISSION_CONFIRMATION" },
+          select: { payload: true },
+        })
+        return { ...created, payload }
+      },
+      { timeout: 15_000 },
+    )
     const confirmedTerm = await prisma.applicationTerm.findFirstOrThrow({
       where: { applicationId, termId: termIds[0] },
       include: { term: true, statusChanges: true },
@@ -364,6 +388,18 @@ describe("organizer adds an application (US-83)", () => {
       entries: expect.arrayContaining([
         expect.objectContaining({ applicationId, paymentDueAt: expected.toISOString() }),
       ]),
+    })
+    expect(payload).toMatchObject({
+      data: {
+        applications: [
+          {
+            terms: [
+              { status: "CONFIRMED", paymentDeadline: expected.toISOString() },
+              { status: "WAITLISTED", paymentDeadline: null },
+            ],
+          },
+        ],
+      },
     })
   })
 })

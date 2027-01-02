@@ -104,19 +104,4 @@ export class PrismaEmailJobRepository extends EmailJobRepository {
       data: { ...data, status: "PENDING", lockedAt: null, lastError: error },
     })
   }
-
-  async giveUp(
-    id: string,
-    status: "FAILED" | "UNCERTAIN",
-    error: string,
-    alsoInTransaction?: (tx: Prisma.TransactionClient) => Promise<void>,
-  ): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      await tx.emailJob.updateMany({
-        where: { id },
-        data: { status, lockedAt: null, lastError: error },
-      })
-      await alsoInTransaction?.(tx)
-    })
-  }
 }

@@ -1,5 +1,6 @@
 import { EmailOutdatedError } from "@/core/email/queue/email-outdated.error"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { matchesApprovedTermChange } from "@/modules/applications/domain/change-request"
 import { computeOverviewPaymentDeadline } from "@/modules/applications/domain/payment-deadline"
@@ -188,10 +189,10 @@ export class QueuedEmailRepository {
   }
 
   /** Gives back the reservation of a reminder that was dropped without being sent. */
-  async releaseReminder(email: QueuedEmail, tx: Prisma.TransactionClient): Promise<void> {
+  async releaseReminder(email: QueuedEmail, tx: Transaction): Promise<void> {
     if (email.template !== "PAYMENT_OVERDUE") return
     const { basis } = email
-    await tx.applicationTerm.updateMany({
+    await prismaTransaction(tx).applicationTerm.updateMany({
       where: {
         id: { in: basis.termIds },
         applicationId: basis.applicationId,
