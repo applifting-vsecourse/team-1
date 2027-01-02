@@ -113,9 +113,12 @@ export function ApplicationHistory({
     }
     const isRefund = entry.amountCzk < 0
     const amount = `${isRefund ? "" : "+"}${formatCzk(entry.amountCzk)}`
+    if (entry.kind === "PAYMENT_CANCELLED") {
+      return t(isRefund ? "history.refundCancelled" : "history.paymentCancelled", { amount })
+    }
     const notes = [
       entry.isCorrection ? t("payment.correctionHistory") : null,
-      entry.isCancelled ? t("payment.cancelledHistory") : null,
+      entry.isCancelled ? t("history.laterCancelled") : null,
     ].filter(Boolean)
     return [t(isRefund ? "history.refund" : "history.payment", { amount }), ...notes].join(" · ")
   }
@@ -130,7 +133,9 @@ export function ApplicationHistory({
           id: entry.id,
           what: describe(entry),
           meta:
-            entry.kind === "APPLICATION_CREATED" && entry.createdByOrganizer && !entry.author
+            !entry.author &&
+            (entry.kind === "PAYMENT_CANCELLED" ||
+              (entry.kind === "APPLICATION_CREATED" && entry.createdByOrganizer))
               ? formatDateTime(entry.at)
               : t("history.entry", {
                   date: formatDateTime(entry.at),
