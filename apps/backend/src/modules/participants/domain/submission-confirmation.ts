@@ -23,6 +23,8 @@ export type SubmittedApplication = {
     priceCzk: number
     /** Net debt when payment details are scoped to added or restored terms. */
     owedCzk?: number
+    /** ISO instant the debt of a confirmed term falls due; `null` when nothing is owed yet. */
+    paymentDeadline?: string | null
   }[]
 }
 

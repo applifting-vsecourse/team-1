@@ -1,4 +1,5 @@
 import { ApplicationTermStatus } from "./evaluation"
+import type { FixedPaymentDate, PaymentPeriod } from "./payment-deadline"
 import { buildPaymentDetails, PaymentDetails } from "./payment-details"
 import { computeApplicationPaymentStatus, PaymentStatus } from "./pricing"
 import { variableSymbol as toVariableSymbol } from "./variable-symbol"
@@ -22,6 +23,10 @@ export type SubmittedApplicationRecord = {
     priceCzk: number
     /** Non-cancelled payment rows of this application in this term. */
     payments: { amountCzk: number }[]
+    /** Latest confirmation, or the evaluation: the due date counts from it. */
+    confirmedAt: Date | null
+    paymentPeriodStartedAt: Date | null
+    fixedPaymentDate?: FixedPaymentDate
   }[]
 }
 
@@ -30,6 +35,8 @@ export type SubmissionRecord = {
   /** Account number of the organization that runs the event. */
   /** `null` while the event has payments off (D-320). */
   bankAccount: string | null
+  /** The event's payment period: with it the due date of each debt is computed. */
+  paymentPeriod: PaymentPeriod
   /** The applicant's e-mail. */
   email: string
   /** The account has no password yet — this submission created it. */
@@ -100,7 +107,12 @@ export function buildSubmissionStatus(record: SubmissionRecord): SubmissionStatu
       const details =
         record.bankAccount === null
           ? null
-          : buildPaymentDetails(application.number, record.bankAccount, application.terms)
+          : buildPaymentDetails(
+              application.number,
+              record.bankAccount,
+              application.terms,
+              record.paymentPeriod,
+            )
 
       return {
         id: application.id,

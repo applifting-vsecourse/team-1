@@ -84,6 +84,45 @@ describe("application e-mail previews", () => {
     expect(html).not.toContain("Platební údaje")
   })
 
+  it("prints the due date under the payment details, cs and en", async () => {
+    const preview = ApplicationConfirmation.PreviewProps
+    const [person] = preview.applications
+    const cs = await render(React.createElement(ApplicationConfirmation, preview))
+    const en = await render(
+      React.createElement(ApplicationConfirmation, {
+        ...preview,
+        locale: "en",
+        applications: [{ ...person, payment: { ...person.payment, dueDate: "10 Jan 2027" } }],
+      }),
+    )
+
+    expect(cs).toContain("Splatnost")
+    expect(cs).toContain("10. 1. 2027")
+    expect(en).toContain("Due date")
+    expect(en).toContain("10 Jan 2027")
+  })
+
+  it("prints a due date for each application when two participants pay", async () => {
+    const html = await render(React.createElement(TwoApplicants))
+
+    expect(html).toContain("10 Jan 2027")
+    expect(html).toContain("12 Jan 2027")
+  })
+
+  it("prints no due date without one, nor for a waitlisted term", async () => {
+    const preview = ApplicationConfirmation.PreviewProps
+    const [person] = preview.applications
+    const withoutDate = await render(
+      React.createElement(ApplicationConfirmation, {
+        ...preview,
+        applications: [{ ...person, payment: { ...person.payment, dueDate: null } }],
+      }),
+    )
+
+    expect(withoutDate).not.toContain("Splatnost")
+    expect(await render(React.createElement(Waitlisted))).not.toContain("Splatnost")
+  })
+
   it("lists a term without a name by its dates", async () => {
     const html = await render(
       React.createElement(ApplicationConfirmation, {
