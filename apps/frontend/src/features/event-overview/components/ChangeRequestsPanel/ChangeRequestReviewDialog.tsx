@@ -1,4 +1,5 @@
 import { useRef } from "react"
+import type { UseQueryResult } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
@@ -17,13 +18,16 @@ import {
 import { useApplicationListLink } from "@/lib/application-detail-link"
 import { cn } from "@/lib/utils"
 
-import type { TermOccupancy } from "@/features/event-overview/api/occupancy"
+import type { EventOccupancy } from "@/features/event-overview/api/occupancy"
 import { ChangeRequestHealth } from "@/features/event-overview/components/ChangeRequestsPanel/ChangeRequestHealth"
 import { ChangeRequestReason } from "@/features/event-overview/components/ChangeRequestsPanel/ChangeRequestReason"
 import { ChangeRequestTerms } from "@/features/event-overview/components/ChangeRequestsPanel/ChangeRequestTerms"
 import { DeclineChangeRequestDialog } from "@/features/event-overview/components/ChangeRequestsPanel/DeclineChangeRequestDialog"
 import type { ChangeRequestReview } from "@/features/event-overview/components/ChangeRequestsPanel/hooks/useChangeRequestReview"
-import { requestCaption } from "@/features/event-overview/components/ChangeRequestsPanel/lib/change-requests"
+import {
+  requestCaption,
+  reviewCapacity,
+} from "@/features/event-overview/components/ChangeRequestsPanel/lib/change-requests"
 
 // Figma (Design system v2): Žádosti · posouzení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28138-40480 (360 px: 28138-40636)
 export function ChangeRequestReviewDialog({
@@ -35,7 +39,7 @@ export function ChangeRequestReviewDialog({
 }: {
   eventId: string
   review: ChangeRequestReview
-  occupancy: TermOccupancy[] | undefined
+  occupancy: UseQueryResult<EventOccupancy>
   isRefreshing: boolean
   /** Loads the request and the places again after a decision that could not be made. */
   onRefresh: () => void
@@ -44,6 +48,16 @@ export function ChangeRequestReviewDialog({
   const detailLink = useApplicationListLink(eventId, "requests")
   const titleRef = useRef<HTMLHeadingElement>(null)
   const { request, healthDetail, isStale, hasCapacityChanged, isHealthUnread, isPending } = review
+  const { state, places } = reviewCapacity(request, occupancy, hasCapacityChanged)
+  const isDecisionDisabled = isPending || isHealthUnread || state === "loading" || state === "error"
+  const errorMessage =
+    state === "error"
+      ? t("capacity.loadFailed")
+      : review.error && !hasCapacityChanged
+        ? review.error.message
+        : state === "full"
+          ? t("changeRequests.full")
+          : null
   return (
     <Dialog
       open={Boolean(request)}
@@ -78,7 +92,8 @@ export function ChangeRequestReviewDialog({
           {request.kind !== "HEALTH" ? (
             <ChangeRequestTerms
               request={request}
-              occupancy={occupancy}
+              shouldShowNote={state === "ready"}
+              places={places}
             />
           ) : healthDetail.data ? (
             <ChangeRequestHealth detail={healthDetail.data} />
@@ -97,9 +112,11 @@ export function ChangeRequestReviewDialog({
               onChange={review.setReason}
             />
           )}
-          {review.error ? (
+          {state === "loading" ? (
+            <LoadingState />
+          ) : errorMessage ? (
             <Alert variant="destructive">
-              <AlertDescription>{review.error.message}</AlertDescription>
+              <AlertDescription>{errorMessage}</AlertDescription>
             </Alert>
           ) : null}
           <Link
@@ -114,7 +131,9 @@ export function ChangeRequestReviewDialog({
                 <PendingButton
                   isPending={review.pendingDecision === "approve"}
                   className="sm:order-2"
-                  disabled={isPending || hasCapacityChanged || isHealthUnread}
+                  disabled={
+                    isDecisionDisabled || state === "full" || (places.length > 0 && isRefreshing)
+                  }
                   onClick={() => review.approve(request)}
                 >
                   {t("changeRequests.approve")}
@@ -122,7 +141,7 @@ export function ChangeRequestReviewDialog({
                 <PendingButton
                   isPending={review.pendingDecision === "reject"}
                   variant="outline"
-                  disabled={isPending || isHealthUnread}
+                  disabled={isDecisionDisabled}
                   onClick={() =>
                     request.kind === "HEALTH" ? review.reject(request) : review.setDeclining(true)
                   }
@@ -131,7 +150,7 @@ export function ChangeRequestReviewDialog({
                 </PendingButton>
               </div>
             )}
-            {(isStale || hasCapacityChanged) && (
+            {(isStale || state === "full" || state === "error") && (
               <Button
                 type="button"
                 disabled={isRefreshing}
@@ -153,6 +172,8 @@ export function ChangeRequestReviewDialog({
             <DeclineChangeRequestDialog
               request={request}
               review={review}
+              isDecisionDisabled={isDecisionDisabled}
+              hasCapacityError={state === "error"}
             />
           )}
         </DialogContent>

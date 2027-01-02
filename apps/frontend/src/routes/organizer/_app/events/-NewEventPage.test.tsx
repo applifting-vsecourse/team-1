@@ -99,10 +99,24 @@ function renderPage(
   return { fetchMock, bodies }
 }
 
-/** Fills in the name, the only field the first step asks for, and goes on to the modules. */
+let spot = 0
+/**
+ * Presses a step button at a place of its own: without layout every click is at 0,0, and the dialog
+ * takes two quick ones at the same place for a double click.
+ */
+async function pressStep(name: "Next" | "Back") {
+  spot += 100
+  await userEvent.pointer({
+    keys: "[MouseLeft]",
+    target: screen.getByRole("button", { name }),
+    coords: { clientX: spot, clientY: spot },
+  })
+}
+
+/** The name is enough to go on: the form preselects the first organization from `renderPage`. */
 async function goToModules(name = "Kemp") {
   await userEvent.type(await screen.findByLabelText("Event name *"), name)
-  await userEvent.click(screen.getByRole("button", { name: "Next" }))
+  await pressStep("Next")
   await screen.findByText("Step 2 of 2 · Modules")
 }
 
@@ -116,7 +130,7 @@ describe("NewEventPage", () => {
     const { fetchMock } = renderPage()
 
     expect(await screen.findByText("Step 1 of 2 · Basic details")).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "Next" }))
+    await pressStep("Next")
 
     expect(await screen.findByText("Enter the event name.")).toBeInTheDocument()
     expect(screen.getByLabelText("Event name *")).toHaveAttribute("aria-invalid", "true")
@@ -146,6 +160,32 @@ describe("NewEventPage", () => {
     expect(postsOf(fetchMock)).toHaveLength(0)
   })
 
+  it.each(["label", "checkbox"])(
+    "does not switch a module on when the second tap on Next lands on its %s",
+    async (target) => {
+      const { bodies } = renderPage()
+      const user = userEvent.setup()
+      const tap = (element: Element) =>
+        user.pointer({
+          keys: "[TouchA]",
+          target: element,
+          coords: { clientX: 180, clientY: 591 },
+        })
+
+      await user.type(await screen.findByLabelText("Event name *"), "Kemp")
+      await tap(screen.getByRole("button", { name: "Next" }))
+      const economics = await screen.findByRole("checkbox", { name: "Economics" })
+      await tap(target === "label" ? screen.getByText("Economics") : economics)
+      expect(economics).not.toBeChecked()
+
+      await user.click(screen.getByRole("button", { name: "Create event" }))
+      await waitFor(() => expect(bodies).toHaveLength(1))
+      expect(bodies[0]).toMatchObject({
+        modules: { payments: false, documentsLogistics: false, economics: false },
+      })
+    },
+  )
+
   it("keeps what both steps hold when going back", async () => {
     const { bodies } = renderPage()
 
@@ -153,12 +193,12 @@ describe("NewEventPage", () => {
     await userEvent.type(screen.getByLabelText("Event description"), "A week by the lake")
     await goToModules()
     await userEvent.click(screen.getByRole("checkbox", { name: "Economics" }))
-    await userEvent.click(screen.getByRole("button", { name: "Back" }))
+    await pressStep("Back")
 
     expect(screen.getByLabelText("Event name *")).toHaveValue("Kemp")
     expect(screen.getByLabelText("Venue")).toHaveValue("Lipno")
     expect(screen.getByLabelText("Event description")).toHaveValue("A week by the lake")
-    await userEvent.click(screen.getByRole("button", { name: "Next" }))
+    await pressStep("Next")
     expect(await screen.findByRole("checkbox", { name: "Economics" })).toBeChecked()
 
     await userEvent.click(screen.getByRole("button", { name: "Create event" }))
@@ -180,7 +220,7 @@ describe("NewEventPage", () => {
     const choose = async (name: string) => {
       await userEvent.click(screen.getByRole("combobox", { name: "Organization *" }))
       await userEvent.click(await screen.findByRole("option", { name }))
-      await userEvent.click(screen.getByRole("button", { name: "Next" }))
+      await pressStep("Next")
       await screen.findByText("Step 2 of 2 · Modules")
     }
 
@@ -188,12 +228,12 @@ describe("NewEventPage", () => {
     expect(screen.queryByText("Free")).not.toBeInTheDocument()
     expect(screen.getByRole("checkbox", { name: "Payments" })).not.toBeChecked()
 
-    await userEvent.click(screen.getByRole("button", { name: "Back" }))
+    await pressStep("Back")
     await choose("Oddíl Javor")
     expect(screen.getByText("Free")).toBeInTheDocument()
     expect(screen.getByRole("checkbox", { name: "Payments" })).toBeChecked()
 
-    await userEvent.click(screen.getByRole("button", { name: "Back" }))
+    await pressStep("Back")
     await choose("Kemp Lipno")
     expect(screen.queryByText("Free")).not.toBeInTheDocument()
     expect(screen.getByRole("checkbox", { name: "Payments" })).not.toBeChecked()
@@ -206,7 +246,7 @@ describe("NewEventPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Create event" }))
     expect(await screen.findByRole("alert")).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole("button", { name: "Back" }))
+    await pressStep("Back")
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 

@@ -11,7 +11,7 @@ import {
 } from "@/lib/event-modules"
 import { formatCzk } from "@/lib/money"
 
-// Figma (Design system v2): #1541 / Vytvořit akci · krok 2 ze 2 · volba nezaškrtnutá · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-74874 (360 px: 28474-75122; vše zapnuté: 28474-75342 / 28474-75602; jeden vypnutý: 28474-75834 / 28474-76094)
+// Figma (Design system v2): Vytvořit akci · krok 2 ze 2 · volba nezaškrtnutá · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-74874 (360 px: 28474-75122; vše zapnuté: 28474-75342 / 28474-75602; jeden vypnutý: 28474-75834 / 28474-76094)
 /**
  * The parent checkbox of the paid modules. Its state is read from the modules, so it turns mixed
  * when only some of them are on.

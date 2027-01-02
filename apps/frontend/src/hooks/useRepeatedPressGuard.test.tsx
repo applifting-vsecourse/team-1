@@ -15,10 +15,17 @@ function Harness({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
       open
       onOpenChange={onOpenChange}
     >
-      <DialogContent onPointerDownOutside={guard.onPointerDownOutside}>
+      <DialogContent
+        onPointerDownOutside={guard.onPointerDownOutside}
+        onClickCapture={guard.onClickCapture}
+      >
         <DialogTitle>Delete transport</DialogTitle>
         <DialogDescription>Are you sure?</DialogDescription>
         <Button onClick={guard.remember}>Back</Button>
+        <label>
+          <input type="checkbox" />
+          Economics
+        </label>
       </DialogContent>
     </Dialog>
   )
@@ -62,4 +69,30 @@ it("closes on an overlay click at the same spot once the double click window pas
   vi.spyOn(Date, "now").mockReturnValue(Date.now() + 1000)
   await press(user, overlay, 100, 100)
   expect(onOpenChange).toHaveBeenCalledWith(false)
+})
+
+it("ignores a repeated press on a control inside at the spot of the button press", async () => {
+  const { user } = setup()
+  await press(user, screen.getByRole("button", { name: "Back" }), 100, 100)
+  await press(user, screen.getByText("Economics"), 104, 103)
+  expect(screen.getByRole("checkbox")).not.toBeChecked()
+})
+
+it("lets a control inside be pressed elsewhere right after, or there a while later", async () => {
+  const { user } = setup()
+  await press(user, screen.getByRole("button", { name: "Back" }), 100, 100)
+  await press(user, screen.getByText("Economics"), 100, 200)
+  expect(screen.getByRole("checkbox")).toBeChecked()
+  vi.spyOn(Date, "now").mockReturnValue(Date.now() + 1000)
+  await press(user, screen.getByText("Economics"), 100, 100)
+  expect(screen.getByRole("checkbox")).not.toBeChecked()
+})
+
+it("does not hold back the keyboard right after a step was changed with it", async () => {
+  const { user } = setup()
+  screen.getByRole("button", { name: "Back" }).focus()
+  await user.keyboard("{Enter}")
+  screen.getByRole("checkbox").focus()
+  await user.keyboard(" ")
+  expect(screen.getByRole("checkbox")).toBeChecked()
 })

@@ -22,6 +22,7 @@ export type HistoryPaymentRow = {
   recordedByName: string
   createdAt: Date
   cancelledAt: Date | null
+  cancelledByName: string | null
 }
 
 /** The details of an application an edit can change (D-141). */
@@ -96,7 +97,7 @@ export type ApplicationHistorySource = {
 type EntryBase = {
   id: string
   at: Date
-  /** Who made the change; null when the system did. */
+  /** Who made the change; null for system changes and legacy cancellations without an author. */
   author: string | null
 }
 
@@ -126,6 +127,7 @@ export type HistoryEntry =
       isCorrection: boolean
       isCancelled: boolean
     })
+  | (EntryBase & { kind: "PAYMENT_CANCELLED"; amountCzk: number })
   | (EntryBase & {
       kind: "CANCELLATION_FEE"
       change: HistoryCancellationFee["change"]
@@ -182,15 +184,25 @@ export function buildApplicationHistory(source: ApplicationHistorySource): Histo
   }
   for (const [receiptId, rows] of receipts) {
     const [first] = rows
+    const amountCzk = rows.reduce((sum, row) => sum + row.amountCzk, 0)
     entries.push({
       kind: "PAYMENT",
       id: `payment-${receiptId}`,
       at: first.createdAt,
       author: first.recordedByName,
-      amountCzk: rows.reduce((sum, row) => sum + row.amountCzk, 0),
+      amountCzk,
       isCorrection: first.correctsReceiptId !== null,
       isCancelled: first.cancelledAt !== null,
     })
+    if (first.cancelledAt !== null) {
+      entries.push({
+        kind: "PAYMENT_CANCELLED",
+        id: `payment-cancelled-${receiptId}`,
+        at: first.cancelledAt,
+        author: first.cancelledByName,
+        amountCzk,
+      })
+    }
   }
 
   for (const fee of source.cancellationFees) {

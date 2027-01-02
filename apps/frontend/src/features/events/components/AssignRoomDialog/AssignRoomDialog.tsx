@@ -28,6 +28,13 @@ export function AssignRoomDialog(props: AssignRoomDialogProps) {
     >
       <DialogContent
         closeButtonDisabled={isPending}
+        onOpenAutoFocus={(event) => {
+          // Focusing the first button would open the participant's tooltip on entry.
+          if (event.target instanceof HTMLElement) {
+            event.preventDefault()
+            event.target.focus({ preventScroll: true })
+          }
+        }}
         className={cn(
           "flex max-h-[calc(100dvh-2rem)] flex-col gap-3 overflow-hidden bg-card p-4 sm:max-h-[90dvh] sm:max-w-160 sm:gap-4 sm:p-6",
           isMove

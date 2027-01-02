@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 import type { UnassignedParticipant } from "@/features/events/api/room-assignments"
+import { ParticipantGenderIcon } from "@/features/events/components/ParticipantGenderIcon"
 import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
 import { RoomDragHandle } from "@/features/events/components/RoomDragHandle"
 import { RoomStatusIcon } from "@/features/events/components/RoomStatusIcon"
@@ -33,7 +34,7 @@ export function UnassignedRow({
   onAssign?: () => void
 }) {
   const { t } = useTranslation("events")
-  const { genderLabel, statusLabel } = useAssignmentLabels()
+  const { statusLabel } = useAssignmentLabels()
   const name = participantName(participant)
   const data: DragData = {
     applicationTermId: participant.applicationTermId,
@@ -87,8 +88,9 @@ export function UnassignedRow({
               />
             ) : null}
           </span>
-          <span className="text-sm text-muted-foreground">
-            {genderLabel(participant.gender)} · {statusLabel(participant.status)}
+          <span className="flex items-center gap-1 text-sm text-muted-foreground">
+            <ParticipantGenderIcon gender={participant.gender} />
+            {statusLabel(participant.status)}
           </span>
         </div>
       </div>

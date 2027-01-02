@@ -405,7 +405,7 @@ export class PaymentsRepository {
     const paidBefore = await this.confirmedTermBalances(tx, applicationId)
     await tx.payment.updateMany({
       where,
-      data: { cancelledAt: new Date() },
+      data: { cancelledAt: new Date(), cancelledById: input.recordedById },
     })
     await this.createReceipt(tx, { ...input, correctsReceiptId: receiptId })
     const debt = await this.createdDebt(tx, applicationId, paidBefore)
@@ -673,6 +673,7 @@ export class PaymentsRepository {
     applicationId: string,
     organizationId: string,
     receiptId: string,
+    cancelledById: string,
   ): Promise<PaymentDebtNotice | null> {
     const tx = prismaTransaction(transaction)
 
@@ -746,7 +747,10 @@ export class PaymentsRepository {
       where,
       select: { applicationTermId: true, amountCzk: true },
     })
-    const result = await tx.payment.updateMany({ where, data: { cancelledAt: new Date() } })
+    const result = await tx.payment.updateMany({
+      where,
+      data: { cancelledAt: new Date(), cancelledById },
+    })
     if (!result.count) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     await this.notifications.notifyPayment(tx, {
       applicationId,

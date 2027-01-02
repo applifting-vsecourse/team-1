@@ -51,13 +51,16 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
       ) : (
         <ChangeRequestList
           requests={query.data}
-          onReview={review.open}
+          onReview={(item) => {
+            if (item.kind === "TERMS" && item.requestedTermIds.length) void occupancy.refetch()
+            review.open(item)
+          }}
         />
       )}
       <ChangeRequestReviewDialog
         eventId={eventId}
         review={review}
-        occupancy={occupancy.data?.terms}
+        occupancy={occupancy}
         isRefreshing={query.isFetching || occupancy.isFetching}
         onRefresh={() => void refresh()}
       />

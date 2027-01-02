@@ -23,7 +23,7 @@ export function GenderField({ index }: { index: number }) {
       name={`participants.${index}.gender`}
       render={({ field }) => (
         <FormItem>
-          <div className="flex h-5 items-center gap-1">
+          <div className="flex items-center gap-1">
             <FormLabel>{t("form.gender")}</FormLabel>
             <GenderHelp index={index} />
           </div>

@@ -1,9 +1,10 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import { applicationKeys } from "@/lib/queryKeys"
+import { apiError } from "@/test/api-error"
 import { renderTestRoute } from "@/test/render-test-route"
 
 import { ChangeRequestsPanel } from "@/features/event-overview/components/ChangeRequestsPanel/ChangeRequestsPanel"
@@ -47,56 +48,44 @@ const healthRequest = {
   requestedHealthNote: "Astma, alergie",
 }
 
+const occupancy = (free: number) => ({
+  eventId: "e1",
+  terms: [
+    {
+      ...request.terms[1],
+      roomMode: "GENDERED",
+      roomCount: 1,
+      capacity: 2,
+      confirmed: 2 - free,
+      free,
+      waitlisted: 0,
+      byGender: {
+        FEMALE: { capacity: 0, confirmed: 0, free: 0, waitlisted: 0 },
+        MALE: { capacity: 2, confirmed: 2 - free, free, waitlisted: 0 },
+      },
+    },
+  ],
+})
+const readOccupancy = vi.fn<() => Promise<unknown>>()
+
 beforeEach(() => {
   get.mockReset()
   patch.mockReset()
+  readOccupancy.mockReset().mockResolvedValue(occupancy(1))
   get.mockImplementation((path: string) => ({
-    json: () =>
-      Promise.resolve(
-        path.endsWith("occupancy")
-          ? {
-              eventId: "e1",
-              terms: [
-                {
-                  id: "t2",
-                  name: "Second",
-                  startsOn: "2027-07-19",
-                  endsOn: "2027-07-25",
-                  roomMode: "GENDERED",
-                  roomCount: 1,
-                  capacity: 2,
-                  confirmed: 1,
-                  free: 1,
-                  waitlisted: 0,
-                  byGender: {
-                    FEMALE: { capacity: 0, confirmed: 0, free: 0, waitlisted: 0 },
-                    MALE: { capacity: 2, confirmed: 1, free: 1, waitlisted: 0 },
-                  },
-                },
-              ],
-            }
-          : [request],
-      ),
+    json: () => (path.endsWith("occupancy") ? readOccupancy() : Promise.resolve([request])),
   }))
 })
+
+const fullMessage =
+  "This term is full, so you can’t approve the request right now. The original participation remains valid for now."
 
 describe("ChangeRequestsPanel", () => {
   it.each([
     [-5, "Over capacity: 5"],
     [0, null],
   ])("offers no free bed, not a negative count, for %i free", async (free, warning) => {
-    const answer = get.getMockImplementation() as (path: string) => { json: () => Promise<unknown> }
-    get.mockImplementation((path: string) => ({
-      json: async () => {
-        const body = await answer(path).json()
-        if (path.endsWith("occupancy")) {
-          ;(
-            body as { terms: { byGender: { MALE: { free: number } } }[] }
-          ).terms[0]!.byGender.MALE.free = free
-        }
-        return body
-      },
-    }))
+    readOccupancy.mockResolvedValue(occupancy(free))
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     renderTestRoute(
       <QueryClientProvider client={client}>
@@ -108,6 +97,11 @@ describe("ChangeRequestsPanel", () => {
     expect(await screen.findByText(/0 free beds/)).toBeInTheDocument()
     expect(screen.queryByText(/-5/)).not.toBeInTheDocument()
     const dialog = screen.getByRole("dialog")
+    expect(within(dialog).getByText(/Free beds for men in/)).toBeInTheDocument()
+    expect(within(dialog).getByText(fullMessage)).toBeInTheDocument()
+    expect(within(dialog).queryByText(/The original term is released/)).toBeNull()
+    expect(within(dialog).getByRole("button", { name: "Approve request" })).toBeDisabled()
+    expect(within(dialog).getByRole("button", { name: "Decline request" })).toBeEnabled()
     // The start of the request, which is in sight also when the dialog scrolls.
     expect(within(dialog).getByRole("heading", { name: /Adam Test/ })).toHaveFocus()
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
@@ -118,6 +112,75 @@ describe("ChangeRequestsPanel", () => {
         within(dialog).queryByRole("button", { name: /Over capacity/ }),
       ).not.toBeInTheDocument()
     }
+  })
+
+  it.each([
+    ["a cached full term", occupancy(0)],
+    ["a cached free bed", occupancy(1)],
+    ["no cached occupancy", undefined],
+  ] as const)("requires a successful retry after a failed refresh with %s", async (_, cached) => {
+    const refresh = Promise.withResolvers<unknown>()
+    if (cached) readOccupancy.mockResolvedValueOnce(cached)
+    else readOccupancy.mockRejectedValueOnce(new Error("offline"))
+    readOccupancy.mockReturnValueOnce(refresh.promise)
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    renderTestRoute(
+      <QueryClientProvider client={client}>
+        <ChangeRequestsPanel eventId="e1" />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Review request" }))
+    const dialog = within(screen.getByRole("dialog"))
+    const approve = dialog.getByRole("button", { name: "Approve request" })
+    const decline = dialog.getByRole("button", { name: "Decline request" })
+    expect(approve).toBeDisabled()
+    expect(decline).toBeDisabled()
+    expect(dialog.getByRole("status")).toBeVisible()
+    expect(dialog.queryByText(fullMessage)).not.toBeInTheDocument()
+
+    refresh.reject(new Error("offline"))
+    expect(await dialog.findByText("Capacity could not be loaded")).toBeVisible()
+    expect(dialog.queryByText(fullMessage)).not.toBeInTheDocument()
+    expect(dialog.queryByText(/free beds/i)).not.toBeInTheDocument()
+    expect(dialog.queryByText(/The original term is released/)).not.toBeInTheDocument()
+    expect(approve).toBeDisabled()
+    expect(decline).toBeDisabled()
+
+    await user.click(dialog.getByRole("button", { name: "Refresh request" }))
+    expect(await dialog.findByText(/1 free bed/)).toBeVisible()
+    expect(dialog.queryByText("Capacity could not be loaded")).not.toBeInTheDocument()
+    expect(approve).toBeEnabled()
+    expect(decline).toBeEnabled()
+    expect(patch).not.toHaveBeenCalled()
+  })
+
+  it("keeps a raced request open until a refresh finds a free bed", async () => {
+    patch.mockRejectedValueOnce(apiError("CAPACITY_EXCEEDED"))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    renderTestRoute(
+      <QueryClientProvider client={client}>
+        <ChangeRequestsPanel eventId="e1" />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("heading", { name: "Adam Test" }))
+    const approve = screen.getByRole("button", { name: "Approve request" })
+    await waitFor(() => expect(approve).toBeEnabled())
+    await user.click(approve)
+    expect(await screen.findByText(fullMessage)).toBeInTheDocument()
+    expect(screen.queryByText(/1 free bed/)).not.toBeInTheDocument()
+    expect(approve).toBeDisabled()
+    readOccupancy.mockRejectedValueOnce(new Error("offline"))
+    await user.click(screen.getByRole("button", { name: "Refresh request" }))
+    expect(await screen.findByText("Capacity could not be loaded")).toBeVisible()
+    expect(screen.queryByText(fullMessage)).not.toBeInTheDocument()
+    expect(approve).toBeDisabled()
+    await user.click(screen.getByRole("button", { name: "Refresh request" }))
+    await waitFor(() => expect(approve).toBeEnabled())
+    expect(screen.queryByText(fullMessage)).not.toBeInTheDocument()
+    await user.click(approve)
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(2))
   })
 
   it("opens the review dialog and approves the request", async () => {
@@ -147,6 +210,48 @@ describe("ChangeRequestsPanel", () => {
     })
   })
 
+  it("explains how to retry a failed capacity refresh in the open decline confirmation", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    renderTestRoute(
+      <QueryClientProvider client={client}>
+        <ChangeRequestsPanel eventId="e1" />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Review request" }))
+    await screen.findByText(/1 free bed/)
+    await user.click(screen.getByRole("button", { name: "Decline request" }))
+    const confirmation = within(screen.getByRole("dialog", { name: "Decline request" }))
+    const submit = confirmation.getByRole("button", { name: "Decline request" })
+    await user.type(confirmation.getByRole("textbox"), "Please contact us")
+    expect(submit).toBeEnabled()
+
+    const refresh = Promise.withResolvers<unknown>()
+    readOccupancy.mockReturnValueOnce(refresh.promise)
+    onTestFinished(() => focusManager.setFocused(undefined))
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+    await waitFor(() => expect(submit).toBeDisabled())
+    expect(confirmation.queryByRole("alert")).not.toBeInTheDocument()
+    refresh.reject(new Error("offline"))
+    const alert = await confirmation.findByRole("alert")
+    expect(alert).toBeVisible()
+    expect(alert).toHaveTextContent("Capacity could not be loaded")
+    expect(alert).toHaveTextContent("Select “Back to request”, then “Refresh request”.")
+    expect(submit).toBeDisabled()
+    await user.click(submit)
+    expect(patch).not.toHaveBeenCalled()
+
+    await user.click(confirmation.getByRole("button", { name: "Back to request" }))
+    await user.click(screen.getByRole("button", { name: "Refresh request" }))
+    await screen.findByText(/1 free bed/)
+    await user.click(screen.getByRole("button", { name: "Decline request" }))
+    const reopened = within(screen.getByRole("dialog", { name: "Decline request" }))
+    expect(reopened.queryByRole("alert")).not.toBeInTheDocument()
+    expect(reopened.getByRole("textbox")).toHaveValue("Please contact us")
+    expect(reopened.getByRole("button", { name: "Decline request" })).toBeEnabled()
+  })
+
   it("sends the entered rejection reason", async () => {
     let isRejected = false
     patch.mockImplementation(() => {
@@ -163,9 +268,11 @@ describe("ChangeRequestsPanel", () => {
                 rejectionReason: "Please contact us",
                 reviewedAt: "2027-07-03T13:00:00Z",
               }
-            : path.endsWith("/change-requests") && !isRejected
-              ? [request]
-              : [],
+            : path.endsWith("occupancy")
+              ? occupancy(0)
+              : !isRejected
+                ? [request]
+                : [],
         ),
     }))
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })

@@ -5,7 +5,6 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { Button } from "@/components/ui/button"
 import { DialogClose, DialogFooter } from "@/components/ui/dialog"
 
-/** Cancel / Next in the first step, Back / Create event in the second one. */
 export function NewEventFormFooter({
   step,
   isPending,

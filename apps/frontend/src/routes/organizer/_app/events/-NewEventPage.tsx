@@ -17,7 +17,8 @@ import { useCreateEvent } from "@/features/events/hooks/useCreateEvent"
  * A new event in a dialog of two steps: name, organization, venue and description, then the paid
  * modules. Terms, prices and rooms come later.
  */
-// Figma (Design system v2): #1561 Vytvořit akci: 2 kroky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-73196
+// Figma (Design system v2): Vytvořit akci · krok 1 ze 2 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-73198 (360 px: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-73403)
+// Vytvořit akci · krok 2 ze 2 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-73972 (360 px: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-74209)
 export function NewEventPage() {
   const { t } = useTranslation("events")
   const navigate = useNavigate()
@@ -42,6 +43,7 @@ export function NewEventPage() {
         showCloseButton={!create.isPending}
         aria-describedby={undefined}
         onPointerDownOutside={pressGuard.onPointerDownOutside}
+        onClickCapture={pressGuard.onClickCapture}
         className="gap-4 max-sm:p-5 sm:max-w-160 max-sm:[&_[data-slot=dialog-close]]:right-5"
       >
         <DialogHeader>

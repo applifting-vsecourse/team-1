@@ -16,7 +16,7 @@ import { NewEventDetails } from "./NewEventDetails"
 import { NewEventFormFooter } from "./NewEventFormFooter"
 import { NewEventModules } from "./NewEventModules"
 
-// Figma (Design system v2): #1561 / Vytvořit akci · krok 1 ze 2 Základní údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-73198 (360 px: 28474-73403; chybí název: 28474-73581 / 28474-73790)
+// Figma (Design system v2): Vytvořit akci · krok 1 ze 2 Základní údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-73198 (360 px: 28474-73403; chybí název: 28474-73581 / 28474-73790)
 /** Describe the event first, decide on the paid modules second; only the second step creates it. */
 export function NewEventForm({
   organizations,
