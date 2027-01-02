@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -50,6 +51,7 @@ export function ManualCapacityStep({
             key={term.id}
             variant="destructive"
           >
+            <TriangleAlert aria-hidden />
             <AlertTitle className="line-clamp-none">
               {t("manual.overCapacityTitle", { term: termTitle(term) })}
             </AlertTitle>
