@@ -1,15 +1,10 @@
-import { Link } from "@tanstack/react-router"
 import { useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
-import { ROUTES } from "@/app/routes"
-import { PendingButton } from "@/components/atoms/PendingButton"
-import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { formatCzk } from "@/lib/money"
 import { termTitle } from "@/lib/term-label"
 
-import { ManualSaveError } from "@/features/event-overview/components/ManualApplicationForm/ManualSaveError"
 import {
   manualApplicationSummary,
   type ManualApplicationFormApi,
@@ -18,18 +13,12 @@ import {
 
 export function ManualApplicationSummary({
   form,
-  eventId,
   terms,
-  isPending,
-  error,
 }: {
   form: ManualApplicationFormApi
-  eventId: string
   terms: ManualTermOption[]
-  isPending: boolean
-  error: Error | null
 }) {
-  const { t } = useTranslation(["eventOverview", "common"])
+  const { t } = useTranslation("eventOverview")
   const [firstName, lastName, statuses] = useWatch({
     control: form.control,
     name: ["firstName", "lastName", "statuses"],
@@ -62,26 +51,6 @@ export function ManualApplicationSummary({
       {chosen.some(({ status }) => status === "WAITLISTED") ? (
         <p className="text-muted-foreground">{t("manual.summaryWaitlistNote")}</p>
       ) : null}
-      <ManualSaveError error={error} />
-      <PendingButton
-        type="submit"
-        size="lg"
-        isPending={isPending}
-      >
-        {isPending ? t("state.saving", { ns: "common" }) : t("manual.create")}
-      </PendingButton>
-      <Button
-        asChild
-        variant="ghost"
-        size="lg"
-      >
-        <Link
-          to={ROUTES.organizer.eventApplications}
-          params={{ eventId }}
-        >
-          {t("manual.cancel")}
-        </Link>
-      </Button>
     </Card>
   )
 }

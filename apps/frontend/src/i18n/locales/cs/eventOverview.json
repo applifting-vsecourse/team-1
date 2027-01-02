@@ -601,6 +601,8 @@
     "selectTerms": "Vyberte alespoň jeden termín a jeho stav.",
     "statusConfirmed": "Potvrzená s dluhem",
     "statusWaitlisted": "Náhradník",
+    "stepParticipant": "Účastník a kontakt",
+    "stepTerms": "Termíny a souhrn",
     "summary": "Souhrn přihlášky",
     "summaryTerms_few": "{{count}} termíny",
     "summaryTerms_many": "{{count}} termínu",

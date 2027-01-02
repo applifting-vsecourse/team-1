@@ -601,6 +601,8 @@
     "selectTerms": "Choose at least one term and its status.",
     "statusConfirmed": "Confirmed, with a debt",
     "statusWaitlisted": "Waitlisted",
+    "stepParticipant": "Participant and contact",
+    "stepTerms": "Terms and summary",
     "summary": "Application summary",
     "summaryTerms_few": "{{count}} terms",
     "summaryTerms_many": "{{count}} terms",
