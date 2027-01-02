@@ -13,6 +13,17 @@ import { useLockedSectionPopover } from "@/features/events/hooks/useLockedSectio
 import { LockedSectionHint } from "./LockedSectionHint"
 import { ModuleOffer } from "./ModuleOffer"
 
+type Props = {
+  eventId: string
+  offer?: { event: OrganizerEvent; module: EventModule }
+  icon: LucideIcon
+  label: string
+  size: "compact" | "touch"
+  onNavigate?: () => void
+  "aria-describedby"?: string
+  endAdornment?: ReactNode
+}
+
 // Figma (Design system v2): Zamčené záložky · Přihlášky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-155496 (360 px: 28384-156326)
 // Figma (Design system v2): Zamčené záložky · Termíny · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-156739 (360 px: 28384-157580)
 export function LockedEventSection({
@@ -24,16 +35,7 @@ export function LockedEventSection({
   onNavigate,
   "aria-describedby": describedBy,
   endAdornment,
-}: {
-  eventId: string
-  offer?: { event: OrganizerEvent; module: EventModule }
-  icon: LucideIcon
-  label: string
-  size: "compact" | "touch"
-  onNavigate?: () => void
-  "aria-describedby"?: string
-  endAdornment?: ReactNode
-}) {
+}: Props) {
   const { t } = useTranslation("events")
   const titleId = useId()
   const trigger = useRef<HTMLButtonElement>(null)
@@ -52,7 +54,7 @@ export function LockedEventSection({
           type="button"
           variant="ghost"
           aria-disabled={offer ? undefined : true}
-          aria-describedby={describedBy}
+          aria-describedby={offer ? undefined : describedBy}
           aria-description={offer ? t("modules.offer.disabled") : undefined}
           className={cn(
             "w-full justify-start gap-3 text-left font-normal text-muted-foreground data-[state=open]:bg-wash",
