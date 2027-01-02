@@ -5,7 +5,6 @@ import { EmptyState } from "@/components/molecules/EmptyState"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-// Figma (Design system v2): Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-103726 (360 px: 28384-103838)
 export function NoOverviewRooms({
   isInRoomList,
   isReadOnly,
