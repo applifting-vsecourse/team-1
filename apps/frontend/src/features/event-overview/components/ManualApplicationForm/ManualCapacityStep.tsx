@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -9,9 +10,11 @@ import { termTitle } from "@/lib/term-label"
 
 import type { OccupancyFigures } from "@/features/event-overview/api/occupancy"
 import { ManualSaveError } from "@/features/event-overview/components/ManualApplicationForm/ManualSaveError"
+import { ManualStepActions } from "@/features/event-overview/components/ManualApplicationForm/ManualStepActions"
 import type { ManualTermOption } from "@/features/event-overview/lib/manual-application"
 
-/** The second step: the chosen term is full, so the organizer confirms exceeding it or goes back. */
+// Figma (Design system v2): #1562 / Potvrzení nad kapacitu / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-72547 · Mobil node-id=28474-72742
+/** Shown only when a chosen term is full: the organizer confirms exceeding it or goes back. */
 export function ManualCapacityStep({
   terms,
   figuresOf,
@@ -21,7 +24,8 @@ export function ManualCapacityStep({
   isConfirmed,
   onConfirmedChange,
   onCreate,
-  onReturn,
+  onBack,
+  onWaitlist,
 }: {
   terms: ManualTermOption[]
   figuresOf: (termId: string) => OccupancyFigures | null
@@ -32,12 +36,14 @@ export function ManualCapacityStep({
   isConfirmed: boolean
   onConfirmedChange: (isConfirmed: boolean) => void
   onCreate: () => void
-  onReturn: () => void
+  /** Back to the terms with nothing changed. */
+  onBack: () => void
+  /** Back to the terms with the participant waitlisted in the full ones. */
+  onWaitlist: () => void
 }) {
-  const { t } = useTranslation("eventOverview")
+  const { t } = useTranslation(["eventOverview", "common"])
   return (
     <>
-      <h2 className="text-2xl font-bold tracking-tight">{t("manual.overCapacity")}</h2>
       {terms.map((term) => {
         const figures = figuresOf(term.id)
         const occupied = figures ? figures.confirmed + (figures.team ?? 0) : 0
@@ -46,6 +52,7 @@ export function ManualCapacityStep({
             key={term.id}
             variant="destructive"
           >
+            <TriangleAlert aria-hidden />
             <AlertTitle className="line-clamp-none">
               {t("manual.overCapacityTitle", { term: termTitle(term) })}
             </AlertTitle>
@@ -71,22 +78,32 @@ export function ManualCapacityStep({
         <Label htmlFor="confirm-over-capacity">{t("manual.confirmOverCapacity")}</Label>
       </div>
       <ManualSaveError error={error} />
-      <PendingButton
-        isPending={isPending}
-        size="lg"
-        disabled={!isConfirmed || isPending || isRefreshing}
-        onClick={onCreate}
-      >
-        {t("manual.create")}
-      </PendingButton>
-      <Button
-        variant="ghost"
-        size="lg"
-        disabled={isPending}
-        onClick={onReturn}
-      >
-        {t("manual.returnToWaitlist")}
-      </Button>
+      <ManualStepActions>
+        <Button
+          variant="outline"
+          size="lg"
+          disabled={isPending}
+          onClick={onBack}
+        >
+          {t("dialogStep.back", { ns: "common" })}
+        </Button>
+        <Button
+          variant="outline"
+          size="lg"
+          disabled={isPending}
+          onClick={onWaitlist}
+        >
+          {t("manual.returnToWaitlist")}
+        </Button>
+        <PendingButton
+          isPending={isPending}
+          size="lg"
+          disabled={!isConfirmed || isPending || isRefreshing}
+          onClick={onCreate}
+        >
+          {t("manual.create")}
+        </PendingButton>
+      </ManualStepActions>
     </>
   )
 }

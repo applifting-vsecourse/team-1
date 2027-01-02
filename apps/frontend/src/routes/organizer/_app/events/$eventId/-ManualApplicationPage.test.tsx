@@ -39,11 +39,14 @@ const term = {
   endsOn: "2027-07-18",
   priceCzk: 4900,
 }
-async function fillForm(
-  user: ReturnType<typeof userEvent.setup>,
-  status = "Waitlisted",
-  phone = "+420 777 123 456",
-) {
+type User = ReturnType<typeof userEvent.setup>
+
+const consent = () =>
+  screen.getByRole("checkbox", { name: /Consent to the processing of personal data/ })
+const press = (user: User, name: string) => user.click(screen.getByRole("button", { name }))
+
+/** Everything of the first step except the consent. */
+async function fillParticipant(user: User, phone = "+420 777 123 456") {
   await user.type(await screen.findByLabelText("First name *"), "Eva")
   await user.type(screen.getByLabelText("Last name *"), "Novak")
   fireEvent.change(screen.getByLabelText("Date of birth *"), {
@@ -53,8 +56,24 @@ async function fillForm(
   await user.click(screen.getByRole("option", { name: "Female" }))
   if (phone) await user.type(screen.getByLabelText("Phone"), phone)
   await user.type(screen.getByLabelText("Contact e-mail *"), "eva@example.com")
-  await user.click(screen.getByRole("combobox", { name: /First/ }))
+}
+
+async function openTerms(user: User) {
+  await user.click(consent())
+  await press(user, "Next")
+  await screen.findByText("Step 2 of 2 · Terms and summary")
+}
+
+async function chooseStatus(user: User, status: string, term = /First/) {
+  await user.click(screen.getByRole("combobox", { name: term }))
   await user.click(screen.getByRole("option", { name: status }))
+}
+
+/** Both steps filled in, ready to be created. */
+async function fillForm(user: User, status = "Waitlisted", phone?: string) {
+  await fillParticipant(user, phone)
+  await openTerms(user)
+  await chooseStatus(user, status)
 }
 
 function setup(terms = [term]) {
@@ -135,30 +154,126 @@ describe("ManualApplicationPage", () => {
     expect(screen.getByLabelText("Date of birth *")).toBeInTheDocument()
   })
 
-  it("focuses the first invalid field and shows its message after a failed submit (#702)", async () => {
+  it("checks the first step on Next: focuses the first invalid field and stays (#702, #1562)", async () => {
     const user = userEvent.setup()
     setup()
-    await screen.findByLabelText("First name *")
-    await user.click(screen.getByRole("button", { name: "Create application" }))
-    const first = screen.getByLabelText("First name *")
+    const first = await screen.findByLabelText("First name *")
+    expect(screen.getByText("Step 1 of 2 · Participant and contact")).toBeInTheDocument()
+    await press(user, "Next")
     await waitFor(() => expect(first).toHaveFocus())
     expect(first).toHaveAttribute("aria-invalid", "true")
     expect(first).toHaveAccessibleDescription("Enter a first and last name.")
     expect(screen.getByLabelText("Last name *")).toHaveAttribute("aria-invalid", "true")
+    expect(screen.getByLabelText("Date of birth *")).toHaveAccessibleDescription(
+      "Enter a valid date of birth.",
+    )
+    expect(consent()).toHaveAccessibleDescription("Confirm the applicant's consent.")
+    expect(screen.getByText("Step 1 of 2 · Participant and contact")).toBeInTheDocument()
     expect(post).not.toHaveBeenCalled()
+  })
+
+  it("keeps what was filled in on Back and saves only from the second step (#1562)", async () => {
+    const user = userEvent.setup()
+    setup()
+    await fillParticipant(user)
+    await openTerms(user)
+    const step = screen.getByText("Step 2 of 2 · Terms and summary")
+    expect(step).toHaveFocus()
+    expect(screen.queryByText("Choose at least one term and its status.")).not.toBeInTheDocument()
+    expect(screen.queryByLabelText("First name *")).not.toBeInTheDocument()
+    await chooseStatus(user, "Waitlisted")
+
+    await press(user, "Back")
+    expect(screen.getByText("Step 1 of 2 · Participant and contact")).toHaveFocus()
+    expect(screen.getByLabelText("First name *")).toHaveValue("Eva")
+    expect(screen.getByLabelText("Last name *")).toHaveValue("Novak")
+    expect(screen.getByLabelText("Date of birth *")).toHaveValue("15/05/2000")
+    expect(
+      screen.getByRole("combobox", { name: "Gender for room assignment *" }),
+    ).toHaveTextContent("Female")
+    expect(screen.getByLabelText("Phone")).toHaveValue("+420 777 123 456")
+    expect(screen.getByLabelText("Contact e-mail *")).toHaveValue("eva@example.com")
+    expect(consent()).toBeChecked()
+
+    await press(user, "Next")
+    expect(await screen.findByRole("combobox", { name: /First/ })).toHaveTextContent("Waitlisted")
+    expect(post).not.toHaveBeenCalled()
+    await press(user, "Create application")
+    expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
+    expect(post).toHaveBeenCalledTimes(1)
+  })
+
+  it("ignores the second click of a double click on the step buttons (#1562)", async () => {
+    const user = userEvent.setup()
+    setup()
+    await fillForm(user)
+    // The click lands on Cancel, which replaces Back in the first step.
+    fireEvent.click(screen.getByRole("button", { name: "Back" }), { detail: 1 })
+    fireEvent.click(screen.getByRole("link", { name: "Cancel" }), { detail: 2 })
+    expect(screen.getByLabelText("First name *")).toHaveValue("Eva")
+    fireEvent.click(screen.getByRole("button", { name: "Next" }), { detail: 1 })
+    fireEvent.click(await screen.findByRole("button", { name: "Create application" }), {
+      detail: 2,
+    })
+    expect(screen.getByText("Step 2 of 2 · Terms and summary")).toBeInTheDocument()
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it("returns from the capacity confirmation to the second step with nothing changed (#1562)", async () => {
+    const user = userEvent.setup()
+    setup()
+    await fillForm(user, "Confirmed, with a debt")
+    await press(user, "Create application")
+    expect(screen.getByRole("heading", { name: "Confirm over capacity" })).toHaveFocus()
+    expect(screen.queryByText(/Step \d of 2/)).not.toBeInTheDocument()
+
+    await press(user, "Back")
+    expect(screen.getByRole("heading", { name: "Add application" })).toHaveFocus()
+    expect(screen.getByText("Step 2 of 2 · Terms and summary")).toBeInTheDocument()
+    expect(screen.getByRole("combobox", { name: /First/ })).toHaveTextContent(
+      "Confirmed, with a debt",
+    )
+    expect(screen.getByText("Eva Novak · 1 term")).toBeInTheDocument()
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it("waitlists the participant only in the full term on the way back (#1562)", async () => {
+    const secondTerm = { ...term, id: "t2", name: "Second", priceCzk: 5600 }
+    const user = userEvent.setup()
+    setup([term, secondTerm])
+    await fillForm(user, "Confirmed, with a debt")
+    await chooseStatus(user, "Confirmed, with a debt", /Second/)
+    await press(user, "Create application")
+    await press(user, "Choose waitlisted")
+    expect(screen.getByText("Step 2 of 2 · Terms and summary")).toBeInTheDocument()
+    expect(screen.getByRole("combobox", { name: /First/ })).toHaveTextContent("Waitlisted")
+    expect(screen.getByRole("combobox", { name: /Second/ })).toHaveTextContent(
+      "Confirmed, with a debt",
+    )
+  })
+
+  it("drops a failed save's message after going back (#1562)", async () => {
+    post.mockReturnValue({ json: () => Promise.reject(new Error("Save failed")) })
+    const user = userEvent.setup()
+    setup()
+    await fillForm(user)
+    await press(user, "Create application")
+    expect(await screen.findByText("Save failed")).toBeInTheDocument()
+    await press(user, "Back")
+    await press(user, "Next")
+    await screen.findByText("Step 2 of 2 · Terms and summary")
+    expect(screen.queryByText("Save failed")).not.toBeInTheDocument()
   })
 
   it("checks the contact e-mail as the server does (FE-5)", async () => {
     const user = userEvent.setup()
     setup()
-    await fillForm(user)
+    await fillParticipant(user)
     const email = screen.getByLabelText("Contact e-mail *")
     await user.clear(email)
     await user.type(email, "eva@example.c")
-    await user.click(
-      screen.getByRole("checkbox", { name: /Consent to the processing of personal data/ }),
-    )
-    await user.click(screen.getByRole("button", { name: "Create application" }))
+    await user.click(consent())
+    await press(user, "Next")
 
     await waitFor(() => expect(email).toHaveFocus())
     expect(email).toHaveAccessibleDescription("Enter a valid e-mail address.")
@@ -168,11 +283,10 @@ describe("ManualApplicationPage", () => {
   it("summarises the selected terms and what is due (#653)", async () => {
     const user = userEvent.setup()
     setup()
-    await user.type(await screen.findByLabelText("First name *"), "Eva")
-    await user.type(screen.getByLabelText("Last name *"), "Novak")
+    await fillParticipant(user)
+    await openTerms(user)
     expect(screen.getByText("Eva Novak · 0 terms")).toBeInTheDocument()
-    await user.click(screen.getByRole("combobox", { name: /First/ }))
-    await user.click(screen.getByRole("option", { name: "Waitlisted" }))
+    await chooseStatus(user, "Waitlisted")
     expect(screen.getByText("Eva Novak · 1 term")).toBeInTheDocument()
     expect(screen.getByText("A substitute does not pay anything yet.")).toBeInTheDocument()
   })
@@ -183,17 +297,14 @@ describe("ManualApplicationPage", () => {
     await fillForm(user)
     await user.click(screen.getByRole("combobox", { name: /First/ }))
     await user.click(screen.getByRole("option", { name: "Not selected" }))
-    await user.click(
-      screen.getByRole("checkbox", { name: /Consent to the processing of personal data/ }),
-    )
-    await user.click(screen.getByRole("button", { name: "Create application" }))
+    await press(user, "Create application")
     expect(screen.getByText("Choose at least one term and its status.")).toBeInTheDocument()
     expect(post).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole("combobox", { name: /First/ }))
     await user.click(screen.getByRole("option", { name: "Waitlisted" }))
     expect(screen.queryByText("Choose at least one term and its status.")).not.toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "Create application" }))
+    await press(user, "Create application")
     expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
   })
 
@@ -227,10 +338,7 @@ describe("ManualApplicationPage", () => {
       await user.click(screen.getByRole("option", { name: "Not selected" }))
       await user.click(screen.getByRole("combobox", { name: /Second/ }))
       await user.click(screen.getByRole("option", { name: label }))
-      await user.click(
-        screen.getByRole("checkbox", { name: /Consent to the processing of personal data/ }),
-      )
-      await user.click(screen.getByRole("button", { name: "Create application" }))
+      await press(user, "Create application")
 
       expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
       expect(post).toHaveBeenCalledTimes(1)
@@ -254,24 +362,24 @@ describe("ManualApplicationPage", () => {
     async (invalidPhone) => {
       setup()
       const user = userEvent.setup()
-      await fillForm(user, "Waitlisted", invalidPhone)
+      await fillParticipant(user, invalidPhone)
 
-      await user.click(screen.getByRole("button", { name: "Create application" }))
+      await press(user, "Next")
       expect(screen.getByText("Confirm the applicant's consent.")).toBeInTheDocument()
-      expect(post).not.toHaveBeenCalled()
 
-      await user.click(
-        screen.getByRole("checkbox", { name: /Consent to the processing of personal data/ }),
-      )
-      await user.click(screen.getByRole("button", { name: "Create application" }))
-      expect(post).not.toHaveBeenCalled()
+      await user.click(consent())
+      await press(user, "Next")
       expect(
         screen.getByLabelText("Phone").parentElement?.querySelector('[role="alert"]'),
       ).not.toBeNull()
 
       await user.clear(screen.getByLabelText("Phone"))
       await user.type(screen.getByLabelText("Phone"), " +420 (777) 123-456 ")
-      await user.click(screen.getByRole("button", { name: "Create application" }))
+      await press(user, "Next")
+      await screen.findByText("Step 2 of 2 · Terms and summary")
+      await chooseStatus(user, "Waitlisted")
+      expect(post).not.toHaveBeenCalled()
+      await press(user, "Create application")
 
       expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
       expect(post).toHaveBeenCalledWith("organizer/events/e1/applications", {
@@ -295,10 +403,7 @@ describe("ManualApplicationPage", () => {
       setup()
       const user = userEvent.setup()
       await fillForm(user, "Waitlisted", emptyPhone)
-      await user.click(
-        screen.getByRole("checkbox", { name: /Consent to the processing of personal data/ }),
-      )
-      await user.click(screen.getByRole("button", { name: "Create application" }))
+      await press(user, "Create application")
 
       expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
       expect(post).toHaveBeenCalledWith("organizer/events/e1/applications", {
@@ -325,14 +430,11 @@ describe("ManualApplicationPage", () => {
     setup()
     const user = userEvent.setup()
     await fillForm(user, "Confirmed, with a debt")
-    await user.click(
-      screen.getByRole("checkbox", { name: /Consent to the processing of personal data/ }),
-    )
-    await user.click(screen.getByRole("button", { name: "Create application" }))
+    await press(user, "Create application")
     expect(screen.getByRole("heading", { name: "Confirm over capacity" })).toBeInTheDocument()
     expect(screen.getByText("Occupancy: 1/1 → 2/1")).toBeVisible()
     await user.click(screen.getByRole("checkbox", { name: "I confirm exceeding capacity" }))
-    await user.click(screen.getByRole("button", { name: "Create application" }))
+    await press(user, "Create application")
 
     const returnButton = screen.getByRole("button", { name: "Choose waitlisted" })
     expect(returnButton).toBeDisabled()
@@ -369,15 +471,12 @@ describe("ManualApplicationPage", () => {
     setup([term, ...moreTerms])
     const user = userEvent.setup()
     await fillForm(user)
-    expect(screen.getAllByRole("combobox")).toHaveLength(4)
+    expect(screen.getAllByRole("combobox")).toHaveLength(3)
     expect(screen.queryByRole("combobox", { name: /Week 6/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Show 3 more terms" }))
     await user.click(screen.getByRole("combobox", { name: /Week 6/ }))
     await user.click(screen.getByRole("option", { name: "Waitlisted" }))
-    await user.click(
-      screen.getByRole("checkbox", { name: /Consent to the processing of personal data/ }),
-    )
-    await user.click(screen.getByRole("button", { name: "Create application" }))
+    await press(user, "Create application")
     expect(await screen.findByRole("heading", { name: "Applications" })).toBeVisible()
     const [, options] = post.mock.calls[0] as [string, { json: unknown }]
     expect(options.json).toMatchObject({
@@ -439,14 +538,9 @@ describe("ManualApplicationPage", () => {
     setup()
     const user = userEvent.setup()
     await fillForm(user, "Confirmed, with a debt")
-    await user.click(
-      screen.getByRole("checkbox", { name: /Consent to the processing of personal data/ }),
-    )
-    await user.click(screen.getByRole("button", { name: "Create application" }))
+    await press(user, "Create application")
     await user.click(screen.getByRole("combobox", { name: /First/ }))
     await user.click(screen.getByRole("option", { name: "Waitlisted" }))
-    await user.click(screen.getByRole("combobox", { name: "Gender for room assignment *" }))
-    await user.click(screen.getByRole("option", { name: "Male" }))
 
     await act(async () => {
       reject(apiError("CAPACITY_EXCEEDED"))
@@ -464,7 +558,7 @@ describe("ManualApplicationPage", () => {
     })
     expect(await screen.findByText("Occupancy: 1/1 → 2/1")).toBeInTheDocument()
     await user.click(screen.getByRole("checkbox", { name: "I confirm exceeding capacity" }))
-    await user.click(screen.getByRole("button", { name: "Create application" }))
+    await press(user, "Create application")
     expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
     expect(post).toHaveBeenLastCalledWith("organizer/events/e1/applications", {
       json: {
@@ -483,13 +577,11 @@ describe("ManualApplicationPage", () => {
 
   describe("individual accommodation (#518)", () => {
     const sent = () => (post.mock.calls.at(-1)?.[1] as { json: Record<string, unknown> }).json
-    const consent = () =>
-      screen.getByRole("checkbox", { name: /Consent to the processing of personal data/ })
 
     it("shows the note only after ticking the request and sends both, trimmed", async () => {
       setup()
       const user = userEvent.setup()
-      await fillForm(user)
+      await fillParticipant(user)
       expect(screen.queryByLabelText("Note for the organizer")).not.toBeInTheDocument()
       // The organizer fills the form in themselves: the applicant hint of the public form is not shown.
       expect(screen.queryByText(/Only the event organizer will see this/)).not.toBeInTheDocument()
@@ -498,8 +590,9 @@ describe("ManualApplicationPage", () => {
         screen.getByRole("checkbox", { name: "I want to arrange the accommodation individually" }),
       )
       await user.type(screen.getByLabelText("Note for the organizer"), "  Ground floor please. ")
-      await user.click(consent())
-      await user.click(screen.getByRole("button", { name: "Create application" }))
+      await openTerms(user)
+      await chooseStatus(user, "Waitlisted")
+      await press(user, "Create application")
 
       expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
       expect(sent()).toMatchObject({
@@ -511,12 +604,13 @@ describe("ManualApplicationPage", () => {
     it("sends the request without a note as null", async () => {
       setup()
       const user = userEvent.setup()
-      await fillForm(user)
+      await fillParticipant(user)
       await user.click(
         screen.getByRole("checkbox", { name: "I want to arrange the accommodation individually" }),
       )
-      await user.click(consent())
-      await user.click(screen.getByRole("button", { name: "Create application" }))
+      await openTerms(user)
+      await chooseStatus(user, "Waitlisted")
+      await press(user, "Create application")
 
       expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
       expect(sent()).toMatchObject({
@@ -528,7 +622,7 @@ describe("ManualApplicationPage", () => {
     it("drops the note when the request is unticked again", async () => {
       setup()
       const user = userEvent.setup()
-      await fillForm(user)
+      await fillParticipant(user)
       const request = screen.getByRole("checkbox", {
         name: "I want to arrange the accommodation individually",
       })
@@ -536,8 +630,9 @@ describe("ManualApplicationPage", () => {
       await user.type(screen.getByLabelText("Note for the organizer"), "Not needed")
       await user.click(request)
       expect(screen.queryByLabelText("Note for the organizer")).not.toBeInTheDocument()
-      await user.click(consent())
-      await user.click(screen.getByRole("button", { name: "Create application" }))
+      await openTerms(user)
+      await chooseStatus(user, "Waitlisted")
+      await press(user, "Create application")
 
       expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
       expect(sent()).not.toHaveProperty("individualAccommodation")
@@ -547,7 +642,7 @@ describe("ManualApplicationPage", () => {
     it("rejects a note over 2 000 characters and sends nothing", async () => {
       setup()
       const user = userEvent.setup()
-      await fillForm(user)
+      await fillParticipant(user)
       await user.click(
         screen.getByRole("checkbox", { name: "I want to arrange the accommodation individually" }),
       )
@@ -555,7 +650,7 @@ describe("ManualApplicationPage", () => {
         target: { value: "x".repeat(2001) },
       })
       await user.click(consent())
-      await user.click(screen.getByRole("button", { name: "Create application" }))
+      await press(user, "Next")
 
       expect(screen.getByText("The note can have at most 2,000 characters.")).toBeInTheDocument()
       expect(post).not.toHaveBeenCalled()

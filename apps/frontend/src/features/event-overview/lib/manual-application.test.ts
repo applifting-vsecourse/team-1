@@ -7,6 +7,7 @@ import {
   manualFieldA11y,
   termsOverCapacity,
   toManualApplicationInput,
+  waitlistedIn,
   type ManualApplicationValues,
 } from "@/features/event-overview/lib/manual-application"
 
@@ -86,6 +87,15 @@ describe("termsOverCapacity", () => {
     const statuses = { shared: "WAITLISTED", gendered: "CONFIRMED" } as const
     expect(termsOverCapacity(terms, statuses, "FEMALE", occupancy)).toEqual([terms[1]])
     expect(termsOverCapacity(terms, statuses, "MALE", occupancy)).toEqual([])
+  })
+})
+
+describe("waitlistedIn", () => {
+  it("waitlists only the given terms", () => {
+    expect(waitlistedIn([term("a")], { a: "CONFIRMED", b: "CONFIRMED" })).toEqual({
+      a: "WAITLISTED",
+      b: "CONFIRMED",
+    })
   })
 })
 
