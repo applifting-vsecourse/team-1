@@ -32,6 +32,7 @@ const source: ApplicationHistorySource = {
       recordedByName: "Jakub Kafka",
       createdAt: day("2026-11-04"),
       cancelledAt: null,
+      cancelledByName: null,
     },
     {
       receiptId: "r1",
@@ -40,6 +41,7 @@ const source: ApplicationHistorySource = {
       recordedByName: "Jakub Kafka",
       createdAt: day("2026-11-04"),
       cancelledAt: null,
+      cancelledByName: null,
     },
     {
       receiptId: "r2",
@@ -48,6 +50,7 @@ const source: ApplicationHistorySource = {
       recordedByName: "Jakub Kafka",
       createdAt: day("2026-11-05"),
       cancelledAt: day("2026-11-06"),
+      cancelledByName: null,
     },
   ],
 }
@@ -56,6 +59,7 @@ describe("buildApplicationHistory", () => {
   it("lists creation, status changes and receipts, newest first", () => {
     const history = buildApplicationHistory(source)
     expect(history.map((entry) => entry.kind)).toEqual([
+      "PAYMENT_CANCELLED",
       "PAYMENT",
       "PAYMENT",
       "STATUS_CHANGE",
@@ -133,6 +137,44 @@ describe("buildApplicationHistory", () => {
     expect(payments).toHaveLength(2)
     const split = payments.find((entry) => entry.id === "payment-r1")
     expect(split).toMatchObject({ amountCzk: 2000, author: "Jakub Kafka", isCancelled: false })
+  })
+
+  it("shows one cancellation for a split receipt and keeps the original recording", () => {
+    const cancelledAt = day("2026-11-07")
+    const history = buildApplicationHistory({
+      ...source,
+      paymentRows: source.paymentRows
+        .filter((row) => row.receiptId === "r1")
+        .map((row) => ({ ...row, cancelledAt, cancelledByName: "Eva Malá" })),
+    })
+    expect(history.slice(0, 2)).toEqual([
+      {
+        kind: "PAYMENT_CANCELLED",
+        id: "payment-cancelled-r1",
+        at: cancelledAt,
+        author: "Eva Malá",
+        amountCzk: 2000,
+      },
+      {
+        kind: "PAYMENT",
+        id: "payment-r1",
+        at: day("2026-11-04"),
+        author: "Jakub Kafka",
+        amountCzk: 2000,
+        isCorrection: false,
+        isCancelled: true,
+      },
+    ])
+  })
+
+  it("keeps the refund sign and leaves the author unknown for a legacy cancellation", () => {
+    expect(buildApplicationHistory(source)[0]).toEqual({
+      kind: "PAYMENT_CANCELLED",
+      id: "payment-cancelled-r2",
+      at: day("2026-11-06"),
+      author: null,
+      amountCzk: -500,
+    })
   })
 
   it("marks a refund, a correction and a cancelled receipt", () => {
