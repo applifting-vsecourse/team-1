@@ -543,6 +543,7 @@
       "phone": "Telefon",
       "pronouns": "Zájmena"
     },
+    "laterCancelled": "Později zrušeno",
     "logistics": {
       "arrival": "příjezd {{value}}",
       "departure": "odjezd {{value}}",
@@ -561,10 +562,9 @@
     "no": "ne",
     "noteChanged": "Poznámka k ubytování: změněna",
     "payment": "Platba {{amount}}",
-    "refund": "Vratka {{amount}}",
     "paymentCancelled": "Zrušení platby {{amount}}",
+    "refund": "Vratka {{amount}}",
     "refundCancelled": "Zrušení vratky {{amount}}",
-    "laterCancelled": "Později zrušeno",
     "status": "{{term}}: {{from}} → {{to}}",
     "system": "Systém",
     "title": "Historie změn",
