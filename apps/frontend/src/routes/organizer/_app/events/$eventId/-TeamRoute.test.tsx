@@ -47,7 +47,11 @@ const entry = (id: string, kind: string, author: string, at: string) => ({
 // What the list answers; a test changes it to let another organizer's edit show on the next refresh.
 let listed: unknown[] = []
 
-function renderTeam(members: unknown[] = [jana], log: unknown = emptyLog) {
+function renderTeam(
+  members: unknown[] = [jana],
+  log: unknown = emptyLog,
+  mealOptionIds: string[] = [],
+) {
   listed = members
   sent.length = 0
   fetched.length = 0
@@ -69,12 +73,9 @@ function renderTeam(members: unknown[] = [jana], log: unknown = emptyLog) {
       return new Response(JSON.stringify(log), { headers: { "Content-Type": "application/json" } })
     }
     if (request.url.includes("/meals")) {
-      return new Response(
-        JSON.stringify({ mealOptionIds: [], allergies: "Ořechy", version: "v1" }),
-        {
-          headers: { "Content-Type": "application/json" },
-        },
-      )
+      return new Response(JSON.stringify({ mealOptionIds, allergies: "Ořechy", version: "v1" }), {
+        headers: { "Content-Type": "application/json" },
+      })
     }
     return new Response(JSON.stringify({ terms, members: listed }), {
       headers: { "Content-Type": "application/json" },
@@ -264,6 +265,19 @@ describe("Organizing team section", () => {
     focusManager.setFocused(true)
     expect(await within(dialog).findByDisplayValue("Ořechy")).toBeInTheDocument()
     expect(within(dialog).getByLabelText(/Phone/)).toHaveValue("+420 777 000 111")
+  })
+
+  it("keeps a meal option added after the list loaded when only the allergy is edited", async () => {
+    renderTeam([{ ...jana, hasMealRestriction: true }], emptyLog, ["new-option"])
+    await userEvent.click(await screen.findByRole("button", { name: "Edit member Jana Nováková" }))
+    await userEvent.clear(await screen.findByDisplayValue("Ořechy"))
+    await userEvent.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]?.body).toMatchObject({
+      allergies: "",
+      mealOptionIds: ["new-option"],
+      mealsVersion: "v1",
+    })
   })
 
   it("does not count saving the first restriction as viewing it", async () => {

@@ -146,13 +146,11 @@ export function TeamMemberFields({
         )
       ) : (
         <>
-          {mealOptions.length > 0 ? (
-            <TeamMealsField
-              form={form}
-              mealOptions={mealOptions}
-              isPending={isPending}
-            />
-          ) : null}
+          <TeamMealsField
+            form={form}
+            mealOptions={mealOptions}
+            isPending={isPending}
+          />
           <FormField
             control={form.control}
             name="allergies"
