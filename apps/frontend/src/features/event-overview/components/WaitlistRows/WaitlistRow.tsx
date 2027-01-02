@@ -2,17 +2,16 @@ import { Link, type LinkProps } from "@tanstack/react-router"
 import { ChevronDown, ChevronRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { formatDate } from "@/lib/date"
-import { termLine } from "@/lib/term-label"
+import { cn } from "@/lib/utils"
 
 import type { ListedApplication } from "@/features/event-overview/api/applications"
 import type { WaitlistOffer } from "@/features/event-overview/components/WaitlistRows/hooks/useWaitlistOffers"
-
-const freeBedKind = ({ list, substitute }: WaitlistOffer) =>
-  list.roomMode === "SHARED" ? "Shared" : substitute.gender === "FEMALE" ? "Female" : "Male"
+import { WaitlistOfferAction } from "@/features/event-overview/components/WaitlistRows/WaitlistOfferAction"
+import { WaitlistTermLine } from "@/features/event-overview/components/WaitlistRows/WaitlistTermLine"
+import { WaitlistTermRows } from "@/features/event-overview/components/WaitlistRows/WaitlistTermRows"
 
 export function WaitlistRow({
   row,
@@ -32,12 +31,13 @@ export function WaitlistRow({
   const waitlisted = row.terms.filter(
     (term) => term.status === "WAITLISTED" && (!termId || term.id === termId),
   )
+  const hasTermRows = waitlisted.length > 1 && offers.length > 0
   return (
     <Collapsible
       role="listitem"
       className="group relative grid gap-x-3 px-4 py-2 hover:bg-muted sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
     >
-      <div className="min-w-0 wrap-anywhere">
+      <div className={cn("min-w-0 wrap-anywhere", hasTermRows && "sm:col-span-2")}>
         <div className="flex items-center gap-1">
           <Link
             {...link}
@@ -63,17 +63,21 @@ export function WaitlistRow({
             </Button>
           </CollapsibleTrigger>
         </div>
-        {waitlisted.map((term) => (
-          <p
-            key={term.id}
-            className="text-sm text-muted-foreground"
-          >
-            {termLine(term)}
-            {term.waitlistPosition === null
-              ? ""
-              : ` · ${t("applications.waitlistedPosition", { position: term.waitlistPosition })}`}
-          </p>
-        ))}
+        {hasTermRows ? (
+          <WaitlistTermRows
+            name={name}
+            terms={waitlisted}
+            offers={offers}
+            onConfirm={onConfirm}
+          />
+        ) : (
+          waitlisted.map((term) => (
+            <WaitlistTermLine
+              key={term.id}
+              term={term}
+            />
+          ))
+        )}
         <CollapsibleContent className="relative py-1 text-sm text-muted-foreground">
           <p>
             {formatDate(row.birthDate)} ·{" "}
@@ -83,28 +87,15 @@ export function WaitlistRow({
           <p>{t("applications.receivedOn", { date: formatDate(row.submittedAt) })}</p>
         </CollapsibleContent>
       </div>
-      {offers.length > 0 && (
+      {!hasTermRows && offers.length > 0 && (
         <div className="mr-5 flex flex-col items-start gap-2 max-sm:mt-2 sm:items-end">
           {offers.map((offer) => (
-            <div
+            <WaitlistOfferAction
               key={offer.term.id}
-              className="flex flex-wrap items-center gap-2 sm:justify-end"
-            >
-              <Badge variant="success">
-                {t(`substitutes.free${freeBedKind(offer)}`, {
-                  count: offer.list.freeBeds[offer.substitute.gender],
-                })}
-              </Badge>
-              <Button
-                variant="outline"
-                size="lg"
-                className="relative"
-                aria-label={`${t("substitutes.confirm")}: ${name} · ${termLine(offer.term)}`}
-                onClick={() => onConfirm(offer)}
-              >
-                {t("substitutes.confirm")}
-              </Button>
-            </div>
+              name={name}
+              offer={offer}
+              onConfirm={onConfirm}
+            />
           ))}
         </div>
       )}
