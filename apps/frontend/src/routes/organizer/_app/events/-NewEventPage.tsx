@@ -6,6 +6,7 @@ import { ROUTES } from "@/app/routes"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { useRepeatedPressGuard } from "@/hooks/useRepeatedPressGuard"
 
 import { eventsQueryOptions } from "@/features/events/api/events"
 import { myOrganizationsQueryOptions } from "@/features/events/api/organizations"
@@ -13,15 +14,16 @@ import { NewEventForm } from "@/features/events/components/NewEventForm/NewEvent
 import { useCreateEvent } from "@/features/events/hooks/useCreateEvent"
 
 /**
- * Name, organization, venue and description of a new event in a dialog, with
- * Cancel / Create at the bottom (stacked on a phone, the primary on top). No intro text (Figma F5).
- * Terms, prices and rooms come later.
+ * A new event in a dialog of two steps: name, organization, venue and description, then the paid
+ * modules. Terms, prices and rooms come later.
  */
-// Figma (Design system v2): F5 / Dialog Vytvořit akci · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15398-322 (mobile 15398-382; error 15398-425 / 15398-489)
+// Figma (Design system v2): Vytvořit akci · krok 1 ze 2 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-73198 (360 px: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-73403)
+// Vytvořit akci · krok 2 ze 2 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-73972 (360 px: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-74209)
 export function NewEventPage() {
   const { t } = useTranslation("events")
   const navigate = useNavigate()
   const create = useCreateEvent()
+  const pressGuard = useRepeatedPressGuard()
   const organizations = useQuery(myOrganizationsQueryOptions())
   // Which organization has no event yet, so this one would be its free one (D-322).
   const events = useQuery({ ...eventsQueryOptions(), refetchOnMount: "always" })
@@ -40,7 +42,9 @@ export function NewEventPage() {
       <DialogContent
         showCloseButton={!create.isPending}
         aria-describedby={undefined}
-        className="max-h-[90dvh] overflow-y-auto sm:max-w-160"
+        onPointerDownOutside={pressGuard.onPointerDownOutside}
+        onClickCapture={pressGuard.onClickCapture}
+        className="gap-4 max-sm:p-5 sm:max-w-160 max-sm:[&_[data-slot=dialog-close]]:right-5"
       >
         <DialogHeader>
           <DialogTitle>{t("new.title")}</DialogTitle>
@@ -61,6 +65,7 @@ export function NewEventPage() {
             organizations={organizations.data}
             events={freshEvents}
             create={create}
+            onStepPress={pressGuard.remember}
           />
         ) : null}
       </DialogContent>

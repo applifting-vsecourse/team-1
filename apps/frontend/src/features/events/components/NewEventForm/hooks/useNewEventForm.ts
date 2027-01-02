@@ -42,6 +42,7 @@ export function useNewEventForm(
     },
   })
 
+  const [step, setStep] = useState<1 | 2>(1)
   const [modules, setModules] = useState(NO_OPTIONAL_MODULES)
   // Taken once: creating refetches the events, which must not turn the open dialog into a paid one.
   const [organizationsWithEvent] = useState(
@@ -52,7 +53,7 @@ export function useNewEventForm(
     organizations.some((org) => org.id === organizationId && org.firstEventEligible) &&
     !organizationsWithEvent.has(organizationId)
 
-  const onSubmit = (values: NewEventFormValues) =>
+  const createFrom = (values: NewEventFormValues) =>
     create.mutate(
       {
         organizationId: values.organizationId,
@@ -75,5 +76,16 @@ export function useNewEventForm(
       },
     )
 
-  return { form, modules, setModules, isFree, onSubmit }
+  // Every field is in the first step, so passing validation there is what opens the second one.
+  const submit = form.handleSubmit((values) => {
+    if (step === 1) setStep(2)
+    else createFrom(values)
+  })
+
+  const goBack = () => {
+    create.reset()
+    setStep(1)
+  }
+
+  return { form, step, goBack, modules, setModules, isFree, submit }
 }

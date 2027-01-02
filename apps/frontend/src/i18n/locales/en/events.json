@@ -255,6 +255,7 @@
       "description": "Event description",
       "heading": "Basic details",
       "location": "Venue",
+      "modulesStep": "Modules",
       "name": "Event name *",
       "nameRequired": "Enter the event name.",
       "organization": "Organization *",
