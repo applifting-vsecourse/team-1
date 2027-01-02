@@ -53,6 +53,7 @@ export function useEventModules(eventId: string): EventModules {
 
 const MODULE_OF_SEGMENT: Record<string, EventModule> = {
   payments: "payments",
+  "payment-history": "payments",
   economics: "economics",
   health: "documentsLogistics",
   "health-access": "documentsLogistics",

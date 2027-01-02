@@ -1,7 +1,7 @@
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus } from "@nestjs/common"
 
-/** The page and `upTo` query of an access log, checked the same for every owner of the records. */
+/** The page and `upTo` query of a log of records, checked the same everywhere. */
 export function parsePaging(
   page: number | undefined,
   upTo: unknown,

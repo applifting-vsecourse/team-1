@@ -135,7 +135,9 @@ describe("organizer edit of an application (integration)", () => {
   it("shows the change in the history of the application, with the organizer", async () => {
     const response = await get(`/organizer/applications/${applicationId}/history`)
     expect(response.status).toBe(200)
-    const entries = (await response.json()) as { kind: string; author: string; changes?: unknown }[]
+    const { items: entries } = (await response.json()) as {
+      items: { kind: string; author: string; changes?: unknown }[]
+    }
     expect(entries[0]).toMatchObject({
       kind: "EDIT",
       author: "Olga Organizátorová",

@@ -24,6 +24,7 @@ import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { ApplicationHeader } from "@/features/event-overview/components/ApplicationHeader"
 import { ParticipantDetails } from "@/features/event-overview/components/ParticipantDetails"
 import { PaymentDetail } from "@/features/event-overview/components/PaymentDetail/PaymentDetail"
+import { PaymentHistoryLog } from "@/features/event-overview/components/PaymentHistoryLog/PaymentHistoryLog"
 
 const { get, remove, post, patch, put } = vi.hoisted(() => ({
   get: vi.fn(),
@@ -174,6 +175,7 @@ const historyItems = () =>
   within(screen.getByRole("list", { name: "Payment history" })).getAllByRole("listitem")
 const historyItem = (text: RegExp) => historyItems().find((item) => text.test(item.textContent))!
 
+/** The detail together with the page its „Payment history“ link leads to: both read the same data. */
 function PaymentDetailUnderTest() {
   const query = useQuery(paymentQueryOptions("a1"))
   return (
@@ -181,12 +183,18 @@ function PaymentDetailUnderTest() {
       <ApplicationHeader query={query} />
       <PaymentDetail query={query} />
       {query.data ? (
-        <RowList>
-          <ParticipantDetails
+        <>
+          <RowList>
+            <ParticipantDetails
+              application={query.data}
+              hasIconEdit
+            />
+          </RowList>
+          <PaymentHistoryLog
             application={query.data}
-            hasIconEdit
+            subtitle={null}
           />
-        </RowList>
+        </>
       ) : null}
     </>
   )
@@ -545,8 +553,9 @@ describe("PaymentDetail", () => {
     }
     respondWith(() => application([{ ...first, paidCzk: 700 }, second], [original, replacement]))
     setup()
-    expect(await screen.findByText("Corrected · original entry")).toBeInTheDocument()
-    expect(screen.getByText("Correction")).toBeInTheDocument()
+    await screen.findByRole("list", { name: "Payment history" })
+    expect(historyItem(/Corrected · original entry/)).toHaveTextContent(/500/)
+    expect(historyItem(/Correction$|Correction12|Correction\S/)).toHaveTextContent(/700/)
     expect(
       within(screen.getByRole("list", { name: "Payment history" })).getAllByRole("button", {
         name: /^More actions/,
@@ -731,7 +740,7 @@ describe("PaymentDetail", () => {
     expect(rows[1]).toHaveTextContent(/19–25 Jul 2027/)
     expect(rows[1]).toHaveTextContent(/4,900/)
     expect(rows[2]).toHaveTextContent(/2,000/)
-    expect(rows[2]).toHaveTextContent(/Recorded by Eva · 18 May 2027/)
+    expect(rows[2]).toHaveTextContent(/18 May 2027.* · Eva$/)
   })
 
   it("shows the date and every affected term before cancelling a split receipt", async () => {

@@ -63,13 +63,16 @@ describe("organizer writes for the participant (integration)", () => {
       `/organizer/applications/${applicationId}/history`,
       organizer,
     )
-    return (await response.json()) as {
-      kind: string
-      author: string | null
-      field?: string
-      from?: string | null
-      to?: string | null
-    }[]
+    const { items } = (await response.json()) as {
+      items: {
+        kind: string
+        author: string | null
+        field?: string
+        from?: string | null
+        to?: string | null
+      }[]
+    }
+    return items
   }
 
   beforeAll(async () => {

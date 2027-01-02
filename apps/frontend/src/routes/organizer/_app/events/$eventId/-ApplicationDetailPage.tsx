@@ -124,7 +124,12 @@ export function ApplicationDetailPage({
         query={termStatuses}
         application={application}
       />
-      {modules.payments ? <PaymentDetail query={payment} /> : null}
+      {modules.payments ? (
+        <PaymentDetail
+          query={payment}
+          {...returnSearch}
+        />
+      ) : null}
       <ApplicationLogistics
         eventId={eventId}
         applicationId={applicationId}

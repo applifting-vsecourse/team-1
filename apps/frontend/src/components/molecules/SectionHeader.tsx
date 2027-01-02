@@ -1,7 +1,9 @@
-import type { ReactNode } from "react"
+import type { ReactNode, Ref } from "react"
 
 type SectionHeaderProps = {
   title: string
+  /** Makes the heading focusable, for a dialog whose trigger is gone when it closes. */
+  titleRef?: Ref<HTMLHeadingElement>
   description?: ReactNode
   /** The section's actions, e.g. the one primary button of the view. */
   actions?: ReactNode
@@ -16,7 +18,13 @@ type SectionHeaderProps = {
  * Heading of a section under a page header that already holds the `h1`
  * (an event's tabs): `h2` with optional supporting text and actions on the right.
  */
-export function SectionHeader({ title, description, actions, isTitleHidden }: SectionHeaderProps) {
+export function SectionHeader({
+  title,
+  titleRef,
+  description,
+  actions,
+  isTitleHidden,
+}: SectionHeaderProps) {
   const actionsRow = actions ? (
     <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:*:flex-1">{actions}</div>
   ) : null
@@ -40,7 +48,13 @@ export function SectionHeader({ title, description, actions, isTitleHidden }: Se
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h2 className="text-2xl font-bold">{title}</h2>
+        <h2
+          ref={titleRef}
+          tabIndex={titleRef ? -1 : undefined}
+          className="text-2xl font-bold"
+        >
+          {title}
+        </h2>
         {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       </div>
       {actionsRow}

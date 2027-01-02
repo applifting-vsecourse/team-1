@@ -14,8 +14,8 @@ export const overviewKeys = {
   applicationLists: (eventId: string) => [...all(), "applications", eventId] as const,
   applications: (eventId: string, filters: ApplicationListFilters) =>
     [...overviewKeys.applicationLists(eventId), filters] as const,
-  applicationHistory: (applicationId: string) =>
-    [...all(), "applicationHistory", applicationId] as const,
+  applicationHistory: (applicationId: string, page: number, upTo?: string) =>
+    [...all(), "applicationHistory", applicationId, page, upTo] as const,
   termStatuses: (applicationId: string) => [...all(), "termStatuses", applicationId] as const,
   termChangeOptions: (applicationId: string) =>
     [...all(), "termChangeOptions", applicationId] as const,

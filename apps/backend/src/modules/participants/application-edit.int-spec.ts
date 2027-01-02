@@ -340,8 +340,10 @@ describe("participant application edit (integration)", () => {
       headers: { Cookie: organizerCookie },
     })
     expect(organizerHistory.status).toBe(200)
-    const entries = (await organizerHistory.json()) as { kind: string; changes?: unknown }[]
-    expect(entries[0]).toMatchObject({
+    const { items } = (await organizerHistory.json()) as {
+      items: { kind: string; changes?: unknown }[]
+    }
+    expect(items[0]).toMatchObject({
       kind: "EDIT",
       changes: [{ field: "pronouns", from: null, to: lengthLimit }],
     })

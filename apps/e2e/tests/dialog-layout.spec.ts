@@ -551,9 +551,9 @@ for (const [index, width] of [360, 1280].entries()) {
     await expect(page.getByRole("heading", { name: "1 application", exact: true })).toBeVisible()
     // The phone card has no payment action: its arrow opens the detail, where the payment is recorded.
     await page.getByRole("link", { name: /^Application detail · / }).click()
-    const lineMenu = page
-      .getByRole("list", { name: "Payment history" })
-      .getByRole("button", { name: /^More actions: / })
+    await page.getByRole("link", { name: /^Payment history/ }).click()
+    await expect(page.getByRole("heading", { name: "Payment history" })).toBeVisible()
+    const lineMenu = page.getByRole("button", { name: /^More actions: Payment · / })
     await lineMenu.click()
     await page.getByRole("menuitem", { name: "Cancel record", exact: true }).click()
     const payment = page.getByRole("dialog", { name: "Cancel this payment record?" })
@@ -563,6 +563,7 @@ for (const [index, width] of [360, 1280].entries()) {
     await back.click()
     await expect(payment).toBeHidden()
     await expect(lineMenu).toBeFocused()
+    await page.getByRole("link", { name: "Back to the application" }).click()
 
     const logistics = page.getByRole("region", { name: "Logistics" })
     await logistics.getByRole("button", { name: "Edit meals for Tomáš Dvořák" }).click()

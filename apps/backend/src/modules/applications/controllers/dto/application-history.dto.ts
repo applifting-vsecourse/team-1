@@ -158,3 +158,8 @@ export class HistoryEntryDto {
     return base
   }
 }
+
+export class HistoryPageDto {
+  @ApiProperty({ description: "All entries, not only those of this page" }) total!: number
+  @ApiProperty({ type: [HistoryEntryDto], description: "Newest first" }) items!: HistoryEntryDto[]
+}

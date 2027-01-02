@@ -211,8 +211,10 @@ describe("organizers of an organization (integration)", () => {
     expect(await me(cookie)).toMatchObject({ hasLostAccess: false })
     expect((await list()).members.map(({ userId }) => userId)).not.toContain(added.userId)
     // The history keeps the name of the removed organizer.
-    const entries = (await (await request(`${history}/history`)).json()) as { author: string }[]
-    expect(entries.map(({ author }) => author)).toContain("Tomáš Beneš")
+    const { items } = (await (await request(`${history}/history`)).json()) as {
+      items: { author: string }[]
+    }
+    expect(items.map(({ author }) => author)).toContain("Tomáš Beneš")
 
     expect((await invite("renamed@example.com")).status).toBe(201)
     const again = await invitationToken("renamed@example.com")

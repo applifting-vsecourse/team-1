@@ -771,7 +771,6 @@
     "recordFor": "Record payment: {{name}}",
     "recordForTerm": "Record payment for the term",
     "recordRefundAction": "Record refund",
-    "recordedBy": "Recorded by {{name}} · {{date}}",
     "recordedToast": "Payment recorded: {{amount}}",
     "refreshHistory": "Refresh history",
     "refreshOverview": "Refresh overview",

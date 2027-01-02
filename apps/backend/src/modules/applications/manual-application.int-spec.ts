@@ -259,15 +259,18 @@ describe("organizer adds an application (US-83)", () => {
     })
     const organizer = await prisma.user.findUniqueOrThrow({ where: { id: organizerId } })
     expect(audit.status).toBe(200)
-    expect(await audit.json()).toEqual([
-      {
-        id: "created",
-        kind: "APPLICATION_CREATED",
-        createdByOrganizer: true,
-        author: organizer.name,
-        at: application.terms[0].statusChanges[0].createdAt.toISOString(),
-      },
-    ])
+    expect(await audit.json()).toEqual({
+      total: 1,
+      items: [
+        {
+          id: "created",
+          kind: "APPLICATION_CREATED",
+          createdByOrganizer: true,
+          author: organizer.name,
+          at: application.terms[0].statusChanges[0].createdAt.toISOString(),
+        },
+      ],
+    })
   })
 
   it("requires conscious confirmation over capacity and permits choosing waitlist instead", async () => {

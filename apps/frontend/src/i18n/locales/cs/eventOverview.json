@@ -771,7 +771,6 @@
     "recordFor": "Zapsat platbu: {{name}}",
     "recordForTerm": "Zapsat platbu k termínu",
     "recordRefundAction": "Zapsat vratku",
-    "recordedBy": "Zapsal(a) {{name}} · {{date}}",
     "recordedToast": "Platba zapsána: {{amount}}",
     "refreshHistory": "Obnovit historii",
     "refreshOverview": "Obnovit přehled",

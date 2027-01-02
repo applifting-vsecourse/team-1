@@ -56,6 +56,9 @@ export const ROUTES = {
     application: "/organizer/events/$eventId/applications/$applicationId",
     applicationHealth: "/organizer/events/$eventId/applications/$applicationId/health",
     applicationHealthAccess: "/organizer/events/$eventId/applications/$applicationId/health-access",
+    applicationHistory: "/organizer/events/$eventId/applications/$applicationId/history",
+    applicationPaymentHistory:
+      "/organizer/events/$eventId/applications/$applicationId/payment-history",
     applicationTransport: "/organizer/events/$eventId/applications/$applicationId/transport",
     applicationArrangements: "/organizer/events/$eventId/applications/$applicationId/arrangements",
     organizers: "/organizer/organizers",
