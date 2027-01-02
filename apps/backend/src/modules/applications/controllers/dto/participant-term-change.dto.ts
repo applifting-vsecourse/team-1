@@ -41,4 +41,12 @@ export class ImmediateTermChangeRequestDto extends ParticipantTermChangeRequestD
   @ValidateNested({ each: true })
   @Type(() => ExpectedTermOutcomeDto)
   expectedOutcomes?: ExpectedTermOutcomeDto[]
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(999)
+  @ArrayUnique((term: ExpectedTermOutcomeDto | null) => term?.termId)
+  @ValidateNested({ each: true })
+  @Type(() => ExpectedTermOutcomeDto)
+  expectedRemovedTerms?: ExpectedTermOutcomeDto[]
 }

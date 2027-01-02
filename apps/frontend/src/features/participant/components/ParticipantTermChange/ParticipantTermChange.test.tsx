@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import type { MyApplication } from "@/features/participant/api/applications"
 import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
@@ -183,7 +183,15 @@ describe("ParticipantTermChange", () => {
     },
   )
 
-  it("includes the dates of identically named terms in the cancellation menu", async () => {
+  it("distinguishes identically named terms by date even without Map.groupBy", async () => {
+    const groupBy = Object.getOwnPropertyDescriptor(Map, "groupBy")
+    if (groupBy) {
+      onTestFinished(() => {
+        Object.defineProperty(Map, "groupBy", groupBy)
+      })
+      Reflect.deleteProperty(Map, "groupBy")
+    }
+
     setup(
       [
         { ...term("t1", true), name: "Camp" },

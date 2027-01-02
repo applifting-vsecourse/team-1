@@ -5,38 +5,41 @@ import { apiErrorCode } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 import { participantKeys } from "@/lib/queryKeys"
 
-import {
-  changeParticipantTerms,
-  type ParticipantChangeOptions,
-} from "@/features/participant/api/applications"
+import { changeParticipantTerms } from "@/features/participant/api/applications"
 import { submitChangeRequest } from "@/features/participant/api/changeRequests"
 import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
 import type { ChangeMode } from "@/features/participant/components/ParticipantTermChange/lib/change-impact"
+import type { termSelection } from "@/features/participant/components/ParticipantTermChange/lib/term-selection"
 
 /** Changes the terms at once, or files a request when the organizer has to approve it. */
 export function useChangeTerms({
   applicationId,
   mode,
   isImmediate,
-  selectedIds,
-  currentIds,
-  target,
+  selection,
   onSaved,
 }: {
   applicationId: string
   mode: ChangeMode
   isImmediate: boolean
-  selectedIds: string[]
-  currentIds: string[]
-  target: ParticipantChangeOptions["terms"][number] | undefined
+  selection: ReturnType<typeof termSelection>
   onSaved: () => void
 }) {
   const { t } = useTranslation("participant")
   const client = useQueryClient()
   return useMutation({
     mutationFn: async () => {
+      const { selectedIds, currentIds, target, removedStatuses } = selection
       if (isImmediate) {
-        await changeParticipantTerms(applicationId, selectedIds, currentIds, target)
+        await changeParticipantTerms(applicationId, {
+          termIds: selectedIds,
+          expectedCurrentTermIds: currentIds,
+          expectedOutcomes:
+            mode === "change" && target?.statusAfterChange
+              ? [{ termId: target.id, status: target.statusAfterChange }]
+              : undefined,
+          expectedRemovedTerms: mode === "change" ? removedStatuses : undefined,
+        })
         return false
       }
       await submitChangeRequest(applicationId, selectedIds, currentIds)
@@ -44,12 +47,8 @@ export function useChangeTerms({
     },
     onError: async (error) => {
       const code = apiErrorCode(error)
-      if (code === "TERM_SELECTION_CHANGED") {
+      if (code === "TERM_SELECTION_CHANGED" || code === "TERM_CHANGE_OUTCOME_CHANGED") {
         await client.invalidateQueries({ queryKey: participantKeys.application(applicationId) })
-      } else if (code === "TERM_CHANGE_OUTCOME_CHANGED") {
-        await client.invalidateQueries({
-          queryKey: participantApplicationKeys.changeOptions(applicationId),
-        })
       }
     },
     onSuccess: async (isRequest) => {

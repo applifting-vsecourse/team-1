@@ -51,12 +51,6 @@ export class ParticipantTermChangeController {
     @Param("applicationId") applicationId: string,
     @Body() body: ImmediateTermChangeRequestDto,
   ): Promise<ParticipantTermChangeResult> {
-    return this.statuses.changeByParticipant(
-      user,
-      applicationId,
-      body.termIds,
-      body.expectedOutcomes ?? [],
-      body.expectedCurrentTermIds,
-    )
+    return this.statuses.changeByParticipant(user, applicationId, body)
   }
 }

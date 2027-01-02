@@ -36,6 +36,7 @@ import {
   participantChangeAllowed,
   ParticipantChangeOptions,
   ParticipantTermChangeResult,
+  TermChangeState,
 } from "@/modules/applications/domain/participant-term-change"
 import {
   computePayableAmount,
@@ -96,7 +97,7 @@ type ChangeTermsInput = {
   applicationId: string
   selectedIds: string[]
   checkCurrent?: (currentIds: string[]) => void
-  checkOutcomes?: (evaluated: EvaluatedTerm[]) => void
+  checkOutcomes?: (state: TermChangeState) => void
   approvedRequest?: { id: string; reviewerId: string }
   organizer?: {
     actorId: string
@@ -335,7 +336,7 @@ export class TermStatusRepository {
     applicationId: string,
     selectedIds: string[],
     checkCurrent: (currentIds: string[]) => void,
-    checkOutcomes: (evaluated: EvaluatedTerm[]) => void,
+    checkOutcomes: (state: TermChangeState) => void,
     fillFreedBeds: FillFreedBeds,
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
@@ -769,7 +770,7 @@ export class TermStatusRepository {
           )
         }
       }
-      checkOutcomes?.(evaluated)
+      checkOutcomes?.({ added: evaluated, removed })
 
       for (const row of removed) {
         await tx.applicationTerm.update({

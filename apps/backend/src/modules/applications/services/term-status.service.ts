@@ -5,9 +5,9 @@ import { WithdrawalImpact } from "@/modules/applications/domain/organizer-withdr
 import {
   matchesTermChangePreview,
   ParticipantChangeOptions,
+  ParticipantTermChange,
   ParticipantTermChangeResult,
   ParticipantTermOption,
-  TermChangeOutcome,
 } from "@/modules/applications/domain/participant-term-change"
 import {
   applicationDecisionEmail,
@@ -125,17 +125,15 @@ export class TermStatusService {
   async changeByParticipant(
     user: Identity,
     applicationId: string,
-    termIds: string[],
-    expectedOutcomes: TermChangeOutcome[],
-    expectedCurrentTermIds?: string[],
+    preview: ParticipantTermChange,
   ): Promise<ParticipantTermChangeResult> {
     const change = await this.repository.changeParticipantTerms(
       user.id,
       applicationId,
-      termIds,
-      checkCurrentTerms(expectedCurrentTermIds),
-      (evaluated) => {
-        if (!matchesTermChangePreview(expectedOutcomes, evaluated)) {
+      preview.termIds,
+      checkCurrentTerms(preview.expectedCurrentTermIds),
+      (state) => {
+        if (!matchesTermChangePreview(preview, state)) {
           throw new AppException(HttpStatus.CONFLICT, "TERM_CHANGE_OUTCOME_CHANGED")
         }
       },

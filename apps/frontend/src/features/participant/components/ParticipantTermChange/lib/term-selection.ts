@@ -41,9 +41,11 @@ export function termSelection({
       : source
         ? [source]
         : []
-  const hasRemovedBed = removed.some((term) =>
-    application.terms.some((item) => item.termId === term.id && item.status === "CONFIRMED"),
-  )
+  const removedStatuses = application.terms.flatMap(({ termId, status }) => {
+    if (status === "CANCELLED" || status === "ARCHIVED") return []
+    return removed.some(({ id }) => id === termId) ? [{ termId, status }] : []
+  })
+  const hasRemovedBed = removedStatuses.some(({ status }) => status === "CONFIRMED")
   const kept = active.filter((term) => !removed.includes(term))
   const selectedIds = [
     ...archivedIds,
@@ -63,6 +65,7 @@ export function termSelection({
     source,
     target,
     removed,
+    removedStatuses,
     hasRemovedBed,
     hasPaid,
     currentIds: [...archivedIds, ...active.map((term) => term.id)],

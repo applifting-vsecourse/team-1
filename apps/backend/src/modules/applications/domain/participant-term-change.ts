@@ -30,16 +30,38 @@ export type ParticipantChangeOptions = {
   terms: ParticipantTermOption[]
 }
 
-export type TermChangeOutcome = Pick<EvaluatedTerm, "termId" | "status">
+type TermChangeOutcome = Pick<EvaluatedTerm, "termId" | "status">
+type TermStatusSnapshot = { termId: string; status: ApplicationTermStatus }
+
+export type ParticipantTermChange = {
+  termIds: string[]
+  expectedCurrentTermIds?: string[]
+  expectedOutcomes?: TermChangeOutcome[]
+  expectedRemovedTerms?: TermChangeOutcome[]
+}
+
+export type TermChangeState = {
+  added: readonly TermChangeOutcome[]
+  removed: readonly TermStatusSnapshot[]
+}
 
 export function matchesTermChangePreview(
+  preview: Pick<ParticipantTermChange, "expectedOutcomes" | "expectedRemovedTerms">,
+  { added, removed }: TermChangeState,
+): boolean {
+  if (!matchesTermStatuses(preview.expectedOutcomes ?? [], added)) return false
+  // A standalone cancellation has no replacement preview. A swap must match both sides.
+  return added.length === 0 || matchesTermStatuses(preview.expectedRemovedTerms ?? [], removed)
+}
+
+function matchesTermStatuses(
   expected: readonly TermChangeOutcome[],
-  evaluated: readonly TermChangeOutcome[],
+  actual: readonly TermStatusSnapshot[],
 ): boolean {
   const byTerm = new Map(expected.map(({ termId, status }) => [termId, status]))
   return (
-    expected.length === evaluated.length &&
-    evaluated.every(({ termId, status }) => byTerm.get(termId) === status)
+    expected.length === actual.length &&
+    actual.every(({ termId, status }) => byTerm.get(termId) === status)
   )
 }
 

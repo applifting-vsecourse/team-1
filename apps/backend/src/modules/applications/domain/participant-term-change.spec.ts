@@ -25,18 +25,39 @@ describe("participant change approval boundary (Prague calendar day)", () => {
 describe("matching a term change preview", () => {
   const first = { termId: "t1", status: "CONFIRMED" } as const
   const second = { termId: "t2", status: "WAITLISTED" } as const
+  const preview = { expectedOutcomes: [second], expectedRemovedTerms: [first] }
+  const state = { added: [second], removed: [first] }
 
   it("matches the outcome of each new term independently of order", () => {
-    expect(matchesTermChangePreview([first, second], [second, first])).toBe(true)
-    expect(matchesTermChangePreview([], [])).toBe(true)
+    const addition = { expectedOutcomes: [first, second] }
+    expect(matchesTermChangePreview(addition, { added: [second, first], removed: [] })).toBe(true)
+    expect(matchesTermChangePreview(preview, state)).toBe(true)
+  })
+
+  it("allows a standalone cancellation without a replacement preview", () => {
+    expect(matchesTermChangePreview({}, { added: [], removed: [first] })).toBe(true)
   })
 
   it("rejects a missing, extra or changed outcome in either direction", () => {
-    expect(matchesTermChangePreview([], [first])).toBe(false)
-    expect(matchesTermChangePreview([first], [])).toBe(false)
-    expect(matchesTermChangePreview([first], [{ ...first, termId: "t2" }])).toBe(false)
-    expect(matchesTermChangePreview([first], [{ ...first, status: "WAITLISTED" }])).toBe(false)
-    expect(matchesTermChangePreview([second], [{ ...second, status: "CONFIRMED" }])).toBe(false)
+    const confirmed = { ...second, status: "CONFIRMED" } as const
+    const other = { ...second, termId: "t3" }
+    expect(matchesTermChangePreview({ expectedRemovedTerms: [first] }, state)).toBe(false)
+    expect(matchesTermChangePreview(preview, { ...state, added: [] })).toBe(false)
+    expect(matchesTermChangePreview(preview, { ...state, added: [other] })).toBe(false)
+    expect(matchesTermChangePreview(preview, { ...state, added: [confirmed] })).toBe(false)
+    expect(matchesTermChangePreview({ ...preview, expectedOutcomes: [confirmed] }, state)).toBe(
+      false,
+    )
+  })
+
+  it("checks the original status even if the destination is unchanged", () => {
+    const waiting = { ...first, status: "WAITLISTED" } as const
+    const pending = { ...first, status: "TO_EVALUATE" } as const
+    expect(matchesTermChangePreview({ expectedOutcomes: [second] }, state)).toBe(false)
+    expect(matchesTermChangePreview(preview, { ...state, removed: [waiting] })).toBe(false)
+    expect(matchesTermChangePreview({ ...preview, expectedRemovedTerms: [pending] }, state)).toBe(
+      false,
+    )
   })
 })
 

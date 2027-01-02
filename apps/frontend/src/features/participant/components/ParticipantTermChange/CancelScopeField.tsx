@@ -24,7 +24,11 @@ export function CancelScopeField({
 }) {
   const { t } = useTranslation("participant")
   if (active.length === 0 || value === undefined) return null
-  const byName = Map.groupBy(active, termName)
+  const nameCounts = new Map<string | null, number>()
+  for (const term of active) {
+    const name = termName(term)
+    nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1)
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -48,7 +52,7 @@ export function CancelScopeField({
               className="wrap-anywhere"
             >
               {t("change.onlyTerm", {
-                term: byName.get(termName(term))?.length === 1 ? termTitle(term) : termLine(term),
+                term: nameCounts.get(termName(term)) === 1 ? termTitle(term) : termLine(term),
               })}
             </SelectItem>
           ))}

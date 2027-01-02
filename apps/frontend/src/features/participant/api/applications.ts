@@ -197,19 +197,24 @@ const termChangeResultSchema = z.object({
   addedTerms: z.array(z.object({ termId: z.string(), owedCzk: z.number().int() })),
 })
 
+type TermChangeStatus = {
+  termId: string
+  status: NonNullable<ParticipantChangeOptions["terms"][number]["statusAfterChange"]>
+}
+
 export async function changeParticipantTerms(
   id: string,
-  termIds: string[],
-  expectedCurrentTermIds: string[],
-  target: ParticipantChangeOptions["terms"][number] | undefined,
+  change: {
+    termIds: string[]
+    expectedCurrentTermIds: string[]
+    expectedOutcomes?: TermChangeStatus[]
+    expectedRemovedTerms?: TermChangeStatus[]
+  },
 ) {
-  const expectedOutcomes = target?.statusAfterChange
-    ? [{ termId: target.id, status: target.statusAfterChange }]
-    : undefined
   return termChangeResultSchema.parse(
     await api
       .put(`participant/applications/${encodeURIComponent(id)}/terms`, {
-        json: { termIds, expectedCurrentTermIds, expectedOutcomes },
+        json: change,
       })
       .json(),
   )

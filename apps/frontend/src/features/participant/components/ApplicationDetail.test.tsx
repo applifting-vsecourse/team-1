@@ -417,12 +417,53 @@ describe("ApplicationDetail", () => {
       json: {
         termIds: ["t2"],
         expectedCurrentTermIds: ["t1"],
+        expectedRemovedTerms: [{ termId: "t1", status: "CONFIRMED" }],
         expectedOutcomes: [{ termId: "t2", status: "CONFIRMED" }],
       },
     })
     await waitFor(() => expect(notify.success).toHaveBeenCalledWith("Term changed"))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(screen.queryByRole("heading", { name: "Term changed" })).not.toBeInTheDocument()
+  })
+
+  it("warns before releasing a bed confirmed while the change dialog was open", async () => {
+    const user = userEvent.setup()
+    const data = application({
+      terms: [{ ...confirmed, status: "WAITLISTED" }],
+      paymentDetails: null,
+    })
+    renderDetail(data)
+    await user.click(await screen.findByRole("button", { name: "Change terms" }))
+    expect(await screen.findByText("Your place will be confirmed.")).toBeVisible()
+    expect(screen.queryByText(/This cannot be undone/)).toBeNull()
+    const confirm = screen.getByRole("button", { name: "Confirm change" })
+
+    data.terms = [confirmed]
+    const conflict = Object.assign(new Error("The outcome has changed."), {
+      code: "TERM_CHANGE_OUTCOME_CHANGED",
+    })
+    put.mockReturnValueOnce({ json: () => Promise.reject(conflict) })
+    put.mockReturnValueOnce({
+      json: () => Promise.resolve({ addedTerms: [{ termId: "t2", owedCzk: 4900 }] }),
+    })
+    await user.click(confirm)
+    expect(await screen.findByText("The outcome has changed.")).toBeVisible()
+    expect(screen.getByText(/This cannot be undone/)).toBeVisible()
+    expect(put).toHaveBeenCalledTimes(1)
+    expect(notify.success).not.toHaveBeenCalled()
+    const payload = (status: string) => ({
+      json: {
+        termIds: ["t2"],
+        expectedCurrentTermIds: ["t1"],
+        expectedRemovedTerms: [{ termId: "t1", status }],
+        expectedOutcomes: [{ termId: "t2", status: "CONFIRMED" }],
+      },
+    })
+    expect(put).toHaveBeenCalledWith("participant/applications/a1/terms", payload("WAITLISTED"))
+
+    await user.click(confirm)
+    expect(put).toHaveBeenLastCalledWith("participant/applications/a1/terms", payload("CONFIRMED"))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
   })
 
   it("refreshes a stale outcome and waits for confirmation before trying again", async () => {
@@ -453,6 +494,7 @@ describe("ApplicationDetail", () => {
       json: {
         termIds: ["t2"],
         expectedCurrentTermIds: ["t1"],
+        expectedRemovedTerms: [{ termId: "t1", status: "CONFIRMED" }],
         expectedOutcomes: [{ termId: "t2", status: "WAITLISTED" }],
       },
     })

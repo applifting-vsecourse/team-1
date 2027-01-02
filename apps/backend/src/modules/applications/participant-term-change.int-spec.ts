@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { EvaluationStatus } from "@/modules/applications/domain/evaluation"
+import { ParticipantTermChange } from "@/modules/applications/domain/participant-term-change"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
@@ -18,14 +20,21 @@ describe("participant changes before cancellation starts (integration)", () => {
   const change = (
     termIds: string[],
     id = applicationId,
-    expectedOutcomes?: { termId: string; status: string }[],
-    expectedCurrentTermIds?: string[],
+    preview?: Omit<ParticipantTermChange, "termIds">,
   ): Promise<Response> =>
     fetch(api(`/participant/applications/${id}/terms`), {
       method: "PUT",
       headers: { Cookie: cookie, "Content-Type": "application/json" },
-      body: JSON.stringify({ termIds, expectedOutcomes, expectedCurrentTermIds }),
+      body: JSON.stringify({ termIds, ...preview }),
     })
+  const replacementPreview = (
+    target: EvaluationStatus,
+    source: EvaluationStatus = "CONFIRMED",
+  ) => ({
+    expectedCurrentTermIds: [firstId],
+    expectedOutcomes: [{ termId: secondId, status: target }],
+    expectedRemovedTerms: [{ termId: firstId, status: source }],
+  })
   const requestChange = (
     termIds: string[],
     id = applicationId,
@@ -230,7 +239,7 @@ describe("participant changes before cancellation starts (integration)", () => {
       try {
         const response = approval
           ? await requestChange([], id, [firstId])
-          : await change([], id, [], [firstId])
+          : await change([], id, { expectedCurrentTermIds: [firstId] })
         expect(response.status).toBe(409)
         expect(await response.json()).toMatchObject({ code: "TERM_SELECTION_CHANGED" })
         expect(await prisma.changeRequest.count({ where: { applicationId: id } })).toBe(0)
@@ -246,6 +255,42 @@ describe("participant changes before cancellation starts (integration)", () => {
       }
     },
   )
+
+  it("keeps a newly confirmed source until the participant reconfirms the bed release", async () => {
+    const { organizationId } = await prisma.event.findUniqueOrThrow({ where: { id: eventId } })
+    const id = await createUnpaidApplication(organizationId, firstId)
+    const where = { applicationId_termId: { applicationId: id, termId: firstId } }
+    try {
+      await prisma.applicationTerm.update({ where, data: { status: "WAITLISTED" } })
+      const preview = await (await options(id)).json()
+      expect(preview.terms).toContainEqual(
+        expect.objectContaining({ id: secondId, statusAfterChange: "CONFIRMED" }),
+      )
+      await prisma.applicationTerm.update({ where, data: { status: "CONFIRMED" } })
+      const missingSource = await change([secondId], id, {
+        expectedCurrentTermIds: [firstId],
+        expectedOutcomes: [{ termId: secondId, status: "CONFIRMED" }],
+      })
+      expect(missingSource.status).toBe(409)
+      const stale = await change([secondId], id, replacementPreview("CONFIRMED", "WAITLISTED"))
+      expect(stale.status).toBe(409)
+      expect(await stale.json()).toMatchObject({ code: "TERM_CHANGE_OUTCOME_CHANGED" })
+      expect(
+        await prisma.applicationTerm.findMany({
+          where: { applicationId: id },
+          select: { termId: true, status: true },
+        }),
+      ).toEqual([{ termId: firstId, status: "CONFIRMED" }])
+
+      const confirmed = await change([secondId], id, replacementPreview("CONFIRMED"))
+      expect(confirmed.status).toBe(200)
+      expect(await prisma.applicationTerm.findUniqueOrThrow({ where })).toMatchObject({
+        status: "CANCELLED",
+      })
+    } finally {
+      await prisma.application.delete({ where: { id } })
+    }
+  })
 
   it("without a date immediately replaces terms, records the cancellation and keeps the payment", async () => {
     expect(await (await options()).json()).toMatchObject({
@@ -275,9 +320,7 @@ describe("participant changes before cancellation starts (integration)", () => {
     const unconfirmed = await change([secondId])
     expect(unconfirmed.status).toBe(409)
     expect(await unconfirmed.json()).toMatchObject({ code: "TERM_CHANGE_OUTCOME_CHANGED" })
-    const response = await change([secondId], applicationId, [
-      { termId: secondId, status: "CONFIRMED" },
-    ])
+    const response = await change([secondId], applicationId, replacementPreview("CONFIRMED"))
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ addedTerms: [{ termId: secondId, owedCzk: 2000 }] })
     const terms = await prisma.applicationTerm.findMany({
@@ -423,7 +466,7 @@ describe("participant changes before cancellation starts (integration)", () => {
           let outcome = target.statusAfterChange
           if (fillAfterPreview) {
             await fillTarget()
-            const stale = await change([secondId], id, [{ termId: secondId, status: outcome }])
+            const stale = await change([secondId], id, replacementPreview(outcome))
             expect(stale.status).toBe(409)
             expect(await stale.json()).toMatchObject({ code: "TERM_CHANGE_OUTCOME_CHANGED" })
             expect(
@@ -438,7 +481,7 @@ describe("participant changes before cancellation starts (integration)", () => {
             ).statusAfterChange
             expect(outcome).toBe("WAITLISTED")
           }
-          const response = await change([secondId], id, [{ termId: secondId, status: outcome }])
+          const response = await change([secondId], id, replacementPreview(outcome))
           expect(response.status).toBe(200)
           expect(await response.json()).toEqual({
             addedTerms: [{ termId: secondId, owedCzk: owed }],

@@ -41,9 +41,7 @@ export function ParticipantTermChange({
     applicationId: application.id,
     mode,
     isImmediate,
-    selectedIds: selection.selectedIds,
-    currentIds: selection.currentIds,
-    target: mode === "change" ? selection.target : undefined,
+    selection,
     onSaved: onClose,
   })
 
