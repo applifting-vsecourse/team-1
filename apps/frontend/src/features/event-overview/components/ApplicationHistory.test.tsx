@@ -118,9 +118,30 @@ describe("ApplicationHistory", () => {
     expect(get).toHaveBeenCalledWith("organizer/applications/a1/history")
     expect(items[0]).toHaveTextContent(/^Refund.* · Jakub Kafka$/)
     expect(items[1]).toHaveTextContent("Payment +CZK 2,000")
-    expect(items[1]).toHaveTextContent("Cancelled")
+    expect(items[1]).toHaveTextContent("Later cancelled")
     expect(items[2]).toHaveTextContent(/^Letní týden: Awaiting evaluation → Confirmed.* · System$/)
     expect(items[3]).toHaveTextContent(/^Application created.* · jana@example\.cz$/)
+  })
+
+  it("distinguishes the cancellation author from the recorder and omits unknown authors", async () => {
+    const at = "2026-11-06T09:00:00Z"
+    get.mockReturnValue({
+      json: () =>
+        Promise.resolve([
+          { id: "cancel-r1", kind: "PAYMENT_CANCELLED", at, author: "Eva Malá", amountCzk: 2000 },
+          entries[1],
+          { id: "cancel-r0", kind: "PAYMENT_CANCELLED", at, author: null, amountCzk: -500 },
+        ]),
+    })
+    setup()
+
+    const [cancel, record, legacy] = within(await openedList()).getAllByRole("listitem")
+    expect(cancel).toHaveTextContent("Payment cancelled +CZK 2,000")
+    expect(cancel).toHaveTextContent(`${formatDateTime(at)} · Eva Malá`)
+    expect(record).toHaveTextContent(`${formatDateTime(entries[1].at)} · Jakub Kafka`)
+    expect(legacy).toHaveTextContent(/^Refund cancelled.*500/)
+    expect(legacy).toHaveTextContent(formatDateTime(at))
+    expect(legacy).not.toHaveTextContent("System")
   })
 
   it("shows the organizer and time for manual creation and later status changes", async () => {
