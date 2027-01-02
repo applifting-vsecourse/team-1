@@ -1,4 +1,9 @@
-import { PaymentApplication, paymentSummary, PaymentTerm } from "@/modules/payments/domain/payment"
+import {
+  nextReminderAttemptInMs,
+  PaymentApplication,
+  paymentSummary,
+  PaymentTerm,
+} from "@/modules/payments/domain/payment"
 
 const term = (id: string, number: number, priceCzk: number, paidCzk: number): PaymentTerm => ({
   applicationTermId: `at${number}`,
@@ -42,6 +47,7 @@ const application = (terms: PaymentTerm[]): PaymentApplication => ({
   lastName: "Test",
   individualAccommodation: false,
   accommodationRequest: null,
+  nextReminderAttemptAt: null,
   paymentReminderDisabledAt: null,
   paymentReminderDisabledByName: null,
   birthDate: new Date("2011-05-04"),
@@ -49,6 +55,13 @@ const application = (terms: PaymentTerm[]): PaymentApplication => ({
   email: "eva.mala@example.cz",
   phone: "+420777123456",
   terms,
+})
+
+it("reports the remaining wait, zero once due and null without an active reminder", () => {
+  const now = Date.now()
+  expect(nextReminderAttemptInMs(new Date(now + 60_000), now)).toBe(60_000)
+  expect(nextReminderAttemptInMs(new Date(now - 1), now)).toBe(0)
+  expect(nextReminderAttemptInMs(null, now)).toBeNull()
 })
 
 describe("paymentSummary editing", () => {
