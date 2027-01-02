@@ -4,8 +4,8 @@ import type { ApplicationChangeProps } from "@/core/email/templates/application-
 import type { ConfirmationWithdrawnProps } from "@/core/email/templates/application-change-confirmation-withdrawn"
 import type { ConfirmationApplicationProps } from "@/core/email/templates/application-confirmation"
 import {
+  ConfirmationEvent,
   SavedApplication,
-  SubmissionEvent,
 } from "@/modules/applications/domain/application-submission"
 import { buildPaymentDetails } from "@/modules/applications/domain/payment-details"
 import {
@@ -207,10 +207,7 @@ export function buildTermNoticeProps(
  * however many participants were signed up.
  */
 export function buildSubmissionConfirmation(input: {
-  event: Pick<SubmissionEvent, "name" | "organizationName" | "bankAccount" | "paymentPeriod"> & {
-    terms: (Pick<SubmissionEvent["terms"][number], "id" | "name" | "startsOn" | "endsOn"> &
-      Pick<SubmissionEvent["terms"][number], "number" | "fixedPaymentDate">)[]
-  }
+  event: ConfirmationEvent
   email: string
   locale: Locale
   mustSetPassword: boolean
@@ -242,7 +239,7 @@ export function buildSubmissionConfirmation(input: {
           eventTerms.map(({ term, eventTerm }) => ({
             termId: term.termId,
             termNumber: eventTerm.number,
-            startsOn: new Date(`${eventTerm.startsOn}T00:00:00Z`),
+            startsOn: eventTerm.startsOn,
             status: term.status,
             priceCzk: term.priceCzk,
             payments: [],

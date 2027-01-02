@@ -1,4 +1,5 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import type { Prisma } from "@/generated/prisma/client"
 import { SubmissionRecord } from "@/modules/applications/domain/submission-status"
 import {
   FIXED_PAYMENT_DATE_SELECT,
@@ -18,8 +19,18 @@ export class SubmissionStatusRepository {
    * submit stored — same event, e-mail and consent moment — in form order.
    * `null` for an unknown token; the token is the only credential.
    */
-  async findByAccessToken(accessToken: string): Promise<SubmissionRecord | null> {
-    const first = await this.prisma.application.findUnique({
+  findByAccessToken(accessToken: string): Promise<SubmissionRecord | null> {
+    // A concurrent correction can restart the payment period after its length was read.
+    return this.prisma.$transaction((tx) => this.readSubmission(tx, accessToken), {
+      isolationLevel: "RepeatableRead",
+    })
+  }
+
+  private async readSubmission(
+    tx: Prisma.TransactionClient,
+    accessToken: string,
+  ): Promise<SubmissionRecord | null> {
+    const first = await tx.application.findUnique({
       where: { accessToken },
       select: {
         eventId: true,
@@ -32,7 +43,7 @@ export class SubmissionStatusRepository {
     })
     if (!first) return null
 
-    const rows = await this.prisma.application.findMany({
+    const rows = await tx.application.findMany({
       where: { eventId: first.eventId, email: first.email, consentAt: first.consentAt },
       include: {
         terms: {

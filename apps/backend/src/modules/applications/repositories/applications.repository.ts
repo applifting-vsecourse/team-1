@@ -4,6 +4,7 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import {
+  ConfirmationEvent,
   NewApplication,
   SavedApplication,
   SubmissionEvent,
@@ -84,15 +85,19 @@ export class ApplicationsRepository {
   ): Promise<SubmissionEvent | null> {
     const event = await client.event.findUnique({
       where,
-      include: {
-        organization: { select: { name: true, bankAccount: true } },
-        paymentPeriodChanges: PAYMENT_PERIOD_SELECT.paymentPeriodChanges,
+      select: {
+        id: true,
+        organizationId: true,
+        registrationPausedAt: true,
+        evaluationModePending: true,
         terms: {
           where: { cancelledAt: null },
-          orderBy: [{ startsOn: "asc" }, { endsOn: "asc" }, { id: "asc" }],
-          include: {
+          select: {
+            id: true,
+            startsOn: true,
+            endsOn: true,
+            priceCzk: true,
             _count: { select: { rooms: true } },
-            paymentDateChanges: FIXED_PAYMENT_DATE_SELECT.paymentDateChanges,
           },
         },
       },
@@ -101,33 +106,54 @@ export class ApplicationsRepository {
     return {
       id: event.id,
       organizationId: event.organizationId,
-      organizationName: event.organization.name,
-      name: event.name,
-      bankAccount: event.paymentsEnabled ? event.organization.bankAccount : null,
-      evaluationMode: event.evaluationMode,
       termsWithoutRooms: event.terms.filter((term) => term._count.rooms === 0).length,
       evaluationModePending: event.evaluationModePending,
       registrationPaused: event.registrationPausedAt !== null,
-      paymentPeriod: toPaymentPeriod(event),
       terms: event.terms.map((term) => ({
         id: term.id,
-        name: term.name,
         startsOn: isoDate(term.startsOn),
         endsOn: isoDate(term.endsOn),
-        number: term.number,
         priceCzk: term.priceCzk,
-        fixedPaymentDate: term,
       })),
     }
   }
 
-  /** The account of the e-mail, read after the event lock so a module switched off meanwhile counts. */
-  private async bankAccountUnderLock(tx: Prisma.TransactionClient, eventId: string) {
+  private async confirmationEventUnderLock(
+    tx: Prisma.TransactionClient,
+    eventId: string,
+    organizationId: string,
+    termIds: string[],
+  ): Promise<ConfirmationEvent> {
     const event = await tx.event.findUniqueOrThrow({
-      where: { id: eventId },
-      select: { paymentsEnabled: true, organization: { select: { bankAccount: true } } },
+      where: { id: eventId, organizationId },
+      select: {
+        name: true,
+        paymentsEnabled: true,
+        organization: { select: { name: true, bankAccount: true } },
+        ...PAYMENT_PERIOD_SELECT,
+        terms: {
+          where: { id: { in: termIds } },
+          select: {
+            id: true,
+            name: true,
+            number: true,
+            startsOn: true,
+            endsOn: true,
+            ...FIXED_PAYMENT_DATE_SELECT,
+          },
+        },
+      },
     })
-    return event.paymentsEnabled ? event.organization.bankAccount : null
+    return {
+      name: event.name,
+      organizationName: event.organization.name,
+      bankAccount: event.paymentsEnabled ? event.organization.bankAccount : null,
+      paymentPeriod: toPaymentPeriod(event),
+      terms: event.terms.map(({ paymentDueOn, paymentDateChanges, ...term }) => ({
+        ...term,
+        fixedPaymentDate: { paymentDueOn, paymentDateChanges },
+      })),
+    }
   }
 
   /**
@@ -150,8 +176,7 @@ export class ApplicationsRepository {
     event: Pick<SubmissionEvent, "id" | "organizationId">,
     applications: ApplicationToSave[],
     evaluate: Evaluate,
-    /** `bankAccount` is read under the event lock: null while the event has no Platby module. */
-    confirmation: (saved: SavedApplication[], bankAccount: string | null) => QueuedEmail,
+    confirmation: (saved: SavedApplication[], current: ConfirmationEvent) => QueuedEmail,
     { organizerId, transaction }: { organizerId?: string; transaction?: Transaction } = {},
   ): Promise<SavedApplication[]> {
     const termIds = [...new Set(applications.flatMap((application) => application.termIds))]
@@ -261,11 +286,17 @@ export class ApplicationsRepository {
           submittedAt,
         })
       }
+      const current = await this.confirmationEventUnderLock(
+        tx,
+        event.id,
+        event.organizationId,
+        termIds,
+      )
       await this.emailJobs.enqueue(tx, [
         queuedEmailJob(
           { organizationId: event.organizationId, eventId: event.id, applicationId: saved[0].id },
           `submission-confirmation:${saved[0].id}`,
-          confirmation(saved, await this.bankAccountUnderLock(tx, event.id)),
+          confirmation(saved, current),
         ),
       ])
       return saved

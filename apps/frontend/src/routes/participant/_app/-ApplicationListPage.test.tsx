@@ -27,7 +27,10 @@ vi.mock("@/lib/api-client", () => ({ api: { get } }))
 const appDay = vi.hoisted(() => ({ pinned: undefined as string | undefined }))
 vi.mock("@/lib/date-input", async (importOriginal) => {
   const actual = await importOriginal<typeof DateInput>()
-  return { ...actual, todayIsoInAppZone: () => appDay.pinned ?? actual.todayIsoInAppZone() }
+  return {
+    ...actual,
+    todayIsoInAppZone: (now?: Date) => appDay.pinned ?? actual.todayIsoInAppZone(now),
+  }
 })
 
 const application = (overrides: Partial<MyApplication> = {}): MyApplication => ({
@@ -243,11 +246,12 @@ describe("ApplicationList", () => {
   })
 
   it("puts what is left to pay in one to-do card per application, with the way to the payment details", async () => {
-    respondWith([application()])
+    respondWith([unpaidApplication("a1", "2027-07-04", "2027-07-10", "2027-01-10T22:59:59.999Z")])
     renderList()
 
     const note = await screen.findByRole("note")
     expect(within(note).getByText("CZK 2,500 left to pay")).toBeVisible()
+    expect(note).toHaveTextContent("due 10 Jan 2027")
     expect(within(note).getByRole("link", { name: "Payment details" })).toHaveAttribute(
       "href",
       "/participant/applications/a1",

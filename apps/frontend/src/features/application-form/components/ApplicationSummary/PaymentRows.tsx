@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next"
 
 import { CopyButton } from "@/components/atoms/CopyButton"
 import { PaymentQrDownload } from "@/components/molecules/PaymentQrDownload"
-import { formatDate } from "@/lib/date"
+import { formatDateInAppZone } from "@/lib/date"
 import { summaryPaymentSpayd } from "@/lib/payment-qr"
 
 import type { SubmittedApplication } from "@/features/application-form/api/submissionStatus"
@@ -44,7 +44,9 @@ export function PaymentRows({
         {payment.bankAccount}
       </SummaryRow>
       {deadline ? (
-        <SummaryRow label={t("confirmation.summary.deadline")}>{formatDate(deadline)}</SummaryRow>
+        <SummaryRow label={t("confirmation.summary.deadline")}>
+          {formatDateInAppZone(deadline)}
+        </SummaryRow>
       ) : null}
       <SummaryRow label={t("confirmation.summary.qr")}>
         <PaymentQrDownload
