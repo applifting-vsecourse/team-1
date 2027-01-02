@@ -11,7 +11,7 @@ type Choice = {
   /** What the applicant picked; the first possible term stands in until then. */
   sourceId: string | undefined
   targetId: string | undefined
-  /** A term id, or `all`. */
+  /** A term id, `all`, or an empty string until the applicant chooses. */
   cancelId: string
 }
 
@@ -35,7 +35,7 @@ export function termSelection({
   const target = available.find((term) => term.id === targetId) ?? available[0]
   const removed =
     mode === "cancel"
-      ? cancelId === "all"
+      ? active.length === 1 || cancelId === "all"
         ? active
         : active.filter((term) => term.id === cancelId)
       : source

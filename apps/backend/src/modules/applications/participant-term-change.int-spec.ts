@@ -369,6 +369,9 @@ describe("participant changes before cancellation starts (integration)", () => {
           priceCzk: 2000,
           owedAfterChangeCzk: (mode === "AUTOMATIC" || approval) && !full ? 2000 : 0,
         })
+        const target = preview.terms.find((term: { id: string }) => term.id === secondId)
+        if (approval) expect(target).not.toHaveProperty("statusAfterChange")
+        else expect(target.statusAfterChange).toBe(fillAfterPreview ? "CONFIRMED" : status)
         if (fillAfterPreview) await fillTarget()
         if (approval) {
           const response = await requestChange([secondId], id)

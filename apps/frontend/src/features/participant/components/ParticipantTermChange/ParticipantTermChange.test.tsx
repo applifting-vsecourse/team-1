@@ -50,7 +50,7 @@ const withStatus = (status: string) =>
   ({ ...application, terms: [{ termId: "t1", status }] }) as unknown as MyApplication
 
 function setup(
-  terms: ReturnType<typeof term>[],
+  terms: (ReturnType<typeof term> & { statusAfterChange?: string })[],
   {
     mode = "change",
     isImmediate = false,
@@ -110,10 +110,55 @@ describe("ParticipantTermChange", () => {
     expect(await screen.findByRole("combobox", { name: "New term" })).toBeEnabled()
   })
 
+  it.each([
+    ["CONFIRMED", "Your place will be confirmed."],
+    ["WAITLISTED", "You’ll be on the waitlist. A place is not guaranteed."],
+    ["TO_EVALUATE", "Your application will await evaluation."],
+  ])("shows %s even without payments", async (statusAfterChange, message) => {
+    setup([term("t1", true), { ...term("t2", false), statusAfterChange }], {
+      isImmediate: true,
+      hasPayments: false,
+    })
+    expect(await screen.findByText(message)).toBeVisible()
+    expect(screen.getByText(/This cannot be undone/)).toBeVisible()
+  })
+
+  it("updates the outcome when another target is chosen", async () => {
+    setup(
+      [
+        term("t1", true),
+        { ...term("t2", false), statusAfterChange: "CONFIRMED" },
+        { ...term("t3", false), statusAfterChange: "WAITLISTED" },
+      ],
+      { isImmediate: true },
+    )
+    expect(await screen.findByText("Your place will be confirmed.")).toBeVisible()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole("combobox", { name: "New term" }))
+    await user.click(await screen.findByRole("option", { name: /t3/ }))
+    expect(screen.getByText(/You’ll be on the waitlist/)).toBeVisible()
+    expect(screen.queryByText("Your place will be confirmed.")).toBeNull()
+  })
+
+  it.each([
+    [true, "Confirm cancellation"],
+    [false, "Send request"],
+  ] as const)("requires a cancellation choice, immediate=%s", async (isImmediate, button) => {
+    setup([term("t1", true), term("t2", true)], { mode: "cancel", isImmediate })
+    const select = await screen.findByRole("combobox", { name: "What do you want to cancel?" })
+    expect(select).toHaveAttribute("data-placeholder")
+    expect(screen.getByRole("button", { name: button })).toBeDisabled()
+    await userEvent.click(select)
+    await userEvent.click(await screen.findByRole("option", { name: "Whole application" }))
+    expect(screen.getByRole("button", { name: button })).toBeEnabled()
+  })
+
   it("shows no payment impact when the event has no Platby module", async () => {
     setup([term("t1", true)], { mode: "cancel", isImmediate: true, hasPayments: false })
 
-    expect(await screen.findByRole("dialog")).toBeVisible()
+    expect(await screen.findByText(/t1 · /)).toBeVisible()
+    expect(screen.queryByRole("combobox")).toBeNull()
+    expect(screen.getByRole("button", { name: "Confirm cancellation" })).toBeEnabled()
     expect(screen.queryByText(/paid anything yet/)).toBeNull()
   })
 
@@ -173,7 +218,9 @@ describe("ParticipantTermChange", () => {
       })
 
       expect(await screen.findByText("What happens after you confirm")).toBeVisible()
-      expect(screen.getByText("Your original bed is released immediately.")).toBeVisible()
+      expect(
+        screen.getByText("Your original bed is released immediately. This cannot be undone."),
+      ).toBeVisible()
       expect(screen.getByText("Your payment is not moved to the new term.")).toBeVisible()
       expect(screen.getByText(/the organizer handles refunds/)).toBeVisible()
       expect(screen.getByText(/You will pay .* for the new term\./)).toHaveTextContent("CZK 5,600")

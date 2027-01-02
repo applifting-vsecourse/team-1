@@ -285,7 +285,7 @@ export class TermStatusRepository {
       termsToEvaluate,
       policy.evaluationMode,
     )
-    const owedByTerm = new Map(evaluated.map((term) => [term.termId, computeTermDue(term)]))
+    const evaluationByTerm = new Map(evaluated.map((term) => [term.termId, term]))
     return {
       canChangeImmediately,
       terms: application.event.terms
@@ -297,6 +297,7 @@ export class TermStatusRepository {
         )
         .map((term) => {
           const current = currentByTerm.get(term.id)
+          const evaluation = evaluationByTerm.get(term.id)!
           const restored = isOrganizer && current?.status === "CANCELLED" ? current : null
           return {
             id: term.id,
@@ -311,7 +312,10 @@ export class TermStatusRepository {
                     restored.payments,
                   ),
                 ])
-              : owedByTerm.get(term.id)!,
+              : computeTermDue(evaluation),
+            ...(!isOrganizer && canChangeImmediately && !active.has(term.id)
+              ? { statusAfterChange: evaluation.status }
+              : {}),
             ...cancellationPaymentImpact(
               current?.payments ?? [],
               current ?? { status: "CANCELLED", priceCzk: 0 },

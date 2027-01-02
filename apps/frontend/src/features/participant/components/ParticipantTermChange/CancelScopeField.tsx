@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { termLine } from "@/lib/term-label"
+import { termTitle } from "@/lib/term-label"
 
 import type { ParticipantChangeOptions } from "@/features/participant/api/applications"
 
@@ -23,6 +23,8 @@ export function CancelScopeField({
   onChange: (value: string) => void
 }) {
   const { t } = useTranslation("participant")
+  if (active.length <= 1) return null
+
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor="cancel-scope">{t("change.cancelScope")}</Label>
@@ -32,18 +34,19 @@ export function CancelScopeField({
       >
         <SelectTrigger
           id="cancel-scope"
-          className="w-full"
+          className="min-h-control text-left whitespace-normal *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:wrap-anywhere"
         >
-          <SelectValue />
+          <SelectValue placeholder={t("change.cancelScopeHint")} />
         </SelectTrigger>
         <SelectContent position="popper">
-          <SelectItem value="all">{t("change.allTerms", { count: active.length })}</SelectItem>
+          <SelectItem value="all">{t("change.allTerms")}</SelectItem>
           {active.map((term) => (
             <SelectItem
               key={term.id}
               value={term.id}
+              className="wrap-anywhere"
             >
-              {t("change.onlyTerm", { term: termLine(term) })}
+              {t("change.onlyTerm", { term: termTitle(term) })}
             </SelectItem>
           ))}
         </SelectContent>

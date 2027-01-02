@@ -1,6 +1,6 @@
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { canChangeImmediately } from "@/modules/events/domain/cancellation-start"
-import { ApplicationTermStatus } from "./evaluation"
+import { ApplicationTermStatus, EvaluationStatus } from "./evaluation"
 import {
   computeAmountOwed,
   computeRefundableAmount,
@@ -16,6 +16,7 @@ export type ParticipantTermOption = {
   priceCzk: number
   /** Projected debt if this term is added now, evaluated by the domain. */
   owedAfterChangeCzk: number
+  statusAfterChange?: EvaluationStatus
   paidCzk: number
   owedBeforeCancellationCzk: number
   owedAfterCancellationCzk: number

@@ -169,6 +169,7 @@ const changeOptionsSchema = z.object({
       endsOn: z.string(),
       priceCzk: z.number().int(),
       owedAfterChangeCzk: z.number().int(),
+      statusAfterChange: z.enum(["CONFIRMED", "WAITLISTED", "TO_EVALUATE"]).optional(),
       paidCzk: z.number().int(),
       owedBeforeCancellationCzk: z.number().int(),
       owedAfterCancellationCzk: z.number().int(),
@@ -184,6 +185,8 @@ export type ParticipantChangeOptions = z.infer<typeof changeOptionsSchema>
 export const participantChangeOptionsQueryOptions = (id: string) =>
   queryOptions({
     queryKey: participantApplicationKeys.changeOptions(id),
+    // The projected outcome can change between two openings of the dialog.
+    gcTime: 0,
     queryFn: async () =>
       changeOptionsSchema.parse(
         await api.get(`participant/applications/${encodeURIComponent(id)}/change-options`).json(),

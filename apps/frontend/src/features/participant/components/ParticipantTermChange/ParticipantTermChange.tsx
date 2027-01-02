@@ -82,7 +82,7 @@ export function ParticipantTermChange({
             isImmediate={isImmediate}
             isReady={!options.isPending && !options.isError}
             isPending={mutation.isPending}
-            canSubmit={selection.canSubmit}
+            canSubmit={selection.canSubmit && !options.isFetching}
             onClose={onClose}
             onSubmit={() => mutation.mutate()}
           />

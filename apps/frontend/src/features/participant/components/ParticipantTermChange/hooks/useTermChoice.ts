@@ -13,7 +13,7 @@ export function useTermChoice(application: MyApplication, mode: ChangeMode) {
   const options = useQuery(participantChangeOptionsQueryOptions(application.id))
   const [sourceId, setSourceId] = useState<string>()
   const [targetId, setTargetId] = useState<string>()
-  const [cancelId, setCancelId] = useState("all")
+  const [cancelId, setCancelId] = useState("")
 
   return {
     options,

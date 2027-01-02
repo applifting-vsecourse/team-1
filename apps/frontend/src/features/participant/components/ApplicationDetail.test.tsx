@@ -385,7 +385,7 @@ describe("ApplicationDetail", () => {
     renderDetail(application())
 
     const terms = await screen.findByRole("region", { name: "Terms" })
-    expect(within(terms).getByRole("button", { name: "Cancel participation" })).toBeVisible()
+    expect(within(terms).getByRole("button", { name: "Cancel term" })).toBeVisible()
     await user.click(await within(terms).findByRole("button", { name: "Change terms" }))
     const dialog = await screen.findByRole("dialog", { name: "Change term" })
     expect(within(dialog).getByRole("heading", { name: "Change impact" })).toBeInTheDocument()
@@ -419,7 +419,7 @@ describe("ApplicationDetail", () => {
           isImmediate,
         )
 
-        await user.click(await screen.findByRole("button", { name: "Cancel participation" }))
+        await user.click(await screen.findByRole("button", { name: "Cancel term" }))
         const dialog = await screen.findByRole("dialog")
         await within(dialog).findByRole("heading", {
           name: isImmediate ? "Cancellation impact" : "Impact after approval",
@@ -437,7 +437,7 @@ describe("ApplicationDetail", () => {
       const user = userEvent.setup()
       renderDetail(application({ terms: [confirmed, waitlisted] }), isImmediate)
 
-      await user.click(await screen.findByRole("button", { name: "Cancel participation" }))
+      await user.click(await screen.findByRole("button", { name: "Cancel term" }))
       await user.click(await screen.findByRole("combobox", { name: "What do you want to cancel?" }))
       await user.click(screen.getByRole("option", { name: /Only 2. týden/ }))
       expect(
@@ -537,7 +537,7 @@ describe("ApplicationDetail", () => {
         }),
     })
     renderDetail(application(), false)
-    await user.click(await screen.findByRole("button", { name: "Cancel participation" }))
+    await user.click(await screen.findByRole("button", { name: "Cancel term" }))
     const dialog = await screen.findByRole("dialog", { name: "Request cancellation" })
     expect(
       within(dialog).getByRole("heading", { name: "Impact after approval" }),
@@ -562,7 +562,7 @@ describe("ApplicationDetail", () => {
         paymentDetails: null,
       }),
     )
-    await user.click(await screen.findByRole("button", { name: "Cancel participation" }))
+    await user.click(await screen.findByRole("button", { name: "Cancel term" }))
     await user.click(screen.getByRole("button", { name: "Confirm cancellation" }))
     expect(put).toHaveBeenCalledWith("participant/applications/a1/terms", {
       json: { termIds: ["t1"] },
@@ -574,7 +574,7 @@ describe("ApplicationDetail", () => {
     put.mockReturnValue({ json: () => Promise.resolve({ addedTerms: [] }) })
     renderDetail(withTerms([termPayment(1, 4500, 4500, "PAID")]))
 
-    await user.click(await screen.findByRole("button", { name: "Cancel participation" }))
+    await user.click(await screen.findByRole("button", { name: "Cancel term" }))
     await user.click(screen.getByRole("combobox", { name: "What do you want to cancel?" }))
     await user.click(screen.getByRole("option", { name: /Only 1. týden/ }))
     expect(screen.getByText("You paid CZK 4,500.")).toBeInTheDocument()
@@ -588,7 +588,7 @@ describe("ApplicationDetail", () => {
   })
 
   it.each([
-    ["Cancel participation", "You haven’t paid anything yet, so there is nothing to settle."],
+    ["Cancel term", "You haven’t paid anything yet, so there is nothing to settle."],
     ["Change terms", "You haven’t paid anything yet."],
   ])("shows debt removed by %s for an unpaid confirmed term", async (open, impact) => {
     const user = userEvent.setup()

@@ -64,10 +64,14 @@ export function TermChangeBody({
           onChange={choice.setCancelId}
         />
       )}
-      {canSubmit && application.modules.payments ? (
+      {mode === "change" && canSubmit && isImmediate && selection.target?.statusAfterChange ? (
+        <p>{t(`change.outcome.${selection.target.statusAfterChange}`)}</p>
+      ) : null}
+      {canSubmit && (mode === "cancel" || application.modules.payments) ? (
         <ImpactSummary
           mode={mode}
           isImmediate={isImmediate}
+          hasPayments={application.modules.payments}
           applicationTerms={application.terms}
           removed={selection.removed}
           target={selection.target}
