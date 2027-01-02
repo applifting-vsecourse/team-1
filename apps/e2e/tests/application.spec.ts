@@ -74,6 +74,26 @@ test.describe("Application from a link", { tag: "@mobile" }, () => {
     await expect(total).toContainText("9,400")
   })
 
+  test("gender help opens even at the bottom of its touch target", async ({ page }, testInfo) => {
+    const mobile = testInfo.project.name === "mobile"
+    if (mobile) await page.setViewportSize({ width: 360, height: 800 })
+    await page.goto(SUMMER_CAMP_LINK)
+    const help = page.getByRole("button", { name: "Why do we ask about gender?" })
+    const gender = page.getByRole("combobox", { name: "Gender" })
+    await expect(help).toBeVisible()
+    if (mobile) {
+      const { width, height, y } = (await help.boundingBox())!
+      expect(width).toBeGreaterThanOrEqual(44)
+      expect(height).toBeGreaterThanOrEqual(44)
+      expect(y + height).toBeLessThanOrEqual((await gender.boundingBox())!.y)
+      await help.tap({ position: { x: width / 2, y: height - 2 } })
+    } else {
+      await help.click()
+    }
+    await expect(page.getByText(/We need your gender to assign rooms/)).toBeVisible()
+    await expect(gender).toHaveAttribute("aria-expanded", "false")
+  })
+
   test("applicant can select future terms and does not see a term that already started", async ({
     page,
   }) => {
