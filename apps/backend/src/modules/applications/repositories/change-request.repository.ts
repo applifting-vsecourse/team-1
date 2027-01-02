@@ -7,12 +7,9 @@ import { OrganizerEditor } from "@/modules/applications/domain/application-scope
 import {
   ChangeRequest,
   changeRequestStatusEmail,
-  sameSelection,
   selectionPriceCzk,
 } from "@/modules/applications/domain/change-request"
-import { participantChangeAllowed } from "@/modules/applications/domain/participant-term-change"
-import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
-import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
+import { TermRequestOptions } from "@/modules/applications/domain/participant-term-change"
 import { recordHealthAccess } from "@/modules/health-access/repositories/health-access-log"
 import { HealthDecision } from "@/modules/health/domain/health"
 import { resolveChangeEmailLocale } from "@/modules/participants/domain/change-email-locale"
@@ -55,92 +52,41 @@ export class ChangeRequestRepository {
     private readonly emailJobs: PrismaEmailJobRepository,
   ) {}
 
-  async create(
-    applicantId: string,
+  async findTermRequestOptions(
+    transaction: Transaction,
+    organizationId: string,
+    eventId: string,
     applicationId: string,
-    requestedTermIds: string[],
-    checkCurrent: (currentIds: string[]) => void,
-  ): Promise<ChangeRequest> {
-    return this.prisma.$transaction(async (tx) => {
-      const application = await tx.application.findFirst({
-        where: { id: applicationId, userId: applicantId },
-        select: { eventId: true, organizationId: true },
-      })
-      if (!application) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-      await tx.$queryRaw`SELECT id FROM event WHERE id = ${application.eventId} FOR UPDATE`
-      const event = await tx.event.findUniqueOrThrow({
-        where: { id: application.eventId },
-        select: { cancellationStartsOn: true },
-      })
-      if (participantChangeAllowed(event.cancellationStartsOn, new Date())) {
-        throw new AppException(HttpStatus.CONFLICT, "CHANGE_REQUEST_NOT_REQUIRED")
-      }
-      const current = await tx.applicationTerm.findMany({
-        where: { applicationId, organizationId: application.organizationId },
-        select: { termId: true, status: true, term: { select: { startsOn: true, endsOn: true } } },
-      })
-      const requestedIds = new Set(requestedTermIds)
-      if (current.some((row) => row.status === "ARCHIVED" && !requestedIds.has(row.termId))) {
-        throw new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION")
-      }
-      const activeIds = current.filter((row) => row.status !== "CANCELLED").map((row) => row.termId)
-      checkCurrent(activeIds)
-      if (activeIds.length === 0 || sameSelection(activeIds, requestedTermIds)) {
-        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
-      }
-      const cancelled = new Set(
-        current.filter((row) => row.status === "CANCELLED").map((row) => row.termId),
-      )
-      const addedIds = requestedTermIds.filter((id) => !activeIds.includes(id))
-      const offered = await tx.term.findMany({
-        where: {
-          id: { in: addedIds },
-          eventId: application.eventId,
-          organizationId: application.organizationId,
-          cancelledAt: null,
-        },
-        select: { id: true, startsOn: true, endsOn: true, _count: { select: { rooms: true } } },
-      })
-      if (
-        requestedTermIds.some((id) => cancelled.has(id)) ||
-        offered.length !== addedIds.length ||
-        offered.some((term) => term._count.rooms === 0)
-      ) {
-        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
-      }
-      const today = todayInPrague(new Date())
-      const replacesStartedTerm =
-        addedIds.length > 0 &&
-        current.some(
-          (row) =>
-            row.status !== "CANCELLED" &&
-            !requestedIds.has(row.termId) &&
-            !termAcceptsSelection(row.term, today, false),
-        )
-      if (
-        replacesStartedTerm ||
-        offered.some((term) => !termAcceptsSelection(term, today, false))
-      ) {
-        throw new AppException(HttpStatus.CONFLICT, "TERM_STARTED")
-      }
-      const pending = await tx.changeRequest.findFirst({
-        where: { applicationId, status: "PENDING", kind: "TERMS" },
-        select: { id: true },
-      })
-      if (pending) throw new AppException(HttpStatus.CONFLICT, "CHANGE_REQUEST_PENDING")
-      const created = await tx.changeRequest.create({
-        data: {
-          organizationId: application.organizationId,
-          eventId: application.eventId,
-          applicationId,
-          applicantId,
-          currentTermIds: activeIds,
-          requestedTermIds,
-        },
-        include,
-      })
-      return this.queueStatusEmail(tx, application.organizationId, this.toDomain(created))
+    addedIds: string[],
+  ): Promise<TermRequestOptions> {
+    const tx = prismaTransaction(transaction)
+    const offered = await tx.term.findMany({
+      where: {
+        id: { in: addedIds },
+        eventId,
+        organizationId,
+        cancelledAt: null,
+        rooms: { some: {} },
+      },
+      select: { startsOn: true, endsOn: true },
     })
+    const pending = await tx.changeRequest.findFirst({
+      where: { organizationId, eventId, applicationId, status: "PENDING", kind: "TERMS" },
+      select: { id: true },
+    })
+    return { offered, hasPendingRequest: Boolean(pending) }
+  }
+
+  async create(
+    transaction: Transaction,
+    data: Pick<
+      ChangeRequest,
+      "eventId" | "applicationId" | "applicantId" | "currentTermIds" | "requestedTermIds"
+    > & { organizationId: string },
+  ): Promise<ChangeRequest> {
+    const tx = prismaTransaction(transaction)
+    const created = await tx.changeRequest.create({ data, include })
+    return this.queueStatusEmail(tx, data.organizationId, this.toDomain(created))
   }
 
   async saveEmailJob(tx: Transaction, job: NewEmailJob): Promise<void> {

@@ -21,6 +21,7 @@ export function ReplaceTermFields({
   available,
   source,
   target,
+  isDisabled,
   onSourceChange,
   onTargetChange,
 }: {
@@ -28,6 +29,7 @@ export function ReplaceTermFields({
   available: Term[]
   source: Term | undefined
   target: Term | undefined
+  isDisabled: boolean
   onSourceChange: (termId: string) => void
   onTargetChange: (termId: string) => void
 }) {
@@ -39,6 +41,7 @@ export function ReplaceTermFields({
           <Label htmlFor="source-term">{t("change.sourceTerm")}</Label>
           <Select
             value={source?.id}
+            disabled={isDisabled}
             onValueChange={onSourceChange}
           >
             <SelectTrigger
@@ -67,7 +70,7 @@ export function ReplaceTermFields({
         <Select
           value={source ? (target?.id ?? "") : ""}
           onValueChange={onTargetChange}
-          disabled={!source || available.length === 0}
+          disabled={isDisabled || !source || available.length === 0}
         >
           <SelectTrigger
             id="target-term"

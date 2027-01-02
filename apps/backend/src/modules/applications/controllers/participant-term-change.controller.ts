@@ -1,3 +1,4 @@
+import { Locale } from "@/core/email/locale"
 import { ImmediateTermChangeRequestDto } from "@/modules/applications/controllers/dto/participant-term-change.dto"
 import {
   ParticipantChangeOptions,
@@ -7,6 +8,7 @@ import { TermStatusService } from "@/modules/applications/services/term-status.s
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequestLocale } from "@/shared/i18n/request-locale"
 import {
   Body,
   Controller,
@@ -44,13 +46,15 @@ export class ParticipantTermChangeController {
   @ApiResponse({ status: 200 })
   @ApiResponse({
     status: 409,
-    description: "CANCELLATION_APPROVAL_REQUIRED or TERM_CHANGE_OUTCOME_CHANGED",
+    description:
+      "CANCELLATION_APPROVAL_REQUIRED, TERM_SELECTION_CHANGED or TERM_CHANGE_OUTCOME_CHANGED",
   })
   async change(
     @User() user: Identity,
     @Param("applicationId") applicationId: string,
     @Body() body: ImmediateTermChangeRequestDto,
+    @RequestLocale() locale: Locale,
   ): Promise<ParticipantTermChangeResult> {
-    return this.statuses.changeByParticipant(user, applicationId, body)
+    return this.statuses.changeByParticipant(user, applicationId, body, locale)
   }
 }

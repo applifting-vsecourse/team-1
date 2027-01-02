@@ -12,21 +12,26 @@ import { termLine, termName, termTitle } from "@/lib/term-label"
 
 import type { ParticipantChangeOptions } from "@/features/participant/api/applications"
 
+const visibleName = (term: ParticipantChangeOptions["terms"][number]) =>
+  termName(term)?.replace(/\s+/g, " ") ?? null
+
 /** Cancel the whole application or one of its terms. */
 export function CancelScopeField({
   value,
   active,
+  isDisabled,
   onChange,
 }: {
   value: string | undefined
   active: ParticipantChangeOptions["terms"]
+  isDisabled: boolean
   onChange: (value: string) => void
 }) {
   const { t } = useTranslation("participant")
   if (active.length === 0 || value === undefined) return null
   const nameCounts = new Map<string | null, number>()
   for (const term of active) {
-    const name = termName(term)
+    const name = visibleName(term)
     nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1)
   }
 
@@ -35,6 +40,7 @@ export function CancelScopeField({
       <Label htmlFor="cancel-scope">{t("change.cancelScope")}</Label>
       <Select
         value={value}
+        disabled={isDisabled}
         onValueChange={onChange}
       >
         <SelectTrigger
@@ -52,7 +58,7 @@ export function CancelScopeField({
               className="wrap-anywhere"
             >
               {t("change.onlyTerm", {
-                term: nameCounts.get(termName(term)) === 1 ? termTitle(term) : termLine(term),
+                term: nameCounts.get(visibleName(term)) === 1 ? termTitle(term) : termLine(term),
               })}
             </SelectItem>
           ))}

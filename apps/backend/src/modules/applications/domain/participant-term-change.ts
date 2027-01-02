@@ -1,12 +1,17 @@
+import { Locale } from "@/core/email/locale"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { canChangeImmediately } from "@/modules/events/domain/cancellation-start"
+import { Gender } from "@/shared/domain/gender"
+import { sameSelection } from "./change-request"
 import { ApplicationTermStatus, EvaluatedTerm, EvaluationStatus } from "./evaluation"
+import { EvaluationMode } from "./evaluation-mode"
 import {
   computeAmountOwed,
   computeRefundableAmount,
   computeTermOwed,
   computeTermPaid,
 } from "./pricing"
+import { termAcceptsSelection } from "./term-selection-window"
 
 export type ParticipantTermOption = {
   id: string
@@ -40,7 +45,91 @@ export type ParticipantTermChange = {
   expectedRemovedTerms?: TermChangeOutcome[]
 }
 
-export type TermChangeState = {
+type CurrentTerm = TermStatusSnapshot & {
+  id: string
+  term: { startsOn: Date; endsOn: Date }
+  payments: { amountCzk: number }[]
+}
+
+export type TermChangeApplication = {
+  id: string
+  organizationId: string
+  eventId: string
+  userId: string | null
+  firstName: string
+  lastName: string
+  birthDate: Date
+  gender: Gender
+  email: string
+  locale: Locale
+  number: number
+  accessToken: string
+  event: {
+    name: string
+    cancellationStartsOn: Date | null
+    evaluationMode: EvaluationMode
+    paymentsEnabled: boolean
+    organization: { name: string; bankAccount: string }
+  }
+  terms: CurrentTerm[]
+}
+
+export type TermChangePlan = {
+  added: EvaluatedTerm[]
+  removed: CurrentTerm[]
+}
+
+// The client names the terms to keep. A concurrent addition would otherwise be cancelled too.
+export function currentTermSelection(
+  terms: readonly TermStatusSnapshot[],
+  expectedIds?: string[],
+): string[] | null {
+  const ids = terms.filter(({ status }) => status !== "CANCELLED").map(({ termId }) => termId)
+  return expectedIds && !sameSelection(expectedIds, ids) ? null : ids
+}
+
+export type TermRequestOptions = {
+  offered: { startsOn: Date; endsOn: Date }[]
+  hasPendingRequest: boolean
+}
+
+export function rejectTermRequest(
+  terms: readonly Pick<CurrentTerm, "termId" | "status" | "term">[],
+  currentIds: string[],
+  requestedIds: string[],
+  { offered, hasPendingRequest }: TermRequestOptions,
+  now: Date,
+):
+  | "INVALID_STATUS_TRANSITION"
+  | "VALIDATION_FAILED"
+  | "TERM_STARTED"
+  | "CHANGE_REQUEST_PENDING"
+  | null {
+  const requested = new Set(requestedIds)
+  const removed = terms.filter((row) => row.status !== "CANCELLED" && !requested.has(row.termId))
+  if (removed.some((row) => row.status === "ARCHIVED")) return "INVALID_STATUS_TRANSITION"
+  const added = requestedIds.filter((id) => !currentIds.includes(id))
+  if (
+    currentIds.length === 0 ||
+    sameSelection(currentIds, requestedIds) ||
+    terms.some((row) => row.status === "CANCELLED" && requested.has(row.termId)) ||
+    offered.length !== added.length
+  ) {
+    return "VALIDATION_FAILED"
+  }
+
+  const today = todayInPrague(now)
+  if (
+    added.length > 0 &&
+    (removed.some(({ term }) => !termAcceptsSelection(term, today, false)) ||
+      offered.some((term) => !termAcceptsSelection(term, today, false)))
+  ) {
+    return "TERM_STARTED"
+  }
+  return hasPendingRequest ? "CHANGE_REQUEST_PENDING" : null
+}
+
+type TermChangeState = {
   added: readonly TermChangeOutcome[]
   removed: readonly TermStatusSnapshot[]
 }

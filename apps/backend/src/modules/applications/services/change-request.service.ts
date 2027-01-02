@@ -4,12 +4,13 @@ import {
   approvedTermChangeEmail,
   ChangeRequest,
 } from "@/modules/applications/domain/change-request"
+import {
+  participantChangeAllowed,
+  rejectTermRequest,
+} from "@/modules/applications/domain/participant-term-change"
 import { ChangeRequestRepository } from "@/modules/applications/repositories/change-request.repository"
 import { TermStatusRepository } from "@/modules/applications/repositories/term-status.repository"
-import {
-  checkCurrentTerms,
-  TermStatusService,
-} from "@/modules/applications/services/term-status.service"
+import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import { HealthAccessService } from "@/modules/health-access/services/health-access.service"
 import { decideHealth, HealthInput } from "@/modules/health/domain/health"
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
@@ -36,11 +37,40 @@ export class ChangeRequestService {
     termIds: string[],
     expectedCurrentTermIds?: string[],
   ): Promise<ChangeRequest> {
-    const request = await this.requests.create(
-      user.id,
+    const request = await this.statuses.withParticipantSelection(
+      user,
       applicationId,
-      termIds,
-      checkCurrentTerms(expectedCurrentTermIds),
+      expectedCurrentTermIds,
+      async (tx, application, currentIds) => {
+        const { eventId, organizationId } = application
+        const now = new Date()
+        if (participantChangeAllowed(application.event.cancellationStartsOn, now)) {
+          throw new AppException(HttpStatus.CONFLICT, "CHANGE_REQUEST_NOT_REQUIRED")
+        }
+        const addedIds = termIds.filter((id) => !currentIds.includes(id))
+        const options = await this.requests.findTermRequestOptions(
+          tx,
+          organizationId,
+          eventId,
+          applicationId,
+          addedIds,
+        )
+        const rejection = rejectTermRequest(application.terms, currentIds, termIds, options, now)
+        if (rejection) {
+          throw new AppException(
+            rejection === "VALIDATION_FAILED" ? HttpStatus.BAD_REQUEST : HttpStatus.CONFLICT,
+            rejection,
+          )
+        }
+        return this.requests.create(tx, {
+          organizationId,
+          eventId,
+          applicationId,
+          applicantId: user.id,
+          currentTermIds: currentIds,
+          requestedTermIds: termIds,
+        })
+      },
     )
     this.emailQueue.kick()
     return request

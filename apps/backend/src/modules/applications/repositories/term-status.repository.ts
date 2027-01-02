@@ -36,7 +36,8 @@ import {
   participantChangeAllowed,
   ParticipantChangeOptions,
   ParticipantTermChangeResult,
-  TermChangeState,
+  TermChangeApplication,
+  TermChangePlan,
 } from "@/modules/applications/domain/participant-term-change"
 import {
   computePayableAmount,
@@ -94,10 +95,7 @@ export type ReleaseRestoredTerm = (termId: string, within: Transaction) => Promi
 
 type ChangeTermsInput = {
   where: Prisma.ApplicationWhereInput
-  applicationId: string
   selectedIds: string[]
-  checkCurrent?: (currentIds: string[]) => void
-  checkOutcomes?: (state: TermChangeState) => void
   approvedRequest?: { id: string; reviewerId: string }
   organizer?: {
     actorId: string
@@ -116,6 +114,11 @@ type ChangeTermsInput = {
 /** What a change of terms leaves behind: the e-mail and the confirmed beds it gave up (US-31). */
 export type TermsChange = ApplicationChange &
   ParticipantTermChangeResult & { freedBeds: FreedBed[] }
+
+type SavedTermChange = ParticipantTermChangeResult & {
+  email: ApplicationChange
+  freedBeds: FreedBed[]
+}
 
 /** Reads and writes on the transaction that has just freed a bed, still under its event lock. */
 export type FreedBedsTransaction = {
@@ -330,23 +333,44 @@ export class TermStatusRepository {
     }
   }
 
-  /** Replaces the owner's active term selection under the event lock. Cancelled rows and payments stay for audit. */
-  changeParticipantTerms(
+  async findParticipantEvent(userId: string, applicationId: string): Promise<string | null> {
+    const application = await this.prisma.application.findFirst({
+      where: { id: applicationId, userId },
+      select: { eventId: true },
+    })
+    return application?.eventId ?? null
+  }
+
+  findParticipantApplication(
+    tx: Transaction,
     userId: string,
     applicationId: string,
+    eventId: string,
+  ): Promise<TermChangeApplication | null> {
+    return this.loadApplication(prismaTransaction(tx), { id: applicationId, eventId, userId })
+  }
+
+  prepareParticipantChange(
+    tx: Transaction,
+    application: TermChangeApplication,
     selectedIds: string[],
-    checkCurrent: (currentIds: string[]) => void,
-    checkOutcomes: (state: TermChangeState) => void,
+  ): Promise<TermChangePlan | null> {
+    return this.prepareTermChange(prismaTransaction(tx), application, selectedIds)
+  }
+
+  async saveParticipantChange(
+    tx: Transaction,
+    application: TermChangeApplication,
+    plan: TermChangePlan,
     fillFreedBeds: FillFreedBeds,
-  ): Promise<TermsChange | null | undefined> {
-    return this.changeTerms({
-      where: { id: applicationId, userId },
-      applicationId,
-      selectedIds,
-      checkCurrent,
-      checkOutcomes,
+  ): Promise<TermsChange> {
+    const { email, ...details } = await this.saveTermChange(
+      prismaTransaction(tx),
+      application,
+      plan,
       fillFreedBeds,
-    })
+    )
+    return { ...email, ...details }
   }
 
   async applyApprovedTermChange(
@@ -367,7 +391,6 @@ export class TermStatusRepository {
           eventId: request.eventId,
           organizationId,
         },
-        applicationId: request.applicationId,
         selectedIds: request.requestedTermIds,
         approvedRequest: { id: request.id, reviewerId },
         fillFreedBeds,
@@ -479,7 +502,6 @@ export class TermStatusRepository {
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
       where: { id: applicationId, organizationId },
-      applicationId,
       selectedIds,
       organizer: { actorId, isOverCapacityConfirmed, addOnly, beforeRestore },
       fillFreedBeds,
@@ -501,7 +523,6 @@ export class TermStatusRepository {
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
       where: { id: applicationId, organizationId },
-      applicationId,
       selectedIds: [],
       organizer: { actorId, isOverCapacityConfirmed: false, withdrawnIds, beforeWrite },
       fillFreedBeds,
@@ -554,410 +575,23 @@ export class TermStatusRepository {
   }
 
   private async writeTermChange(
-    {
-      where,
-      applicationId,
-      selectedIds,
-      checkCurrent,
-      checkOutcomes,
-      approvedRequest,
-      organizer,
-      fillFreedBeds,
-    }: ChangeTermsInput,
+    { where, selectedIds, approvedRequest, organizer, fillFreedBeds }: ChangeTermsInput,
     transaction?: Transaction,
-  ) {
-    const apply = async (tx: Prisma.TransactionClient) => {
-      // An edit of the participant's identity can commit while we wait for the event lock.
-      const application = await tx.application.findFirst({
-        where,
-        include: {
-          event: { include: { organization: { select: { name: true, bankAccount: true } } } },
-        },
-      })
+  ): Promise<SavedTermChange | null | undefined> {
+    const apply = async (
+      tx: Prisma.TransactionClient,
+    ): Promise<SavedTermChange | null | undefined> => {
+      const application = await this.loadApplication(tx, where)
       if (!application) return undefined
-      const event = await tx.event.findUniqueOrThrow({
-        where: { id: application.eventId },
-        select: { cancellationStartsOn: true, evaluationMode: true },
-      })
-      if (
-        !approvedRequest &&
-        !organizer &&
-        !participantChangeAllowed(event.cancellationStartsOn, new Date())
-      ) {
-        throw new AppException(HttpStatus.CONFLICT, "CANCELLATION_APPROVAL_REQUIRED")
-      }
-
-      const current = await tx.applicationTerm.findMany({
-        where: { applicationId, organizationId: application.organizationId },
-        include: {
-          term: { select: { startsOn: true, endsOn: true } },
-          payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
-        },
-      })
-      const active = current.filter((row) => row.status !== "CANCELLED")
-      const activeIds = new Set(active.map((row) => row.termId))
-      checkCurrent?.([...activeIds])
-      if (approvedRequest) {
-        const request = await tx.changeRequest.findFirst({
-          where: {
-            id: approvedRequest.id,
-            applicationId,
-            organizationId: application.organizationId,
-            status: "PENDING",
-          },
-        })
-        if (!request) throw new AppException(HttpStatus.CONFLICT, "CHANGE_REQUEST_NOT_PENDING")
-        if (
-          !sameSelection(request.currentTermIds, [...activeIds]) ||
-          !sameSelection(request.requestedTermIds, selectedIds)
-        ) {
-          throw new AppException(HttpStatus.CONFLICT, "CHANGE_REQUEST_STALE")
-        }
-      }
-      // US-32: a withdrawal names the terms to leave, the rest of the active ones stay.
-      if (organizer?.withdrawnIds) {
-        const rejection = rejectWithdrawal([...activeIds], organizer.withdrawnIds)
-        if (rejection === "NOTHING_SELECTED") {
-          throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
-        }
-        if (rejection) throw new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION")
-        await organizer.beforeWrite?.()
-      }
-      const keptIds = organizer?.withdrawnIds
-        ? active.map((row) => row.termId).filter((id) => !organizer.withdrawnIds?.includes(id))
-        : organizer?.addOnly
-          ? [...new Set([...activeIds, ...selectedIds])]
-          : selectedIds
-      const desired = new Set(keptIds)
-      const removed = active.filter((row) => !desired.has(row.termId))
-      if (removed.some((row) => row.status === "ARCHIVED")) {
-        throw new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION")
-      }
-      const addedIds = keptIds.filter((id) => !activeIds.has(id))
-      if (removed.length === 0 && addedIds.length === 0) return null
-
-      const offered = await tx.term.findMany({
-        where: {
-          id: { in: addedIds },
-          eventId: application.eventId,
-          organizationId: application.organizationId,
-          cancelledAt: null,
-        },
-        select: {
-          id: true,
-          name: true,
-          startsOn: true,
-          endsOn: true,
-          number: true,
-          priceCzk: true,
-          _count: { select: { rooms: true } },
-        },
-      })
-      // The organizer may reactivate a term the application was cancelled in; nobody else may.
-      if (
-        offered.length !== addedIds.length ||
-        offered.some((term) => term._count.rooms === 0) ||
-        (!organizer && addedIds.some((id) => current.some((row) => row.termId === id)))
-      ) {
-        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
-      }
-
-      // The organizer's addition, restoration or swap of terms: the e-mail covers the changed terms
-      // and asks for what is still owed (D-104, D-228); a withdrawal asks for nothing.
-      const isOrganizerChange = Boolean(organizer && !organizer.withdrawnIds)
-      const today = todayInPrague(new Date())
-      const usesOrganizerDeadline = organizer !== undefined || approvedRequest !== undefined
-      const replacesStartedTerm =
-        !usesOrganizerDeadline &&
-        addedIds.length > 0 &&
-        removed.some(({ term }) => !termAcceptsSelection(term, today, false))
-      if (
-        replacesStartedTerm ||
-        offered.some((term) => !termAcceptsSelection(term, today, usesOrganizerDeadline))
-      ) {
-        throw new AppException(
-          HttpStatus.CONFLICT,
-          usesOrganizerDeadline ? "TERM_ENDED" : "TERM_STARTED",
-        )
-      }
-
-      let hasNewConfirmation = false
-      const addedTerms: ParticipantTermChangeResult["addedTerms"] = []
-      if (addedIds.length > 0) {
-        const registered = await tx.applicationTerm.findMany({
-          where: {
-            organizationId: application.organizationId,
-            termId: { in: addedIds },
-            status: { not: "CANCELLED" },
-            application: { eventId: application.eventId, birthDate: application.birthDate },
-          },
-          select: {
-            termId: true,
-            application: { select: { firstName: true, lastName: true, birthDate: true } },
-          },
-        })
-        const duplicate = findDuplicate(
-          registered.map(({ termId, application: person }) => ({
-            termId,
-            firstName: person.firstName,
-            lastName: person.lastName,
-            birthDate: person.birthDate.toISOString().slice(0, 10),
-          })),
-          [
-            {
-              firstName: application.firstName,
-              lastName: application.lastName,
-              birthDate: application.birthDate.toISOString().slice(0, 10),
-              termIds: addedIds,
-            },
-          ],
-        )
-        if (duplicate) {
-          const term = offered.find((row) => row.id === duplicate.termId)!
-          throw new AppException(HttpStatus.CONFLICT, "APPLICATION_DUPLICATE", undefined, {
-            participant: `${application.firstName} ${application.lastName}`,
-            term: termLabel(term, application.locale),
-          })
-        }
-      }
-
-      let evaluated: EvaluatedTerm[] = []
-      if (addedIds.length > 0) {
-        const [rooms, confirmed] = await Promise.all([
-          tx.room.findMany({
-            where: { organizationId: application.organizationId, termId: { in: addedIds } },
-            select: { termId: true, ...ROOM_CAPACITY_SELECT },
-          }),
-          tx.applicationTerm.findMany({
-            where: {
-              organizationId: application.organizationId,
-              termId: { in: addedIds },
-              status: "CONFIRMED",
-            },
-            select: { termId: true, application: { select: { gender: true } } },
-          }),
-        ])
-        const termsToEvaluate = offered.map((term) => ({
-          termId: term.id,
-          priceCzk: term.priceCzk,
-          freePlaces: computeAvailablePlaces(
-            rooms.filter((room) => room.termId === term.id),
-            confirmed.filter((row) => row.termId === term.id).map((row) => row.application.gender),
-          ),
-        }))
-        if (organizer) {
-          const decided = organizerChangeStatuses(
-            application.gender,
-            termsToEvaluate,
-            organizer.isOverCapacityConfirmed,
-          )
-          if (!decided.ok) throw new AppException(HttpStatus.CONFLICT, "CAPACITY_EXCEEDED")
-          evaluated = decided.terms
-        } else {
-          const policy = termChangeApprovalPolicy(
-            event.evaluationMode,
-            Boolean(approvedRequest),
-            application.gender,
-            termsToEvaluate,
-          )
-          if (!policy.hasCapacity) {
-            throw new AppException(HttpStatus.CONFLICT, "CAPACITY_EXCEEDED")
-          }
-          evaluated = evaluateApplication(
-            application.gender,
-            termsToEvaluate,
-            policy.evaluationMode,
-          )
-        }
-      }
-      checkOutcomes?.({ added: evaluated, removed })
-
-      for (const row of removed) {
-        await tx.applicationTerm.update({
-          where: { id: row.id },
-          data: { status: "CANCELLED", roomWishes: [], noRoomWishes: false },
-        })
-        await releaseAssignments(tx, { applicationTermId: row.id })
-        await tx.applicationTermStatusChange.create({
-          data: {
-            organizationId: application.organizationId,
-            applicationTermId: row.id,
-            fromStatus: row.status,
-            toStatus: "CANCELLED",
-            changedById: organizer?.actorId ?? approvedRequest?.reviewerId ?? application.userId,
-          },
-        })
-      }
-
-      if (evaluated.length > 0) {
-        hasNewConfirmation = evaluated.some((term) => term.status === "CONFIRMED")
-        for (const term of evaluated) {
-          if (!organizer) addedTerms.push({ termId: term.termId, owedCzk: computeTermDue(term) })
-          const cancelledRow = current.find((row) => row.termId === term.termId)
-          if (cancelledRow) {
-            await organizer?.beforeRestore?.(term.termId, tx as unknown as Transaction)
-            await tx.applicationTerm.update({
-              where: { id: cancelledRow.id },
-              data: organizer
-                ? { status: term.status }
-                : { status: term.status, priceCzk: term.priceCzk },
-            })
-            await tx.applicationTermStatusChange.create({
-              data: {
-                organizationId: application.organizationId,
-                applicationTermId: cancelledRow.id,
-                fromStatus: cancelledRow.status,
-                toStatus: term.status,
-                changedById: organizer?.actorId ?? application.userId,
-              },
-            })
-            continue
-          }
-          await tx.applicationTerm.create({
-            data: {
-              organizationId: application.organizationId,
-              applicationId,
-              termId: term.termId,
-              status: term.status,
-              priceCzk: term.priceCzk,
-            },
-          })
-        }
-      }
-
-      if (approvedRequest) {
-        await tx.changeRequest.update({
-          where: { id: approvedRequest.id },
-          data: {
-            status: "APPROVED",
-            reviewedById: approvedRequest.reviewerId,
-            reviewedAt: new Date(),
-            notificationReadAt: null,
-          },
-        })
-      }
-
-      const [user, first, terms] = await Promise.all([
-        application.userId
-          ? tx.user.findUnique({ where: { id: application.userId }, select: { locale: true } })
-          : null,
-        application.userId
-          ? tx.application.findFirst({
-              where: { userId: application.userId },
-              orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
-              select: { locale: true },
-            })
-          : null,
-        tx.applicationTerm.findMany({
-          where: { applicationId, organizationId: application.organizationId },
-          orderBy: { term: { startsOn: "asc" } },
-          include: { term: { select: { name: true, number: true, startsOn: true, endsOn: true } } },
-        }),
-      ])
-      const locale = resolveChangeEmailLocale({
-        userLocale: user?.locale ?? null,
-        firstApplicationLocale: first?.locale ?? application.locale,
-      })
-      const oneCancelled = removed.length === 1 && addedIds.length === 0
-      const changedIds = new Set([...addedIds, ...removed.map((row) => row.termId)])
-      const changedTerm = oneCancelled
-        ? terms.find((row) => row.termId === removed[0].termId)
-        : null
-      // US-118: only the cancellation of a term is told in the app (EMAILY.md, row 11); a change
-      // of terms is not, the participant has just made it themselves.
-      if (changedTerm && !organizer && application.userId) {
-        await this.notifications.create(
-          tx,
-          buildNotification({
-            userId: application.userId,
-            applicationId,
-            kind: "CANCELLED",
-            params: {
-              eventName: application.event.name,
-              participantName: `${application.firstName} ${application.lastName}`,
-              termStartsOn: isoDay(changedTerm.term.startsOn),
-              termEndsOn: isoDay(changedTerm.term.endsOn),
-              fromStatus: removed[0].status,
-              toStatus: "CANCELLED",
-            },
-          }),
-        )
-      }
-      // US-32: the participant is told in the app about every term the organizer withdrew them
-      // from, as about any other cancellation (EMAILY.md, row 11).
-      if (organizer?.withdrawnIds && application.userId) {
-        for (const row of removed) {
-          const withdrawn = terms.find((candidate) => candidate.termId === row.termId)
-          if (!withdrawn) continue
-          await this.notifications.create(
-            tx,
-            buildNotification({
-              userId: application.userId,
-              applicationId,
-              kind: "CANCELLED",
-              params: {
-                eventName: application.event.name,
-                participantName: `${application.firstName} ${application.lastName}`,
-                termStartsOn: isoDay(withdrawn.term.startsOn),
-                termEndsOn: isoDay(withdrawn.term.endsOn),
-                fromStatus: row.status,
-                toStatus: "CANCELLED",
-              },
-            }),
-          )
-        }
-      }
-      // A confirmed participant leaving a term frees a bed for the waitlist (US-31).
-      const freedBeds = removed
-        .filter((row) => row.status === "CONFIRMED")
-        .map((row) => ({ termId: row.termId, gender: application.gender }))
-      if (freedBeds.length > 0) {
-        await fillFreedBeds(freedBeds, this.freedBedsTransaction(tx))
-      }
-      const change: ApplicationChange = {
-        email: application.email,
-        locale,
-        eventName: application.event.name,
-        organizationName: application.event.organization.name,
-        bankAccount: application.event.paymentsEnabled
-          ? application.event.organization.bankAccount
-          : null,
-        gender: application.gender,
-        termName: changedTerm ? termLabel(changedTerm.term, locale) : "",
-        hadPayment: oneCancelled && computeTermPaid(removed[0].payments) > 0,
-        kind: oneCancelled && !organizer ? "CANCELLED" : "TERMS_CHANGED",
-        isAmountChanged: hasNewConfirmation,
-        application: {
-          number: application.number,
-          firstName: application.firstName,
-          lastName: application.lastName,
-          accessToken: application.accessToken,
-          // D-104: additions and withdrawals only cover their affected terms.
-          terms: terms
-            .filter(
-              (row) =>
-                (!organizer?.withdrawnIds || organizer.withdrawnIds.includes(row.termId)) &&
-                (!isOrganizerChange || changedIds.has(row.termId)),
-            )
-            .map((row) => ({
-              name: termLabel(row.term, locale),
-              dates: formatTermDates(row.term.startsOn, row.term.endsOn, locale),
-              includedInChange: changedIds.has(row.termId),
-              termNumber: row.term.number,
-              status: row.status,
-              priceCzk: row.priceCzk,
-              ...(isOrganizerChange
-                ? {
-                    owedCzk: computeTermOwed(
-                      row,
-                      current.find((previous) => previous.id === row.id)?.payments ?? [],
-                    ),
-                  }
-                : {}),
-            })),
-        },
-      }
-      return { email: change, addedTerms, freedBeds }
+      const plan = await this.prepareTermChange(
+        tx,
+        application,
+        selectedIds,
+        organizer,
+        approvedRequest,
+      )
+      if (!plan) return null
+      return this.saveTermChange(tx, application, plan, fillFreedBeds, organizer, approvedRequest)
     }
 
     if (transaction) return apply(prismaTransaction(transaction))
@@ -970,6 +604,420 @@ export class TermStatusRepository {
       await tx.$queryRaw`SELECT id FROM event WHERE id = ${target.eventId} FOR UPDATE`
       return apply(tx)
     })
+  }
+
+  private async loadApplication(
+    tx: Prisma.TransactionClient,
+    where: Prisma.ApplicationWhereInput,
+  ): Promise<TermChangeApplication | null> {
+    // An edit of the participant's identity can commit while we wait for the event lock.
+    const application = await tx.application.findFirst({
+      where,
+      select: {
+        id: true,
+        organizationId: true,
+        eventId: true,
+        userId: true,
+        firstName: true,
+        lastName: true,
+        birthDate: true,
+        gender: true,
+        email: true,
+        locale: true,
+        number: true,
+        accessToken: true,
+        event: {
+          select: {
+            name: true,
+            cancellationStartsOn: true,
+            evaluationMode: true,
+            paymentsEnabled: true,
+            organization: { select: { name: true, bankAccount: true } },
+          },
+        },
+      },
+    })
+    if (!application) return null
+    const terms = await tx.applicationTerm.findMany({
+      where: { applicationId: application.id, organizationId: application.organizationId },
+      select: {
+        id: true,
+        termId: true,
+        status: true,
+        term: { select: { startsOn: true, endsOn: true } },
+        payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
+      },
+    })
+    return { ...application, terms }
+  }
+
+  private async prepareTermChange(
+    tx: Prisma.TransactionClient,
+    application: TermChangeApplication,
+    selectedIds: string[],
+    organizer?: ChangeTermsInput["organizer"],
+    approvedRequest?: ChangeTermsInput["approvedRequest"],
+  ): Promise<TermChangePlan | null> {
+    const { id: applicationId, terms: current, event } = application
+    const active = current.filter((row) => row.status !== "CANCELLED")
+    const activeIds = new Set(active.map((row) => row.termId))
+    if (approvedRequest) {
+      const request = await tx.changeRequest.findFirst({
+        where: {
+          id: approvedRequest.id,
+          applicationId,
+          organizationId: application.organizationId,
+          status: "PENDING",
+        },
+      })
+      if (!request) throw new AppException(HttpStatus.CONFLICT, "CHANGE_REQUEST_NOT_PENDING")
+      if (
+        !sameSelection(request.currentTermIds, [...activeIds]) ||
+        !sameSelection(request.requestedTermIds, selectedIds)
+      ) {
+        throw new AppException(HttpStatus.CONFLICT, "CHANGE_REQUEST_STALE")
+      }
+    }
+    if (organizer?.withdrawnIds) {
+      const rejection = rejectWithdrawal([...activeIds], organizer.withdrawnIds)
+      if (rejection === "NOTHING_SELECTED") {
+        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+      }
+      if (rejection) throw new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION")
+      await organizer.beforeWrite?.()
+    }
+    const keptIds = organizer?.withdrawnIds
+      ? active.map((row) => row.termId).filter((id) => !organizer.withdrawnIds?.includes(id))
+      : organizer?.addOnly
+        ? [...new Set([...activeIds, ...selectedIds])]
+        : selectedIds
+    const desired = new Set(keptIds)
+    const removed = active.filter((row) => !desired.has(row.termId))
+    if (removed.some((row) => row.status === "ARCHIVED")) {
+      throw new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION")
+    }
+    const addedIds = keptIds.filter((id) => !activeIds.has(id))
+    if (removed.length === 0 && addedIds.length === 0) return null
+
+    const offered = await tx.term.findMany({
+      where: {
+        id: { in: addedIds },
+        eventId: application.eventId,
+        organizationId: application.organizationId,
+        cancelledAt: null,
+      },
+      select: {
+        id: true,
+        name: true,
+        startsOn: true,
+        endsOn: true,
+        number: true,
+        priceCzk: true,
+        _count: { select: { rooms: true } },
+      },
+    })
+    // The organizer may reactivate a term the application was cancelled in; nobody else may.
+    if (
+      offered.length !== addedIds.length ||
+      offered.some((term) => term._count.rooms === 0) ||
+      (!organizer && addedIds.some((id) => current.some((row) => row.termId === id)))
+    ) {
+      throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+    }
+
+    const today = todayInPrague(new Date())
+    const usesOrganizerDeadline = organizer !== undefined || approvedRequest !== undefined
+    const replacesStartedTerm =
+      !usesOrganizerDeadline &&
+      addedIds.length > 0 &&
+      removed.some(({ term }) => !termAcceptsSelection(term, today, false))
+    if (
+      replacesStartedTerm ||
+      offered.some((term) => !termAcceptsSelection(term, today, usesOrganizerDeadline))
+    ) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        usesOrganizerDeadline ? "TERM_ENDED" : "TERM_STARTED",
+      )
+    }
+
+    if (addedIds.length > 0) {
+      const registered = await tx.applicationTerm.findMany({
+        where: {
+          organizationId: application.organizationId,
+          termId: { in: addedIds },
+          status: { not: "CANCELLED" },
+          application: { eventId: application.eventId, birthDate: application.birthDate },
+        },
+        select: {
+          termId: true,
+          application: { select: { firstName: true, lastName: true, birthDate: true } },
+        },
+      })
+      const duplicate = findDuplicate(
+        registered.map(({ termId, application: person }) => ({
+          termId,
+          firstName: person.firstName,
+          lastName: person.lastName,
+          birthDate: person.birthDate.toISOString().slice(0, 10),
+        })),
+        [
+          {
+            firstName: application.firstName,
+            lastName: application.lastName,
+            birthDate: application.birthDate.toISOString().slice(0, 10),
+            termIds: addedIds,
+          },
+        ],
+      )
+      if (duplicate) {
+        const term = offered.find((row) => row.id === duplicate.termId)!
+        throw new AppException(HttpStatus.CONFLICT, "APPLICATION_DUPLICATE", undefined, {
+          participant: `${application.firstName} ${application.lastName}`,
+          term: termLabel(term, application.locale),
+        })
+      }
+    }
+
+    let evaluated: EvaluatedTerm[] = []
+    if (addedIds.length > 0) {
+      const [rooms, confirmed] = await Promise.all([
+        tx.room.findMany({
+          where: { organizationId: application.organizationId, termId: { in: addedIds } },
+          select: { termId: true, ...ROOM_CAPACITY_SELECT },
+        }),
+        tx.applicationTerm.findMany({
+          where: {
+            organizationId: application.organizationId,
+            termId: { in: addedIds },
+            status: "CONFIRMED",
+          },
+          select: { termId: true, application: { select: { gender: true } } },
+        }),
+      ])
+      const termsToEvaluate = offered.map((term) => ({
+        termId: term.id,
+        priceCzk: term.priceCzk,
+        freePlaces: computeAvailablePlaces(
+          rooms.filter((room) => room.termId === term.id),
+          confirmed.filter((row) => row.termId === term.id).map((row) => row.application.gender),
+        ),
+      }))
+      if (organizer) {
+        const decided = organizerChangeStatuses(
+          application.gender,
+          termsToEvaluate,
+          organizer.isOverCapacityConfirmed,
+        )
+        if (!decided.ok) throw new AppException(HttpStatus.CONFLICT, "CAPACITY_EXCEEDED")
+        evaluated = decided.terms
+      } else {
+        const policy = termChangeApprovalPolicy(
+          event.evaluationMode,
+          Boolean(approvedRequest),
+          application.gender,
+          termsToEvaluate,
+        )
+        if (!policy.hasCapacity) {
+          throw new AppException(HttpStatus.CONFLICT, "CAPACITY_EXCEEDED")
+        }
+        evaluated = evaluateApplication(application.gender, termsToEvaluate, policy.evaluationMode)
+      }
+    }
+    return { added: evaluated, removed }
+  }
+
+  private async saveTermChange(
+    tx: Prisma.TransactionClient,
+    application: TermChangeApplication,
+    { added: evaluated, removed }: TermChangePlan,
+    fillFreedBeds: FillFreedBeds,
+    organizer?: ChangeTermsInput["organizer"],
+    approvedRequest?: ChangeTermsInput["approvedRequest"],
+  ): Promise<SavedTermChange> {
+    const { id: applicationId, terms: current } = application
+    const addedIds = evaluated.map((term) => term.termId)
+    const addedTerms: ParticipantTermChangeResult["addedTerms"] = []
+    // The organizer's addition, restoration or swap of terms: the e-mail only covers the changed terms.
+    const isOrganizerChange = Boolean(organizer && !organizer.withdrawnIds)
+    for (const row of removed) {
+      await tx.applicationTerm.update({
+        where: { id: row.id },
+        data: { status: "CANCELLED", roomWishes: [], noRoomWishes: false },
+      })
+      await releaseAssignments(tx, { applicationTermId: row.id })
+      await tx.applicationTermStatusChange.create({
+        data: {
+          organizationId: application.organizationId,
+          applicationTermId: row.id,
+          fromStatus: row.status,
+          toStatus: "CANCELLED",
+          changedById: organizer?.actorId ?? approvedRequest?.reviewerId ?? application.userId,
+        },
+      })
+    }
+
+    for (const term of evaluated) {
+      if (!organizer) addedTerms.push({ termId: term.termId, owedCzk: computeTermDue(term) })
+      const cancelledRow = current.find((row) => row.termId === term.termId)
+      if (cancelledRow) {
+        await organizer?.beforeRestore?.(term.termId, tx as unknown as Transaction)
+        await tx.applicationTerm.update({
+          where: { id: cancelledRow.id },
+          data: organizer
+            ? { status: term.status }
+            : { status: term.status, priceCzk: term.priceCzk },
+        })
+        await tx.applicationTermStatusChange.create({
+          data: {
+            organizationId: application.organizationId,
+            applicationTermId: cancelledRow.id,
+            fromStatus: cancelledRow.status,
+            toStatus: term.status,
+            changedById: organizer?.actorId ?? application.userId,
+          },
+        })
+        continue
+      }
+      await tx.applicationTerm.create({
+        data: {
+          organizationId: application.organizationId,
+          applicationId,
+          termId: term.termId,
+          status: term.status,
+          priceCzk: term.priceCzk,
+        },
+      })
+    }
+
+    if (approvedRequest) {
+      await tx.changeRequest.update({
+        where: { id: approvedRequest.id },
+        data: {
+          status: "APPROVED",
+          reviewedById: approvedRequest.reviewerId,
+          reviewedAt: new Date(),
+          notificationReadAt: null,
+        },
+      })
+    }
+
+    const [user, first, terms] = await Promise.all([
+      application.userId
+        ? tx.user.findUnique({ where: { id: application.userId }, select: { locale: true } })
+        : null,
+      application.userId
+        ? tx.application.findFirst({
+            where: { userId: application.userId },
+            orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+            select: { locale: true },
+          })
+        : null,
+      tx.applicationTerm.findMany({
+        where: { applicationId, organizationId: application.organizationId },
+        orderBy: { term: { startsOn: "asc" } },
+        include: { term: { select: { name: true, number: true, startsOn: true, endsOn: true } } },
+      }),
+    ])
+    const locale = resolveChangeEmailLocale({
+      userLocale: user?.locale ?? null,
+      firstApplicationLocale: first?.locale ?? application.locale,
+    })
+    const oneCancelled = removed.length === 1 && addedIds.length === 0
+    const changedIds = new Set([...addedIds, ...removed.map((row) => row.termId)])
+    const changedTerm = oneCancelled ? terms.find((row) => row.termId === removed[0].termId) : null
+    // The participant already knows about their own swap. Only a cancellation gets a notification.
+    if (changedTerm && !organizer && application.userId) {
+      await this.notifications.create(
+        tx,
+        buildNotification({
+          userId: application.userId,
+          applicationId,
+          kind: "CANCELLED",
+          params: {
+            eventName: application.event.name,
+            participantName: `${application.firstName} ${application.lastName}`,
+            termStartsOn: isoDay(changedTerm.term.startsOn),
+            termEndsOn: isoDay(changedTerm.term.endsOn),
+            fromStatus: removed[0].status,
+            toStatus: "CANCELLED",
+          },
+        }),
+      )
+    }
+    // An organizer can withdraw several terms at once. Each one needs its own notification.
+    if (organizer?.withdrawnIds && application.userId) {
+      for (const row of removed) {
+        const withdrawn = terms.find((candidate) => candidate.termId === row.termId)
+        if (!withdrawn) continue
+        await this.notifications.create(
+          tx,
+          buildNotification({
+            userId: application.userId,
+            applicationId,
+            kind: "CANCELLED",
+            params: {
+              eventName: application.event.name,
+              participantName: `${application.firstName} ${application.lastName}`,
+              termStartsOn: isoDay(withdrawn.term.startsOn),
+              termEndsOn: isoDay(withdrawn.term.endsOn),
+              fromStatus: row.status,
+              toStatus: "CANCELLED",
+            },
+          }),
+        )
+      }
+    }
+    const freedBeds = removed
+      .filter((row) => row.status === "CONFIRMED")
+      .map((row) => ({ termId: row.termId, gender: application.gender }))
+    if (freedBeds.length > 0) {
+      await fillFreedBeds(freedBeds, this.freedBedsTransaction(tx))
+    }
+    const change: ApplicationChange = {
+      email: application.email,
+      locale,
+      eventName: application.event.name,
+      organizationName: application.event.organization.name,
+      bankAccount: application.event.paymentsEnabled
+        ? application.event.organization.bankAccount
+        : null,
+      gender: application.gender,
+      termName: changedTerm ? termLabel(changedTerm.term, locale) : "",
+      hadPayment: oneCancelled && computeTermPaid(removed[0].payments) > 0,
+      kind: oneCancelled && !organizer ? "CANCELLED" : "TERMS_CHANGED",
+      isAmountChanged: evaluated.some((term) => term.status === "CONFIRMED"),
+      application: {
+        number: application.number,
+        firstName: application.firstName,
+        lastName: application.lastName,
+        accessToken: application.accessToken,
+        // D-104: additions and withdrawals only cover their affected terms.
+        terms: terms
+          .filter(
+            (row) =>
+              (!organizer?.withdrawnIds || organizer.withdrawnIds.includes(row.termId)) &&
+              (!isOrganizerChange || changedIds.has(row.termId)),
+          )
+          .map((row) => ({
+            name: termLabel(row.term, locale),
+            dates: formatTermDates(row.term.startsOn, row.term.endsOn, locale),
+            includedInChange: changedIds.has(row.termId),
+            termNumber: row.term.number,
+            status: row.status,
+            priceCzk: row.priceCzk,
+            ...(isOrganizerChange
+              ? {
+                  owedCzk: computeTermOwed(
+                    row,
+                    current.find((previous) => previous.id === row.id)?.payments ?? [],
+                  ),
+                }
+              : {}),
+          })),
+      },
+    }
+    return { email: change, addedTerms, freedBeds }
   }
 
   /**
