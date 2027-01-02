@@ -260,6 +260,24 @@ describe("NotificationCenter", () => {
     })
   })
 
+  it("opens the affected term from a removed transport notice", async () => {
+    serve([
+      notification("n1", {
+        type: "REQUEST",
+        kind: "TRANSPORT_REMOVED",
+        params: { ...notification("n1").params, termId: "term-2", transportName: "Bus" },
+      }),
+    ])
+    renderCenter()
+    const panel = within(await open())
+    await userEvent.click(await panel.findByRole("button", { name: /Choose transport/ }))
+    expect(navigate).toHaveBeenCalledWith({
+      to: "/participant/applications/$applicationId/transport",
+      params: { applicationId: "app-1" },
+      hash: "transport-term-2",
+    })
+  })
+
   it("opens an edited application in the organizer area", async () => {
     serve([
       notification("n1", {

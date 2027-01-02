@@ -7,6 +7,8 @@ import {
   logOrganizerEdit,
   logOrganizerEdits,
 } from "@/modules/applications/repositories/application-edit-log"
+import { NewNotification } from "@/modules/notifications/domain/notification"
+import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
 import {
   absentFromRide,
   ApplicationTransport,
@@ -26,6 +28,7 @@ import {
   TransportParticipants,
   transportReportStatus,
 } from "@/modules/transport/domain/transport"
+import { TransportRemoval } from "@/modules/transport/domain/transport-removal"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
@@ -85,7 +88,10 @@ const option = (transport: {
 /** The only place of transport (US-65) that touches the database. */
 @Injectable()
 export class TransportRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsRepository,
+  ) {}
 
   async list({ eventId, organizationId }: Scope): Promise<EventTransport> {
     const event = await this.prisma.event.findFirst({
@@ -377,29 +383,65 @@ export class TransportRepository {
     await this.prisma.transport.updateMany({ where: { id, organizationId }, data: input })
   }
 
-  /**
-   * Participants who chose it fall back to "not chosen yet" (`onDelete: SetNull`). Without
-   * `isConfirmed` it is deleted only while nobody has chosen it — checked in the same statement,
-   * so a choice made a moment ago is never dropped silently.
-   * @returns false when somebody chose it and the deletion was not confirmed.
-   */
-  async remove({ organizationId }: Scope, id: string, isConfirmed: boolean): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
-      // Lock the row first: a choice saved at the same moment holds a share lock on it (foreign
-      // key), so the count below sees it or the choice fails — it is never dropped unseen.
-      const locked = await tx.$queryRaw<{ id: string }[]>`
-        SELECT "id" FROM "transport"
-        WHERE "id" = ${id} AND "organizationId" = ${organizationId} FOR UPDATE`
-      if (locked.length === 0) return false
-      if (
-        !isConfirmed &&
-        (await tx.applicationTerm.count({ where: { transportId: id, ...taking } })) > 0
-      ) {
-        return false
-      }
-      const { count } = await tx.transport.deleteMany({ where: { id, organizationId } })
-      return count > 0
+  async lockForRemoval(
+    tx: Transaction,
+    { organizationId, eventId }: Scope,
+    id: string,
+  ): Promise<TransportRemoval | null> {
+    const db = prismaTransaction(tx)
+    // The FK blocks new choices while the transport is locked. Lock existing choices too:
+    // switching to another ride would otherwise leave a recipient in the snapshot.
+    await db.$queryRaw`SELECT id FROM transport
+      WHERE id = ${id} AND "organizationId" = ${organizationId} FOR UPDATE`
+    await db.$queryRaw`SELECT id FROM application_term
+      WHERE "transportId" = ${id} AND "organizationId" = ${organizationId} FOR UPDATE`
+    const ride = await db.transport.findFirst({
+      where: { id, organizationId, term: { eventId, organizationId } },
+      select: {
+        name: true,
+        kind: true,
+        term: {
+          select: { id: true, startsOn: true, endsOn: true, event: { select: { name: true } } },
+        },
+      },
     })
+    if (!ride) return null
+    const choices = await db.applicationTerm.findMany({
+      where: {
+        organizationId,
+        termId: ride.term.id,
+        transportId: id,
+        ...taking,
+        application: { eventId, organizationId },
+      },
+      select: {
+        application: { select: { id: true, userId: true, firstName: true, lastName: true } },
+      },
+    })
+    return {
+      kind: ride.kind,
+      name: ride.name,
+      eventName: ride.term.event.name,
+      termId: ride.term.id,
+      startsOn: isoDay(ride.term.startsOn),
+      endsOn: isoDay(ride.term.endsOn),
+      participants: choices.map(({ application }) => ({
+        applicationId: application.id,
+        userId: application.userId,
+        name: fullName(application.firstName, application.lastName),
+      })),
+    }
+  }
+
+  async remove(
+    tx: Transaction,
+    { organizationId }: Scope,
+    id: string,
+    notices: (NewNotification | null)[],
+  ): Promise<void> {
+    const db = prismaTransaction(tx)
+    await db.transport.delete({ where: { id, organizationId } })
+    await this.notifications.createMany(db, notices)
   }
 
   async participants(

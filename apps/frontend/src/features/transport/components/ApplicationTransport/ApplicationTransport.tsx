@@ -1,5 +1,6 @@
 import { useEffect } from "react"
 import { useQuery } from "@tanstack/react-query"
+import { useLocation } from "@tanstack/react-router"
 import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -38,10 +39,13 @@ export function ApplicationTransport({
   const { t } = useTranslation(["transport", "common"])
   const query = useQuery(applicationTransportQueryOptions(applicationId, writer))
   const capacity = useExceededByChoice(writer === "organizer", eventId)
-  const termHash = window.location.hash
+  const termHash = useLocation({ select: (location) => (location.hash ? `#${location.hash}` : "") })
+  const terms = query.data?.terms.filter((term) => term.options.length > 0) ?? []
+  const linkedTerm = terms.find((term) => termHash === `#transport-${term.termId}`)?.termId
+  const isMissingTerm = termHash.startsWith("#transport-") && !linkedTerm
   useEffect(() => {
-    if (query.isSuccess && termHash) document.getElementById(termHash.slice(1))?.focus()
-  }, [query.isSuccess, termHash])
+    if (linkedTerm) document.getElementById(`transport-${linkedTerm}`)?.focus()
+  }, [linkedTerm])
   const close = useCloseTransportChoice({
     applicationId,
     writer,
@@ -56,7 +60,6 @@ export function ApplicationTransport({
     onSaved: close,
   })
 
-  const terms = query.data?.terms.filter((term) => term.options.length > 0) ?? []
   const title = t("chooseTitle")
 
   return (
@@ -86,6 +89,9 @@ export function ApplicationTransport({
         {query.isSuccess && terms.length === 0 ? (
           <p className="text-muted-foreground">{t("noOffer")}</p>
         ) : null}
+        {isMissingTerm && terms.length > 0 ? (
+          <p className="text-muted-foreground">{t("noOfferForLinkedTerm")}</p>
+        ) : null}
         {terms.map((term) => {
           const value = changes[term.termId] ?? term.selectedTransportId ?? ""
           return (
@@ -96,7 +102,7 @@ export function ApplicationTransport({
               onChange={(next) => choose(term.termId, next)}
               exceededBy={capacity.exceededBy(value, term.selectedTransportId)}
               writer={writer}
-              isHeadingHidden={terms.length === 1}
+              isHeadingHidden={terms.length === 1 && !isMissingTerm}
             />
           )
         })}

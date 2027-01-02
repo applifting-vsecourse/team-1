@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { X } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -15,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { currentLanguage } from "@/i18n"
+import { applicationKeys, participantKeys } from "@/lib/queryKeys"
 
 import {
   useMarkRead,
@@ -37,6 +39,7 @@ export function NotificationCenter({
 }) {
   const { t } = useTranslation("notifications")
   const navigate = useNavigate()
+  const client = useQueryClient()
   const [isOpen, setIsOpen] = useState(false)
   const unread = useUnreadCount()
   const list = useNotifications({ isEnabled: isOpen })
@@ -93,6 +96,20 @@ export function NotificationCenter({
       return
     }
     if (notification.applicationId) {
+      if (notification.kind === "TRANSPORT_REMOVED" && notification.params.termId) {
+        void client.invalidateQueries({
+          queryKey: applicationKeys.transport(notification.applicationId),
+        })
+        void client.invalidateQueries({
+          queryKey: participantKeys.application(notification.applicationId),
+        })
+        void navigate({
+          to: ROUTES.participant.applicationTransport,
+          params: { applicationId: notification.applicationId },
+          hash: `transport-${notification.params.termId}`,
+        })
+        return
+      }
       if (area === "organizer") {
         // An older notification may not carry the event: the events list is the fallback.
         if (!notification.params.eventId) {

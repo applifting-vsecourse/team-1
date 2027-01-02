@@ -20,9 +20,10 @@ export const NOTIFICATION_KINDS = [
   "PAYMENT_RECORDED",
   "PAYMENT_CANCELLED",
   "PAYMENT_REFUNDED",
-  // REQUEST — prepared, nothing raises it yet
+  // REQUEST — application changes
   "REQUEST_APPROVED",
   "APPLICATION_EDITED",
+  "TRANSPORT_REMOVED",
   // BOARD — a post on the event board
   "BOARD_POST_PUBLISHED",
 ] as const
@@ -41,6 +42,8 @@ const notificationSchema = z.object({
     eventName: z.string(),
     participantName: z.string(),
     /** ISO dates of the term the notification is about. */
+    termId: z.string().optional(),
+    transportName: z.string().optional(),
     termStartsOn: z.string().optional(),
     termEndsOn: z.string().optional(),
     /** STATUS_CHANGED: the status in the term before and after the change. */

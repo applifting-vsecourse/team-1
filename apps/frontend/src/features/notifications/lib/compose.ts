@@ -40,12 +40,18 @@ export function composeNotification(
         })
       : null
   const text: NotificationText = {
-    title: t(`title.${kind}`, { amount }),
+    title:
+      kind === "TRANSPORT_REMOVED"
+        ? t("title.TRANSPORT_REMOVED", { name: params.transportName ?? t("item.ownTransport") })
+        : t(`title.${kind}`, { amount }),
     participant: params.participantName,
     context: range ? `${range} · ${params.eventName}` : params.eventName,
     time: `${formatDate(createdAt, language)} · ${formatTime(createdAt, language)}`,
   }
 
+  if (kind === "TRANSPORT_REMOVED") {
+    text.openLabel = t("item.openTransport")
+  }
   if (kind === "BOARD_POST_PUBLISHED") {
     // A post has no participant: its title takes that place of the line, then the event.
     text.participant = params.postTitle ?? ""

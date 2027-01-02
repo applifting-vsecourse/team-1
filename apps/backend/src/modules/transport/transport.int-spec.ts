@@ -1,6 +1,7 @@
 // US-65: the organizer sets up transport to a term, the participant chooses it for each of their
 // terms, the organizer sees who goes.
 import { PrismaService } from "@/core/prisma/prisma.service"
+import type { Notification } from "@/generated/prisma/client"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
@@ -554,11 +555,115 @@ describe("transport (integration)", () => {
     expect(incomplete.status).toBe(400)
   })
 
+  it("notifies only the accounts on the removed ride and preserves the other choice", async () => {
+    const applicant = await prisma.application.findUniqueOrThrow({
+      where: { id: applicationId },
+      select: { id: true, organizationId: true, userId: true },
+    })
+    const { organizationId } = applicant
+    const otherAccount = await prisma.user.findUniqueOrThrow({
+      where: { email: "ucastnik2@example.com" },
+    })
+    const term = await prisma.term.create({
+      data: {
+        organizationId,
+        eventId,
+        number: 996,
+        priceCzk: 100,
+        startsOn: new Date("2037-07-12"),
+        endsOn: new Date("2037-07-18"),
+        transports: {
+          create: [
+            { organizationId, name: "Removed bus" },
+            { organizationId, name: "Other bus" },
+          ],
+        },
+      },
+      include: { transports: true },
+    })
+    const removed = term.transports.find((ride) => ride.name === "Removed bus")!
+    const other = term.transports.find((ride) => ride.name === "Other bus")!
+    const where = { kind: "TRANSPORT_REMOVED", params: { path: ["termId"], equals: term.id } }
+    try {
+      const created = await prisma.application.createManyAndReturn({
+        data: ["Eva", "Petr"].map((firstName) => ({
+          organizationId,
+          eventId,
+          firstName,
+          lastName: "Dvořák",
+          birthDate: new Date("2014-01-01"),
+          gender: firstName === "Eva" ? ("FEMALE" as const) : ("MALE" as const),
+          email: firstName === "Eva" ? otherAccount.email : "ucastnik@example.com",
+          userId: firstName === "Eva" ? otherAccount.id : applicant.userId,
+          consentAt: new Date(),
+          accessToken: `${term.id}-${firstName}`,
+        })),
+        select: { id: true, userId: true },
+      })
+      const unaffected = created.find(({ userId }) => userId === otherAccount.id)!
+      const sibling = created.find(({ userId }) => userId === applicant.userId)!
+      const affected = [applicant, sibling]
+      const people = [unaffected, ...affected]
+      await prisma.applicationTerm.createMany({
+        data: people.map(({ id }) => ({
+          organizationId,
+          applicationId: id,
+          termId: term.id,
+          priceCzk: 100,
+          status: "CONFIRMED" as const,
+          transportId: id === unaffected.id ? other.id : removed.id,
+        })),
+      })
+      expect(
+        (await send(`${base()}/${removed.id}?confirmed=true`, organizer, "DELETE")).status,
+      ).toBe(204)
+      const recipients = await prisma.notification.findMany({
+        where,
+        select: { applicationId: true, userId: true },
+      })
+      expect(recipients).toHaveLength(affected.length)
+      for (const { id, userId } of affected) {
+        expect(recipients).toContainEqual({ applicationId: id, userId })
+      }
+      expect(
+        await prisma.applicationTerm.findMany({
+          where: { termId: term.id, transportId: { not: null } },
+          select: { applicationId: true, transportId: true },
+        }),
+      ).toEqual([{ applicationId: unaffected.id, transportId: other.id }])
+    } finally {
+      await prisma.notification.deleteMany({ where })
+      await prisma.application.deleteMany({
+        where: { eventId, accessToken: { startsWith: `${term.id}-` } },
+      })
+      await prisma.term.delete({ where: { id: term.id } })
+    }
+  })
+
   it("deletes a transport and leaves its participants with no transport chosen", async () => {
     await send(mine(), participant, "PUT", { termId, transportId })
     expect((await send(`${base()}/${transportId}`, otherOrganizer, "DELETE")).status).toBe(403)
     expect((await inTerm()).transports).toHaveLength(1)
 
+    const previous = await prisma.notification.findMany({
+      where: { kind: "TRANSPORT_REMOVED" },
+      select: { id: true },
+    })
+    const notices = (): Promise<Notification[]> =>
+      prisma.notification.findMany({
+        where: { kind: "TRANSPORT_REMOVED", id: { notIn: previous.map(({ id }) => id) } },
+      })
+    type TermOverview = { termId: string; transportOffered: boolean; transportDecided: boolean }
+    const overview = async (): Promise<TermOverview | undefined> => {
+      const detail: { terms: TermOverview[] } = await (
+        await send(`/participant/applications/${applicationId}`, participant)
+      ).json()
+      return detail.terms.find((term) => term.termId === termId)
+    }
+    const ride = (await inTerm()).transports[0]
+    await send(base(), organizer, "POST", { kind: "OWN", termId })
+    const own = (await inTerm()).transports.find((item) => item.kind === "OWN")!
+    expect(await overview()).toMatchObject({ transportOffered: true, transportDecided: true })
     // Somebody chose it: without the confirmation the server refuses and says how many.
     const refused = await send(`${base()}/${transportId}`, organizer, "DELETE")
     expect(refused.status).toBe(409)
@@ -566,12 +671,32 @@ describe("transport (integration)", () => {
       code: "TRANSPORT_HAS_PARTICIPANTS",
       params: { count: "1" },
     })
-    expect((await inTerm()).transports).toHaveLength(1)
+    expect(await notices()).toHaveLength(0)
 
     expect(
       (await send(`${base()}/${transportId}?confirmed=true`, organizer, "DELETE")).status,
     ).toBe(204)
-    expect((await inTerm()).transports).toHaveLength(0)
+    const application = await prisma.application.findUniqueOrThrow({ where: { id: applicationId } })
+    expect(await notices()).toMatchObject([
+      {
+        userId: application.userId,
+        applicationId,
+        type: "REQUEST",
+        params: {
+          termId,
+          transportName: ride.name,
+          participantName: `${application.firstName} ${application.lastName}`,
+        },
+      },
+    ])
+    expect(await overview()).toMatchObject({ transportOffered: true, transportDecided: false })
+    await send(mine(), participant, "PUT", { termId, transportId: own.id })
+    expect((await send(`${base()}/${own.id}?confirmed=true`, organizer, "DELETE")).status).toBe(204)
+    expect(await notices()).toHaveLength(2)
+    expect(
+      (await notices()).find(({ params }) => !("transportName" in (params as object))),
+    ).toMatchObject({ applicationId, params: { termId } })
+    expect(await overview()).toMatchObject({ transportOffered: false, transportDecided: false })
     const row = (await offer()).terms.find((term) => term.termId === termId)!
     expect(row.selectedTransportId).toBeNull()
     expect((await send(`${base()}/${transportId}`, organizer, "DELETE")).status).toBe(403)

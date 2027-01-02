@@ -7,6 +7,8 @@
     "new": "Nové",
     "open": "Detail přihlášky",
     "openPost": "Otevřít příspěvek",
+    "openTransport": "Vybrat dopravu",
+    "ownTransport": "vlastní doprava",
     "read": "Přečtené"
   },
   "note": {
@@ -37,6 +39,7 @@
     "REJECTED": "Přihláška byla zamítnuta",
     "REQUEST_APPROVED": "Žádost o změnu byla schválená",
     "TERM_CANCELLED": "Organizátor zrušil termín akce, přihláška v něm je zrušená",
+    "TRANSPORT_REMOVED": "Organizátor smazal dopravu „{{name}}“",
     "WAITLISTED": "Jste náhradník",
     "WAITLISTED_AFTER_CONFIRMED": "Potvrzení bylo odvoláno, jste náhradník"
   }

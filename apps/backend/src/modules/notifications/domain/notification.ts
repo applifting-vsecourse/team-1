@@ -27,6 +27,7 @@ export type NotificationKind =
   /** Prepared for US-114 (requests for a change); nothing raises it yet. */
   | "REQUEST_APPROVED"
   | "APPLICATION_EDITED"
+  | "TRANSPORT_REMOVED"
   /** US-131: the organizer cancelled the term and the application in it (e-mail no. 15). */
   | "TERM_CANCELLED"
   /** US-91: the organizer published a post on the event board. */
@@ -38,6 +39,8 @@ export type NotificationParams = {
   participantName: string
   /** Organizer application detail needs its event route. */
   eventId?: string
+  termId?: string
+  transportName?: string
   termStartsOn?: string
   termEndsOn?: string
   /** STATUS_CHANGED: the status of the application in the term before and after the change. */
@@ -79,7 +82,7 @@ export const typeOfKind = (kind: NotificationKind): NotificationType =>
     ? "PAYMENT"
     : kind.startsWith("BOARD_")
       ? "BOARD"
-      : kind.startsWith("REQUEST_") || kind === "APPLICATION_EDITED"
+      : kind.startsWith("REQUEST_") || kind === "APPLICATION_EDITED" || kind === "TRANSPORT_REMOVED"
         ? "REQUEST"
         : "STATUS_CHANGED"
 

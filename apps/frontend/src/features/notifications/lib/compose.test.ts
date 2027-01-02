@@ -14,7 +14,7 @@ const base = (kind: AppNotification["kind"]): AppNotification => ({
     ? "PAYMENT"
     : kind.startsWith("BOARD")
       ? "BOARD"
-      : kind.startsWith("REQUEST")
+      : kind.startsWith("REQUEST") || kind === "TRANSPORT_REMOVED" || kind === "APPLICATION_EDITED"
         ? "REQUEST"
         : "STATUS_CHANGED",
   kind,
@@ -38,6 +38,19 @@ const compose = (kind: AppNotification["kind"], language: "en" | "cs") =>
   composeNotification(base(kind), i18n.getFixedT(language, "notifications"), language)
 
 describe("composeNotification", () => {
+  it("identifies own transport and named rides in both languages", () => {
+    const notice = base("TRANSPORT_REMOVED")
+    expect(compose("TRANSPORT_REMOVED", "cs").title).toContain("vlastní doprava")
+    expect(compose("TRANSPORT_REMOVED", "en").title).toContain("own transport")
+    notice.params.transportName = "Bus Praha"
+    for (const language of ["cs", "en"] as const) {
+      const text = composeNotification(notice, i18n.getFixedT(language, "notifications"), language)
+      expect(text.title).toContain("Bus Praha")
+      expect(text.participant).toBe("Adam Dvořák")
+      expect(text.context).toContain("2027")
+    }
+  })
+
   it("names the post and the event of a board notification", () => {
     const notification = {
       ...base("BOARD_POST_PUBLISHED"),
