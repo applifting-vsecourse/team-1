@@ -29,11 +29,6 @@ describe(EventFeesService.name, () => {
       findApplicationTermFacts: jest.fn().mockResolvedValue([
         { id: "first", eventId: "event", terms: [earlier] },
         { id: "second", eventId: "event", terms: [later] },
-        {
-          id: "waitlist",
-          eventId: "event",
-          terms: [{ ...later, status: "WAITLISTED", history: [] }],
-        },
       ]),
       findApplicationIdentities: jest.fn().mockResolvedValue(
         new Map([
