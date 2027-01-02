@@ -130,7 +130,10 @@ for (const device of ["desktop", "360 px phone"]) {
         }
         await activate(page.getByRole("link", { name: /History of changes/ }))
         await expect(
-          page.getByText(/Confirmed → Cancelled/).filter({ visible: true }).first(),
+          page
+            .getByText(/Confirmed → Cancelled/)
+            .filter({ visible: true })
+            .first(),
         ).toBeVisible()
         await activate(page.getByRole("link", { name: "Back to the application" }))
         await activate(termMenu)
