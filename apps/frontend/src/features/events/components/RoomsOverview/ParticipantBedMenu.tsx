@@ -15,7 +15,7 @@ import { participantName } from "@/features/events/lib/room-assignment-labels"
 
 import type { RoomControls } from "./types"
 
-// Figma (Design system v2): Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-103726 (360 px: 28384-103838)
+// Figma (Design system v2): Pokoje · nabídka účastníka v pokoji · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-5152 (360 px: 27273-5584)
 export function ParticipantBedMenu({
   participant,
   controls,
