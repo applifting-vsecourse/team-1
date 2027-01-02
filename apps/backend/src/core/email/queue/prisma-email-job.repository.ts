@@ -1,6 +1,7 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
 import { Injectable } from "@nestjs/common"
+import { notifyDeliveryIssue } from "./delivery-issues.repository"
 import {
   ClaimedEmailJob,
   EmailContent,
@@ -112,11 +113,15 @@ export class PrismaEmailJobRepository extends EmailJobRepository {
     alsoInTransaction?: (tx: Prisma.TransactionClient) => Promise<void>,
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      await tx.emailJob.updateMany({
-        where: { id },
+      // A repeated report for a job already settled must not increment the bell a second time.
+      const [job] = await tx.emailJob.updateManyAndReturn({
+        where: { id, status: "SENDING" },
         data: { status, lockedAt: null, lastError: error },
+        select: { id: true, organizationId: true, eventId: true },
       })
+      if (!job) return
       await alsoInTransaction?.(tx)
+      await notifyDeliveryIssue(tx, job)
     })
   }
 }
