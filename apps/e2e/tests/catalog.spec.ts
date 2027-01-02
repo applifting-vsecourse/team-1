@@ -42,7 +42,7 @@ test.describe("Catalog of events", { tag: "@mobile" }, () => {
     await page.getByRole("link", { name: "Submit application" }).click()
     await expect(page).toHaveURL(/\/apply\/demo-letni-kemp-plny/)
     await expect(
-      page.getByRole("region", { name: "Application for Letní kemp 2027 – demo" }),
+      page.getByRole("heading", { name: "Application for Letní kemp 2027 – demo", level: 1 }),
     ).toBeVisible()
   })
 
