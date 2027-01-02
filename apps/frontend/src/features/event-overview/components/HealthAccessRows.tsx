@@ -13,7 +13,14 @@ import { termTitle } from "@/lib/term-label"
 
 import type { HealthAccessEntry } from "@/features/event-overview/api/healthAccessLog"
 
-export function HealthAccessRows({ items }: { items: HealthAccessEntry[] }) {
+export function HealthAccessRows({
+  items,
+  layout = "page",
+}: {
+  items: HealthAccessEntry[]
+  /** A dialog has no room for the table: it always shows the list of the phone. */
+  layout?: "page" | "dialog"
+}) {
   const { t } = useTranslation("eventOverview")
 
   const describe = (entry: HealthAccessEntry): string =>
@@ -31,34 +38,48 @@ export function HealthAccessRows({ items }: { items: HealthAccessEntry[] }) {
     t("history.entry", { date: formatDateTime(entry.at), who: entry.author })
   return (
     <>
-      <div className="max-md:hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-48 px-4">{t("healthAccess.column.when")}</TableHead>
-              <TableHead className="px-4">{t("healthAccess.column.what")}</TableHead>
-              <TableHead className="w-60 px-4">{t("healthAccess.column.who")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {items.map((entry) => (
-              <TableRow key={entry.id}>
-                <TableCell className="h-14 px-4">{formatDateTime(entry.at)}</TableCell>
-                <TableCell className="px-4 whitespace-normal">{describe(entry)}</TableCell>
-                <TableCell className="px-4 whitespace-normal">{entry.author}</TableCell>
+      {layout === "page" ? (
+        <div className="max-md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-48 px-4">{t("healthAccess.column.when")}</TableHead>
+                <TableHead className="px-4">{t("healthAccess.column.what")}</TableHead>
+                <TableHead className="w-60 px-4">{t("healthAccess.column.who")}</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-      <ul className="divide-y divide-border md:hidden">
+            </TableHeader>
+            <TableBody>
+              {items.map((entry) => (
+                <TableRow key={entry.id}>
+                  <TableCell className="h-14 px-4">{formatDateTime(entry.at)}</TableCell>
+                  <TableCell className="px-4 whitespace-normal">{describe(entry)}</TableCell>
+                  <TableCell className="px-4 whitespace-normal">{entry.author}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      ) : null}
+      <ul
+        className={layout === "dialog" ? "flex flex-col gap-4" : "divide-y divide-border md:hidden"}
+      >
         {items.map((entry) => (
           <li
             key={entry.id}
-            className="flex flex-col gap-0.5 px-4 py-3 text-sm wrap-anywhere"
+            className={
+              layout === "dialog"
+                ? "flex flex-col gap-0.5 text-sm wrap-anywhere"
+                : "flex flex-col gap-0.5 px-4 py-3 text-sm wrap-anywhere"
+            }
           >
-            <p className="font-semibold">{describe(entry)}</p>
-            <p className="text-muted-foreground">{who(entry)}</p>
+            <p className={layout === "dialog" ? undefined : "font-semibold"}>{describe(entry)}</p>
+            <p
+              className={
+                layout === "dialog" ? "text-xs text-muted-foreground" : "text-muted-foreground"
+              }
+            >
+              {who(entry)}
+            </p>
           </li>
         ))}
       </ul>

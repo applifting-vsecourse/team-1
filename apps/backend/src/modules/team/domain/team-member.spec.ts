@@ -1,5 +1,10 @@
 import type { ErrorCode } from "@/shared/errors/error-code"
-import { decideTeamMember, type TeamMemberEvent, type TeamMemberInput } from "./team-member"
+import {
+  decideTeamMember,
+  planMemberMealsUpdate,
+  type TeamMemberEvent,
+  type TeamMemberInput,
+} from "./team-member"
 
 const event: TeamMemberEvent = {
   activeTermIds: new Set(["t1", "t2"]),
@@ -12,6 +17,37 @@ const input = (overrides: Partial<TeamMemberInput> = {}): TeamMemberInput => ({
   gender: "FEMALE",
   termIds: ["t1"],
   ...overrides,
+})
+
+describe("planMemberMealsUpdate", () => {
+  const updatedAt = new Date("2027-01-02T10:00:00Z")
+  const empty = { updatedAt, allergies: null, mealOptionIds: [] }
+  const nuts = { ...empty, allergies: "Nuts" }
+  const first = { allergies: "Nuts", mealsVersion: null }
+
+  it("only accepts a first entry while the member still has no restrictions", () => {
+    expect(planMemberMealsUpdate(empty, first, nuts)).toBe("replace")
+    expect(planMemberMealsUpdate(nuts, first, nuts)).toBe("conflict")
+    expect(planMemberMealsUpdate({ ...empty, mealOptionIds: ["vegan"] }, first, nuts)).toBe(
+      "conflict",
+    )
+  })
+
+  it("keeps restrictions on contact edits and rejects legacy edits it cannot safely apply", () => {
+    expect(planMemberMealsUpdate(nuts, { mealsVersion: null }, empty)).toBe("keep")
+    expect(planMemberMealsUpdate(nuts, { allergies: "" }, empty)).toBe("keep")
+    expect(planMemberMealsUpdate(nuts, { allergies: "Nuts" }, nuts)).toBe("keep")
+    expect(planMemberMealsUpdate(empty, { allergies: "Nuts" }, nuts)).toBe("conflict")
+  })
+
+  it("requires a fresh read even when the last restriction was removed in the meantime", () => {
+    expect(
+      planMemberMealsUpdate(nuts, { allergies: "", mealsVersion: updatedAt.toISOString() }, empty),
+    ).toBe("replace")
+    expect(
+      planMemberMealsUpdate(empty, { ...first, mealsVersion: "2027-01-02T09:00:00.000Z" }, nuts),
+    ).toBe("conflict")
+  })
 })
 
 describe("decideTeamMember", () => {

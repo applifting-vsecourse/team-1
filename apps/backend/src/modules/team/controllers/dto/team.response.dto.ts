@@ -1,4 +1,5 @@
 import type { Team, TeamMember, TeamMemberStay } from "@/modules/team/domain/team"
+import { hasMemberMeals } from "@/modules/team/domain/team-member"
 import { Gender } from "@/shared/domain/gender"
 import { ApiProperty } from "@nestjs/swagger"
 
@@ -29,13 +30,31 @@ export class TeamMemberResponseDto {
   @ApiProperty({ nullable: true, type: String }) email!: string | null
   @ApiProperty({ nullable: true, type: String }) phone!: string | null
   @ApiProperty({ enum: ["FEMALE", "MALE"] }) gender!: Gender
-  @ApiProperty({ type: [String] }) mealOptionIds!: string[]
-  @ApiProperty({ nullable: true, type: String }) allergies!: string | null
+  @ApiProperty({
+    description:
+      "Whether the member has meal restrictions; the restrictions themselves come from the member's meals route, which records the viewing.",
+  })
+  hasMealRestriction!: boolean
   @ApiProperty({ type: [TeamMemberStayDto] }) terms!: TeamMemberStay[]
 
   static fromDomain(member: TeamMember): TeamMemberResponseDto {
-    return { ...member }
+    return {
+      id: member.id,
+      name: member.name,
+      function: member.function,
+      email: member.email,
+      phone: member.phone,
+      gender: member.gender,
+      terms: member.terms,
+      hasMealRestriction: hasMemberMeals(member),
+    }
   }
+}
+
+export class TeamMemberMealsResponseDto {
+  @ApiProperty() version!: string
+  @ApiProperty({ type: [String] }) mealOptionIds!: string[]
+  @ApiProperty({ nullable: true, type: String }) allergies!: string | null
 }
 
 export class TeamResponseDto {

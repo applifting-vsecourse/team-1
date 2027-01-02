@@ -176,8 +176,10 @@ export type KitchenPerson = KitchenContact & {
   /**
    * A member of the organizing team: counted for the kitchen like a participant, but never
    * named in the lists of allergies and requests, whose viewing is logged per application.
+   * Its viewing is logged per member: `teamMemberId` is the member's id, `applicationId` only a unique key.
    */
   isTeam?: boolean
+  teamMemberId?: string
 }
 
 /** Something entered or "no restriction" confirmed — the participant has dealt with the step. */
@@ -230,7 +232,7 @@ export type KitchenTermSummary = {
   options: (MealOption & { count: number })[]
   allergies: (KitchenContact & { allergies: string })[]
   specialRequests: (KitchenContact & { specialRequest: string })[]
-  /** Members of the organizing team with a restriction; no application, so no audit-logged viewing. */
+  /** Members of the organizing team with a restriction; `id` is the member's id (viewing is logged per member). */
   team: { id: string; name: string; optionIds: string[]; allergies: string | null }[]
   /** Participants who give a later arrival or an earlier departure (US-143). */
   stays: (KitchenContact & { lateArrival: string | null; earlyDeparture: string | null })[]
@@ -241,6 +243,11 @@ export function namedApplicationIds(term: KitchenTermSummary): string[] {
   return [
     ...new Set([...term.allergies, ...term.specialRequests].map((entry) => entry.applicationId)),
   ]
+}
+
+/** The members of the organizing team a term of the summary names with their restrictions. */
+export function namedTeamMemberIds(term: KitchenTermSummary): string[] {
+  return term.team.map((member) => member.id)
 }
 
 /** Counts for the kitchen per term — the one place that computes them. */
@@ -295,7 +302,7 @@ export function kitchenSummary(
                 person.isTeam && (person.optionIds.length > 0 || person.allergies !== null),
             )
             .map((person) => ({
-              id: person.applicationId,
+              id: person.teamMemberId ?? person.applicationId,
               name: person.firstName,
               optionIds: person.optionIds,
               allergies: person.allergies,

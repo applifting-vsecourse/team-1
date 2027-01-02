@@ -20,7 +20,8 @@ export function HealthAccessPages({
   error,
   refetch,
   isRetry,
-}: ReturnType<typeof useHealthAccessPages> & { isRetry: boolean }) {
+  layout = "page",
+}: ReturnType<typeof useHealthAccessPages> & { isRetry: boolean; layout?: "page" | "dialog" }) {
   const { t } = useTranslation("eventOverview")
   const listRef = useRef<HTMLDivElement>(null)
   const shownPage = useRef(page)
@@ -41,31 +42,32 @@ export function HealthAccessPages({
       />
     )
   }
+  const isDialog = layout === "dialog"
   if (data.total === 0) {
-    return (
-      <Card className="p-4">
-        <p className="text-sm text-muted-foreground">{t("healthAccess.empty")}</p>
-      </Card>
-    )
+    const empty = <p className="text-sm text-muted-foreground">{t("healthAccess.empty")}</p>
+    return isDialog ? empty : <Card className="p-4">{empty}</Card>
   }
 
   const pageCount = Math.ceil(data.total / HEALTH_ACCESS_PAGE_SIZE)
 
-  return (
-    // Below lg the margin clears the sticky header and section switcher.
-    <Card
-      ref={listRef}
-      className="scroll-mt-16 gap-0 overflow-hidden p-0 max-lg:scroll-mt-32"
-    >
+  const content = (
+    <>
       {/* The previous rows stay in the query only to keep the pagination; never show them as the new page. */}
-      {isPlaceholderData ? <LoadingState /> : <HealthAccessRows items={data.items} />}
+      {isPlaceholderData ? (
+        <LoadingState />
+      ) : (
+        <HealthAccessRows
+          items={data.items}
+          layout={layout}
+        />
+      )}
       {/* A click made now would be dropped: the other pages are counted from the first one. */}
       <fieldset
         disabled={isAwaitingFirstPage}
         className="min-w-0"
       >
         <PaymentListPagination
-          className="border-t border-border p-4 md:px-4"
+          className={isDialog ? undefined : "border-t border-border p-4 md:px-4"}
           page={page}
           pageCount={pageCount}
           pageSize={HEALTH_ACCESS_PAGE_SIZE}
@@ -73,6 +75,26 @@ export function HealthAccessPages({
           onPageChange={changePage}
         />
       </fieldset>
+    </>
+  )
+  // The dialog draws the records straight on its surface, without a card of their own.
+  if (isDialog) {
+    return (
+      <div
+        ref={listRef}
+        className="flex flex-col gap-4"
+      >
+        {content}
+      </div>
+    )
+  }
+  return (
+    // Below lg the margin clears the sticky header and section switcher.
+    <Card
+      ref={listRef}
+      className="scroll-mt-16 gap-0 overflow-hidden p-0 max-lg:scroll-mt-32"
+    >
+      {content}
     </Card>
   )
 }

@@ -28,19 +28,26 @@ export type HealthAccessPage = z.infer<typeof pageSchema>
 
 export const HEALTH_ACCESS_PAGE_SIZE = 20
 
+export type HealthAccessOwner = { applicationId: string } | { teamMemberId: string }
+
 /**
- * `GET /api/organizer/applications/:id/health-access-log` — who did what with the restrictions, newest first.
- * Reading the audit trail is independent of reading the underlying restrictions. `page` starts at 0 here;
- * `upTo` is the newest record of the first page, which later pages are counted from.
+ * `GET /api/organizer/applications/:id/health-access-log` or `GET /api/organizer/team-members/:id/health-access-log`
+ * — who did what with the restrictions, newest first. Reading the audit trail is independent of reading the
+ * underlying restrictions. `page` starts at 0 here; `upTo` is the newest record of the first page, which later
+ * pages are counted from.
  */
-export const healthAccessLogQueryOptions = (applicationId: string, page = 0, upTo?: string) =>
+export const healthAccessPageQueryOptions = (owner: HealthAccessOwner, page = 0, upTo?: string) =>
   queryOptions({
-    queryKey: eventOverviewKeys.healthAccessLogPage(applicationId, page, upTo),
+    queryKey: eventOverviewKeys.healthAccessLogPage(owner, page, upTo),
     queryFn: async ({ client, signal }) => {
+      const [path, ownerId] =
+        "applicationId" in owner
+          ? (["applications", owner.applicationId] as const)
+          : (["team-members", owner.teamMemberId] as const)
       try {
         return pageSchema.parse(
           await api
-            .get(`organizer/applications/${encodeURIComponent(applicationId)}/health-access-log`, {
+            .get(`organizer/${path}/${encodeURIComponent(ownerId)}/health-access-log`, {
               searchParams: { page: page + 1, ...(upTo && { upTo }) },
               // `gcTime: 0` keeps a query that is still loading; aborting the request lets it go.
               signal,
@@ -49,8 +56,11 @@ export const healthAccessLogQueryOptions = (applicationId: string, page = 0, upT
         )
       } catch (error) {
         // The application cached by the detail goes too: it is read again before it is shown.
-        if (apiErrorCode(error) === "FORBIDDEN") {
-          client.removeQueries({ queryKey: overviewKeys.paymentsOf(applicationId), exact: true })
+        if ("applicationId" in owner && apiErrorCode(error) === "FORBIDDEN") {
+          client.removeQueries({
+            queryKey: overviewKeys.paymentsOf(owner.applicationId),
+            exact: true,
+          })
         }
         throw error
       }
@@ -60,3 +70,6 @@ export const healthAccessLogQueryOptions = (applicationId: string, page = 0, upT
     // taken away, or with an outdated total.
     gcTime: 0,
   })
+
+export const healthAccessLogQueryOptions = (applicationId: string, page = 0, upTo?: string) =>
+  healthAccessPageQueryOptions({ applicationId }, page, upTo)
