@@ -4,6 +4,7 @@
     "labelUnread": "Notifications, {{count}} unread"
   },
   "item": {
+    "namedTerm": "Term {{number}} “{{name}}”",
     "new": "New",
     "open": "Application detail",
     "openEmailDeliveryIssues": "Open undelivered emails",

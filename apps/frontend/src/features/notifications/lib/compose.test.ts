@@ -91,6 +91,18 @@ describe("composeNotification", () => {
     )
   })
 
+  it("distinguishes a parallel term's number from a name that looks like a number", () => {
+    const notice = base("TRANSPORT_REMOVED")
+    notice.params.termNumber = 9
+    notice.params.termName = "Termín 7"
+    expect(
+      composeNotification(notice, i18n.getFixedT("cs", "notifications"), "cs").context,
+    ).toContain("Termín\u00a09 „Termín 7“")
+    expect(
+      composeNotification(notice, i18n.getFixedT("en", "notifications"), "en").context,
+    ).toContain("Term\u00a09 “Termín 7”")
+  })
+
   it("names the post and the event of a board notification", () => {
     const notification = {
       ...base("BOARD_POST_PUBLISHED"),

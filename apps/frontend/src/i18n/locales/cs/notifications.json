@@ -4,6 +4,7 @@
     "labelUnread": "Upozornění, nepřečtených: {{count}}"
   },
   "item": {
+    "namedTerm": "Termín {{number}} „{{name}}“",
     "new": "Nové",
     "open": "Detail přihlášky",
     "openEmailDeliveryIssues": "Otevřít přehled nedoručených e-mailů",

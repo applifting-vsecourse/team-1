@@ -352,15 +352,15 @@ describe("NotificationCenter", () => {
     [
       { termName: "Swimming", termNumber: 7 },
       { termName: "Climbing", termNumber: 3 },
-      "Swimming · Term 7",
-      /Climbing · Term\s3.*Choose transport/,
+      "Term 7 “Swimming”",
+      /Term\s3 “Climbing”.*Choose transport/,
     ],
     [{ termNumber: 7 }, { termNumber: 3 }, "Term 7", /Term\s3.*Choose transport/],
     [
       { termNumber: 7 },
       { termName: "Term 7", termNumber: 9 },
       "Term 7",
-      /Term 7 · Term\s9.*Choose transport/,
+      /Term\s9 “Term 7”.*Choose transport/,
     ],
   ] as const)(
     "distinguishes removed own transport on same-date terms %s and %s",
