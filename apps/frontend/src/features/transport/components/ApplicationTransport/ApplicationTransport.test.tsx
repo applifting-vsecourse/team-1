@@ -184,7 +184,6 @@ describe("ApplicationTransport", () => {
       capacity: 45,
       exceededBy: exceededByNextChoice,
       exceededByNextChoice,
-      absent: [],
     })
     const twoRides = {
       ...offer,
