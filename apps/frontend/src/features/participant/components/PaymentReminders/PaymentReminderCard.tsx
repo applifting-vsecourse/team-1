@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import { ROUTES } from "@/app/routes"
 import { TaskCard } from "@/components/molecules/TaskCard"
 import { Button } from "@/components/ui/button"
-import { formatDate } from "@/lib/date"
+import { formatDateInAppZone } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { termTitle } from "@/lib/term-label"
 
@@ -31,7 +31,7 @@ export function PaymentReminderCard({
           {[
             `${application.firstName} ${application.lastName}`,
             ...task.terms.map(termTitle),
-            task.deadline ? t("list.dueOn", { date: formatDate(task.deadline) }) : null,
+            task.deadline ? t("list.dueOn", { date: formatDateInAppZone(task.deadline) }) : null,
           ]
             .filter(Boolean)
             .join(" · ")}

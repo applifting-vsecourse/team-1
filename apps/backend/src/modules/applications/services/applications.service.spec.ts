@@ -65,6 +65,8 @@ describe("ApplicationsService", () => {
   let unitOfWork: MockProxy<UnitOfWork>
   let service: ApplicationsService
   let savedResult: SavedApplication[]
+  // What the repository reads under the event lock; unset: the event as loaded before it.
+  let lockedPaymentPeriod: SubmissionEvent["paymentPeriod"] | undefined
   const confirmation = (index = 0): SubmissionConfirmation => {
     const job = queued[index]
     if (job?.template !== "SUBMISSION_CONFIRMATION") throw new Error("No confirmation queued")
@@ -72,6 +74,7 @@ describe("ApplicationsService", () => {
   }
 
   beforeEach(() => {
+    lockedPaymentPeriod = undefined
     jest.useFakeTimers({ now: new Date("2026-11-29T12:00:00Z") })
     savedResult = [savedApplication]
     repository = mock<ApplicationsRepository>()
@@ -97,13 +100,32 @@ describe("ApplicationsService", () => {
       const userId = applications[0].userId
       if (typeof userId === "function") await userId()
       const saved = savedResult
-      queued.push(make(saved, event.bankAccount))
+      queued.push(
+        make(saved, event.bankAccount, {
+          paymentPeriod: lockedPaymentPeriod ?? event.paymentPeriod,
+          fixedPaymentDates: new Map(),
+        }),
+      )
       return saved
     })
   })
 
   afterEach(() => {
     jest.useRealTimers()
+  })
+
+  it("dates the e-mail by the payment period read under the event lock, not the one loaded before it", async () => {
+    // The period was lengthened from 14 to 20 days while the submission waited for the lock.
+    lockedPaymentPeriod = { days: 20, changes: [] }
+    const publicEvent = { ...event, paymentPeriod: { days: 14, changes: [] } }
+    repository.findEventForSubmission.mockResolvedValue(publicEvent)
+    repository.findSubmissionUnderLock.mockResolvedValue(publicEvent)
+
+    await service.submit("link", { email: "a@example.com", participants: [participant] }, "cs")
+
+    expect(confirmation().applications[0].terms).toEqual([
+      expect.objectContaining({ paymentDeadline: "2026-12-19T12:00:00.000Z" }),
+    ])
   })
 
   it("sends the ordinary confirmation and access e-mail after an organizer adds an application", async () => {

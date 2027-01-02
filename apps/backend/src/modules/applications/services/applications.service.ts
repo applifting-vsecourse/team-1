@@ -14,6 +14,7 @@ import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import {
   ApplicationsRepository,
   ApplicationToSave,
+  PaymentSettings,
 } from "@/modules/applications/repositories/applications.repository"
 import { buildSubmissionConfirmation } from "@/modules/participants/domain/confirmation-email"
 import { ParticipantAccountsService } from "@/modules/participants/services/participant-accounts.service"
@@ -74,6 +75,23 @@ function requireAcceptingApplications(event: SubmissionEvent | null): Submission
     throw new AppException(HttpStatus.CONFLICT, "REGISTRATION_PAUSED")
   }
   return event
+}
+
+/** The event as the payment deadline of a confirmation must see it: settings read under the lock. */
+function withCurrentPayment(
+  event: SubmissionEvent,
+  bankAccount: string | null,
+  payment: PaymentSettings,
+) {
+  return {
+    ...event,
+    bankAccount,
+    paymentPeriod: payment.paymentPeriod,
+    terms: event.terms.map((term) => ({
+      ...term,
+      fixedPaymentDate: payment.fixedPaymentDates.get(term.id) ?? term.fixedPaymentDate,
+    })),
+  }
 }
 
 @Injectable()
@@ -177,10 +195,10 @@ export class ApplicationsService {
           }
           return [result.terms]
         },
-        (stored, bankAccount) => ({
+        (stored, bankAccount, payment) => ({
           template: "SUBMISSION_CONFIRMATION",
           data: buildSubmissionConfirmation({
-            event: { ...event, bankAccount },
+            event: withCurrentPayment(event, bankAccount, payment),
             email,
             locale,
             mustSetPassword,
@@ -289,10 +307,10 @@ export class ApplicationsService {
               snapshot,
               mode,
             ),
-          (stored, bankAccount) => ({
+          (stored, bankAccount, payment) => ({
             template: "SUBMISSION_CONFIRMATION",
             data: buildSubmissionConfirmation({
-              event: { ...event, bankAccount },
+              event: withCurrentPayment(event, bankAccount, payment),
               email,
               locale,
               mustSetPassword: account.mustSetPassword,

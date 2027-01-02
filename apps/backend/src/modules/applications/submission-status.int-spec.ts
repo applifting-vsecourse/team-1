@@ -209,8 +209,49 @@ describe("submission status (integration)", () => {
   })
 
   it("has no due date for a waitlisted application", async () => {
-    const [t1] = termIds
-    const { accessToken } = await submit([participant("Wanda", "FEMALE", [t1])])
+    // Its own event with one women's bed, taken first: the test does not depend on the others.
+    const organization = await prisma.organization.findFirstOrThrow({
+      where: { name: "Letní kemp z. s." },
+    })
+    const event = await prisma.event.create({
+      data: {
+        organizationId: organization.id,
+        name: "Waitlist",
+        publicToken: "waitlist-due-event",
+        registrationLaunchedAt: new Date(),
+        terms: {
+          create: {
+            organizationId: organization.id,
+            number: 1,
+            name: "T1",
+            rooms: {
+              create: [
+                { organizationId: organization.id, name: "A", capacity: 1, gender: "FEMALE" },
+              ],
+            },
+            startsOn: new Date("2027-07-01"),
+            endsOn: new Date("2027-07-02"),
+            priceCzk: 1000,
+          },
+        },
+      },
+      include: { terms: true },
+    })
+    const apply = async (firstName: string, email: string): Promise<{ accessToken: string }> => {
+      const response = await fetch(api("/public/events/waitlist-due-event/applications"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          consent: true,
+          participants: [participant(firstName, "FEMALE", [event.terms[0].id])],
+        }),
+      })
+      expect(response.status).toBe(201)
+      return response.json()
+    }
+    await apply("Jana", "waitlist-first@example.com")
+    const { accessToken } = await apply("Wanda", "waitlist-second@example.com")
     const [shown] = ((await (await status(accessToken)).json()) as StatusBody).applications
 
     expect(shown.terms[0].status).toBe("WAITLISTED")

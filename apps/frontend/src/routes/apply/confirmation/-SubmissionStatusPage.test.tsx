@@ -234,6 +234,28 @@ describe("SubmissionStatus", () => {
       expect(within(summaryOf("Matěj")).getByText("12 Jan 2027")).toBeVisible()
     })
 
+    it("shows the day in Prague, not in the browser's time zone", async () => {
+      // 00:30 on 11 Jan in Prague is still 10 Jan in UTC: the e-mail says 11 Jan.
+      await renderStatus(
+        data({
+          applications: [
+            person(
+              "Jana",
+              "Nováková",
+              "0048",
+              "CONFIRMED",
+              "2027-07-04",
+              "2027-07-10",
+              4500,
+              "2027-01-10T23:30:00.000Z",
+            ),
+          ],
+        }),
+      )
+
+      expect(within(summaryOf("Jana")).getByText("11 Jan 2027")).toBeVisible()
+    })
+
     it("names the nearest date when an application owes several terms", async () => {
       const base = jana()
       const payment = base.payment

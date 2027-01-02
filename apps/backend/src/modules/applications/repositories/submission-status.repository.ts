@@ -1,4 +1,5 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { Prisma } from "@/generated/prisma/client"
 import { SubmissionRecord } from "@/modules/applications/domain/submission-status"
 import {
   FIXED_PAYMENT_DATE_SELECT,
@@ -7,6 +8,12 @@ import {
   toPaymentPeriod,
 } from "@/modules/applications/repositories/payment-period.select"
 import { Injectable } from "@nestjs/common"
+
+/**
+ * One snapshot: the payment period and the confirmation it applies to are read by separate
+ * queries, so a period read before a change would misdate a confirmation read after it.
+ */
+const SNAPSHOT = { isolationLevel: "RepeatableRead" } as const
 
 /** Reads the applications of one submission for the confirmation page (US-25). */
 @Injectable()
@@ -19,7 +26,14 @@ export class SubmissionStatusRepository {
    * `null` for an unknown token; the token is the only credential.
    */
   async findByAccessToken(accessToken: string): Promise<SubmissionRecord | null> {
-    const first = await this.prisma.application.findUnique({
+    return this.prisma.$transaction((tx) => this.read(tx, accessToken), SNAPSHOT)
+  }
+
+  private async read(
+    tx: Prisma.TransactionClient,
+    accessToken: string,
+  ): Promise<SubmissionRecord | null> {
+    const first = await tx.application.findUnique({
       where: { accessToken },
       select: {
         eventId: true,
@@ -32,7 +46,7 @@ export class SubmissionStatusRepository {
     })
     if (!first) return null
 
-    const rows = await this.prisma.application.findMany({
+    const rows = await tx.application.findMany({
       where: { eventId: first.eventId, email: first.email, consentAt: first.consentAt },
       include: {
         terms: {

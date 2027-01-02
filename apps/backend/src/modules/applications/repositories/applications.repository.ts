@@ -11,6 +11,10 @@ import {
 import { findDuplicate } from "@/modules/applications/domain/duplicate-application"
 import { EvaluatedTerm } from "@/modules/applications/domain/evaluation"
 import { EvaluationMode } from "@/modules/applications/domain/evaluation-mode"
+import type {
+  FixedPaymentDate,
+  PaymentPeriod,
+} from "@/modules/applications/domain/payment-deadline"
 import { OccupancySnapshot } from "@/modules/applications/domain/submission"
 import { termLabel } from "@/modules/applications/domain/term-label"
 import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
@@ -47,6 +51,12 @@ export type Evaluate = (
 /** Account creation can be deferred until validation under the event lock succeeds. */
 export type ApplicationToSave = Omit<NewApplication, "userId"> & {
   userId: string | (() => Promise<string>)
+}
+
+/** What the payment deadline of a confirmation is computed from, as it is when the lock is held. */
+export type PaymentSettings = {
+  paymentPeriod: PaymentPeriod
+  fixedPaymentDates: Map<string, FixedPaymentDate>
 }
 
 @Injectable()
@@ -150,8 +160,16 @@ export class ApplicationsRepository {
     event: Pick<SubmissionEvent, "id" | "organizationId">,
     applications: ApplicationToSave[],
     evaluate: Evaluate,
-    /** `bankAccount` is read under the event lock: null while the event has no Platby module. */
-    confirmation: (saved: SavedApplication[], bankAccount: string | null) => QueuedEmail,
+    /**
+     * `bankAccount` and the payment settings are read under the event lock: a change made while the
+     * submission waited for it must not date the e-mail. `bankAccount` is null while the event has
+     * no Platby module.
+     */
+    confirmation: (
+      saved: SavedApplication[],
+      bankAccount: string | null,
+      payment: PaymentSettings,
+    ) => QueuedEmail,
     { organizerId, transaction }: { organizerId?: string; transaction?: Transaction } = {},
   ): Promise<SavedApplication[]> {
     const termIds = [...new Set(applications.flatMap((application) => application.termIds))]
@@ -265,12 +283,37 @@ export class ApplicationsRepository {
         queuedEmailJob(
           { organizationId: event.organizationId, eventId: event.id, applicationId: saved[0].id },
           `submission-confirmation:${saved[0].id}`,
-          confirmation(saved, await this.bankAccountUnderLock(tx, event.id)),
+          confirmation(
+            saved,
+            await this.bankAccountUnderLock(tx, event.id),
+            await this.paymentSettingsUnderLock(tx, event.id, termIds),
+          ),
         ),
       ])
       return saved
     }
     return transaction ? save(prismaTransaction(transaction)) : this.prisma.$transaction(save)
+  }
+
+  private async paymentSettingsUnderLock(
+    tx: Prisma.TransactionClient,
+    eventId: string,
+    termIds: string[],
+  ): Promise<PaymentSettings> {
+    const current = await tx.event.findUniqueOrThrow({
+      where: { id: eventId },
+      select: {
+        ...PAYMENT_PERIOD_SELECT,
+        terms: {
+          where: { id: { in: termIds } },
+          select: { id: true, ...FIXED_PAYMENT_DATE_SELECT },
+        },
+      },
+    })
+    return {
+      paymentPeriod: toPaymentPeriod(current),
+      fixedPaymentDates: new Map(current.terms.map((term) => [term.id, term])),
+    }
   }
 
   /**
