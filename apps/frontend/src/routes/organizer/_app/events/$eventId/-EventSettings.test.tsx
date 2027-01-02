@@ -805,11 +805,16 @@ describe("EventSettings", () => {
 })
 
 describe("Registration pause", () => {
-  function renderRegistration({ isPaused = false, isOverview = false } = {}) {
+  function renderRegistration({
+    isPaused = false,
+    isOverview = false,
+    allTermsStarted = false,
+  } = {}) {
     const pausedAt = "2027-06-14T08:30:00.000Z"
     let current = {
       ...event,
-      applicationsOpen: true,
+      applicationsOpen: !allTermsStarted,
+      allTermsStarted,
       missing: [],
       registrationLaunchedAt: "2027-06-01T07:00:00.000Z",
       registrationPaused: isPaused,
@@ -868,6 +873,19 @@ describe("Registration pause", () => {
     ).toBeVisible()
     expect(screen.queryByRole("button", { name: "Pause registration" })).not.toBeInTheDocument()
   })
+
+  it.each([true, false])(
+    "shows closed after the last start even if paused=%s",
+    async (isPaused) => {
+      renderRegistration({ isPaused, allTermsStarted: true })
+      expect(await screen.findByText("Registration closed")).toBeVisible()
+      expect(screen.queryByText("Paused")).not.toBeInTheDocument()
+      expect(screen.queryByText("Cabin unavailable")).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole("button", { name: /Pause registration|Resume registration/ }),
+      ).toBeNull()
+    },
+  )
 
   it("pauses with a private note and resumes directly from settings", async () => {
     const writes = renderRegistration()
