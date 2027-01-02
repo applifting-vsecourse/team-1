@@ -6,7 +6,7 @@ import { formatCzk } from "@/lib/money"
 
 import { EventModuleList } from "@/features/events/components/EventModuleList"
 
-// Figma (Design system v2): #1561 / Vytvořit akci · krok 2 ze 2 Moduly · placená akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-73972 (360 px: 28474-74209; akce zdarma: 28474-74419 / 28474-74659)
+// Figma (Design system v2): Vytvořit akci · krok 2 ze 2 Moduly · placená akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-73972 (360 px: 28474-74209; akce zdarma: 28474-74419 / 28474-74659)
 /** The paid modules of the new event; the first event of an organization has them all for free. */
 export function NewEventModules({
   isFree,
