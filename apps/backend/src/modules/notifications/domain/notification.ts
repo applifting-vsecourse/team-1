@@ -40,6 +40,7 @@ export type NotificationParams = {
   /** Organizer application detail needs its event route. */
   eventId?: string
   termId?: string
+  termName?: string
   transportName?: string
   termStartsOn?: string
   termEndsOn?: string

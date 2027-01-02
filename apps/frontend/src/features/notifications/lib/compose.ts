@@ -45,7 +45,7 @@ export function composeNotification(
         ? t("title.TRANSPORT_REMOVED", { name: params.transportName ?? t("item.ownTransport") })
         : t(`title.${kind}`, { amount }),
     participant: params.participantName,
-    context: range ? `${range} · ${params.eventName}` : params.eventName,
+    context: [range, params.termName, params.eventName].filter(Boolean).join(" · "),
     time: `${formatDate(createdAt, language)} · ${formatTime(createdAt, language)}`,
   }
 

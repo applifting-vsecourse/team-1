@@ -401,7 +401,13 @@ export class TransportRepository {
         name: true,
         kind: true,
         term: {
-          select: { id: true, startsOn: true, endsOn: true, event: { select: { name: true } } },
+          select: {
+            id: true,
+            name: true,
+            startsOn: true,
+            endsOn: true,
+            event: { select: { name: true } },
+          },
         },
       },
     })
@@ -422,9 +428,7 @@ export class TransportRepository {
       kind: ride.kind,
       name: ride.name,
       eventName: ride.term.event.name,
-      termId: ride.term.id,
-      startsOn: isoDay(ride.term.startsOn),
-      endsOn: isoDay(ride.term.endsOn),
+      ...termInfo(ride.term),
       participants: choices.map(({ application }) => ({
         applicationId: application.id,
         userId: application.userId,

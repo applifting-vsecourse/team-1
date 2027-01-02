@@ -640,7 +640,9 @@ describe("TransportList", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
     expect(details).toHaveAttribute("aria-expanded", "false")
 
-    expect(await screen.findByText(/Chosen by participants: 24/)).toBeInTheDocument()
+    expect(await screen.findByText(/Chosen by participants: 24/)).toHaveTextContent(
+      "Only applicants whose application is linked to an account will receive an in-app notification.",
+    )
     const confirm = screen.getByRole("button", { name: "Delete transport" })
     expect(confirm).toBeDisabled()
     await user.click(screen.getByRole("checkbox"))

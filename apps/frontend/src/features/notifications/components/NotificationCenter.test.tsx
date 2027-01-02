@@ -260,17 +260,20 @@ describe("NotificationCenter", () => {
     })
   })
 
-  it("opens the affected term from a removed transport notice", async () => {
-    serve([
-      notification("n1", {
-        type: "REQUEST",
-        kind: "TRANSPORT_REMOVED",
-        params: { ...notification("n1").params, termId: "term-2", transportName: "Bus" },
-      }),
-    ])
+  it("distinguishes removed own transport on same-date terms and opens the chosen term", async () => {
+    serve(
+      ["Swimming", "Climbing"].map((termName, index) =>
+        notification(`n${index + 1}`, {
+          type: "REQUEST",
+          kind: "TRANSPORT_REMOVED",
+          params: { ...notification("n1").params, termId: `term-${index + 1}`, termName },
+        }),
+      ),
+    )
     renderCenter()
     const panel = within(await open())
-    await userEvent.click(await panel.findByRole("button", { name: /Choose transport/ }))
+    expect(await panel.findByText(/12–18 Jul 2027 · Swimming · Letní kemp Lipno/)).toBeVisible()
+    await userEvent.click(panel.getByRole("button", { name: /Climbing.*Choose transport/ }))
     expect(navigate).toHaveBeenCalledWith({
       to: "/participant/applications/$applicationId/transport",
       params: { applicationId: "app-1" },

@@ -40,14 +40,17 @@ const compose = (kind: AppNotification["kind"], language: "en" | "cs") =>
 describe("composeNotification", () => {
   it("identifies own transport and named rides in both languages", () => {
     const notice = base("TRANSPORT_REMOVED")
-    expect(compose("TRANSPORT_REMOVED", "cs").title).toContain("vlastní doprava")
+    const unnamed = compose("TRANSPORT_REMOVED", "cs")
+    expect(unnamed.title).toContain("vlastní doprava")
+    expect(unnamed.context).toBe("12.–18. 7. 2027 · Letní kemp Lipno 2027")
     expect(compose("TRANSPORT_REMOVED", "en").title).toContain("own transport")
     notice.params.transportName = "Bus Praha"
+    notice.params.termName = "Lezení"
     for (const language of ["cs", "en"] as const) {
       const text = composeNotification(notice, i18n.getFixedT(language, "notifications"), language)
       expect(text.title).toContain("Bus Praha")
       expect(text.participant).toBe("Adam Dvořák")
-      expect(text.context).toContain("2027")
+      expect(text.context).toContain("2027 · Lezení · Letní kemp Lipno 2027")
     }
   })
 

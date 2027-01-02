@@ -569,6 +569,7 @@ describe("transport (integration)", () => {
         organizationId,
         eventId,
         number: 996,
+        name: "Outdoor camp",
         priceCzk: 100,
         startsOn: new Date("2037-07-12"),
         endsOn: new Date("2037-07-18"),
@@ -619,11 +620,15 @@ describe("transport (integration)", () => {
       ).toBe(204)
       const recipients = await prisma.notification.findMany({
         where,
-        select: { applicationId: true, userId: true },
+        select: { applicationId: true, userId: true, params: true },
       })
       expect(recipients).toHaveLength(affected.length)
       for (const { id, userId } of affected) {
-        expect(recipients).toContainEqual({ applicationId: id, userId })
+        expect(recipients).toContainEqual({
+          applicationId: id,
+          userId,
+          params: expect.objectContaining({ termName: "Outdoor camp" }),
+        })
       }
       expect(
         await prisma.applicationTerm.findMany({

@@ -5,6 +5,7 @@ const ride: TransportRemoval = {
   name: "",
   eventName: "Summer camp",
   termId: "t1",
+  termName: null,
   startsOn: "2027-07-12",
   endsOn: "2027-07-18",
   participants: [
