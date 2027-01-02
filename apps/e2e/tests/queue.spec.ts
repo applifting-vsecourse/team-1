@@ -76,7 +76,7 @@ async function evaluateOnPhone(page: Page, unique: string) {
   const filters = page.getByRole("button", { name: /^Filters/ })
   const sheet = page.getByRole("dialog", { name: "Filters" })
   await filters.tap()
-  await expect(sheet.getByRole("combobox", { name: "Status" })).toBeDisabled()
+  await expect(sheet.getByRole("combobox", { name: "Status", exact: true })).toBeDisabled()
   await sheet.getByRole("combobox", { name: "Term" }).tap()
   await page.getByRole("option", { name: /2028/ }).tap()
   await sheet.getByRole("button", { name: "Show applications" }).tap()
