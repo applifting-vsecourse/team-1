@@ -11,6 +11,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -70,7 +71,6 @@ export function BulkRoomDeleteDialog({
     >
       <DialogContent
         className="sm:max-w-140"
-        aria-describedby={undefined}
         closeButtonDisabled={isPending}
         onOpenAutoFocus={(event) => {
           if (!keepRooms.current) return
@@ -103,6 +103,7 @@ export function BulkRoomDeleteDialog({
             <dd className="font-semibold">{totalBeds}</dd>
           </div>
         </dl>
+        <DialogDescription>{t("rooms.bulkRemove.occupiedImpact")}</DialogDescription>
         {locked.length > 0 ? (
           <Alert variant="warning">
             <p className="col-start-2">

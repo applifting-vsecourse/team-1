@@ -12,7 +12,7 @@ import {
   sortTerms,
   TermInput,
 } from "@/modules/events/domain/event-term"
-import { newTermPaymentDate } from "@/modules/events/domain/payment-period"
+import { needsNewPaymentDate, newTermPaymentDate } from "@/modules/events/domain/payment-period"
 import {
   firstNewTermNumber,
   NumberedTermInput,
@@ -153,11 +153,7 @@ export class TermsService {
         await this.meals.assertCanUseSingleDay(tx, organizationId, eventId, termId)
       }
       const today = todayInPrague(new Date()).toISOString().slice(0, 10)
-      const needsDate =
-        current.isPaymentDateFixed &&
-        term.startsOn !== current.startsOn &&
-        term.startsOn > today &&
-        (!current.paymentDueOn || current.paymentDueOn >= term.startsOn)
+      const needsDate = needsNewPaymentDate(current, term.startsOn, today)
       const replacement = newTermPaymentDate(needsDate, input.paymentDueOn, term.startsOn, today)
       if (typeof replacement === "object") {
         throw new AppException(

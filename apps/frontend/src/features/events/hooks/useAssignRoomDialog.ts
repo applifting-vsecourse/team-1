@@ -90,10 +90,15 @@ export function useAssignRoomDialog({
     offers,
     checked,
     selectRoom: (id: string) => {
+      if (change.mutation.isPending) return
+      if (change.mutation.isError) change.mutation.reset()
       setRoomId(id)
       setToggles({})
     },
-    toggleTerm: (id: string, isChecked: boolean) =>
-      setToggles((previous) => ({ ...previous, [id]: isChecked })),
+    toggleTerm: (id: string, isChecked: boolean) => {
+      if (change.mutation.isPending) return
+      if (change.mutation.isError) change.mutation.reset()
+      setToggles((previous) => ({ ...previous, [id]: isChecked }))
+    },
   }
 }

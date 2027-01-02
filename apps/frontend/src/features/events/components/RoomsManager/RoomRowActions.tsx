@@ -23,6 +23,7 @@ export function RoomRowActions({
     <RoomRowMenu
       name={room.name}
       roomType={groups.roomType(room)}
+      gender={room.individual ? null : room.gender}
       canAssignGroup={groups.canAssignGroup(room.id)}
       isLocked={room.isLocked}
       isLockPending={roomLock.isPending}
