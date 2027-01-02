@@ -32,6 +32,7 @@ export function ReturningOrganizer({
   onInvalid: () => void
 }) {
   const { t } = useTranslation("auth")
+  const { t: tErrors } = useTranslation("errors")
   const { password, setPassword, isSignedIn, signInError, isSubmitting, submit, error } =
     useReturningOrganizer({ token, email, onInvalid })
   const isUnverified = signInError === "unverified"
@@ -87,7 +88,9 @@ export function ReturningOrganizer({
             <AlertTitle>
               {error
                 ? (translatedErrorMessage(error) ?? t("invitation.failed"))
-                : t(isUnverified ? "invitation.verifyEmail" : "form.errors.invalidCredentials")}
+                : signInError === "rateLimited"
+                  ? tErrors("TOO_MANY_REQUESTS")
+                  : t(isUnverified ? "invitation.verifyEmail" : "form.errors.invalidCredentials")}
             </AlertTitle>
           </Alert>
         )}

@@ -13,7 +13,14 @@ export function RoomContinuedHeader({ room }: { room: AssignmentRoom }) {
         {room.name} · {t("roomOverview.continued")}
       </h3>
       <span className="text-black/70 lowercase">
-        {room.gender ? <NightlyRoomIcon gender={room.gender} /> : t("roomOverview.mixed")}
+        {room.gender ? (
+          <NightlyRoomIcon
+            gender={room.gender}
+            isPrintOnly
+          />
+        ) : (
+          t("roomOverview.mixed")
+        )}
       </span>
       <span className="ml-auto text-sm font-semibold whitespace-nowrap">
         {occupiedBeds(room)} / {room.beds}

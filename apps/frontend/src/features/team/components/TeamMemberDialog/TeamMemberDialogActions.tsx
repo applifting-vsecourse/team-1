@@ -8,11 +8,13 @@ import { DialogFooter } from "@/components/ui/dialog"
 export function TeamMemberDialogActions({
   submitLabel,
   isPending,
+  isDisabled,
   onCancel,
   onBack,
 }: {
   submitLabel: string
   isPending: boolean
+  isDisabled: boolean
   onCancel: () => void
   /** Present when the dialog can go back a step; it takes the place of cancel. */
   onBack?: () => void
@@ -37,6 +39,7 @@ export function TeamMemberDialogActions({
         type="submit"
         size="lg"
         isPending={isPending}
+        disabled={isDisabled}
         onClick={(event) => {
           if (event.detail > 1) event.preventDefault()
         }}

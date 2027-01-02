@@ -107,13 +107,34 @@ describe("composeNotification", () => {
     })
   })
 
-  it.each(NOTIFICATION_KINDS)("has a title and a context for %s in both languages", (kind) => {
-    for (const language of ["en", "cs"] as const) {
-      const { title, participant, context } = compose(kind, language)
-      expect(title).not.toMatch(/^title\.|\{\{/)
-      expect(title.length).toBeGreaterThan(0)
-      expect(participant).toBe(kind === "BOARD_POST_PUBLISHED" ? "Změna programu" : "Adam Dvořák")
-      expect(context).toContain("Letní kemp Lipno 2027")
+  it("names the event once and shows the undelivered count in both languages", () => {
+    const delivery: AppNotification = {
+      ...base("EMAIL_DELIVERY_ISSUE"),
+      type: "EMAIL_DELIVERY",
+      applicationId: null,
+      params: { eventName: "Letní tábor", eventId: "e2", participantName: "", count: 30 },
     }
+    const text = composeNotification(delivery, i18n.getFixedT("cs", "notifications"), "cs")
+    expect(text).toMatchObject({
+      title: "Letní tábor · Nedoručené e-maily: 30",
+      participant: "",
+      context: "",
+    })
+    expect(composeNotification(delivery, i18n.getFixedT("en", "notifications"), "en").title).toBe(
+      "Letní tábor · Undelivered emails: 30",
+    )
   })
+
+  it.each(NOTIFICATION_KINDS.filter((kind) => kind !== "EMAIL_DELIVERY_ISSUE"))(
+    "has a title and a context for %s in both languages",
+    (kind) => {
+      for (const language of ["en", "cs"] as const) {
+        const { title, participant, context } = compose(kind, language)
+        expect(title).not.toMatch(/^title\.|\{\{/)
+        expect(title.length).toBeGreaterThan(0)
+        expect(participant).toBe(kind === "BOARD_POST_PUBLISHED" ? "Změna programu" : "Adam Dvořák")
+        expect(context).toContain("Letní kemp Lipno 2027")
+      }
+    },
+  )
 })

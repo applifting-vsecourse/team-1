@@ -321,6 +321,18 @@ describe("new launch time step", () => {
     expect(screen.getByRole("button", { name: "Continue" })).toBeVisible()
   })
 
+  it("opens a new term's empty due calendar on the month of the term", async () => {
+    const { user } = renderLaunchDialog({ isPaymentDateFixed: true })
+    await user.click(screen.getByRole("button", { name: /Term dates/ }))
+    await user.click(screen.getByRole("button", { name: "Next month" }))
+    const calendar = within(screen.getByRole("grid"))
+    await user.click(calendar.getByText("1"))
+    await user.click(calendar.getByText("5"))
+    await user.click(screen.getByRole("button", { name: "Choose a date in the calendar" }))
+    expect(screen.getByRole("button", { name: "July 2027" })).toBeVisible()
+    expect(within(screen.getByRole("grid")).getByText("1")).toBeDisabled()
+  })
+
   it("returns to the payment date that passed over midnight", async () => {
     vi.setSystemTime(new Date("2027-06-01T21:59:00Z"))
     const bodies: unknown[] = []
@@ -564,6 +576,9 @@ describe("new launch time step", () => {
     })
     await pickPeriod(user, "10", "14")
     await user.click(screen.getByRole("button", { name: "Continue" }))
+    const reason = screen.getByText("Choose a new payment due date").closest('[role="alert"]')
+    expect(reason).toHaveTextContent(/previous due date/)
+    expect(screen.getByText(/Saving the change will delete any arrivals/)).toBeVisible()
     await pickDue(user, "9")
     expect(document.querySelector('[aria-selected="true"]')).not.toBeNull()
     await user.click(screen.getByRole("button", { name: "Back" }))

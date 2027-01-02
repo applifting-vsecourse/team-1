@@ -25,6 +25,7 @@ export const NOTIFICATION_KINDS = [
   "APPLICATION_EDITED",
   // BOARD — a post on the event board
   "BOARD_POST_PUBLISHED",
+  "EMAIL_DELIVERY_ISSUE",
 ] as const
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]
 
@@ -32,12 +33,13 @@ const termStatusSchema = z.enum(["TO_EVALUATE", "CONFIRMED", "WAITLISTED", "CANC
 
 const notificationSchema = z.object({
   id: z.string(),
-  type: z.enum(["STATUS_CHANGED", "PAYMENT", "REQUEST", "BOARD"]),
+  type: z.enum(["STATUS_CHANGED", "PAYMENT", "REQUEST", "BOARD", "EMAIL_DELIVERY"]),
   kind: z.enum(NOTIFICATION_KINDS),
   /** The application the notification leads to. */
   applicationId: z.string().nullable(),
   params: z.object({
     eventId: z.string().optional(),
+    count: z.number().int().positive().optional(),
     eventName: z.string(),
     participantName: z.string(),
     /** ISO dates of the term the notification is about. */

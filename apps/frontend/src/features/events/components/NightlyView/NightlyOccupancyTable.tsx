@@ -69,7 +69,12 @@ export function NightlyOccupancyTable({
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="max-w-52 wrap-anywhere whitespace-normal">{room.name}</span>
-                  {room.gender && <NightlyRoomIcon gender={room.gender} />}
+                  {room.gender && (
+                    <NightlyRoomIcon
+                      gender={room.gender}
+                      isPrintOnly={isPrintOnly}
+                    />
+                  )}
                 </div>
               </TableHead>
               {room.nights.map((night) => (

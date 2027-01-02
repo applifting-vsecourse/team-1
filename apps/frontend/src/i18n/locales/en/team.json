@@ -28,6 +28,7 @@
     "functionSuggestions": "Suggested functions",
     "gender": "Gender",
     "meals": "Meal restrictions",
+    "mealsErrorTitle": "Couldn't load the meal restrictions",
     "name": "Full name",
     "namePlaceholder": "E.g. Jana Nováková",
     "phone": "Phone",
@@ -50,6 +51,10 @@
     "FEMALE": "Woman",
     "MALE": "Man"
   },
+  "healthAccess": {
+    "description": "Who viewed, entered or changed the meal restrictions of {{name}}.",
+    "subtitle": "{{function}} · Entries: {{count}}"
+  },
   "list": {
     "actions": "Actions",
     "bed": "Bed",
@@ -57,6 +62,9 @@
     "edit": "Edit member {{name}}",
     "editShort": "Edit",
     "function": "Function",
+    "healthAccess": "Access to health data of {{name}}",
+    "healthAccessShort": "Access to health data",
+    "healthAccessTooltip": "Access to health data",
     "label": "Organizing team",
     "menu": "Actions for member {{name}}",
     "name": "Name",

@@ -343,14 +343,36 @@ describe("RoomsOverview (US-36)", () => {
     }
   })
 
+  it("returns focus to the lock after Escape without reopening its tooltip", async () => {
+    data.rooms[0]!.name = "A"
+    data.rooms[0]!.isLocked = true
+    const user = renderOverview()
+    const lock = await screen.findByRole("button", { name: "Room A is locked" })
+    await user.click(lock)
+    expect(await screen.findByRole("dialog", { name: "Room A is locked" })).toBeVisible()
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(lock).toHaveFocus())
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+  })
+
   it("tells the shared rooms from the gendered ones", async () => {
     data.rooms = [room("r1", "Room A", 3, [], 0, null), room("r2", "Room B", 3, [], 0, "MALE")]
     renderOverview()
     expect(within(await roomCard("Room A")).getByText("Mixed")).toBeInTheDocument()
-    expect(within(await roomCard("Room B")).getByRole("img", { name: "Men's" })).toHaveAttribute(
-      "title",
-      "Men's",
+    const icon = within(await roomCard("Room B")).getByRole("button", { name: "Men's" })
+    expect(within(icon).getByRole("img", { name: "Men's" })).toHaveAttribute(
+      "stroke",
+      "currentColor",
     )
+    const user = userEvent.setup()
+    await user.click(icon)
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Men's")
+    await user.keyboard("{Escape}")
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+    await user.tab({ shift: true })
+    await user.tab()
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Men's")
   })
 
   it("shows every bed free when nobody is assigned", async () => {
@@ -424,7 +446,7 @@ describe("RoomsOverview (US-36)", () => {
   it("has no print button of its own: printing sits in the bar of the rooms page", async () => {
     renderOverview()
     await roomCard("Room A")
-    expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Print" })).not.toBeInTheDocument()
   })
 
   describe("controls (#542)", () => {

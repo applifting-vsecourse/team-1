@@ -3,6 +3,7 @@ import { CircleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { DialogStep } from "@/components/molecules/DialogStep"
+import { ErrorState } from "@/components/molecules/ErrorState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Form } from "@/components/ui/form"
@@ -41,7 +42,7 @@ export function TeamMemberDialog({
     member,
     onSaved: onClose,
   })
-  const { form, step, error, isPending, canSave } = state
+  const { form, step, error, isPending, canSave, mealsRead } = state
   const personalTitle = t("form.steps.personal")
   const stayTitle = t("form.steps.stay")
 
@@ -96,8 +97,17 @@ export function TeamMemberDialog({
                 terms={terms}
                 mealOptions={mealOptions}
                 isPending={isPending}
+                mealsRead={mealsRead}
               />
             )}
+            {step === 1 && mealsRead.error ? (
+              // It blocks saving from this step too, so the reason must not wait on the other one.
+              <ErrorState
+                title={t("form.mealsErrorTitle")}
+                error={mealsRead.error}
+                onRetry={mealsRead.retry}
+              />
+            ) : null}
             <TeamRoomLockNotice names={state.affectedRooms.map(({ name }) => name)} />
             {error ? (
               <Alert variant="destructive">
@@ -110,6 +120,7 @@ export function TeamMemberDialog({
             <TeamMemberDialogActions
               submitLabel={canSave ? t(state.submitLabel) : t("common:dialogStep.next")}
               isPending={isPending}
+              isDisabled={mealsRead.isMissing}
               onCancel={onClose}
               onBack={!member && step === 2 ? state.goBack : undefined}
             />
