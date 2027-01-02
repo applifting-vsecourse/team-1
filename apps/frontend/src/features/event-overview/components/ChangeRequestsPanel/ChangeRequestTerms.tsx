@@ -13,11 +13,11 @@ import {
 export function ChangeRequestTerms({
   request,
   places,
-  isFull,
+  shouldShowNote,
 }: {
   request: EventChangeRequest
   places: ReturnType<typeof requestedPlaces>
-  isFull: boolean
+  shouldShowNote: boolean
 }) {
   const { t } = useTranslation("eventOverview")
   return (
@@ -69,7 +69,7 @@ export function ChangeRequestTerms({
           </p>
         </div>
       ) : null}
-      {!isFull && (
+      {shouldShowNote && (
         <p>
           {t(
             request.requestedTermIds.length

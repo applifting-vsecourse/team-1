@@ -1,4 +1,5 @@
 import { useRef } from "react"
+import type { UseQueryResult } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
@@ -17,7 +18,7 @@ import {
 import { useApplicationListLink } from "@/lib/application-detail-link"
 import { cn } from "@/lib/utils"
 
-import type { TermOccupancy } from "@/features/event-overview/api/occupancy"
+import type { EventOccupancy } from "@/features/event-overview/api/occupancy"
 import { ChangeRequestHealth } from "@/features/event-overview/components/ChangeRequestsPanel/ChangeRequestHealth"
 import { ChangeRequestReason } from "@/features/event-overview/components/ChangeRequestsPanel/ChangeRequestReason"
 import { ChangeRequestTerms } from "@/features/event-overview/components/ChangeRequestsPanel/ChangeRequestTerms"
@@ -25,7 +26,7 @@ import { DeclineChangeRequestDialog } from "@/features/event-overview/components
 import type { ChangeRequestReview } from "@/features/event-overview/components/ChangeRequestsPanel/hooks/useChangeRequestReview"
 import {
   requestCaption,
-  requestedPlaces,
+  reviewCapacity,
 } from "@/features/event-overview/components/ChangeRequestsPanel/lib/change-requests"
 
 // Figma (Design system v2): Žádosti · posouzení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28138-40480 (360 px: 28138-40636)
@@ -38,7 +39,7 @@ export function ChangeRequestReviewDialog({
 }: {
   eventId: string
   review: ChangeRequestReview
-  occupancy: TermOccupancy[] | undefined
+  occupancy: UseQueryResult<EventOccupancy>
   isRefreshing: boolean
   /** Loads the request and the places again after a decision that could not be made. */
   onRefresh: () => void
@@ -47,10 +48,16 @@ export function ChangeRequestReviewDialog({
   const detailLink = useApplicationListLink(eventId, "requests")
   const titleRef = useRef<HTMLHeadingElement>(null)
   const { request, healthDetail, isStale, hasCapacityChanged, isHealthUnread, isPending } = review
-  const places = request?.kind === "TERMS" ? requestedPlaces(request, occupancy) : []
-  const isFull =
-    (hasCapacityChanged && places.length > 0) ||
-    places.some(({ free }) => free !== undefined && free <= 0)
+  const { state, places } = reviewCapacity(request, occupancy, hasCapacityChanged)
+  const isDecisionDisabled = isPending || isHealthUnread || state === "loading" || state === "error"
+  const errorMessage =
+    state === "error"
+      ? t("capacity.loadFailed")
+      : review.error && !hasCapacityChanged
+        ? review.error.message
+        : state === "full"
+          ? t("changeRequests.full")
+          : null
   return (
     <Dialog
       open={Boolean(request)}
@@ -85,9 +92,8 @@ export function ChangeRequestReviewDialog({
           {request.kind !== "HEALTH" ? (
             <ChangeRequestTerms
               request={request}
-              isFull={isFull}
-              // After a capacity conflict the last count can still claim the bed is free.
-              places={hasCapacityChanged ? [] : places}
+              shouldShowNote={state === "ready"}
+              places={places}
             />
           ) : healthDetail.data ? (
             <ChangeRequestHealth detail={healthDetail.data} />
@@ -106,13 +112,11 @@ export function ChangeRequestReviewDialog({
               onChange={review.setReason}
             />
           )}
-          {isFull || review.error ? (
+          {state === "loading" ? (
+            <LoadingState />
+          ) : errorMessage ? (
             <Alert variant="destructive">
-              <AlertDescription>
-                {review.error && !hasCapacityChanged
-                  ? review.error.message
-                  : t("changeRequests.full")}
-              </AlertDescription>
+              <AlertDescription>{errorMessage}</AlertDescription>
             </Alert>
           ) : null}
           <Link
@@ -128,7 +132,7 @@ export function ChangeRequestReviewDialog({
                   isPending={review.pendingDecision === "approve"}
                   className="sm:order-2"
                   disabled={
-                    isPending || isFull || isHealthUnread || (places.length > 0 && isRefreshing)
+                    isDecisionDisabled || state === "full" || (places.length > 0 && isRefreshing)
                   }
                   onClick={() => review.approve(request)}
                 >
@@ -137,7 +141,7 @@ export function ChangeRequestReviewDialog({
                 <PendingButton
                   isPending={review.pendingDecision === "reject"}
                   variant="outline"
-                  disabled={isPending || isHealthUnread}
+                  disabled={isDecisionDisabled}
                   onClick={() =>
                     request.kind === "HEALTH" ? review.reject(request) : review.setDeclining(true)
                   }
@@ -146,7 +150,7 @@ export function ChangeRequestReviewDialog({
                 </PendingButton>
               </div>
             )}
-            {(isStale || isFull) && (
+            {(isStale || state === "full" || state === "error") && (
               <Button
                 type="button"
                 disabled={isRefreshing}

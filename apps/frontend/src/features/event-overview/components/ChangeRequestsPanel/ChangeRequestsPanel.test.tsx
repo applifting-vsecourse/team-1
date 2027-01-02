@@ -48,36 +48,32 @@ const healthRequest = {
   requestedHealthNote: "Astma, alergie",
 }
 
+const occupancy = (free: number) => ({
+  eventId: "e1",
+  terms: [
+    {
+      ...request.terms[1],
+      roomMode: "GENDERED",
+      roomCount: 1,
+      capacity: 2,
+      confirmed: 2 - free,
+      free,
+      waitlisted: 0,
+      byGender: {
+        FEMALE: { capacity: 0, confirmed: 0, free: 0, waitlisted: 0 },
+        MALE: { capacity: 2, confirmed: 2 - free, free, waitlisted: 0 },
+      },
+    },
+  ],
+})
+const readOccupancy = vi.fn<() => Promise<unknown>>()
+
 beforeEach(() => {
   get.mockReset()
   patch.mockReset()
+  readOccupancy.mockReset().mockResolvedValue(occupancy(1))
   get.mockImplementation((path: string) => ({
-    json: () =>
-      Promise.resolve(
-        path.endsWith("occupancy")
-          ? {
-              eventId: "e1",
-              terms: [
-                {
-                  id: "t2",
-                  name: "Second",
-                  startsOn: "2027-07-19",
-                  endsOn: "2027-07-25",
-                  roomMode: "GENDERED",
-                  roomCount: 1,
-                  capacity: 2,
-                  confirmed: 1,
-                  free: 1,
-                  waitlisted: 0,
-                  byGender: {
-                    FEMALE: { capacity: 0, confirmed: 0, free: 0, waitlisted: 0 },
-                    MALE: { capacity: 2, confirmed: 1, free: 1, waitlisted: 0 },
-                  },
-                },
-              ],
-            }
-          : [request],
-      ),
+    json: () => (path.endsWith("occupancy") ? readOccupancy() : Promise.resolve([request])),
   }))
 })
 
@@ -89,18 +85,7 @@ describe("ChangeRequestsPanel", () => {
     [-5, "Over capacity: 5"],
     [0, null],
   ])("offers no free bed, not a negative count, for %i free", async (free, warning) => {
-    const answer = get.getMockImplementation() as (path: string) => { json: () => Promise<unknown> }
-    get.mockImplementation((path: string) => ({
-      json: async () => {
-        const body = await answer(path).json()
-        if (path.endsWith("occupancy")) {
-          ;(
-            body as { terms: { byGender: { MALE: { free: number } } }[] }
-          ).terms[0]!.byGender.MALE.free = free
-        }
-        return body
-      },
-    }))
+    readOccupancy.mockResolvedValue(occupancy(free))
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     renderTestRoute(
       <QueryClientProvider client={client}>
@@ -129,6 +114,47 @@ describe("ChangeRequestsPanel", () => {
     }
   })
 
+  it.each([
+    ["a cached full term", occupancy(0)],
+    ["a cached free bed", occupancy(1)],
+    ["no cached occupancy", undefined],
+  ] as const)("requires a successful retry after a failed refresh with %s", async (_, cached) => {
+    const refresh = Promise.withResolvers<unknown>()
+    if (cached) readOccupancy.mockResolvedValueOnce(cached)
+    else readOccupancy.mockRejectedValueOnce(new Error("offline"))
+    readOccupancy.mockReturnValueOnce(refresh.promise)
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    renderTestRoute(
+      <QueryClientProvider client={client}>
+        <ChangeRequestsPanel eventId="e1" />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Review request" }))
+    const dialog = within(screen.getByRole("dialog"))
+    const approve = dialog.getByRole("button", { name: "Approve request" })
+    const decline = dialog.getByRole("button", { name: "Decline request" })
+    expect(approve).toBeDisabled()
+    expect(decline).toBeDisabled()
+    expect(dialog.getByRole("status")).toBeVisible()
+    expect(dialog.queryByText(fullMessage)).not.toBeInTheDocument()
+
+    refresh.reject(new Error("offline"))
+    expect(await dialog.findByText("Capacity could not be loaded")).toBeVisible()
+    expect(dialog.queryByText(fullMessage)).not.toBeInTheDocument()
+    expect(dialog.queryByText(/free beds/i)).not.toBeInTheDocument()
+    expect(dialog.queryByText(/The original term is released/)).not.toBeInTheDocument()
+    expect(approve).toBeDisabled()
+    expect(decline).toBeDisabled()
+
+    await user.click(dialog.getByRole("button", { name: "Refresh request" }))
+    expect(await dialog.findByText(/1 free bed/)).toBeVisible()
+    expect(dialog.queryByText("Capacity could not be loaded")).not.toBeInTheDocument()
+    expect(approve).toBeEnabled()
+    expect(decline).toBeEnabled()
+    expect(patch).not.toHaveBeenCalled()
+  })
+
   it("keeps a raced request open until a refresh finds a free bed", async () => {
     patch.mockRejectedValueOnce(apiError("CAPACITY_EXCEEDED"))
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -144,6 +170,11 @@ describe("ChangeRequestsPanel", () => {
     await user.click(approve)
     expect(await screen.findByText(fullMessage)).toBeInTheDocument()
     expect(screen.queryByText(/1 free bed/)).not.toBeInTheDocument()
+    expect(approve).toBeDisabled()
+    readOccupancy.mockRejectedValueOnce(new Error("offline"))
+    await user.click(screen.getByRole("button", { name: "Refresh request" }))
+    expect(await screen.findByText("Capacity could not be loaded")).toBeVisible()
+    expect(screen.queryByText(fullMessage)).not.toBeInTheDocument()
     expect(approve).toBeDisabled()
     await user.click(screen.getByRole("button", { name: "Refresh request" }))
     await waitFor(() => expect(approve).toBeEnabled())
@@ -195,9 +226,11 @@ describe("ChangeRequestsPanel", () => {
                 rejectionReason: "Please contact us",
                 reviewedAt: "2027-07-03T13:00:00Z",
               }
-            : path.endsWith("/change-requests") && !isRejected
-              ? [request]
-              : [],
+            : path.endsWith("occupancy")
+              ? occupancy(0)
+              : !isRejected
+                ? [request]
+                : [],
         ),
     }))
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })

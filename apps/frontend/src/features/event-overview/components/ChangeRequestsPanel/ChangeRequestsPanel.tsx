@@ -60,7 +60,7 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
       <ChangeRequestReviewDialog
         eventId={eventId}
         review={review}
-        occupancy={occupancy.data?.terms}
+        occupancy={occupancy}
         isRefreshing={query.isFetching || occupancy.isFetching}
         onRefresh={() => void refresh()}
       />

@@ -9,6 +9,7 @@ import {
   requestCaption,
   requestedPlaces,
   requestSummary,
+  reviewCapacity,
   termLabels,
 } from "@/features/event-overview/components/ChangeRequestsPanel/lib/change-requests"
 
@@ -72,5 +73,19 @@ describe("change requests", () => {
     expect(requestedPlaces(request, [{ ...target, byGender: null }])).toEqual([
       { id: "t2", gender: null, free: 2 },
     ])
+  })
+
+  it("only needs occupancy when adding a term", () => {
+    const failed = { status: "error", fetchStatus: "idle", data: undefined } as const
+    const removal = { ...request, currentTermIds: ["t1", "t2"] }
+    expect(reviewCapacity(removal, failed, false).state).toBe("ready")
+    expect(reviewCapacity({ ...request, requestedTermIds: [] }, failed, false).state).toBe("ready")
+    expect(reviewCapacity({ ...request, kind: "HEALTH" }, failed, false).state).toBe("ready")
+  })
+
+  it("treats a refresh paused while offline as unavailable", () => {
+    const data = { eventId: "e1", terms: [] }
+    const paused = { status: "success", fetchStatus: "paused", data } as const
+    expect(reviewCapacity(request, paused, false)).toEqual({ state: "error", places: [] })
   })
 })
