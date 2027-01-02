@@ -9,6 +9,7 @@ const params = {
 
 describe("notification", () => {
   it.each([
+    ["EMAIL_DELIVERY_ISSUE", "EMAIL_DELIVERY"],
     ["CONFIRMED", "STATUS_CHANGED"],
     ["NO_BED_FREED", "STATUS_CHANGED"],
     ["CANCELLED", "STATUS_CHANGED"],

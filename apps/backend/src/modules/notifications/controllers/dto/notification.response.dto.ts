@@ -2,6 +2,12 @@ import { Notification } from "@/modules/notifications/domain/notification"
 import { ApiProperty } from "@nestjs/swagger"
 
 export class NotificationParamsDto {
+  @ApiProperty({ required: false }) eventId?: string
+  @ApiProperty({
+    required: false,
+    description: "Undelivered e-mails since the previous notification was read",
+  })
+  count?: number
   @ApiProperty() eventName!: string
   @ApiProperty() participantName!: string
   @ApiProperty({ required: false, description: "ISO day of the term, when this is about a term" })
@@ -23,7 +29,8 @@ export class NotificationParamsDto {
 
 export class NotificationResponseDto {
   @ApiProperty() id!: string
-  @ApiProperty({ enum: ["STATUS_CHANGED", "PAYMENT", "REQUEST", "BOARD"] }) type!: string
+  @ApiProperty({ enum: ["STATUS_CHANGED", "PAYMENT", "REQUEST", "BOARD", "EMAIL_DELIVERY"] })
+  type!: string
   @ApiProperty({ description: "The copy is composed from the kind and params by the frontend" })
   kind!: string
   @ApiProperty({ nullable: true, type: String }) applicationId!: string | null

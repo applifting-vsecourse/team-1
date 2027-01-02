@@ -563,6 +563,7 @@ model Event {
   teamMembers  TeamMember[]
   lastOpenedBy LastOpenedEvent[]
   eventPosts   EventPost[]
+  deliveryNotifications Notification[]
   costCategories CostCategory[]
   costItems    CostItem[]
   expenses     Expense[]
@@ -1242,6 +1243,9 @@ model Notification {
   // US-91: the board post a BOARD_POST_PUBLISHED notification is about; deleting the post removes it.
   eventPost     EventPost?       @relation(fields: [eventPostId], references: [id], onDelete: Cascade)
   eventPostId   String?
+  // Only for e-mail delivery issues. A partial unique index allows one unread row per user and event.
+  deliveryEvent   Event?           @relation(fields: [deliveryEventId], references: [id], onDelete: Cascade)
+  deliveryEventId String?
   // Data the copy is composed from (event, participant, term dates, amounts).
   params        Json
   createdAt     DateTime         @default(now())
@@ -1251,6 +1255,7 @@ model Notification {
   @@index([userId, readAt])
   @@index([applicationId])
   @@index([eventPostId])
+  @@index([deliveryEventId])
   @@map("notification")
 }
 
@@ -1259,6 +1264,7 @@ enum NotificationType {
   PAYMENT
   REQUEST
   BOARD
+  EMAIL_DELIVERY
 }
 
 // US-91: a post of the event's board (nástěnka). The organizer writes it for chosen terms; the
