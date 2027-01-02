@@ -143,7 +143,11 @@ describe("accepting an invitation", () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  it("keeps the invitation pending when sign-in fails", async () => {
+  it.each([
+    [401, "The e-mail or password is incorrect."],
+    [429, "Too many attempts in a short time. Wait a moment and try again."],
+    [500, "The invitation couldn't be accepted. Try again."],
+  ])("keeps the invitation pending when sign-in fails with %i", async (status, message) => {
     const client = new QueryClient()
     client.setQueryData(authKeys.session(), { user: { email: "someone@example.com" } })
     lookup.mockResolvedValueOnce({
@@ -152,13 +156,11 @@ describe("accepting an invitation", () => {
       organizationName: "Alpine Collective",
       inviterName: "Eva Malá",
     })
-    signIn.mockResolvedValueOnce({ error: { status: 401 } })
+    signIn.mockResolvedValueOnce({ error: { status } })
     renderPage("secret", client)
     await userEvent.type(await screen.findByLabelText("Password *"), "wrong-password")
     await userEvent.click(screen.getByRole("button", { name: "Sign in and accept" }))
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The e-mail or password is incorrect.",
-    )
+    expect(await screen.findByRole("alert")).toHaveTextContent(message)
     expect(post).not.toHaveBeenCalled()
   })
 

@@ -40,6 +40,32 @@ function renderForm(current = event) {
 afterEach(() => vi.resetAllMocks())
 
 describe("PaymentPeriodForm", () => {
+  it("distinguishes overlapping terms only once the period exceeds the available days", () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    try {
+      vi.setSystemTime(new Date("2099-07-01T12:00:00Z"))
+      renderForm()
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText("Number of days"), { target: { value: "11" } })
+      const warning = screen.getByRole("alert")
+      expect(warning).toHaveTextContent("First week")
+      expect(warning).toHaveTextContent("Second week")
+      expect(warning).toHaveTextContent("due 11 Jul")
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("opens on the term month even if the last selectable date is in June", async () => {
+    const term = { ...firstTerm, startsOn: "2099-07-01" }
+    renderForm({ ...event, terms: [term], isPaymentDateFixed: true })
+    await userEvent.click(screen.getByRole("button", { name: "Choose a date in the calendar" }))
+    expect(screen.getByRole("button", { name: "July 2099" })).toBeVisible()
+    expect(screen.getByText("12")).toBeDisabled()
+    await userEvent.click(screen.getByRole("button", { name: "Previous month" }))
+    expect(screen.getByText("30")).toBeEnabled()
+  })
+
   it("lists only deadlines shortened by a term and still allows saving", () => {
     renderForm({
       ...event,

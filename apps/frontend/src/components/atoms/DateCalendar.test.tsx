@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
 import { DateCalendar } from "./DateCalendar"
@@ -37,6 +38,35 @@ describe("DateCalendar", () => {
     view.rerender(calendar(new Date(2027, 8, 1), new Date(2030, 11, 1)))
     expect(screen.getByRole("button", { name: "September 2027" })).toBeVisible()
   })
+
+  it.each([false, true])(
+    "shows the hint above both picker grids (compact %s)",
+    async (isCompact) => {
+      const user = userEvent.setup()
+      render(
+        <DateCalendar
+          isCompact={isCompact}
+          mode="single"
+          required
+          selected={undefined}
+          onSelect={vi.fn()}
+          month={new Date(2027, 7, 1)}
+          onMonthChange={vi.fn()}
+          startMonth={new Date(2027, 0, 1)}
+          endMonth={new Date(2030, 11, 1)}
+        />,
+      )
+
+      await user.click(screen.getByRole("button", { name: "August 2027" }))
+      const hint = screen.getByRole("status")
+      expect(hint).toHaveTextContent("Choose a month.")
+      expect(hint.nextElementSibling).toHaveAttribute("role", "group")
+
+      await user.click(screen.getByRole("button", { name: "2027" }))
+      expect(hint).toHaveTextContent("Choose a year.")
+      expect(hint.nextElementSibling).toHaveAttribute("role", "group")
+    },
+  )
 
   it("marks the given today, not the one of the browser's time zone", () => {
     render(

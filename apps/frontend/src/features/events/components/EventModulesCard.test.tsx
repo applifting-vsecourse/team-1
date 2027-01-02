@@ -65,7 +65,9 @@ const fee = {
 }
 
 const renderCard = (event: OrganizerEvent, currentFee = fee) => {
-  get.mockReturnValue({ json: () => Promise.resolve(currentFee) })
+  get.mockImplementation((path: string) => ({
+    json: () => Promise.resolve(path.endsWith("/fee") ? currentFee : event),
+  }))
   const client = new QueryClient()
   const wrap = (e: OrganizerEvent) => (
     <QueryClientProvider client={client}>
