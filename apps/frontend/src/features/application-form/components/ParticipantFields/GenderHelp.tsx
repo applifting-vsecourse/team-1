@@ -34,7 +34,7 @@ export function GenderHelp({ index }: { index: number }) {
           type="button"
           variant="ghost"
           size="icon"
-          className="-my-1 size-6"
+          className="size-control md:-my-1 md:size-6"
           aria-label={t("form.genderHelpLabel")}
         >
           <Info

@@ -56,7 +56,7 @@ export function PersonalFields({ index }: { index: number }) {
           name={`participants.${index}.birthDate`}
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="data-[error=true]:text-foreground">
+              <FormLabel className="data-[error=true]:text-foreground sm:max-md:min-h-control">
                 {t("form.birthDate")}
               </FormLabel>
               <FormControl>
