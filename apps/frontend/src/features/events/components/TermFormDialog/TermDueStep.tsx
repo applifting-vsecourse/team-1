@@ -1,7 +1,9 @@
 import { useState } from "react"
+import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { DateCalendar } from "@/components/atoms/DateCalendar"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { formatDate, formatDateRange } from "@/lib/date"
 import { isoToLocalDate, localDateToIso, todayIsoInAppZone } from "@/lib/date-input"
 
@@ -29,21 +31,22 @@ export function TermDueStep({
   const max = latest ? isoToLocalDate(latest) : undefined
   const from = isoToLocalDate(startsOn)
   const to = isoToLocalDate(endsOn)
-  const [month, setMonth] = useState(max ?? new Date())
+  const [month, setMonth] = useState(from ?? new Date())
   if (!max || !from || !to || !today) return null
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <h3 className="font-semibold">{t("terms.form.chooseDue")}</h3>
-        <p className="text-sm text-muted-foreground">
+      <Alert variant="warning">
+        <TriangleAlert aria-hidden />
+        <AlertTitle>{t("terms.form.chooseDue")}</AlertTitle>
+        <AlertDescription>
           {previous
             ? t("terms.form.replacementReason", {
                 start: formatDate(startsOn),
                 date: formatDate(previous),
               })
             : t("terms.form.missingDue", { start: formatDate(startsOn) })}
-        </p>
-      </div>
+        </AlertDescription>
+      </Alert>
       <DateCalendar
         mode="single"
         required

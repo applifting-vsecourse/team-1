@@ -48,7 +48,7 @@ export function TransportParticipantsPreview({
 
   const middle = Math.ceil(participants.length / 2)
   return (
-    <div className="grid gap-x-12 lg:grid-cols-2">
+    <div className="grid gap-x-12 max-lg:divide-y max-lg:divide-border lg:grid-cols-2">
       {[participants.slice(0, middle), participants.slice(middle)].map(
         (group, index) =>
           group.length > 0 && (
@@ -56,9 +56,13 @@ export function TransportParticipantsPreview({
               key={index}
               className="w-full table-fixed text-left max-lg:text-sm"
             >
+              <colgroup>
+                <col className="w-3/5" />
+                <col />
+              </colgroup>
               <TableHeader className={index === 1 ? "max-lg:sr-only" : undefined}>
                 <TableRow>
-                  <TableHead className="w-3/5 pl-0">{t("termRoster.participant")}</TableHead>
+                  <TableHead className="pl-0">{t("termRoster.participant")}</TableHead>
                   <TableHead className="px-0">{t("phone")}</TableHead>
                 </TableRow>
               </TableHeader>
