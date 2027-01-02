@@ -172,6 +172,7 @@ export function ChangeRequestReviewDialog({
             <DeclineChangeRequestDialog
               request={request}
               review={review}
+              isDecisionDisabled={isDecisionDisabled}
             />
           )}
         </DialogContent>

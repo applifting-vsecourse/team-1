@@ -1,7 +1,7 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import { applicationKeys } from "@/lib/queryKeys"
 import { apiError } from "@/test/api-error"
@@ -208,6 +208,42 @@ describe("ChangeRequestsPanel", () => {
     expect(patch).toHaveBeenCalledWith("organizer/events/e1/change-requests/r1/approve", {
       json: {},
     })
+  })
+
+  it("blocks an open decline confirmation when a capacity refresh on tab focus fails", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    renderTestRoute(
+      <QueryClientProvider client={client}>
+        <ChangeRequestsPanel eventId="e1" />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Review request" }))
+    await screen.findByText(/1 free bed/)
+    await user.click(screen.getByRole("button", { name: "Decline request" }))
+    const confirmation = within(screen.getByRole("dialog", { name: "Decline request" }))
+    const submit = confirmation.getByRole("button", { name: "Decline request" })
+    await user.type(confirmation.getByRole("textbox"), "Please contact us")
+    expect(submit).toBeEnabled()
+
+    const refresh = Promise.withResolvers<unknown>()
+    readOccupancy.mockReturnValueOnce(refresh.promise)
+    onTestFinished(() => focusManager.setFocused(undefined))
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+    await waitFor(() => expect(submit).toBeDisabled())
+    refresh.reject(new Error("offline"))
+    await screen.findByText("Capacity could not be loaded")
+    expect(submit).toBeDisabled()
+    await user.click(submit)
+    expect(patch).not.toHaveBeenCalled()
+
+    await user.click(confirmation.getByRole("button", { name: "Back to request" }))
+    await user.click(screen.getByRole("button", { name: "Refresh request" }))
+    await screen.findByText(/1 free bed/)
+    await user.click(screen.getByRole("button", { name: "Decline request" }))
+    expect(screen.getByRole("textbox")).toHaveValue("Please contact us")
+    expect(screen.getByRole("button", { name: "Decline request" })).toBeEnabled()
   })
 
   it("sends the entered rejection reason", async () => {

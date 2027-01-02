@@ -20,9 +20,11 @@ import { requestSummary } from "@/features/event-overview/components/ChangeReque
 export function DeclineChangeRequestDialog({
   request,
   review,
+  isDecisionDisabled,
 }: {
   request: EventChangeRequest
   review: ChangeRequestReview
+  isDecisionDisabled: boolean
 }) {
   const { t } = useTranslation("eventOverview")
   return (
@@ -56,7 +58,7 @@ export function DeclineChangeRequestDialog({
           <PendingButton
             isPending={review.pendingDecision === "reject"}
             variant="destructive"
-            disabled={review.isPending}
+            disabled={isDecisionDisabled}
             onClick={() => review.reject(request)}
           >
             {t("changeRequests.reject")}
