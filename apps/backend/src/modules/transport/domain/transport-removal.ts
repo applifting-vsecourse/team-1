@@ -10,6 +10,9 @@ export type TransportRemoval = TermInfo & {
   participants: { applicationId: string; userId: string | null; name: string }[]
 }
 
+// The bell collapses whitespace, so spacing alone cannot distinguish two terms.
+const displayedTermName = (name: string | null): string => name?.trim().replace(/\s+/g, " ") ?? ""
+
 /** Everyone counts for confirmation, but only an account has a bell. */
 export function decideTransportRemoval(
   ride: TransportRemoval,
@@ -18,9 +21,9 @@ export function decideTransportRemoval(
   if (!isConfirmed && ride.participants.length > 0) {
     return { allowed: false, count: ride.participants.length }
   }
-  const termName = ride.termName?.trim() ?? ""
+  const termName = displayedTermName(ride.termName)
   const needsNumber = ride.otherTermNamesOnSameDates.some(
-    (name) => (name?.trim() ?? "") === termName,
+    (name) => displayedTermName(name) === termName,
   )
   const notices = ride.participants.map(({ userId, applicationId, name }) =>
     buildNotification({

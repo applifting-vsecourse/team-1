@@ -43,6 +43,8 @@ describe("removing transport", () => {
   it.each([
     [null, "  "],
     ["Climbing", "Climbing"],
+    ["Letní tábor", "Letní  tábor"],
+    ["  Letní\t tábor ", "Letní tábor"],
   ])("includes the stable number when dates and name (%s) coincide", (termName, otherName) => {
     const result = decideTransportRemoval(
       { ...ride, termName, otherTermNamesOnSameDates: [otherName] },
