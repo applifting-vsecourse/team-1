@@ -17,6 +17,7 @@ export type TeamMemberStay = {
 
 export type TeamMember = {
   id: string
+  updatedAt: Date
   name: string
   function: string
   email: string | null

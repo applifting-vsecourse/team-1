@@ -38,6 +38,14 @@ const submittedApplicationSchema = z.object({
         /** Still to pay, whole CZK. */
         payableCzk: z.number().int(),
       }),
+      /** Confirmed terms; each debt falls due on its own date (D-363). */
+      terms: z.array(
+        z.object({
+          owedCzk: z.number().int(),
+          /** ISO instant; `null` when nothing is owed. */
+          paymentDeadline: z.string().nullable(),
+        }),
+      ),
     })
     .nullable(),
 })

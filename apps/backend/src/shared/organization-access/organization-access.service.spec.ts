@@ -1,4 +1,5 @@
 import { Identity } from "@/shared/auth/domain/identity"
+import { AppException } from "@/shared/errors/app.exception"
 import { ForbiddenException } from "@nestjs/common"
 import { mock, MockProxy } from "jest-mock-extended"
 import { OrganizationAccessRepository } from "./organization-access.repository"
@@ -41,6 +42,15 @@ describe("OrganizationAccessService", () => {
     await expect(service.assertCanAccessEvent(organizer, "nope")).rejects.toThrow(
       ForbiddenException,
     )
+  })
+
+  it("rejects a missing team member with a coded application error", async () => {
+    repository.findTeamMemberOrganizationId.mockResolvedValue(null)
+
+    await expect(service.assertCanAccessTeamMember(organizer, "missing")).rejects.toThrow(
+      AppException,
+    )
+    expect(repository.isMember).not.toHaveBeenCalled()
   })
 
   it("never lets a participant into organization data", async () => {

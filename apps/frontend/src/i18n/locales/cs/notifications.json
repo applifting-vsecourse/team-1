@@ -6,6 +6,7 @@
   "item": {
     "new": "Nové",
     "open": "Detail přihlášky",
+    "openEmailDeliveryIssues": "Otevřít přehled nedoručených e-mailů",
     "openPost": "Otevřít příspěvek",
     "openTransport": "Vybrat dopravu",
     "ownTransport": "vlastní doprava",
@@ -32,6 +33,7 @@
     "CANCELLED_BY_ORGANIZER": "Přihlášku zrušil organizátor",
     "CONFIRMED": "Přihláška byla potvrzena",
     "CONFIRMED_FROM_WAITLIST": "Uvolnilo se místo, účast je potvrzená",
+    "EMAIL_DELIVERY_ISSUE": "{{eventName}} · Nedoručené e-maily: {{count}}",
     "NO_BED_FREED": "Přihláška byla zrušena, protože se neuvolnilo lůžko",
     "PAYMENT_CANCELLED": "Platba {{amount}} byla zrušena",
     "PAYMENT_RECORDED": "Přijatá platba {{amount}}",

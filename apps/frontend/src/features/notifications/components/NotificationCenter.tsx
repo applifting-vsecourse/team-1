@@ -88,6 +88,13 @@ export function NotificationCenter({
     if (!notification) return
     if (notification.readAt === null) markRead.mutate(id)
     setIsOpen(false)
+    if (notification.kind === "EMAIL_DELIVERY_ISSUE" && notification.params.eventId) {
+      void navigate({
+        to: ROUTES.organizer.eventEmailDeliveryIssues,
+        params: { eventId: notification.params.eventId },
+      })
+      return
+    }
     if (notification.kind === "BOARD_POST_PUBLISHED" && notification.params.postId) {
       void navigate({
         to: ROUTES.participant.boardPost,

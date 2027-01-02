@@ -6,7 +6,6 @@ export const organizerEventKeys = {
   terms: (eventId: string) => [...eventKeys.detail(eventId), "terms"] as const,
   termCancellationStatus: (eventId: string) =>
     [...organizerEventKeys.terms(eventId), "cancellation-status"] as const,
-  capacity: (eventId: string) => [...eventKeys.detail(eventId), "capacity"] as const,
   rooms: (eventId: string, termId: string) =>
     [...eventKeys.detail(eventId), "rooms", termId] as const,
   nightlyOccupancy: (eventId: string, termId: string) =>

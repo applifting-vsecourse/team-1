@@ -31,6 +31,15 @@ export function composeNotification(
   language: Language,
 ): NotificationText {
   const { kind, params, createdAt } = notification
+  if (kind === "EMAIL_DELIVERY_ISSUE") {
+    return {
+      title: t("title.EMAIL_DELIVERY_ISSUE", { eventName: params.eventName, count: params.count }),
+      participant: "",
+      context: "",
+      openLabel: t("item.openEmailDeliveryIssues"),
+      time: `${formatDate(createdAt, language)} · ${formatTime(createdAt, language)}`,
+    }
+  }
   const amount = formatCzk(Math.abs(params.amountCzk ?? 0), language)
   const range =
     params.termStartsOn && params.termEndsOn

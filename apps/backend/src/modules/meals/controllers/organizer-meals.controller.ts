@@ -218,6 +218,7 @@ export class OrganizerMealsController {
       body.termId,
       body.action,
       body.applicationIds,
+      body.teamMemberIds ?? [],
       body.snapshotProof,
     )
   }

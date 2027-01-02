@@ -1,14 +1,11 @@
-import {
-  HealthAccessEntryDto,
-  HealthAccessPageDto,
-} from "@/modules/health-access/controllers/dto/health-access.dto"
+import { HealthAccessPageDto } from "@/modules/health-access/controllers/dto/health-access.dto"
+import { parsePaging } from "@/modules/health-access/controllers/paging"
 import { HealthAccessService } from "@/modules/health-access/services/health-access.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
-import { AppException } from "@/shared/errors/app.exception"
 import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
-import { Controller, Get, HttpStatus, Param, ParseIntPipe, Query } from "@nestjs/common"
+import { Controller, Get, Param, ParseIntPipe, Query } from "@nestjs/common"
 import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("health-access")
@@ -37,20 +34,8 @@ export class OrganizerHealthAccessController {
     @Query("page", new ParseIntPipe({ optional: true })) page?: number,
     @Query("upTo") upTo?: string,
   ): Promise<HealthAccessPageDto> {
-    // Express parses a repeated parameter into an array, whatever the type above says.
-    if (upTo !== undefined && typeof upTo !== "string") {
-      throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
-    }
-    // The upper bound keeps an absurd number from overflowing the database offset.
-    const log = await this.access.list(
-      user,
-      applicationId,
-      Math.min(Math.max(page ?? 1, 1), 100_000),
-      upTo,
-    )
-    return {
-      total: log.total,
-      items: log.items.map((row) => HealthAccessEntryDto.fromDomain(row)),
-    }
+    const paging = parsePaging(page, upTo)
+    const log = await this.access.list(user, applicationId, paging.page, paging.upTo)
+    return HealthAccessPageDto.fromDomain(log)
   }
 }

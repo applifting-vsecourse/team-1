@@ -347,4 +347,27 @@ describe("NotificationCenter", () => {
       ).toBeVisible()
     },
   )
+
+  it("marks the delivery notification as read and opens its event’s undelivered emails", async () => {
+    serve([
+      notification("delivery", {
+        type: "EMAIL_DELIVERY",
+        kind: "EMAIL_DELIVERY_ISSUE",
+        applicationId: null,
+        params: { eventId: "event-2", eventName: "Summer camp", participantName: "", count: 30 },
+      }),
+    ])
+    renderCenter(undefined, "organizer")
+    const dialog = await open()
+    const row = await within(dialog).findByRole("button", {
+      name: /Summer camp · Undelivered emails: 30.*Open undelivered emails/,
+    })
+    expect(row.textContent?.match(/Summer camp/g)).toHaveLength(1)
+    await userEvent.click(row)
+    await waitFor(() => expect(post).toHaveBeenCalledWith("notifications/delivery/read"))
+    expect(navigate).toHaveBeenCalledWith({
+      to: "/organizer/events/$eventId/email-delivery-issues",
+      params: { eventId: "event-2" },
+    })
+  })
 })

@@ -37,6 +37,7 @@
     "summary": {
       "amountDue": "Částka k úhradě",
       "bankAccount": "Bankovní účet",
+      "deadline": "Splatnost",
       "participant": "Účastník",
       "participantValue": "{{name}} · přihláška č. {{code}}",
       "qr": "QR platba",

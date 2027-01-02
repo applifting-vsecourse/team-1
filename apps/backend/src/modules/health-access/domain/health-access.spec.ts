@@ -43,6 +43,26 @@ describe("mealsWrite", () => {
   })
 })
 
+describe("mealsWrite for a member of the organizing team", () => {
+  // A member has options and allergies only: no request and no "no restriction" answer.
+  const member = (over: { optionIds?: string[]; allergies?: string | null }) => ({
+    optionIds: [],
+    allergies: null,
+    specialRequest: null,
+    noRestrictions: false,
+    ...over,
+  })
+
+  it("is entered by the first restriction, changed by a later one, cleared restrictions are a change", () => {
+    expect(mealsWrite(member({}), member({ allergies: "Milk" }))).toBe("ENTERED")
+    expect(mealsWrite(member({ allergies: "Milk" }), member({ optionIds: ["veg"] }))).toBe(
+      "CHANGED",
+    )
+    expect(mealsWrite(member({ allergies: "Milk" }), member({}))).toBe("CHANGED")
+    expect(mealsWrite(member({}), member({}))).toBeNull()
+  })
+})
+
 describe("summaryActionKind", () => {
   it("maps what the client reports to the kind of the record", () => {
     expect(summaryActionKind("PRINT")).toBe("PRINTED")
