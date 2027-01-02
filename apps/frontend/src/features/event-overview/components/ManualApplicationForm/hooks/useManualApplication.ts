@@ -22,6 +22,7 @@ import {
   isCapacityExceeded,
   termsOverCapacity,
   toManualApplicationInput,
+  waitlistedIn,
   type ManualApplicationDraft,
   type ManualApplicationValues,
   type ManualTermOption,
@@ -136,15 +137,7 @@ export function useManualApplication(eventId: string, terms: ManualTermOption[])
       },
       onBack: () => returnTo("TERMS"),
       onWaitlist: () => {
-        form.setValue(
-          "statuses",
-          Object.fromEntries(
-            Object.entries(form.getValues("statuses")).map(([id, status]) => [
-              id,
-              warnedTerms.some((term) => term.id === id) ? "WAITLISTED" : status,
-            ]),
-          ),
-        )
+        form.setValue("statuses", waitlistedIn(warnedTerms, form.getValues("statuses")))
         returnTo("TERMS")
       },
     },

@@ -118,6 +118,15 @@ export function termsOverCapacity(
   })
 }
 
+/** The statuses with the participant waitlisted in the given terms; the other terms stay as they are. */
+export const waitlistedIn = (
+  terms: ManualTermOption[],
+  statuses: ManualStatuses,
+): ManualStatuses => ({
+  ...statuses,
+  ...Object.fromEntries(terms.map(({ id }) => [id, "WAITLISTED" as const])),
+})
+
 /** The chosen terms with their status and what is due: only a confirmed term is paid for. */
 export function manualApplicationSummary(terms: ManualTermOption[], statuses: ManualStatuses) {
   const chosen = terms.flatMap((term) => {
