@@ -37,13 +37,7 @@ export function ParticipantTermChange({
   const { t } = useTranslation("participant")
   const choice = useTermChoice(application, mode)
   const { options, isImmediate, selection } = choice
-  const mutation = useChangeTerms({
-    applicationId: application.id,
-    mode,
-    isImmediate,
-    selectedIds: selection.selectedIds,
-    onSaved: onClose,
-  })
+  const mutation = useChangeTerms(onClose)
 
   const title = t(
     mode === "change"
@@ -75,6 +69,7 @@ export function ParticipantTermChange({
             application={application}
             mode={mode}
             choice={choice}
+            isPending={mutation.isPending}
             saveError={mutation.error}
           />
           <TermChangeFooter
@@ -82,9 +77,15 @@ export function ParticipantTermChange({
             isImmediate={isImmediate}
             isReady={!options.isPending && !options.isError}
             isPending={mutation.isPending}
-            canSubmit={selection.canSubmit}
+            canSubmit={
+              selection.canSubmit &&
+              !options.isFetching &&
+              (mode === "cancel" || !isImmediate || Boolean(selection.target?.statusAfterChange))
+            }
             onClose={onClose}
-            onSubmit={() => mutation.mutate()}
+            onSubmit={() =>
+              mutation.mutate({ applicationId: application.id, mode, isImmediate, selection })
+            }
           />
         </div>
       </DialogContent>

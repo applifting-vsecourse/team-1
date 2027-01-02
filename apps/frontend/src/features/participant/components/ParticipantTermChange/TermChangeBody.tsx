@@ -20,11 +20,13 @@ export function TermChangeBody({
   application,
   mode,
   choice,
+  isPending,
   saveError,
 }: {
   application: MyApplication
   mode: ChangeMode
   choice: ReturnType<typeof useTermChoice>
+  isPending: boolean
   saveError: Error | null
 }) {
   const { t } = useTranslation("participant")
@@ -54,6 +56,7 @@ export function TermChangeBody({
           available={selection.available}
           source={selection.source}
           target={selection.target}
+          isDisabled={isPending}
           onSourceChange={choice.setSourceId}
           onTargetChange={choice.setTargetId}
         />
@@ -61,13 +64,18 @@ export function TermChangeBody({
         <CancelScopeField
           value={choice.cancelId}
           active={selection.active}
+          isDisabled={isPending}
           onChange={choice.setCancelId}
         />
       )}
-      {canSubmit && application.modules.payments ? (
+      {mode === "change" && canSubmit && isImmediate && selection.target?.statusAfterChange ? (
+        <p>{t(`change.outcome.${selection.target.statusAfterChange}`)}</p>
+      ) : null}
+      {canSubmit && (mode === "cancel" || application.modules.payments) ? (
         <ImpactSummary
           mode={mode}
           isImmediate={isImmediate}
+          hasPayments={application.modules.payments}
           applicationTerms={application.terms}
           removed={selection.removed}
           target={selection.target}

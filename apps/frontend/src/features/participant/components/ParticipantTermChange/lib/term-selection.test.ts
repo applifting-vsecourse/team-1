@@ -70,7 +70,10 @@ const choose = (mode: "change" | "cancel", cancelId = "all") =>
 
 describe("termSelection", () => {
   it("swaps the chosen term for the first free one and keeps the archived one", () => {
-    expect(choose("change").selectedIds).toEqual(["old", "t1", "t3"])
+    expect(choose("change")).toMatchObject({
+      selectedIds: ["old", "t1", "t3"],
+      removedStatuses: [{ termId: "t2", status: "CONFIRMED" }],
+    })
   })
 
   it("cancels one term or all of them, never the archived one", () => {

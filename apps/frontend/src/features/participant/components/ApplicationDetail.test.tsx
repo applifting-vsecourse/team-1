@@ -22,7 +22,10 @@ const { get, put, post, toDataURL } = vi.hoisted(() => ({
   post: vi.fn(),
   toDataURL: vi.fn(),
 }))
-vi.mock("@/lib/api-client", () => ({ api: { get, put, post } }))
+vi.mock("@/lib/api-client", () => ({
+  api: { get, put, post },
+  apiErrorCode: (error: { code?: string }) => error.code,
+}))
 vi.mock("@/lib/notify", () => ({
   notify: { success: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() },
 }))
@@ -132,6 +135,14 @@ const renderDetail = (
   edits: EditableApplication["history"] = [],
   declineHealth = vi.fn(() => Promise.resolve()),
 ) => {
+  const targetPreview = {
+    owedAfterChangeCzk,
+    statusAfterChange: canChangeImmediately
+      ? owedAfterChangeCzk
+        ? "CONFIRMED"
+        : "WAITLISTED"
+      : undefined,
+  }
   const paid = (termId: string) =>
     data.paymentDetails?.terms.find((payment) => payment.termId === termId)?.paidCzk ?? 0
   const owed = (termId: string) => {
@@ -187,7 +198,7 @@ const renderDetail = (
                     startsOn: "2027-07-11",
                     endsOn: "2027-07-17",
                     priceCzk: 4900,
-                    owedAfterChangeCzk,
+                    ...targetPreview,
                     paidCzk: paid("t2"),
                     owedBeforeCancellationCzk: owed("t2"),
                     owedAfterCancellationCzk: 0,
@@ -252,6 +263,7 @@ const renderDetail = (
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
   render(<RouterProvider router={router} />)
+  return targetPreview
 }
 
 /** The row of a term or of the payments opens to its detail on a click (the page stays short). */
@@ -385,7 +397,7 @@ describe("ApplicationDetail", () => {
     renderDetail(application())
 
     const terms = await screen.findByRole("region", { name: "Terms" })
-    expect(within(terms).getByRole("button", { name: "Cancel participation" })).toBeVisible()
+    expect(within(terms).getByRole("button", { name: "Cancel term" })).toBeVisible()
     await user.click(await within(terms).findByRole("button", { name: "Change terms" }))
     const dialog = await screen.findByRole("dialog", { name: "Change term" })
     expect(within(dialog).getByRole("heading", { name: "Change impact" })).toBeInTheDocument()
@@ -402,11 +414,91 @@ describe("ApplicationDetail", () => {
     await user.click(confirm)
 
     expect(put).toHaveBeenCalledWith("participant/applications/a1/terms", {
-      json: { termIds: ["t2"] },
+      json: {
+        termIds: ["t2"],
+        expectedCurrentTermIds: ["t1"],
+        expectedRemovedTerms: [{ termId: "t1", status: "CONFIRMED" }],
+        expectedOutcomes: [{ termId: "t2", status: "CONFIRMED" }],
+      },
     })
     await waitFor(() => expect(notify.success).toHaveBeenCalledWith("Term changed"))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(screen.queryByRole("heading", { name: "Term changed" })).not.toBeInTheDocument()
+  })
+
+  it("warns before releasing a bed confirmed while the change dialog was open", async () => {
+    const user = userEvent.setup()
+    const data = application({
+      terms: [{ ...confirmed, status: "WAITLISTED" }],
+      paymentDetails: null,
+    })
+    renderDetail(data)
+    await user.click(await screen.findByRole("button", { name: "Change terms" }))
+    expect(await screen.findByText("Your place will be confirmed.")).toBeVisible()
+    expect(screen.queryByText(/This cannot be undone/)).toBeNull()
+    const confirm = screen.getByRole("button", { name: "Confirm change" })
+
+    data.terms = [confirmed]
+    const conflict = Object.assign(new Error("The outcome has changed."), {
+      code: "TERM_CHANGE_OUTCOME_CHANGED",
+    })
+    put.mockReturnValueOnce({ json: () => Promise.reject(conflict) })
+    put.mockReturnValueOnce({
+      json: () => Promise.resolve({ addedTerms: [{ termId: "t2", owedCzk: 4900 }] }),
+    })
+    await user.click(confirm)
+    expect(await screen.findByText("The outcome has changed.")).toBeVisible()
+    expect(screen.getByText(/This cannot be undone/)).toBeVisible()
+    expect(put).toHaveBeenCalledTimes(1)
+    expect(notify.success).not.toHaveBeenCalled()
+    const payload = (status: string) => ({
+      json: {
+        termIds: ["t2"],
+        expectedCurrentTermIds: ["t1"],
+        expectedRemovedTerms: [{ termId: "t1", status }],
+        expectedOutcomes: [{ termId: "t2", status: "CONFIRMED" }],
+      },
+    })
+    expect(put).toHaveBeenCalledWith("participant/applications/a1/terms", payload("WAITLISTED"))
+
+    await user.click(confirm)
+    expect(put).toHaveBeenLastCalledWith("participant/applications/a1/terms", payload("CONFIRMED"))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+  })
+
+  it("refreshes a stale outcome and waits for confirmation before trying again", async () => {
+    const user = userEvent.setup()
+    const preview = renderDetail(application())
+    await user.click(await screen.findByRole("button", { name: "Change terms" }))
+    expect(await screen.findByText("Your place will be confirmed.")).toBeVisible()
+    const confirm = screen.getByRole("button", { name: "Confirm change" })
+    preview.statusAfterChange = "WAITLISTED"
+    preview.owedAfterChangeCzk = 0
+    const conflict = Object.assign(new Error("The outcome has changed."), {
+      code: "TERM_CHANGE_OUTCOME_CHANGED",
+    })
+    put.mockReturnValueOnce({ json: () => Promise.reject(conflict) })
+    put.mockReturnValueOnce({
+      json: () => Promise.resolve({ addedTerms: [{ termId: "t2", owedCzk: 0 }] }),
+    })
+
+    await user.click(confirm)
+    expect(await screen.findByText("The outcome has changed.")).toBeVisible()
+    expect(screen.getByText(/You’ll be on the waitlist/)).toBeVisible()
+    expect(screen.getByText("You pay nothing for the new term.")).toBeVisible()
+    expect(put).toHaveBeenCalledTimes(1)
+    expect(notify.success).not.toHaveBeenCalled()
+
+    await user.click(confirm)
+    expect(put).toHaveBeenLastCalledWith("participant/applications/a1/terms", {
+      json: {
+        termIds: ["t2"],
+        expectedCurrentTermIds: ["t1"],
+        expectedRemovedTerms: [{ termId: "t1", status: "CONFIRMED" }],
+        expectedOutcomes: [{ termId: "t2", status: "WAITLISTED" }],
+      },
+    })
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
   })
 
   describe.each([true, false])("bed release with immediate cancellation %s", (isImmediate) => {
@@ -419,7 +511,7 @@ describe("ApplicationDetail", () => {
           isImmediate,
         )
 
-        await user.click(await screen.findByRole("button", { name: "Cancel participation" }))
+        await user.click(await screen.findByRole("button", { name: "Cancel term" }))
         const dialog = await screen.findByRole("dialog")
         await within(dialog).findByRole("heading", {
           name: isImmediate ? "Cancellation impact" : "Impact after approval",
@@ -437,7 +529,7 @@ describe("ApplicationDetail", () => {
       const user = userEvent.setup()
       renderDetail(application({ terms: [confirmed, waitlisted] }), isImmediate)
 
-      await user.click(await screen.findByRole("button", { name: "Cancel participation" }))
+      await user.click(await screen.findByRole("button", { name: "Cancel term" }))
       await user.click(await screen.findByRole("combobox", { name: "What do you want to cancel?" }))
       await user.click(screen.getByRole("option", { name: /Only 2. týden/ }))
       expect(
@@ -511,7 +603,7 @@ describe("ApplicationDetail", () => {
     expect(screen.getByText("You will pay CZK 4,900 for the new term.")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Send request" }))
     expect(post).toHaveBeenCalledWith("participant/applications/a1/change-requests", {
-      json: { termIds: ["t2"] },
+      json: { termIds: ["t2"], expectedCurrentTermIds: ["t1"] },
     })
     await waitFor(() => expect(notify.success).toHaveBeenCalledWith("Term change request sent"))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
@@ -537,7 +629,7 @@ describe("ApplicationDetail", () => {
         }),
     })
     renderDetail(application(), false)
-    await user.click(await screen.findByRole("button", { name: "Cancel participation" }))
+    await user.click(await screen.findByRole("button", { name: "Cancel term" }))
     const dialog = await screen.findByRole("dialog", { name: "Request cancellation" })
     expect(
       within(dialog).getByRole("heading", { name: "Impact after approval" }),
@@ -548,10 +640,40 @@ describe("ApplicationDetail", () => {
     expect(within(dialog).getByText("The bed is released only after approval.")).toBeInTheDocument()
     await user.click(within(dialog).getByRole("button", { name: "Send request" }))
     expect(post).toHaveBeenCalledWith("participant/applications/a1/change-requests", {
-      json: { termIds: [] },
+      json: { termIds: [], expectedCurrentTermIds: ["t1"] },
     })
     await waitFor(() => expect(notify.success).toHaveBeenCalledWith("Cancellation request sent"))
   })
+
+  it.each([
+    [true, "Confirm cancellation"],
+    [false, "Send request"],
+  ] as const)(
+    "requires a new choice after a concurrent cancellation, immediate=%s",
+    async (isImmediate, button) => {
+      const user = userEvent.setup()
+      const data = withTerms([])
+      renderDetail(data, isImmediate)
+      await user.click(await screen.findByRole("button", { name: "Cancel term" }))
+      const scope = screen.getByRole("combobox", { name: "What do you want to cancel?" })
+      await user.click(scope)
+      await user.click(screen.getByRole("option", { name: "Only 1. týden" }))
+
+      data.terms = [secondConfirmed]
+      const conflict = Object.assign(new Error("The terms have changed."), {
+        code: "TERM_SELECTION_CHANGED",
+      })
+      const save = isImmediate ? put : post
+      save.mockReturnValueOnce({ json: () => Promise.reject(conflict) })
+      const submit = screen.getByRole("button", { name: button })
+      await user.click(submit)
+      expect(await screen.findByText("The terms have changed.")).toBeVisible()
+      expect(submit).toBeDisabled()
+      expect(scope).toHaveAttribute("data-placeholder")
+      expect(save).toHaveBeenCalledTimes(1)
+      expect(notify.success).not.toHaveBeenCalled()
+    },
+  )
 
   it("cancels active terms while retaining the archived selection", async () => {
     const user = userEvent.setup()
@@ -562,10 +684,10 @@ describe("ApplicationDetail", () => {
         paymentDetails: null,
       }),
     )
-    await user.click(await screen.findByRole("button", { name: "Cancel participation" }))
+    await user.click(await screen.findByRole("button", { name: "Cancel term" }))
     await user.click(screen.getByRole("button", { name: "Confirm cancellation" }))
     expect(put).toHaveBeenCalledWith("participant/applications/a1/terms", {
-      json: { termIds: ["t1"] },
+      json: { termIds: ["t1"], expectedCurrentTermIds: ["t1", "t2"] },
     })
   })
 
@@ -574,7 +696,7 @@ describe("ApplicationDetail", () => {
     put.mockReturnValue({ json: () => Promise.resolve({ addedTerms: [] }) })
     renderDetail(withTerms([termPayment(1, 4500, 4500, "PAID")]))
 
-    await user.click(await screen.findByRole("button", { name: "Cancel participation" }))
+    await user.click(await screen.findByRole("button", { name: "Cancel term" }))
     await user.click(screen.getByRole("combobox", { name: "What do you want to cancel?" }))
     await user.click(screen.getByRole("option", { name: /Only 1. týden/ }))
     expect(screen.getByText("You paid CZK 4,500.")).toBeInTheDocument()
@@ -582,13 +704,13 @@ describe("ApplicationDetail", () => {
     expect(screen.getByText("Your bed is released immediately.")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Confirm cancellation" }))
     expect(put).toHaveBeenCalledWith("participant/applications/a1/terms", {
-      json: { termIds: ["t2"] },
+      json: { termIds: ["t2"], expectedCurrentTermIds: ["t1", "t2"] },
     })
     await waitFor(() => expect(notify.success).toHaveBeenCalledWith("Term cancelled"))
   })
 
   it.each([
-    ["Cancel participation", "You haven’t paid anything yet, so there is nothing to settle."],
+    ["Cancel term", "You haven’t paid anything yet, so there is nothing to settle."],
     ["Change terms", "You haven’t paid anything yet."],
   ])("shows debt removed by %s for an unpaid confirmed term", async (open, impact) => {
     const user = userEvent.setup()

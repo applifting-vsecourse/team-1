@@ -15,16 +15,18 @@ import {
 
 type Term = ParticipantChangeOptions["terms"][number]
 
-/** What happens to the payments of the terms that leave and join. */
+/** Affected terms and their payment impact when payments are enabled. */
 export function ImpactSummary({
   mode,
   isImmediate,
+  hasPayments,
   applicationTerms,
   removed,
   target,
 }: {
   mode: ChangeMode
   isImmediate: boolean
+  hasPayments: boolean
   applicationTerms: MyApplication["terms"]
   removed: Term[]
   target: Term | undefined
@@ -54,14 +56,23 @@ export function ImpactSummary({
               : "change.cancelImpactAfterApproval",
         )}
       </h3>
-      {removed.map((term) => (
-        <DetailItem
-          key={term.id}
-          label={mode === "change" ? t("change.sourceTerm") : termLine(term)}
-        >
-          {removedValue(term)}
-        </DetailItem>
-      ))}
+      {removed.map((term) =>
+        hasPayments ? (
+          <DetailItem
+            key={term.id}
+            label={mode === "change" ? t("change.sourceTerm") : termLine(term)}
+          >
+            {removedValue(term)}
+          </DetailItem>
+        ) : (
+          <p
+            key={term.id}
+            className="wrap-anywhere"
+          >
+            {termLine(term)}
+          </p>
+        ),
+      )}
       {mode === "change" && target ? (
         <DetailItem label={t("change.targetTerm")}>
           {target.owedAfterChangeCzk > 0

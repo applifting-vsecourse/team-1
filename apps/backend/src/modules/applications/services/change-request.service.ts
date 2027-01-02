@@ -4,6 +4,10 @@ import {
   approvedTermChangeEmail,
   ChangeRequest,
 } from "@/modules/applications/domain/change-request"
+import {
+  participantChangeAllowed,
+  rejectTermRequest,
+} from "@/modules/applications/domain/participant-term-change"
 import { ChangeRequestRepository } from "@/modules/applications/repositories/change-request.repository"
 import { TermStatusRepository } from "@/modules/applications/repositories/term-status.repository"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
@@ -27,8 +31,47 @@ export class ChangeRequestService {
     private readonly healthAccess: HealthAccessService,
   ) {}
 
-  async submit(user: Identity, applicationId: string, termIds: string[]): Promise<ChangeRequest> {
-    const request = await this.requests.create(user.id, applicationId, termIds)
+  async submit(
+    user: Identity,
+    applicationId: string,
+    termIds: string[],
+    expectedCurrentTermIds?: string[],
+  ): Promise<ChangeRequest> {
+    const request = await this.statuses.withParticipantSelection(
+      user,
+      applicationId,
+      expectedCurrentTermIds,
+      async (tx, application, currentIds) => {
+        const { eventId, organizationId } = application
+        const now = new Date()
+        if (participantChangeAllowed(application.event.cancellationStartsOn, now)) {
+          throw new AppException(HttpStatus.CONFLICT, "CHANGE_REQUEST_NOT_REQUIRED")
+        }
+        const addedIds = termIds.filter((id) => !currentIds.includes(id))
+        const options = await this.requests.findTermRequestOptions(
+          tx,
+          organizationId,
+          eventId,
+          applicationId,
+          addedIds,
+        )
+        const rejection = rejectTermRequest(application.terms, currentIds, termIds, options, now)
+        if (rejection) {
+          throw new AppException(
+            rejection === "VALIDATION_FAILED" ? HttpStatus.BAD_REQUEST : HttpStatus.CONFLICT,
+            rejection,
+          )
+        }
+        return this.requests.create(tx, {
+          organizationId,
+          eventId,
+          applicationId,
+          applicantId: user.id,
+          currentTermIds: currentIds,
+          requestedTermIds: termIds,
+        })
+      },
+    )
     this.emailQueue.kick()
     return request
   }

@@ -1,10 +1,16 @@
-import { UnitOfWork } from "@/core/prisma/unit-of-work"
+import { Locale } from "@/core/email/locale"
+import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { TermChangeImpact } from "@/modules/applications/domain/organizer-term-change"
 import { WithdrawalImpact } from "@/modules/applications/domain/organizer-withdrawal"
 import {
+  currentTermSelection,
+  matchesTermChangePreview,
+  participantChangeAllowed,
   ParticipantChangeOptions,
+  ParticipantTermChange,
   ParticipantTermChangeResult,
   ParticipantTermOption,
+  TermChangeApplication,
 } from "@/modules/applications/domain/participant-term-change"
 import {
   applicationDecisionEmail,
@@ -109,19 +115,66 @@ export class TermStatusService {
     return options
   }
 
+  async withParticipantSelection<T>(
+    user: Identity,
+    applicationId: string,
+    expectedIds: string[] | undefined,
+    work: (tx: Transaction, application: TermChangeApplication, currentIds: string[]) => Promise<T>,
+  ): Promise<T> {
+    const eventId = await this.repository.findParticipantEvent(user.id, applicationId)
+    if (!eventId) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    return this.unitOfWork.forEvent(eventId, async (tx) => {
+      const application = await this.repository.findParticipantApplication(
+        tx,
+        user.id,
+        applicationId,
+        eventId,
+      )
+      if (!application) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      const currentIds = currentTermSelection(application.terms, expectedIds)
+      if (!currentIds) throw new AppException(HttpStatus.CONFLICT, "TERM_SELECTION_CHANGED")
+      return work(tx, application, currentIds)
+    })
+  }
+
   /** Before the cancellation start, the participant's selection takes effect in the same request. */
   async changeByParticipant(
     user: Identity,
     applicationId: string,
-    termIds: string[],
+    preview: ParticipantTermChange,
+    locale: Locale,
   ): Promise<ParticipantTermChangeResult> {
-    const change = await this.repository.changeParticipantTerms(
-      user.id,
+    const change = await this.withParticipantSelection(
+      user,
       applicationId,
-      termIds,
-      (beds, within) => this.fillFreedBeds(beds, within),
+      preview.expectedCurrentTermIds,
+      async (tx, application) => {
+        if (!participantChangeAllowed(application.event.cancellationStartsOn, new Date())) {
+          throw new AppException(HttpStatus.CONFLICT, "CANCELLATION_APPROVAL_REQUIRED")
+        }
+        const plan = await this.repository.prepareParticipantChange(
+          tx,
+          application,
+          preview.termIds,
+        )
+        if (!plan) return null
+        if (!matchesTermChangePreview(preview, plan)) {
+          // A tab opened before previews shipped only knows how to display the server's fallback.
+          const fallback =
+            locale === "cs"
+              ? "Obnovte stránku a před potvrzením zkontrolujte výsledek změny termínu."
+              : "Reload the page and review the outcome before confirming the term change."
+          throw new AppException(
+            HttpStatus.CONFLICT,
+            "TERM_CHANGE_OUTCOME_CHANGED",
+            preview.expectedOutcomes ? undefined : fallback,
+          )
+        }
+        return this.repository.saveParticipantChange(tx, application, plan, (beds, within) =>
+          this.fillFreedBeds(beds, within),
+        )
+      },
     )
-    if (change === undefined) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     if (change) await this.mailer.sendApplicationChange(change)
     this.sendFilledBedEmails(change?.freedBeds ?? [])
     return { addedTerms: change?.addedTerms ?? [] }

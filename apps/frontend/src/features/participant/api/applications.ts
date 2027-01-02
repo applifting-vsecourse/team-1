@@ -169,6 +169,7 @@ const changeOptionsSchema = z.object({
       endsOn: z.string(),
       priceCzk: z.number().int(),
       owedAfterChangeCzk: z.number().int(),
+      statusAfterChange: z.enum(["CONFIRMED", "WAITLISTED", "TO_EVALUATE"]).optional(),
       paidCzk: z.number().int(),
       owedBeforeCancellationCzk: z.number().int(),
       owedAfterCancellationCzk: z.number().int(),
@@ -184,6 +185,8 @@ export type ParticipantChangeOptions = z.infer<typeof changeOptionsSchema>
 export const participantChangeOptionsQueryOptions = (id: string) =>
   queryOptions({
     queryKey: participantApplicationKeys.changeOptions(id),
+    // The projected outcome can change between two openings of the dialog.
+    gcTime: 0,
     queryFn: async () =>
       changeOptionsSchema.parse(
         await api.get(`participant/applications/${encodeURIComponent(id)}/change-options`).json(),
@@ -194,11 +197,24 @@ const termChangeResultSchema = z.object({
   addedTerms: z.array(z.object({ termId: z.string(), owedCzk: z.number().int() })),
 })
 
-export async function changeParticipantTerms(id: string, termIds: string[]) {
+type TermChangeStatus = {
+  termId: string
+  status: NonNullable<ParticipantChangeOptions["terms"][number]["statusAfterChange"]>
+}
+
+export async function changeParticipantTerms(
+  id: string,
+  change: {
+    termIds: string[]
+    expectedCurrentTermIds: string[]
+    expectedOutcomes?: TermChangeStatus[]
+    expectedRemovedTerms?: TermChangeStatus[]
+  },
+) {
   return termChangeResultSchema.parse(
     await api
       .put(`participant/applications/${encodeURIComponent(id)}/terms`, {
-        json: { termIds },
+        json: change,
       })
       .json(),
   )

@@ -495,12 +495,16 @@ describe("filling a freed bed with a substitute (integration)", () => {
     })
 
     it("fills the bed when the applicant changes the term before the cancellation start", async () => {
-      const { secondId, moving, substitute } = await moveSetup()
+      const { event, secondId, moving, substitute } = await moveSetup()
 
       const response = await fetch(api(`/participant/applications/${moving.id}/terms`), {
         method: "PUT",
         headers: { Cookie: participantCookie, "Content-Type": "application/json" },
-        body: JSON.stringify({ termIds: [secondId] }),
+        body: JSON.stringify({
+          termIds: [secondId],
+          expectedRemovedTerms: [{ termId: event.termId, status: "CONFIRMED" }],
+          expectedOutcomes: [{ termId: secondId, status: "CONFIRMED" }],
+        }),
       })
 
       expect(response.status).toBeLessThan(300)

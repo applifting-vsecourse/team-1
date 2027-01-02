@@ -1,13 +1,17 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen } from "@testing-library/react"
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import type { MyApplication } from "@/features/participant/api/applications"
+import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
 import { ParticipantTermChange } from "@/features/participant/components/ParticipantTermChange/ParticipantTermChange"
 
-const { get } = vi.hoisted(() => ({ get: vi.fn() }))
-vi.mock("@/lib/api-client", () => ({ api: { get } }))
+const { get, put, post } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }))
+vi.mock("@/lib/api-client", () => ({
+  api: { get, put, post },
+  apiErrorCode: (error: { code?: string }) => error.code,
+}))
 
 const term = (
   id: string,
@@ -50,7 +54,7 @@ const withStatus = (status: string) =>
   ({ ...application, terms: [{ termId: "t1", status }] }) as unknown as MyApplication
 
 function setup(
-  terms: ReturnType<typeof term>[],
+  terms: (ReturnType<typeof term> & { statusAfterChange?: string })[],
   {
     mode = "change",
     isImmediate = false,
@@ -66,10 +70,9 @@ function setup(
   get.mockReturnValue({
     json: () => Promise.resolve({ canChangeImmediately: isImmediate, terms }),
   })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <ParticipantTermChange
         application={{
           ...withStatus(status),
@@ -80,6 +83,7 @@ function setup(
       />
     </QueryClientProvider>,
   )
+  return client
 }
 
 describe("ParticipantTermChange", () => {
@@ -90,7 +94,11 @@ describe("ParticipantTermChange", () => {
     expect(target).toHaveTextContent("No other term is available.")
   })
 
-  beforeEach(() => get.mockReset())
+  beforeEach(() => {
+    get.mockReset()
+    put.mockReset()
+    post.mockReset()
+  })
 
   it("keeps the new-term field disabled and opens no empty panel when no other term exists", async () => {
     setup([term("t1", true)])
@@ -110,10 +118,206 @@ describe("ParticipantTermChange", () => {
     expect(await screen.findByRole("combobox", { name: "New term" })).toBeEnabled()
   })
 
+  it.each([
+    ["CONFIRMED", "Your place will be confirmed."],
+    ["WAITLISTED", "You’ll be on the waitlist. A place is not guaranteed."],
+    ["TO_EVALUATE", "Your application will await evaluation."],
+  ])("shows %s even without payments", async (statusAfterChange, message) => {
+    setup([term("t1", true), { ...term("t2", false), statusAfterChange }], {
+      isImmediate: true,
+      hasPayments: false,
+    })
+    expect(await screen.findByText(message)).toBeVisible()
+    expect(screen.getByText(/This cannot be undone/)).toBeVisible()
+  })
+
+  it("updates the outcome when another target is chosen", async () => {
+    setup(
+      [
+        term("t1", true),
+        { ...term("t2", false), statusAfterChange: "CONFIRMED" },
+        { ...term("t3", false), statusAfterChange: "WAITLISTED" },
+      ],
+      { isImmediate: true },
+    )
+    expect(await screen.findByText("Your place will be confirmed.")).toBeVisible()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole("combobox", { name: "New term" }))
+    await user.click(await screen.findByRole("option", { name: /t3/ }))
+    expect(screen.getByText(/You’ll be on the waitlist/)).toBeVisible()
+    expect(screen.queryByText("Your place will be confirmed.")).toBeNull()
+  })
+
+  it("sends the confirmed swap even if the options refresh while offline", async () => {
+    const user = userEvent.setup()
+    const current = [term("t1", true), term("t2", true)]
+    const client = setup([...current, { ...term("t3", false), statusAfterChange: "CONFIRMED" }], {
+      isImmediate: true,
+    })
+    const source = await screen.findByRole("combobox", { name: "Original term" })
+    const target = screen.getByRole("combobox", { name: "New term" })
+    expect(screen.getByText("Your place will be confirmed.")).toBeVisible()
+    const conflict = Object.assign(new Error("The outcome has changed."), {
+      code: "TERM_CHANGE_OUTCOME_CHANGED",
+    })
+    put.mockReturnValueOnce({ json: () => Promise.reject(conflict) })
+
+    onlineManager.setOnline(false)
+    onTestFinished(() => onlineManager.setOnline(true))
+    await user.click(screen.getByRole("button", { name: "Confirm change" }))
+    await waitFor(() => expect(target).toBeDisabled())
+    expect(source).toBeDisabled()
+    expect(put).not.toHaveBeenCalled()
+
+    client.setQueryData(participantApplicationKeys.changeOptions(application.id), {
+      canChangeImmediately: true,
+      terms: [...current, { ...term("t4", false), statusAfterChange: "WAITLISTED" }],
+    })
+    expect(await screen.findByText(/You’ll be on the waitlist/)).toBeVisible()
+    onlineManager.setOnline(true)
+    expect(await screen.findByText(conflict.message)).toBeVisible()
+    expect(put).toHaveBeenCalledExactlyOnceWith("participant/applications/a1/terms", {
+      json: {
+        termIds: ["t2", "t3"],
+        expectedCurrentTermIds: ["t1", "t2"],
+        expectedOutcomes: [{ termId: "t3", status: "CONFIRMED" }],
+        expectedRemovedTerms: [{ termId: "t1", status: "CONFIRMED" }],
+      },
+    })
+    expect(target).toBeEnabled()
+    expect(source).toBeEnabled()
+  })
+
+  it.each([
+    [true, "Confirm cancellation", "terms"],
+    [false, "Send request", "change-requests"],
+  ] as const)(
+    "keeps the confirmed cancellation and scope until reconnect, immediate=%s",
+    async (isImmediate, button, endpoint) => {
+      const user = userEvent.setup()
+      const client = setup([term("t1", true), term("t2", true)], { mode: "cancel", isImmediate })
+      const scope = await screen.findByRole("combobox", { name: "What do you want to cancel?" })
+      await user.click(scope)
+      await user.click(await screen.findByRole("option", { name: "Only t1" }))
+      const conflict = Object.assign(new Error("The terms have changed."), {
+        code: "TERM_SELECTION_CHANGED",
+      })
+      const submit = isImmediate ? put : post
+      submit.mockReturnValueOnce({ json: () => Promise.reject(conflict) })
+
+      onlineManager.setOnline(false)
+      onTestFinished(() => onlineManager.setOnline(true))
+      await user.click(screen.getByRole("button", { name: button }))
+      await waitFor(() => expect(scope).toBeDisabled())
+      expect(submit).not.toHaveBeenCalled()
+
+      client.setQueryData(participantApplicationKeys.changeOptions(application.id), {
+        canChangeImmediately: !isImmediate,
+        terms: [term("t2", true)],
+      })
+      await waitFor(() => expect(scope).toHaveAttribute("data-placeholder"))
+      onlineManager.setOnline(true)
+      expect(await screen.findByText(conflict.message)).toBeVisible()
+      expect(submit).toHaveBeenCalledExactlyOnceWith(`participant/applications/a1/${endpoint}`, {
+        json: { termIds: ["t2"], expectedCurrentTermIds: ["t1", "t2"] },
+      })
+      expect(isImmediate ? post : put).not.toHaveBeenCalled()
+      expect(scope).toBeEnabled()
+    },
+  )
+
+  it.each([
+    [true, "Confirm cancellation"],
+    [false, "Send request"],
+  ] as const)("requires a cancellation choice, immediate=%s", async (isImmediate, button) => {
+    setup([term("t1", true), term("t2", true)], { mode: "cancel", isImmediate })
+    const select = await screen.findByRole("combobox", { name: "What do you want to cancel?" })
+    expect(select).toHaveAttribute("data-placeholder")
+    expect(screen.getByRole("button", { name: button })).toBeDisabled()
+    await userEvent.click(select)
+    await userEvent.click(await screen.findByRole("option", { name: "Whole application" }))
+    expect(screen.getByRole("button", { name: button })).toBeEnabled()
+  })
+
+  it.each([
+    [true, "Confirm cancellation"],
+    [false, "Send request"],
+  ] as const)(
+    "never transfers a cancellation to the last remaining term, immediate=%s",
+    async (isImmediate, button) => {
+      const user = userEvent.setup()
+      const client = setup([term("t1", true), term("t2", true)], { mode: "cancel", isImmediate })
+      const select = await screen.findByRole("combobox", { name: "What do you want to cancel?" })
+      await user.click(select)
+      await user.click(await screen.findByRole("option", { name: "Only t1" }))
+      const submit = screen.getByRole("button", { name: button })
+      expect(submit).toBeEnabled()
+
+      client.setQueryData(participantApplicationKeys.changeOptions(application.id), {
+        canChangeImmediately: isImmediate,
+        terms: [term("t2", true)],
+      })
+      await waitFor(() => expect(submit).toBeDisabled())
+      expect(select).toHaveAttribute("data-placeholder")
+      expect(screen.queryByText(/t2 · /)).toBeNull()
+
+      await user.click(select)
+      await user.click(await screen.findByRole("option", { name: "Only t2" }))
+      expect(submit).toBeEnabled()
+      expect(screen.getByText(/t2 · /)).toBeVisible()
+    },
+  )
+
+  it.each(["Summer Camp", "Summer  Camp"])(
+    "distinguishes %j by date even without Map.groupBy",
+    async (name) => {
+      const groupBy = Object.getOwnPropertyDescriptor(Map, "groupBy")
+      if (groupBy) {
+        onTestFinished(() => {
+          Object.defineProperty(Map, "groupBy", groupBy)
+        })
+        Reflect.deleteProperty(Map, "groupBy")
+      }
+
+      setup(
+        [
+          { ...term("t1", true), name: "Summer Camp" },
+          { ...term("t2", true), name, startsOn: "2027-07-11", endsOn: "2027-07-17" },
+          term("t3", true),
+        ],
+        { mode: "cancel" },
+      )
+      await userEvent.click(
+        await screen.findByRole("combobox", { name: "What do you want to cancel?" }),
+      )
+      expect(
+        await screen.findByRole("option", { name: "Only Summer Camp · 4–10 Jul 2027" }),
+      ).toBeVisible()
+      expect(
+        screen.getByRole("option", { name: "Only Summer Camp · 11–17 Jul 2027" }),
+      ).toBeVisible()
+      expect(screen.getByRole("option", { name: "Only t3" })).toBeVisible()
+    },
+  )
+
+  it("only skips the cancellation choice for the original single term", async () => {
+    const client = setup([term("t1", true)], { mode: "cancel", isImmediate: true })
+    const submit = await screen.findByRole("button", { name: "Confirm cancellation" })
+    expect(submit).toBeEnabled()
+    client.setQueryData(participantApplicationKeys.changeOptions(application.id), {
+      canChangeImmediately: true,
+      terms: [term("t2", true)],
+    })
+    expect(await screen.findByRole("combobox")).toHaveAttribute("data-placeholder")
+    expect(submit).toBeDisabled()
+  })
+
   it("shows no payment impact when the event has no Platby module", async () => {
     setup([term("t1", true)], { mode: "cancel", isImmediate: true, hasPayments: false })
 
-    expect(await screen.findByRole("dialog")).toBeVisible()
+    expect(await screen.findByText(/t1 · /)).toBeVisible()
+    expect(screen.queryByRole("combobox")).toBeNull()
+    expect(screen.getByRole("button", { name: "Confirm cancellation" })).toBeEnabled()
     expect(screen.queryByText(/paid anything yet/)).toBeNull()
   })
 
@@ -173,7 +377,9 @@ describe("ParticipantTermChange", () => {
       })
 
       expect(await screen.findByText("What happens after you confirm")).toBeVisible()
-      expect(screen.getByText("Your original bed is released immediately.")).toBeVisible()
+      expect(
+        screen.getByText("Your original bed is released immediately. This cannot be undone."),
+      ).toBeVisible()
       expect(screen.getByText("Your payment is not moved to the new term.")).toBeVisible()
       expect(screen.getByText(/the organizer handles refunds/)).toBeVisible()
       expect(screen.getByText(/You will pay .* for the new term\./)).toHaveTextContent("CZK 5,600")
