@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 
 import type { CostCategory } from "@/features/economics/api/costs"
 
-const rowAction = "size-9 text-muted-foreground"
+const rowAction = "size-9 max-md:size-control text-muted-foreground"
 // One function for every render, so each runs only when its element appears.
 const takeFocus = (control: HTMLButtonElement | null) => {
   control?.focus()
@@ -33,7 +33,7 @@ export function CostCategoryRow({
       {handle ?? (
         <span
           aria-hidden
-          className="size-9 shrink-0"
+          className="size-9 shrink-0 max-md:size-control"
         />
       )}
       <span className="min-w-0 flex-1 text-sm wrap-anywhere">{category.name}</span>
@@ -47,7 +47,6 @@ export function CostCategoryRow({
             size="icon"
             className={rowAction}
             aria-label={t("categories.edit", { name: category.name })}
-            title={t("categories.edit", { name: category.name })}
             onClick={onEdit}
           >
             <Pencil aria-hidden />
@@ -58,7 +57,6 @@ export function CostCategoryRow({
             size="icon"
             className={rowAction}
             aria-label={t("categories.remove", { name: category.name })}
-            title={t("categories.remove", { name: category.name })}
             onClick={onRemove}
           >
             <Trash2 aria-hidden />

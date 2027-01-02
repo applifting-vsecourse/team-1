@@ -87,7 +87,9 @@ function renderPage(
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
@@ -453,6 +455,104 @@ describe("ProgramPage", () => {
         }),
       ),
     )
+  })
+
+  async function moveToWednesday(otherBlocks: typeof term.blocks = []) {
+    const data = program([{ ...term, blocks: [...term.blocks, ...otherBlocks] }])
+    const put = Promise.withResolvers<void>()
+    const fetchMock = renderPage(data, { gatePut: put.promise })
+    const handle = await screen.findByRole("button", { name: "Move block Dílny" })
+    const moveHandle = () => screen.getByRole("button", { name: "Move block Dílny" })
+    const dayOfBlock = () =>
+      moveHandle().closest<HTMLElement>("[data-program-day]")?.dataset.programDay
+    expect(dayOfBlock()).toBe("2027-07-13")
+    handle.focus()
+    await userEvent.keyboard("[Space]{ArrowRight}[Space]")
+    await waitFor(() => expect(dayOfBlock()).toBe("2027-07-14"))
+    expect(fetchMock.mock.lastCall?.[0]).toMatchObject({ method: "PUT" })
+    return { data, put, fetchMock, moveHandle, dayOfBlock }
+  }
+
+  it.each([
+    { result: "succeeds", status: 200 },
+    { result: "fails", status: 500 },
+  ])(
+    "keeps the saved move, focus and day copy count when the refresh $result",
+    async ({ status }) => {
+      const { data, put, fetchMock, moveHandle, dayOfBlock } = await moveToWednesday()
+      if (status === 500) fetchMock.mockResolvedValueOnce(new Response(null, { status }))
+      else data.terms = [{ ...term, blocks: [{ ...term.blocks[0]!, date: "2027-07-14" }] }]
+      put.resolve()
+      await waitFor(() => expect(moveHandle()).toHaveFocus())
+      expect(fetchMock.mock.lastCall?.[0]).toMatchObject({ method: "GET" })
+      expect(dayOfBlock()).toBe("2027-07-14")
+      await userEvent.click(screen.getByRole("button", { name: /^Actions for Wednesday/ }))
+      await userEvent.click(screen.getByRole("menuitem", { name: "Copy day" }))
+      const dialog = within(await screen.findByRole("dialog", { name: "Copy day program" }))
+      expect(dialog.getByText(/· 1 block$/)).toBeVisible()
+      expect(dialog.getByRole("button", { name: "Copy" })).toBeEnabled()
+    },
+  )
+
+  it("locks the moving block and day copy while leaving other blocks accessible", async () => {
+    const other = { ...term.blocks[0]!, id: "b2", name: "Workshop" }
+    const { data, put } = await moveToWednesday([other])
+    expect(screen.getByRole("button", { name: "Show details of Dílny" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Actions for Dílny" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Show details of Workshop" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Actions for Workshop" })).toBeEnabled()
+    await userEvent.click(screen.getByRole("button", { name: /^Actions for Wednesday/ }))
+    const copyDay = () => screen.getByRole("menuitem", { name: "Copy day" })
+    expect(copyDay()).toHaveAttribute("aria-disabled", "true")
+    data.terms = [{ ...term, blocks: [other, { ...term.blocks[0]!, date: "2027-07-14" }] }]
+    put.resolve()
+    await waitFor(() => expect(copyDay()).not.toHaveAttribute("aria-disabled", "true"))
+  })
+
+  it("returns a block whose move failed, with the focus", async () => {
+    const { put, moveHandle, dayOfBlock } = await moveToWednesday()
+    put.reject(new Error("offline"))
+    await waitFor(() => expect(moveHandle()).toHaveFocus())
+    expect(dayOfBlock()).toBe("2027-07-13")
+    expect(screen.getByRole("button", { name: "Actions for Dílny" })).toBeEnabled()
+    await userEvent.click(screen.getByRole("button", { name: "Show details of Dílny" }))
+    const detail = within(await screen.findByRole("dialog"))
+    await userEvent.click(detail.getByRole("button", { name: "Edit" }))
+    const editor = within(await screen.findByRole("dialog", { name: "Edit block" }))
+    expect(editor.getByRole("combobox", { name: /^Day/ })).toHaveTextContent(/^Tuesday/)
+  })
+
+  it("locks the moving block even inside +N until the save finishes", async () => {
+    const moved = term.blocks[0]!
+    const earlier = ["a", "b"].map((id) => ({
+      ...moved,
+      id,
+      name: id,
+      date: "2027-07-14",
+      startTime: "09:00",
+    }))
+    const data = program([
+      { ...term, blocks: [moved, ...earlier] },
+      { ...term, termId: "t2", blocks: [] },
+    ])
+    const put = Promise.withResolvers<void>()
+    renderPage(data, { gatePut: put.promise })
+    const handle = await screen.findByRole("button", { name: "Move block Dílny" })
+    handle.focus()
+    await userEvent.keyboard("[Space]{ArrowRight}[Space]")
+    await userEvent.click(await screen.findByRole("button", { name: /^More blocks: 1 / }))
+    const list = within(await screen.findByRole("dialog"))
+    expect(list.getByRole("button", { name: /^Dílny/ })).toBeDisabled()
+    expect(list.getByRole("button", { name: "Actions for Dílny" })).toBeDisabled()
+    expect(list.getByRole("button", { name: "Actions for a" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Copy program" })).toBeDisabled()
+    data.terms = [
+      { ...term, blocks: [...earlier, { ...moved, date: "2027-07-14" }] },
+      data.terms[1],
+    ]
+    put.resolve()
+    await waitFor(() => expect(list.getByRole("button", { name: /^Dílny/ })).toBeEnabled())
+    expect(screen.getByRole("button", { name: "Copy program" })).toBeEnabled()
   })
 
   it("moves the focus to the +N tile when a keyboard move hides the block behind it", async () => {

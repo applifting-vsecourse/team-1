@@ -19,7 +19,7 @@ import { EventResultSummary } from "@/features/economics/components/EventResultS
 import { ALL_CATEGORIES, useCategoryFilter } from "@/features/economics/hooks/useCategoryFilter"
 import { useCostActions } from "@/features/economics/hooks/useCostActions"
 import { useIsDesktop } from "@/features/economics/hooks/useIsDesktop"
-import { openers, TOOLBAR_MENU, type OpenCostDialog } from "@/features/economics/lib/cost-dialog"
+import { openers, type OpenCostDialog } from "@/features/economics/lib/cost-dialog"
 import { returnFocus } from "@/features/economics/lib/focus"
 
 // Figma (Design system v2): #814 Náklady · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27769-124257; prázdný stav 27775-21797 / 27775-22008, načítání 27775-22129 / 27775-22346, chyba 27775-22473 / 27775-22684
@@ -67,12 +67,12 @@ export function CostsPage({
   // The dialogs have no trigger of their own, so the page says where the focus goes back to.
   const focusBack = (event: Event) => {
     event.preventDefault()
-    returnFocus(dialog ? openers(dialog, isDesktop) : [])
+    returnFocus(dialog ? openers(dialog) : [])
   }
 
   const focusCategoriesOpener = (event: Event) => {
     event.preventDefault()
-    returnFocus([isDesktop ? "[data-cost-categories]" : TOOLBAR_MENU])
+    returnFocus(["[data-cost-categories]"])
   }
 
   return (
@@ -99,7 +99,6 @@ export function CostsPage({
             hasOverview={Boolean(overview)}
             hasReserve={Boolean(reserve)}
             hasAdd={!isAddInEmptyState}
-            isDesktop={isDesktop}
             onAdd={open}
             onRecordExpense={() => {
               setDialog({ kind: "record", item: null, isFromToolbar: true })

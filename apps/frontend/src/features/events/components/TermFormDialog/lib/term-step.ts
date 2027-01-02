@@ -3,25 +3,30 @@ import { isIsoDate } from "@/lib/date-input"
 import type { EventTerm } from "@/features/events/api/terms"
 import { hasTermBegun } from "@/features/events/lib/payment-date"
 
-export type TermStep = "single" | "period" | "due"
+export type TermStep = "single" | "period" | "due" | "launch"
 
-export function termStep(
+/** The steps of the dialog: the period, then whatever the new start makes necessary. */
+export function termSteps(
   isPaymentDateFixed: boolean,
   term: Pick<EventTerm, "startsOn" | "paymentDueOn"> | null,
   startsOn: string,
-  isChoosingDue: boolean,
-): TermStep {
-  if (
-    !isPaymentDateFixed ||
-    !term ||
-    startsOn === term.startsOn ||
-    !isIsoDate(startsOn) ||
-    hasTermBegun(startsOn) ||
-    (term.paymentDueOn && term.paymentDueOn < startsOn)
-  ) {
-    return "single"
-  }
-  return isChoosingDue ? "due" : "period"
+  isLaunchNeeded = false,
+  today?: string,
+): TermStep[] {
+  const isDueNeeded = Boolean(
+    isPaymentDateFixed &&
+    term &&
+    startsOn !== term.startsOn &&
+    isIsoDate(startsOn) &&
+    !hasTermBegun(startsOn, today) &&
+    !(term.paymentDueOn && term.paymentDueOn < startsOn),
+  )
+  if (!isDueNeeded && !isLaunchNeeded) return ["single"]
+  return [
+    "period",
+    ...(isDueNeeded ? (["due"] as const) : []),
+    ...(isLaunchNeeded ? (["launch"] as const) : []),
+  ]
 }
 
 export function haveDatesChanged(

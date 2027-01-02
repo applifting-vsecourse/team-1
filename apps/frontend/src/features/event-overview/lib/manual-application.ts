@@ -2,6 +2,7 @@ import type { TFunction } from "i18next"
 import type { FieldErrors, UseFormReturn } from "react-hook-form"
 import { z } from "zod"
 
+import { apiErrorCode } from "@/lib/api-client"
 import {
   contactEmailSchema,
   createParticipantSchema,
@@ -127,7 +128,7 @@ export function manualApplicationSummary(terms: ManualTermOption[], statuses: Ma
 }
 
 export const isCapacityExceeded = (error: unknown): boolean =>
-  (error as { code?: string } | null)?.code === "CAPACITY_EXCEEDED"
+  apiErrorCode(error) === "CAPACITY_EXCEEDED"
 
 /** The attributes that tie a field to its message (`ManualFieldError`), empty while it is valid. */
 export const manualFieldA11y = (

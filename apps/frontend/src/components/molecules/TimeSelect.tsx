@@ -49,6 +49,9 @@ export function TimeSelect({
       )}
       value={value}
       onBlur={(event) => {
+        // Submitting with Enter disables the field, which blurs it; reporting a change then would
+        // make the form drop the write in progress.
+        if (event.currentTarget.disabled) return props.onBlur?.(event)
         const normalized = parseTimeInput(event.currentTarget.value)
         if (type === "text" && normalized && normalized !== value) onChange(normalized)
         props.onBlur?.(event)

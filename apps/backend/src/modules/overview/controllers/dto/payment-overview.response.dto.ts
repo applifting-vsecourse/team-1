@@ -58,10 +58,21 @@ export class PaymentOverviewResponseDto {
   @ApiProperty({ nullable: true, type: Number, minimum: 0 }) nextReminderAttemptInMs!: number | null
   @ApiProperty({ type: [PaymentOverviewEntryDto] }) entries!: PaymentOverviewEntryDto[]
 
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: "Last successful bank statement upload of the event; null until the first one",
+  })
+  lastStatementUploadedAt!: string | null
+
   static fromDomain(
-    data: PaymentOverview & { nextReminderAttemptAt: Date | null },
+    data: PaymentOverview & {
+      lastStatementUploadedAt: Date | null
+      nextReminderAttemptAt: Date | null
+    },
   ): PaymentOverviewResponseDto {
     return {
+      lastStatementUploadedAt: data.lastStatementUploadedAt?.toISOString() ?? null,
       totalDebtCzk: data.totalDebtCzk,
       debtByFilter: data.debtByFilter,
       remindedDebtorCount: data.remindedDebtorCount,

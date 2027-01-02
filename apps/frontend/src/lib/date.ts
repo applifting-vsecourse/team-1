@@ -1,6 +1,7 @@
 import { parseISO } from "date-fns"
 
 import { currentLanguage, INTL_LOCALES, type Language } from "@/i18n"
+import { todayIsoInAppZone } from "@/lib/date-input"
 
 type DateInput = string | number | Date
 
@@ -11,6 +12,11 @@ export function formatDate(date: DateInput, language: Language = currentLanguage
   return new Intl.DateTimeFormat(INTL_LOCALES[language], { dateStyle: "medium" }).format(
     toDate(date),
   )
+}
+
+/** Calendar day of an instant in the organization's time zone, independent of the browser. */
+export function formatDateInAppZone(instant: string, language: Language = currentLanguage()) {
+  return formatDate(todayIsoInAppZone(new Date(instant)), language)
 }
 
 /** cs: `7. února 2027`, en: `7 February 2027` */
@@ -71,6 +77,14 @@ export function formatDateRange(
   if (isSameMonth) return `${a.getDate()}–${dayMonth(b)}${year}`
   if (isSameYear || !shouldShowYear) return `${dayMonth(a)} – ${dayMonth(b)}${year}`
   return `${dayMonth(a)} ${a.getFullYear()} – ${dayMonth(b)}${year}`
+}
+
+/** Day and month only, cs: `5. 7.`, en: `5 Jul`. */
+export function formatDayMonth(date: DateInput, language: Language = currentLanguage()) {
+  return new Intl.DateTimeFormat(INTL_LOCALES[language], {
+    day: "numeric",
+    month: language === "cs" ? "numeric" : "short",
+  }).format(toDate(date))
 }
 
 /** A short day label, cs: `So 3. 7.`, en: `Sat 3 Jul`. */

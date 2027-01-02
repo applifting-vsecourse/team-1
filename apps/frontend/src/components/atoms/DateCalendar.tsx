@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import {
   addMonths,
   clamp,
+  endOfMonth,
   format,
   isSameDay,
   isSameMonth,
@@ -20,7 +21,7 @@ import { useTranslation } from "react-i18next"
 import chevron from "@/assets/calendar/chevron.svg"
 import endCorner from "@/assets/calendar/end.svg"
 import startCorner from "@/assets/calendar/start.svg"
-import { BackButton } from "@/components/atoms/BackLink"
+import { BackButton } from "@/components/atoms/BackButton"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { currentLanguage, INTL_LOCALES } from "@/i18n"
@@ -45,6 +46,10 @@ type Props = (PropsRangeRequired | PropsSingleRequired) & {
   min?: Date
   unavailablePeriod?: { from: Date; to: Date }
   max?: Date
+  /** The day marked as today; by default the one of the browser's time zone. */
+  today?: Date
+  /** Replaces the texts under the grid. */
+  footer?: ReactNode
 }
 type View = "days" | "months" | "years"
 
@@ -63,6 +68,7 @@ export function DateCalendar({
   min,
   max,
   unavailablePeriod,
+  footer,
   isDisabled = false,
   isCompact = false,
   className,
@@ -81,24 +87,28 @@ export function DateCalendar({
   const to = selection.mode === "range" ? selection.selected?.to : selection.selected
   const startKey = from && localDateToIso(from)
   const endKey = to && localDateToIso(to)
-  const year = month.getFullYear()
-  const block = 2020 + Math.floor((year - 2020) / 12) * 12
   const earliest = startOfMonth(startMonth)
   const latest = startOfMonth(endMonth)
+  // The bounds can change under an open calendar. The grid keeps inside them, so the header and
+  // the arrows must show the same month.
+  const shown = clamp(month, { start: earliest, end: endOfMonth(latest) })
+  const shownKey = shown.getTime()
+  const year = shown.getFullYear()
+  const block = 2020 + Math.floor((year - 2020) / 12) * 12
   const navigate = (date: Date) =>
     onMonthChange(clamp(startOfMonth(date), { start: earliest, end: latest }))
   const step = view === "days" ? 1 : view === "months" ? 12 : 144
   const canBack =
     view === "days"
-      ? startOfMonth(month) > earliest
+      ? startOfMonth(shown) > earliest
       : (view === "years" ? block : year) > earliest.getFullYear()
   const canForward =
     view === "days"
-      ? startOfMonth(month) < latest
+      ? startOfMonth(shown) < latest
       : (view === "years" ? block + 11 : year) < latest.getFullYear()
   const title =
     view === "days"
-      ? capitalize(format(month, "LLLL yyyy", { locale }))
+      ? capitalize(format(shown, "LLLL yyyy", { locale }))
       : view === "months"
         ? String(year)
         : `${block}–${block + 11}`
@@ -161,7 +171,7 @@ export function DateCalendar({
     const observer = new ResizeObserver(place)
     observer.observe(panel)
     return () => observer.disconnect()
-  }, [startKey, endKey, month, view])
+  }, [startKey, endKey, shownKey, view])
 
   function navigationButton(direction: -1 | 1) {
     const label = t(`calendar.${view}.${direction < 0 ? "previous" : "next"}`)
@@ -173,7 +183,7 @@ export function DateCalendar({
         aria-label={label}
         title={label}
         disabled={direction < 0 ? !canBack : !canForward}
-        onClick={() => navigate(addMonths(month, direction * step))}
+        onClick={() => navigate(addMonths(shown, direction * step))}
         className={isCompact ? "size-9" : "size-control"}
       >
         <img
@@ -242,7 +252,7 @@ export function DateCalendar({
             {...selection}
             className="bg-transparent p-0"
             components={{ DayButton }}
-            month={month}
+            month={shown}
             onMonthChange={navigate}
             startMonth={earliest}
             endMonth={latest}
@@ -278,23 +288,24 @@ export function DateCalendar({
               range_middle: "calendar-middle",
             }}
           />
-          {unavailablePeriod && max ? (
-            <div className="flex flex-col gap-2 text-sm">
-              <p className="flex items-center gap-2">
-                <span className="h-3 w-5 rounded bg-disabled" />
-                {t("calendar.termRange", {
-                  range: formatDateRange(unavailablePeriod.from, unavailablePeriod.to, {
-                    shouldShowYear: true,
-                  }),
-                })}
-              </p>
-              <p className="max-w-64 text-muted-foreground">
-                {t("calendar.latestDue", { date: formatDate(max) })}
-              </p>
-            </div>
-          ) : !isCompact && !isRange && !from ? (
-            <p className="text-sm text-muted-foreground">{t("calendar.chooseDay")}</p>
-          ) : null}
+          {footer ??
+            (unavailablePeriod && max ? (
+              <div className="flex flex-col gap-2 text-sm">
+                <p className="flex items-center gap-2">
+                  <span className="h-3 w-5 rounded bg-disabled" />
+                  {t("calendar.termRange", {
+                    range: formatDateRange(unavailablePeriod.from, unavailablePeriod.to, {
+                      shouldShowYear: true,
+                    }),
+                  })}
+                </p>
+                <p className="max-w-64 text-muted-foreground">
+                  {t("calendar.latestDue", { date: formatDate(max) })}
+                </p>
+              </div>
+            ) : !isCompact && !isRange && !from ? (
+              <p className="text-sm text-muted-foreground">{t("calendar.chooseDay")}</p>
+            ) : null)}
           <img
             ref={first}
             src={startCorner}
@@ -323,8 +334,8 @@ export function DateCalendar({
           >
             {periods.map((i) => {
               const date =
-                view === "months" ? new Date(year, i, 1) : new Date(block + i, month.getMonth(), 1)
-              const isSelected = view === "months" ? i === month.getMonth() : block + i === year
+                view === "months" ? new Date(year, i, 1) : new Date(block + i, shown.getMonth(), 1)
+              const isSelected = view === "months" ? i === shown.getMonth() : block + i === year
               const isDisabled =
                 view === "months"
                   ? date < earliest || date > latest

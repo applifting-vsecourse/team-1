@@ -38,7 +38,7 @@ export const itemDeletion = (
 }
 
 /** The controls the focus goes back to after a dialog, the first one that is still there. */
-export const openers = (dialog: OpenCostDialog, isDesktop: boolean): string[] => {
+export const openers = (dialog: OpenCostDialog): string[] => {
   if (dialog.kind === "add") return []
   if (dialog.kind === "reserve" || dialog.kind === "deleteReserve") {
     return ["[data-reserve-menu]", TOOLBAR_MENU]
@@ -51,7 +51,7 @@ export const openers = (dialog: OpenCostDialog, isDesktop: boolean): string[] =>
     return [`[${action}="${dialog.expense.id}"]`, "[data-reserve-menu]"]
   }
   if (!dialog.item) {
-    const toolbar = isDesktop ? "[data-expense-toolbar]" : TOOLBAR_MENU
+    const toolbar = "[data-expense-toolbar]"
     if (!("expense" in dialog)) {
       return dialog.kind === "record" && dialog.isFromToolbar
         ? [toolbar]

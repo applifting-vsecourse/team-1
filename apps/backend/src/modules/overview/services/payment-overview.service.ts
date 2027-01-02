@@ -25,11 +25,14 @@ export class PaymentOverviewService {
   async get(
     user: Identity,
     eventId: string,
-  ): Promise<PaymentOverview & { nextReminderAttemptAt: Date | null }> {
+  ): Promise<
+    PaymentOverview & { lastStatementUploadedAt: Date | null; nextReminderAttemptAt: Date | null }
+  > {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const data = await this.repository.find(eventId, organizationId)
     return {
       ...paymentOverview(data.terms, data.paymentPeriod, new Date()),
+      lastStatementUploadedAt: data.lastStatementUploadedAt,
       nextReminderAttemptAt: data.nextReminderAttemptAt,
     }
   }

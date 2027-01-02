@@ -55,6 +55,13 @@ export class BankTransactionsRepository {
     private readonly payments: PaymentsRepository,
   ) {}
 
+  async markStatementUploaded(eventId: string): Promise<void> {
+    await this.prisma.event.update({
+      where: { id: eventId },
+      data: { lastStatementUploadedAt: new Date() },
+    })
+  }
+
   async findMapping(organizationId: string, headerHash: string): Promise<unknown> {
     const row = await this.prisma.bankStatementMapping.findUnique({
       where: { organizationId_headerHash: { organizationId, headerHash } },

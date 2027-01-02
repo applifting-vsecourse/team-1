@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Loader2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { formatDateRange } from "@/lib/date"
+import { formatDateInAppZone, formatDateRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { termDates } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
@@ -56,6 +56,13 @@ export function PaymentCorrectionPreview({
       ? originalPreview.owedCzk
       : (lastPreview?.result.amountOwedCzk ?? 0)
   const balanceChange = originalPreview?.changeCzk ?? 0
+
+  const affectedTerms =
+    lastPreview?.result.terms.filter(
+      (item) =>
+        (item.allocatedCzk !== 0 && item.allocatedCzk !== undefined) || item.changeCzk !== 0,
+    ) ?? []
+  const shouldShowAllocation = lastPreview?.termId === undefined && affectedTerms.length > 1
 
   return (
     <div aria-live="polite">
@@ -112,15 +119,11 @@ export function PaymentCorrectionPreview({
                 },
               )}
             </p>
-            {lastPreview.termId === undefined && (
+            {shouldShowAllocation && (
               <ul className="mt-2 space-y-1">
-                {lastPreview.result.terms.map((item) => {
+                {affectedTerms.map((item) => {
                   const term = terms.find((entry) => entry.termId === item.termId)
-                  if (
-                    !term ||
-                    item.allocatedCzk === undefined ||
-                    (!item.allocatedCzk && !item.changeCzk)
-                  ) {
+                  if (!term || item.allocatedCzk === undefined) {
                     return null
                   }
                   return (
@@ -138,6 +141,19 @@ export function PaymentCorrectionPreview({
                 })}
               </ul>
             )}
+            {lastPreview.result.terms.map((item) => {
+              if (!item.newPaymentDueAt) return null
+              const term = terms.find((entry) => entry.termId === item.termId)
+              return (
+                <p
+                  key={item.termId}
+                  className="mt-2"
+                >
+                  {terms.length > 1 && term ? `${termDates(term)} · ` : ""}
+                  {t("payment.correctionDue", { date: formatDateInAppZone(item.newPaymentDueAt) })}
+                </p>
+              )
+            })}
           </div>
         )}
       </div>

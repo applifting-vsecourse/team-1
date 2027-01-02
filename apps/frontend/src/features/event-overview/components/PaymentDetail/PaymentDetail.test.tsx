@@ -12,6 +12,7 @@ import { HTTPError, NetworkError } from "ky"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { RowList } from "@/components/molecules/RowList"
+import { formatDateTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
@@ -218,7 +219,7 @@ beforeEach(() => {
       Promise.resolve({
         amountOwedCzk: 999,
         terms: [
-          { termId: "t1", owedCzk: 777, changeCzk: 500 },
+          { termId: "t1", owedCzk: 777, changeCzk: 500, newPaymentDueAt: "2027-03-20T23:00:00Z" },
           { termId: "t2", owedCzk: 222, changeCzk: -700 },
         ],
       }),
@@ -391,6 +392,7 @@ describe("PaymentDetail", () => {
     const user = userEvent.setup()
     await pickAction(user, await screen.findByRole("list", { name: "Payment history" }), "Edit")
     const dialog = screen.getByRole("dialog")
+    expect(dialog).toHaveTextContent("recorded " + formatDateTime("2027-03-10T12:00:00Z"))
     expect(within(dialog).getByRole("textbox", { name: "New amount *" })).toHaveValue("500")
     expect(within(dialog).getByText("Nothing changes yet.")).toBeInTheDocument()
     expect(within(dialog).getByRole("button", { name: "Save correction" })).toBeDisabled()
@@ -415,7 +417,11 @@ describe("PaymentDetail", () => {
       { json: { requestId: string; amountCzk: number; termId: string } },
     ]
     expect(url).toBe("organizer/applications/a1/payments/p1")
-    expect(options.json).toMatchObject({ amountCzk: 700, termId: "t2" })
+    expect(options.json).toMatchObject({
+      amountCzk: 700,
+      termId: "t2",
+      expectedDueDates: [{ termId: "t1", dueAt: "2027-03-20T23:00:00Z" }],
+    })
     expect(options.json.requestId).toMatch(/[0-9a-f-]{36}/)
     expect(await screen.findByRole("list", { name: "Payment history" })).toBeVisible()
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()

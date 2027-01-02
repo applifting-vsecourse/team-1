@@ -454,12 +454,17 @@ describe("organizer payments (US-44)", () => {
     expect(previewResponse.status).toBe(200)
     const preview = (await previewResponse.json()) as {
       amountOwedCzk: number
-      terms: { termId: string; owedCzk: number; changeCzk: number }[]
+      terms: { termId: string; owedCzk: number; changeCzk: number; newPaymentDueAt?: string }[]
     }
     expect(preview).toMatchObject({
       amountOwedCzk: 1900,
       terms: expect.arrayContaining([
-        { termId: firstTermId(), owedCzk: 1900, changeCzk: 1900, allocatedCzk: 5000 },
+        expect.objectContaining({
+          termId: firstTermId(),
+          owedCzk: 1900,
+          changeCzk: 1900,
+          allocatedCzk: 5000,
+        }),
       ]),
     })
     expect((await summary()).amountPaidCzk).toBe(6900)
@@ -476,13 +481,45 @@ describe("organizer payments (US-44)", () => {
           body: JSON.stringify({ paymentPeriodDays }),
         })
       ).status
+    const withPreview = (result: typeof preview) => ({
+      ...correction,
+      expectedDueDates: result.terms.flatMap(({ termId, newPaymentDueAt }) =>
+        newPaymentDueAt ? [{ termId, dueAt: newPaymentDueAt }] : [],
+      ),
+    })
+    const invalidPreview = await request("PATCH", `/${original.id}`, {
+      ...correction,
+      expectedDueDates: [{ termId: firstTermId(), dueAt: "2026-W01-1" }],
+    })
+    expect(invalidPreview.status).toBe(400)
     expect(await setPeriod(21)).toBe(200)
-    expect((await request("PATCH", `/${original.id}`, correction)).status).toBe(204)
+    const stale = await request("PATCH", `/${original.id}`, withPreview(preview))
+    expect(stale.status).toBe(409)
+    expect(await stale.json()).toMatchObject({ code: "PAYMENT_DUE_DATE_CHANGED" })
+    expect(await summary()).toMatchObject({
+      amountPaidCzk: 6900,
+      payments: [{ id: original.id, cancelledAt: null }],
+    })
+    expect(
+      (await prisma.applicationTerm.findUniqueOrThrow({ where: { id: paidTerm.id } }))
+        .paymentPeriodStartedAt,
+    ).toBeNull()
+    const updatedPreview = await request("POST", `/${original.id}/preview`, {
+      amountCzk: 5000,
+      termId: firstTermId(),
+    })
+    const updated = (await updatedPreview.json()) as typeof preview
+    expect((await request("PATCH", `/${original.id}`, withPreview(updated))).status).toBe(204)
     expect(await setPeriod(5)).toBe(200)
     const after = await summary()
     await setPeriod(10)
     expect(after).toMatchObject({ amountPaidCzk: 5000, amountOwedCzk: 1900 })
     expect(after.amountOwedCzk).toBe(preview.amountOwedCzk)
+    const due = updated.terms.find((term) => term.termId === firstTermId())?.newPaymentDueAt
+    expect(due).toBeDefined()
+    expect(new Date(due!).toDateString()).toBe(
+      new Date(after.terms[0].paymentDueAt!).toDateString(),
+    )
     expect(after.terms[0].paymentStatus).toBe("PARTIALLY_PAID")
     const restartedTerm = await prisma.applicationTerm.findFirstOrThrow({
       where: { applicationId, termId: firstTermId() },
@@ -515,7 +552,7 @@ describe("organizer payments (US-44)", () => {
       await new Promise((resolve) => setTimeout(resolve, 100))
     }
     expect(await subjectOfNextCorrection(applicantEmail)).toContain("Payment correction")
-    expect((await request("PATCH", `/${original.id}`, correction)).status).toBe(204)
+    expect((await request("PATCH", `/${original.id}`, withPreview(updated))).status).toBe(204)
     const stalePreview = await request("POST", `/${original.id}/preview`, {
       amountCzk: 5000,
       termId: firstTermId(),

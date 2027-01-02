@@ -19,7 +19,9 @@ export function useRegistrationLaunch(eventId: string) {
       void queryClient.invalidateQueries({ queryKey: eventKeys.all() })
     },
     onError: (error) => {
-      if (apiErrorCode(error) === "REGISTRATION_ALREADY_LAUNCHED") {
+      const code = apiErrorCode(error)
+      // Both mean this page is out of date: launched meanwhile, or terms added or moved.
+      if (code === "REGISTRATION_ALREADY_LAUNCHED" || code === "REGISTRATION_AFTER_TERM_START") {
         void queryClient.invalidateQueries({ queryKey: eventKeys.detail(eventId) })
       }
     },
