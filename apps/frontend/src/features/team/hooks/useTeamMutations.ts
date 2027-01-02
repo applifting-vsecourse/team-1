@@ -8,6 +8,7 @@ import {
   removeTeamMember,
   updateTeamMember,
   type TeamMemberInput,
+  type TeamMemberUpdate,
 } from "@/features/team/api/team"
 
 /** The team takes beds, so every number of the event (capacity, rooms, overview) refetches. */
@@ -33,11 +34,11 @@ export function useUpdateTeamMember(eventId: string, memberId: string) {
       input,
       confirmedRoomIds,
     }: {
-      input: TeamMemberInput
+      input: TeamMemberUpdate
       confirmedRoomIds: string[]
     }) => updateTeamMember(eventId, memberId, input, confirmedRoomIds),
     onError: (error) => {
-      if (apiErrorCode(error) === "ROOM_LOCKED") void refresh()
+      if (["ROOM_LOCKED", "TEAM_MEMBER_CHANGED"].includes(apiErrorCode(error) ?? "")) void refresh()
     },
     onSuccess: refresh,
   })

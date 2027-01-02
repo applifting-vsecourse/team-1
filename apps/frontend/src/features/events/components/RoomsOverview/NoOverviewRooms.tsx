@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { EmptyState } from "@/components/molecules/EmptyState"
@@ -34,6 +35,7 @@ export function NoOverviewRooms({
             size="lg"
             onClick={(event) => onAddRoom?.(event.currentTarget)}
           >
+            <Plus aria-hidden />
             {t("rooms.add")}
           </Button>
         }

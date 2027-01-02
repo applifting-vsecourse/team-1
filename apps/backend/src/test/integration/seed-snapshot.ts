@@ -40,12 +40,16 @@ export async function takeSeedSnapshot(client: SqlClient): Promise<void> {
       s record;
       tables text;
       lock_deadline timestamptz;
+      retry_signalled boolean := false;
     BEGIN
       -- TRUNCATE can deadlock with a scheduler SELECT that joins several tables:
       -- each can hold a table lock the other needs. Lock the whole snapshot without
       -- waiting first. A failed subtransaction drops every lock from that attempt.
       SELECT string_agg(format('public.%I', tablename), ', ' ORDER BY tablename)
       INTO tables FROM pg_tables WHERE schemaname = 'seed_snapshot';
+      IF tables IS NULL THEN
+        RAISE EXCEPTION 'No tables in seed_snapshot. Run takeSeedSnapshot after seeding.';
+      END IF;
       lock_deadline := clock_timestamp() + interval '5 seconds';
       LOOP
         BEGIN
@@ -54,6 +58,11 @@ export async function takeSeedSnapshot(client: SqlClient): Promise<void> {
         EXCEPTION WHEN lock_not_available THEN
           IF clock_timestamp() >= lock_deadline THEN RAISE; END IF;
         END;
+        -- Give the concurrency test a lasting signal that partial locks were released.
+        IF NOT retry_signalled THEN
+          PERFORM pg_advisory_xact_lock_shared('seed_snapshot.restore()'::regprocedure::oid::bigint);
+          retry_signalled := true;
+        END IF;
         PERFORM pg_sleep(0.02);
       END LOOP;
 

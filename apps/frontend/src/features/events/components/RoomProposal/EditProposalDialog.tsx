@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
+import { NightlyRoomIcon } from "@/features/events/components/NightlyRoomIcon"
 
 type Bed = { room: AssignmentRoom; number: number }
 
@@ -93,6 +94,7 @@ export function EditProposalDialog({
                     >
                       {t("roomProposal.bed", { room: bed.room.name, number: bed.number })}
                     </Label>
+                    {bed.room.gender && <NightlyRoomIcon gender={bed.room.gender} />}
                   </div>
                 ))}
               </div>

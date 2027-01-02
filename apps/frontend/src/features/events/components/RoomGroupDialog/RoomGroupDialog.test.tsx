@@ -66,7 +66,6 @@ it("offers only eligible defaults and confirms a locked room before adding beds 
         eventId="event"
         termId="source-term"
         roomId="source-room"
-        sourceTerm={dates}
         roomName="Room 12"
         roomSummary="Room 12 · 3 / 4"
         onClose={onClose}
@@ -81,9 +80,11 @@ it("offers only eligible defaults and confirms a locked room before adding beds 
   expect(missing.getByRole("checkbox")).toBeDisabled()
   expect(screen.queryByRole("checkbox", { name: "Jana Test" })).toBeNull()
   expect(screen.getByRole("status")).toHaveTextContent("Selected terms: 1")
-  await user.click(full.getByRole("checkbox"))
+  await user.click(full.getByText(/· Full/))
+  expect(full.getByRole("checkbox")).toBeChecked()
   await user.click(locked.getByRole("checkbox"))
-  await user.click(screen.getByRole("button", { name: "Continue" }))
+  await user.dblClick(screen.getByRole("button", { name: "Continue" }))
+  expect(post).not.toHaveBeenCalled()
   expect(screen.getByRole("status")).toHaveTextContent("Assignments: 1 · Terms: 1")
   expect(free.getByRole("checkbox", { name: "Jana Test" })).toBeChecked()
   expect(free.getByRole("checkbox", { name: "Eva Test" })).not.toBeChecked()
@@ -152,6 +153,46 @@ it("offers only eligible defaults and confirms a locked room before adding beds 
   )
 })
 
+it("clears a failed save when changing the terms and accepts a fresh click", async () => {
+  const room = { id: "room-12", name: "Room 12", freeBeds: 1, isLocked: false }
+  get.mockReturnValue({
+    json: () => Promise.resolve({ participants: applicants, terms: [group("Other", room)] }),
+  })
+  const { promise, reject } = Promise.withResolvers<void>()
+  post.mockReturnValueOnce(promise)
+  const onClose = vi.fn()
+  const user = userEvent.setup()
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RoomGroupDialog
+        eventId="event"
+        termId="source-term"
+        roomId="source-room"
+        roomName="Room 12"
+        roomSummary="Room 12 · 3 / 4"
+        onClose={onClose}
+        onCloseAutoFocus={vi.fn()}
+      />
+    </QueryClientProvider>,
+  )
+  await user.dblClick(await screen.findByRole("button", { name: "Continue" }))
+  expect(post).not.toHaveBeenCalled()
+  await user.click(screen.getByRole("button", { name: "Assign" }))
+  const jana = screen.getByRole("checkbox", { name: "Jana Test" })
+  await user.click(jana)
+  expect(jana).toBeChecked()
+  expect(screen.getByRole("button", { name: "Assign" })).toBeDisabled()
+  reject(new Error("Cannot save this choice"))
+  expect(await screen.findByText(/Cannot save this choice/)).toBeVisible()
+  await user.click(screen.getByRole("button", { name: "Back" }))
+  await user.click(screen.getByText(/· Other/))
+  expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled()
+  await user.click(screen.getByText(/· Other/))
+  await user.click(screen.getByRole("button", { name: "Continue" }))
+  expect(screen.queryByText(/Cannot save this choice/)).toBeNull()
+  expect(post).toHaveBeenCalledOnce()
+})
+
 it.each(["ROOM_FULL", "ROOM_MOVE_OUTDATED"])("reloads room options after %s", async (code) => {
   const room = { id: "room-12", name: "Room 12", freeBeds: 1, isLocked: false }
   const load = (freeBeds: number) => ({
@@ -174,7 +215,6 @@ it.each(["ROOM_FULL", "ROOM_MOVE_OUTDATED"])("reloads room options after %s", as
         eventId="event"
         termId="source-term"
         roomId="source-room"
-        sourceTerm={dates}
         roomName="Room 12"
         roomSummary="Room 12 · 3 / 4"
         onClose={onClose}

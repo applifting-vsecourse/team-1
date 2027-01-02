@@ -153,7 +153,11 @@ export class OrganizersRepository {
     await client.notification.deleteMany({
       where: {
         userId,
-        OR: [{ application: { organizationId } }, { eventPost: { organizationId } }],
+        OR: [
+          { application: { organizationId } },
+          { eventPost: { organizationId } },
+          { deliveryEvent: { organizationId } },
+        ],
       },
     })
     await client.lastOpenedEvent.deleteMany({ where: { userId, event: { organizationId } } })

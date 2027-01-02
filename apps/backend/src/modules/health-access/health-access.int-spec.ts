@@ -195,7 +195,7 @@ describe("access log of health and meal restrictions (integration)", () => {
     }
   })
 
-  it("records one change per application when offered meal options are renamed or withdrawn", async () => {
+  it("records one change per affected application and team member when options are renamed or withdrawn", async () => {
     const { organizationId } = await prisma.application.findUniqueOrThrow({
       where: { id: applicationId },
     })
@@ -216,6 +216,39 @@ describe("access log of health and meal restrictions (integration)", () => {
       })),
       select: { id: true, name: true },
     })
+    const addMember = (
+      name: string,
+      options: { id: string }[],
+    ): Promise<{ id: string; name: string }> =>
+      prisma.teamMember.create({
+        data: {
+          organizationId,
+          eventId,
+          name,
+          function: "Instructor",
+          gender: "FEMALE",
+          mealOptions: { connect: options },
+        },
+        select: { id: true, name: true },
+      })
+    const member = await addMember("Jana", withdrawn)
+    const unaffected = await addMember("Anna", original)
+    const memberIds = [member.id, unaffected.id]
+    const expectMemberChanges = async (count: number): Promise<void> => {
+      const entries = await prisma.healthAccessLog.findMany({
+        where: { teamMemberId: { in: memberIds } },
+      })
+      expect(entries).toHaveLength(count)
+      for (const entry of entries) {
+        expect(entry).toMatchObject({
+          kind: "CHANGED",
+          subject: "MEALS",
+          actorId: actor.id,
+          teamMemberId: member.id,
+          teamMemberName: member.name,
+        })
+      }
+    }
     try {
       await prisma.application.update({
         where: { id: applicationId },
@@ -228,12 +261,14 @@ describe("access log of health and meal restrictions (integration)", () => {
       const reordered = await putOptions([...original, ...[...withdrawn].reverse()])
       expect(reordered.status).toBe(200)
       expect(await kinds()).toEqual([])
+      await expectMemberChanges(0)
 
       const renamed = withdrawn.map(({ id, name }) => ({ id, name: `${name} renamed` }))
       const renameResponse = await putOptions([...original, ...renamed])
       expect(renameResponse.status).toBe(200)
       expect(await renameResponse.json()).toEqual([...original, ...renamed])
       expect(await log()).toMatchObject([{ kind: "CHANGED", subject: "MEALS", actorId: actor.id }])
+      await expectMemberChanges(1)
       expect(
         await prisma.application.count({
           where: {
@@ -246,6 +281,7 @@ describe("access log of health and meal restrictions (integration)", () => {
       const response = await putOptions(original)
       expect(response.status).toBe(200)
       expect(await response.json()).toEqual(original)
+      await expectMemberChanges(2)
       expect(await log()).toMatchObject([
         { kind: "CHANGED", subject: "MEALS", actorId: actor.id },
         { kind: "CHANGED", subject: "MEALS", actorId: actor.id },
@@ -259,6 +295,7 @@ describe("access log of health and meal restrictions (integration)", () => {
         }),
       ).toBe(0)
     } finally {
+      await prisma.teamMember.deleteMany({ where: { id: { in: memberIds } } })
       await prisma.mealOption.deleteMany({ where: { id: { in: withdrawn.map(({ id }) => id) } } })
     }
   })

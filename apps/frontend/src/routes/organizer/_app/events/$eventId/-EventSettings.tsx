@@ -78,7 +78,12 @@ export function EventSettings({
           {event.modules.payments ? (
             <TabsTrigger value="payments">{t("settings.payments")}</TabsTrigger>
           ) : null}
-          <TabsTrigger value="public">{t("settings.public")}</TabsTrigger>
+          <TabsTrigger
+            className="last:odd:col-span-2"
+            value="public"
+          >
+            {t("settings.public")}
+          </TabsTrigger>
         </TabsList>
         <TabsContent
           forceMount

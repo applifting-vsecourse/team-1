@@ -173,6 +173,9 @@ test.describe("Application from a link", { tag: "@mobile" }, () => {
     ).toBeVisible()
     await expect(page.getByText("Amount due", { exact: true })).toBeVisible()
     await expect(page.getByText("2900123456/2010")).toBeVisible()
+    const deadline = page.getByText(/^\d{1,2} [A-Za-z]+ \d{4}$/)
+    await expectFitsViewport(page, page.getByText("Due date", { exact: true }), deadline)
+    const dueDate = await deadline.innerText()
 
     // The applicant has no password yet: the e-mailed link leads to setting one, then to the application.
     await requestSignInLink(page, email)
@@ -185,6 +188,7 @@ test.describe("Application from a link", { tag: "@mobile" }, () => {
     await expect(page.getByRole("heading", { level: 1, name: "My applications" })).toBeVisible()
     await expect(page.getByRole("heading", { name: "Letní kemp 2027", level: 2 })).toBeVisible()
     await expect(page.getByText(/Confirmed|Waitlisted/).first()).toBeVisible()
+    await expect(page.getByRole("note")).toContainText(`due ${dueDate}`)
 
     // US-121: the detail ends with who to call or write to; one tap dials or opens the mail.
     await page.getByRole("region", { name: "Letní kemp 2027" }).getByRole("link").first().click()

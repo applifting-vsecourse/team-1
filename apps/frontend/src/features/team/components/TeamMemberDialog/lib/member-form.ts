@@ -1,7 +1,12 @@
 import type { TFunction } from "i18next"
 import { z } from "zod"
 
-import { teamGenderSchema, type TeamMember, type TeamMemberInput } from "@/features/team/api/team"
+import {
+  teamGenderSchema,
+  type TeamMember,
+  type TeamMemberInput,
+  type TeamMemberMeals,
+} from "@/features/team/api/team"
 
 export const createMemberSchema = (t: TFunction<"team">) =>
   z
@@ -34,6 +39,7 @@ export type MemberFormValues = z.input<ReturnType<typeof createMemberSchema>>
 export function memberDefaults(
   member: TeamMember | null,
   activeTermIds?: ReadonlySet<string>,
+  meals?: TeamMemberMeals,
 ): MemberFormValues {
   return {
     name: member?.name ?? "",
@@ -45,8 +51,8 @@ export function memberDefaults(
       member?.terms
         .map((term) => term.termId)
         .filter((id) => !activeTermIds || activeTermIds.has(id)) ?? [],
-    mealOptionIds: member?.mealOptionIds ?? [],
-    allergies: member?.allergies ?? "",
+    mealOptionIds: meals?.mealOptionIds ?? [],
+    allergies: meals?.allergies ?? "",
   }
 }
 
