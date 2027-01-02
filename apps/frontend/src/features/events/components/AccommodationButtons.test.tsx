@@ -110,6 +110,7 @@ describe("Accommodation buttons", () => {
       <RoomRowMenu
         name="Blue"
         roomType="STANDARD"
+        gender={null}
         isLockPending={false}
         onAction={vi.fn()}
       />,
