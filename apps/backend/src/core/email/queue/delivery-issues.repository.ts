@@ -1,5 +1,6 @@
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import type { DeliveryIssueNotification } from "./domain/delivery-issue"
+import type { BounceJob, PermanentBounce, ReturnedJob } from "./domain/permanent-bounce"
 
 type EventScope = { organizationId: string; eventId: string }
 
@@ -39,25 +40,25 @@ export async function notifyDeliveryIssue(
   `
 }
 
+export async function findBounceJob(
+  tx: Transaction,
+  { jobId, providerMessageId }: PermanentBounce,
+): Promise<BounceJob | null> {
+  return prismaTransaction(tx).emailJob.findUnique({
+    where: jobId ? { id: jobId } : { providerMessageId },
+    select: { id: true, status: true, providerMessageId: true },
+  })
+}
+
 export async function finishReturnedJob(
   tx: Transaction,
-  providerMessageId: string,
-  returnedAt: Date,
+  { id, providerMessageId, status, returnedAt }: ReturnedJob,
 ): Promise<EventScope | undefined> {
+  // Only the first of two concurrent reports that both read SENT can claim the notification.
   const [job] = await prismaTransaction(tx).emailJob.updateManyAndReturn({
-    where: { providerMessageId, status: "SENT" },
-    data: { status: "RETURNED", returnedAt },
+    where: { id, providerMessageId, status: "SENT" },
+    data: { status, returnedAt },
     select: { organizationId: true, eventId: true },
   })
   return job
-}
-
-export async function findTaggedJob(
-  tx: Transaction,
-  id: string,
-): Promise<{ status: string; providerMessageId: string | null } | null> {
-  return prismaTransaction(tx).emailJob.findUnique({
-    where: { id },
-    select: { status: true, providerMessageId: true },
-  })
 }

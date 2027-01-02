@@ -149,6 +149,17 @@ describe("Resend delivery webhook", () => {
     expect(await prisma.notification.count({ where: { type: "EMAIL_DELIVERY" } })).toBe(0)
   })
 
+  it("matches the provider ID when the optional job tag is absent", async () => {
+    const job = await createJob()
+    const payload = {
+      type: "email.bounced",
+      created_at: returnedAt.toISOString(),
+      data: { email_id: job.providerMessageId, bounce: { type: "Permanent" } },
+    }
+    expect((await post(payload)).status).toBe(200)
+    expect(await read(job.id)).toMatchObject({ status: "RETURNED", returnedAt })
+  })
+
   it("retries an early bounce and records concurrent deliveries once per organizer and message", async () => {
     const job = await createJob(true)
     const other = await createJob()

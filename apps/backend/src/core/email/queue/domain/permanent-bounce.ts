@@ -1,9 +1,49 @@
 import { isISO8601 } from "class-validator"
+import {
+  DeliveryIssueNotification,
+  deliveryIssueNotification,
+  deliveryIssueWindow,
+} from "./delivery-issue"
 
 export type PermanentBounce = {
   providerMessageId: string
   jobId?: string
   returnedAt: Date
+}
+
+export type BounceJob = { id: string; status: string; providerMessageId: string | null }
+
+export type ReturnedJob = {
+  id: string
+  providerMessageId: string
+  status: "RETURNED"
+  returnedAt: Date
+}
+
+type BounceDecision =
+  | { kind: "ignore" }
+  | { kind: "retry" }
+  | { kind: "record"; change: ReturnedJob; notice: DeliveryIssueNotification | null }
+
+export function decideBounce(
+  job: BounceJob | null,
+  { providerMessageId, returnedAt }: PermanentBounce,
+  now: Date,
+): BounceDecision {
+  if (!job) return { kind: "ignore" }
+  // The job tag lets us request a retry until the worker has saved the provider ID.
+  if (job.status === "SENDING" || job.status === "PENDING") return { kind: "retry" }
+  if (job.status !== "SENT" || job.providerMessageId !== providerMessageId)
+    return { kind: "ignore" }
+  const window = deliveryIssueWindow(now)
+  return {
+    kind: "record",
+    change: { id: job.id, providerMessageId, status: "RETURNED", returnedAt },
+    notice:
+      returnedAt >= window.gte && returnedAt <= window.lte
+        ? deliveryIssueNotification("RETURNED", null)
+        : null,
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
