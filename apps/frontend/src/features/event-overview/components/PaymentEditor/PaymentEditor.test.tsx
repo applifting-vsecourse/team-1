@@ -1,7 +1,7 @@
 ﻿import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { NetworkError } from "ky"
+import { HTTPError, NetworkError } from "ky"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { AppToaster } from "@/components/atoms/AppToaster"
@@ -529,6 +529,26 @@ describe("PaymentEditor", () => {
       expect(recordPayment).not.toHaveBeenCalled()
     },
   )
+
+  it("keeps the entered payment and offers a refresh after a server failure", async () => {
+    recordPayment.mockRejectedValueOnce(
+      new HTTPError(
+        new Response(null, { status: 500 }),
+        new Request("https://example.test/payment"),
+        {} as ConstructorParameters<typeof HTTPError>[2],
+      ),
+    )
+    const { user } = setup(3000)
+    await user.click(screen.getByRole("radio", { name: "Record another amount" }))
+    await user.type(screen.getByLabelText(label), "1234")
+    await user.click(screen.getByRole("button", { name: /^Record payment/ }))
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We don’t know whether the payment was recorded. Refresh the overview and check the payment.",
+    )
+    expect(screen.getByLabelText(label)).toHaveValue("1234")
+    expect(screen.getByRole("button", { name: "Refresh overview" })).toBeEnabled()
+    expect(screen.queryByRole("button", { name: /^Record payment/ })).not.toBeInTheDocument()
+  })
 
   it("keeps a stable submission id on retry so a lost response cannot duplicate a receipt", async () => {
     recordPayment.mockRejectedValueOnce(new Error("Payment could not be saved"))

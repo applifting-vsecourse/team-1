@@ -35,6 +35,7 @@ export class HistoryEntryDto {
       "APPLICATION_CREATED",
       "STATUS_CHANGE",
       "PAYMENT",
+      "PAYMENT_CANCELLED",
       "EDIT",
       "LOGISTICS",
       "CANCELLATION_FEE",
@@ -42,7 +43,11 @@ export class HistoryEntryDto {
   })
   kind!: HistoryEntry["kind"]
   @ApiProperty() at!: string
-  @ApiProperty({ nullable: true, type: String, description: "Null: the system made the change" })
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: "Null for system changes and legacy cancellations without an author",
+  })
   author!: string | null
 
   @ApiProperty({ required: false, description: "APPLICATION_CREATED: added by an organizer" })
@@ -63,7 +68,8 @@ export class HistoryEntryDto {
 
   @ApiProperty({
     required: false,
-    description: "PAYMENT: total of the receipt in whole CZK; negative for a refund",
+    description:
+      "PAYMENT, PAYMENT_CANCELLED: original receipt total in whole CZK; negative for a refund",
   })
   amountCzk?: number
   @ApiProperty({
@@ -129,6 +135,7 @@ export class HistoryEntryDto {
       }
     }
     if (entry.kind === "EDIT") return { ...base, changes: entry.changes }
+    if (entry.kind === "PAYMENT_CANCELLED") return { ...base, amountCzk: entry.amountCzk }
     if (entry.kind === "PAYMENT") {
       return {
         ...base,

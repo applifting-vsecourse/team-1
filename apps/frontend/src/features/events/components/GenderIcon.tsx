@@ -6,10 +6,12 @@ export function GenderIcon({
   gender,
   label,
   isPrintOnly = false,
+  tooltipClassName,
 }: {
   gender: Gender
   label: string
   isPrintOnly?: boolean
+  tooltipClassName?: string
 }) {
   const icon = (
     <svg
@@ -44,6 +46,7 @@ export function GenderIcon({
         label={label}
         text={label}
         className="size-5 p-0 print:hidden"
+        contentClassName={tooltipClassName}
       />
       <span
         aria-hidden

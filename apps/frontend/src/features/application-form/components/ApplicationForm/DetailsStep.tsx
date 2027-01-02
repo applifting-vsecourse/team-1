@@ -45,7 +45,12 @@ export function DetailsStep({
           <AlertTitle>{t("errors:REGISTRATION_PAUSED")}</AlertTitle>
         </Alert>
       ) : null}
-      <EventSummary event={event} />
+      {event.location ? (
+        <p className="text-sm wrap-anywhere text-muted-foreground md:hidden">{event.location}</p>
+      ) : null}
+      <div className="hidden md:contents">
+        <EventSummary event={event} />
+      </div>
       {errorCount > 0 ? (
         <ErrorSummary
           count={errorCount}
