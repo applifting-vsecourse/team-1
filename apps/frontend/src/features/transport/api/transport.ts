@@ -247,8 +247,10 @@ export const applicationTransportQueryOptions = (
 ) =>
   queryOptions({
     queryKey: transportKeys.application(applicationId, writer),
-    queryFn: async () =>
-      applicationTransportSchema.parse(await api.get(ofApplication(applicationId, writer)).json()),
+    queryFn: async ({ signal }) =>
+      applicationTransportSchema.parse(
+        await api.get(ofApplication(applicationId, writer), { signal }).json(),
+      ),
   })
 
 /** A new transport goes to a term, with a kind; neither changes for an existing one. */

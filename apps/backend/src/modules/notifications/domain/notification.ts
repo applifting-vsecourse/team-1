@@ -39,12 +39,15 @@ export type NotificationParams = {
   count?: number
   eventName: string
   participantName: string
+  applicationCode?: string
   /** Organizer notifications link to a page within the event. */
   eventId?: string
   termId?: string
   termName?: string
   termNumber?: number
   transportName?: string
+  departurePlace?: string
+  departureAt?: string
   termStartsOn?: string
   termEndsOn?: string
   /** STATUS_CHANGED: the status of the application in the term before and after the change. */

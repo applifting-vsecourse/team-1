@@ -328,6 +328,36 @@ describe("participant notifications (integration)", () => {
   })
 
   describe("reading and marking", () => {
+    it("keeps a legacy tab's list, count and read-all limited to kinds it can display", async () => {
+      const applicationId = await addApplication("MALE", "WAITLISTED")
+      await changeStatus(applicationId, "CONFIRMED")
+      await prisma.notification.create({
+        data: {
+          applicationId,
+          userId: participantId,
+          type: "REQUEST",
+          kind: "TRANSPORT_REMOVED",
+          params: { eventName: "Summer", participantName: "Adam", termId },
+        },
+      })
+      const current = (method: string, path: string): Promise<Response> =>
+        call(method, `/notifications${path}?transportRemoved=true`, participantCookie)
+
+      expect(await list()).toMatchObject([{ kind: "CONFIRMED_FROM_WAITLIST" }])
+      expect(await unread()).toBe(1)
+      expect(await (await current("GET", "")).json()).toHaveLength(2)
+      expect(await (await current("GET", "/unread-count")).json()).toEqual({ count: 2 })
+
+      expect((await call("POST", "/notifications/read-all", participantCookie)).status).toBe(204)
+      expect(await unread()).toBe(0)
+      expect(await (await current("GET", "")).json()).toContainEqual(
+        expect.objectContaining({ kind: "TRANSPORT_REMOVED", readAt: null }),
+      )
+      expect(await (await current("GET", "/unread-count")).json()).toEqual({ count: 1 })
+      expect((await current("POST", "/read-all")).status).toBe(204)
+      expect(await (await current("GET", "/unread-count")).json()).toEqual({ count: 0 })
+    })
+
     const makeTwo = async (): Promise<NotificationDto[]> => {
       await changeStatus(await addApplication("MALE", "WAITLISTED"), "CONFIRMED")
       await changeStatus(await addApplication("MALE", "WAITLISTED"), "CONFIRMED")

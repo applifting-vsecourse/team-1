@@ -3,6 +3,7 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import type { Notification } from "@/generated/prisma/client"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
+import { toApplicationCode } from "@/modules/participants/domain/my-application"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
 type Summary = {
@@ -550,10 +551,10 @@ describe("transport (integration)", () => {
     expect(incomplete.status).toBe(400)
   })
 
-  it("notifies only the accounts on the removed ride and preserves the other choice", async () => {
+  it("distinguishes namesakes on the removed bus and preserves choices on a bus of the same name", async () => {
     const applicant = await prisma.application.findUniqueOrThrow({
       where: { id: applicationId },
-      select: { id: true, organizationId: true, userId: true },
+      include: { event: { select: { name: true } } },
     })
     const { organizationId } = applicant
     const otherAccount = await prisma.user.findUniqueOrThrow({
@@ -570,35 +571,47 @@ describe("transport (integration)", () => {
         endsOn: new Date("2037-07-18"),
         transports: {
           create: [
-            { organizationId, name: "Removed bus" },
-            { organizationId, name: "Other bus" },
+            {
+              organizationId,
+              name: "Bus",
+              departurePlace: "Praha",
+              departureAt: new Date("2037-07-12T06:00:00Z"),
+            },
+            {
+              organizationId,
+              name: "Bus",
+              departurePlace: "Brno",
+              departureAt: new Date("2037-07-12T07:00:00Z"),
+            },
           ],
         },
       },
       include: { transports: true },
     })
-    const removed = term.transports.find((ride) => ride.name === "Removed bus")!
-    const other = term.transports.find((ride) => ride.name === "Other bus")!
+    const removed = term.transports.find((ride) => ride.departurePlace === "Praha")!
+    const other = term.transports.find((ride) => ride.departurePlace === "Brno")!
     const where = { kind: "TRANSPORT_REMOVED", params: { path: ["termId"], equals: term.id } }
     try {
       const created = await prisma.application.createManyAndReturn({
-        data: ["Eva", "Petr"].map((firstName) => ({
-          organizationId,
-          eventId,
-          firstName,
-          lastName: "Dvořák",
-          birthDate: new Date("2014-01-01"),
-          gender: firstName === "Eva" ? ("FEMALE" as const) : ("MALE" as const),
-          email: firstName === "Eva" ? otherAccount.email : "ucastnik@example.com",
-          userId: firstName === "Eva" ? otherAccount.id : applicant.userId,
-          consentAt: new Date(),
-          accessToken: `${term.id}-${firstName}`,
-        })),
-        select: { id: true, userId: true },
+        data: [otherAccount, { id: applicant.userId, email: applicant.email }].map(
+          (account, index) => ({
+            organizationId,
+            eventId,
+            firstName: applicant.firstName,
+            lastName: applicant.lastName,
+            birthDate: new Date(Date.UTC(applicant.birthDate.getUTCFullYear() - index - 1, 0, 1)),
+            gender: applicant.gender,
+            email: account.email,
+            userId: account.id,
+            consentAt: new Date(),
+            accessToken: `${term.id}-${index}`,
+          }),
+        ),
+        select: { id: true, userId: true, number: true },
       })
       const unaffected = created.find(({ userId }) => userId === otherAccount.id)!
-      const sibling = created.find(({ userId }) => userId === applicant.userId)!
-      const affected = [applicant, sibling]
+      const namesake = created.find(({ userId }) => userId === applicant.userId)!
+      const affected = [applicant, namesake]
       const people = [unaffected, ...affected]
       await prisma.applicationTerm.createMany({
         data: people.map(({ id }) => ({
@@ -618,11 +631,17 @@ describe("transport (integration)", () => {
         select: { applicationId: true, userId: true, params: true },
       })
       expect(recipients).toHaveLength(affected.length)
-      for (const { id, userId } of affected) {
+      for (const { id, userId, number } of affected) {
         expect(recipients).toContainEqual({
           applicationId: id,
           userId,
-          params: expect.objectContaining({ termName: "Outdoor camp" }),
+          params: expect.objectContaining({
+            termName: "Outdoor camp",
+            applicationCode: toApplicationCode(applicant.event.name, number),
+            transportName: "Bus",
+            departurePlace: "Praha",
+            departureAt: "2037-07-12T06:00:00.000Z",
+          }),
         })
       }
       expect(
@@ -640,16 +659,17 @@ describe("transport (integration)", () => {
     }
   })
 
-  it("distinguishes two unnamed terms on the same dates when both lose own transport", async () => {
+  it("numbers all terms on the same dates even if one is named like another's number", async () => {
     const { organizationId } = await prisma.application.findUniqueOrThrow({
       where: { id: applicationId },
       select: { organizationId: true },
     })
     const terms = await prisma.term.createManyAndReturn({
-      data: [992, 995].map((number) => ({
+      data: [992, 995, 994].map((number) => ({
         organizationId,
         eventId,
         number,
+        name: number === 994 ? "Termín 992" : null,
         startsOn: new Date("2037-07-12"),
         endsOn: new Date("2037-07-18"),
         priceCzk: 100,
@@ -678,7 +698,9 @@ describe("transport (integration)", () => {
           204,
         )
       }
-      const notices: unknown = await (await send("/notifications", participant)).json()
+      const notices: unknown = await (
+        await send("/notifications?transportRemoved=true", participant)
+      ).json()
       for (const { id, number } of terms) {
         expect(notices).toContainEqual(
           expect.objectContaining({

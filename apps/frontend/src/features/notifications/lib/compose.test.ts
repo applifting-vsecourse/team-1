@@ -42,6 +42,7 @@ describe("composeNotification", () => {
     const notice = base("TRANSPORT_REMOVED")
     const unnamed = compose("TRANSPORT_REMOVED", "cs")
     expect(unnamed.title).toContain("vlastní doprava")
+    expect(unnamed.note).toBeUndefined()
     expect(unnamed.context).toBe("12.–18. 7. 2027 · Letní kemp Lipno 2027")
     expect(compose("TRANSPORT_REMOVED", "en").title).toContain("own transport")
     notice.params.transportName = "Bus Praha"
@@ -49,9 +50,34 @@ describe("composeNotification", () => {
     for (const language of ["cs", "en"] as const) {
       const text = composeNotification(notice, i18n.getFixedT(language, "notifications"), language)
       expect(text.title).toContain("Bus Praha")
+      expect(text.note).toBeUndefined()
       expect(text.participant).toBe("Adam Dvořák")
       expect(text.context).toContain("2027 · Lezení · Letní kemp Lipno 2027")
     }
+  })
+
+  it.each([
+    ["cs", "Odjezd: Praha · 12. 7. 2027 8:30"],
+    ["en", "Departure: Praha · 12 Jul 2027, 08:30"],
+  ] as const)("identifies namesakes and departures in %s", (language, departure) => {
+    const notice = base("TRANSPORT_REMOVED")
+    const t = i18n.getFixedT(language, "notifications")
+    notice.params = {
+      ...notice.params,
+      applicationCode: "LKL-0048",
+      transportName: "Bus",
+      departurePlace: "Praha",
+      departureAt: new Date(2027, 6, 12, 8, 30).toISOString(),
+    }
+    const first = composeNotification(notice, t, language)
+    expect(first.participant).toBe("Adam Dvořák (LKL-0048)")
+    expect(first.note).toBe(departure)
+
+    notice.params.applicationCode = "LKL-0049"
+    notice.params.departureAt = new Date(2027, 6, 12, 9, 15).toISOString()
+    const second = composeNotification(notice, t, language)
+    expect(second.participant).toBe("Adam Dvořák (LKL-0049)")
+    expect(second.note).toMatch(/9:15$/)
   })
 
   it("localizes the number of an otherwise indistinguishable term", () => {

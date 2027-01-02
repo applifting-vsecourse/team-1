@@ -387,6 +387,8 @@ export class TransportRepository {
       select: {
         name: true,
         kind: true,
+        departurePlace: true,
+        departureAt: true,
         term: {
           select: {
             id: true,
@@ -400,7 +402,7 @@ export class TransportRepository {
       },
     })
     if (!ride) return null
-    const otherTerms = await db.term.findMany({
+    const parallelTerm = await db.term.findFirst({
       where: {
         organizationId,
         eventId,
@@ -408,29 +410,37 @@ export class TransportRepository {
         startsOn: ride.term.startsOn,
         endsOn: ride.term.endsOn,
       },
-      select: { name: true },
+      select: { id: true },
     })
-    const choices = await db.applicationTerm.findMany({
+    // A namesake on the same account may have chosen another ride, or none yet.
+    const termParticipants = await db.applicationTerm.findMany({
       where: {
         organizationId,
         termId: ride.term.id,
-        transportId: id,
         ...taking,
         application: { eventId, organizationId },
       },
       select: {
-        application: { select: { id: true, userId: true, firstName: true, lastName: true } },
+        transportId: true,
+        application: {
+          select: { id: true, number: true, userId: true, firstName: true, lastName: true },
+        },
       },
     })
     return {
+      id,
       kind: ride.kind,
       name: ride.name,
+      departurePlace: ride.departurePlace,
+      departureAt: ride.departureAt,
       eventName: ride.term.event.name,
       ...termInfo(ride.term),
       termNumber: ride.term.number,
-      otherTermNamesOnSameDates: otherTerms.map(({ name }) => name),
-      participants: choices.map(({ application }) => ({
+      hasSameDatesAsAnotherTerm: parallelTerm !== null,
+      termParticipants: termParticipants.map(({ application, transportId }) => ({
+        transportId,
         applicationId: application.id,
+        applicationNumber: application.number,
         userId: application.userId,
         name: fullName(application.firstName, application.lastName),
       })),
