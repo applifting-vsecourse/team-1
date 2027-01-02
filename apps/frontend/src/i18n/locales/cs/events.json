@@ -330,7 +330,7 @@
     "decrease": "Ubrat den",
     "description": "Do kdy má přihlašovatel po potvrzení přihlášky zaplatit.",
     "fixedMode": "Pevné datum",
-    "hint": "Změna platí pro nově potvrzené přihlášky.",
+    "hint": "Nová lhůta platí pro nově potvrzené přihlášky a pro dluhy, které vzniknou opravou platby.",
     "increase": "Přidat den",
     "invalid": "Zadejte celý počet dní, nejméně 1.",
     "label": "Počet dní",

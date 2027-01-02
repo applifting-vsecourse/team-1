@@ -330,7 +330,7 @@
     "decrease": "Decrease by one day",
     "description": "When the applicant has to pay after the application is confirmed.",
     "fixedMode": "Fixed date",
-    "hint": "Changes apply to newly confirmed applications.",
+    "hint": "The new payment period applies to newly confirmed applications and to amounts that become due again after a payment correction.",
     "increase": "Increase by one day",
     "invalid": "Enter a whole number of days, at least 1.",
     "label": "Number of days",
