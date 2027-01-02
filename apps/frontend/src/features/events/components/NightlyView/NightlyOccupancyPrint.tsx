@@ -15,6 +15,7 @@ export function NightlyOccupancyPrint({ beds, nights, rooms }: NightlyOccupancy)
             key={start}
             beds={beds}
             nights={nights.slice(start, end)}
+            // The API emits one entry per room for every night in header order, including empty nights.
             rooms={rooms.map((room) => ({ ...room, nights: room.nights.slice(start, end) }))}
             isPrintOnly
           />

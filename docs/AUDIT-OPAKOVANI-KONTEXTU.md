@@ -1,8 +1,8 @@
 # Opakované údaje v dialozích a podstránkách
 
-Podklad pro rozhodnutí PM v [#1349](https://github.com/applifting-vsecourse/team-1/issues/1349). Soupis vychází z implementace v revizi `8bf963d`. Prošel jsem dialogy a podstránky, které přebírají název či datum termínu, název akce nebo spoje, pokoj a jméno účastníka ze zdrojové obrazovky. Vycházím z vazeb v kódu a českých překladů. Viditelnost údajů v různých velikostech okna a na nasazené aplikaci jsem neověřoval.
+Podklad pro rozhodnutí PM v [#1349](https://github.com/applifting-vsecourse/team-1/issues/1349). Soupis je výběr z implementace v revizi `8bf963d`. Zadání #1349 mluví o názvu termínu. V době auditu dialog Přidat pokoj nad nadpisem zobrazoval rozsah dat vybraného termínu. [PR #1361](https://github.com/applifting-vsecourse/team-1/pull/1361) od té doby tento řádek odstranil. Prošel jsem dialogy a podstránky, které přebírají název či datum termínu, název akce nebo spoje, pokoj a jméno účastníka ze zdrojové obrazovky. Vycházím z vazeb v kódu a českých překladů. Viditelnost údajů v různých velikostech okna a na nasazené aplikaci jsem neověřoval.
 
-## Návrh pravidla ke schválení PM
+## Původní návrh pravidla
 
 **Údaj z předchozí obrazovky zopakovat jednou, pokud pomáhá určit, čeho se akce týká.** Platí to zejména u mazání, rušení, změny stavu, odeslání e-mailu a při výběru cíle vedle zdroje. Stejně postupovat u samostatně otevřitelné podstránky, pokud její okolní hlavička potřebný kontext neobsahuje.
 
@@ -10,7 +10,7 @@ U běžné editace z jednoznačně vybraného kontextu, například při přidá
 
 Při posouzení vycházet z otevřeného dialogu i na úzké obrazovce. Údaj za dialogem není spolehlivou náhradou, pokud je zakrytý a bez jeho znalosti by šlo provést akci na špatném cíli. Zachovat přístupný název dialogu. Položky, které uživatel vybírá nebo upravuje, mají zůstat ve formuláři i tehdy, když byly na zdrojové obrazovce vidět.
 
-## Soupis v aplikaci
+## Výběr obrazovek v době auditu
 
 | Zdroj → dialog nebo podstránka                             | Co se znovu zobrazuje                                                                                              | Návrh podle pravidla                                                                                                                                                                                                                                                                                |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -31,4 +31,15 @@ Při posouzení vycházet z otevřeného dialogu i na úzké obrazovce. Údaj za
 | Moje přihlášky → rozbalený termín → Přání spolubydlení     | Dialog opakuje název a data z rozbaleného termínu.                                                                 | Ponechat stručný termín. Na jedné přihlášce mohou být přání zadaná zvlášť pro každý termín. [Řádek](../apps/frontend/src/features/participant/components/RoomWishesLine.tsx), [dialog](../apps/frontend/src/features/participant/components/RoomWishesDialog.tsx)                                   |
 | Moje přihlášky → detail přihlášky → Nástěnka               | V podnadpisu se zobrazí název akce, pokud jsou všechny načtené příspěvky pro jednu akci.                           | Ponechat tam, kde pomáhá rozlišit nástěnku jedné akce od společného přehledu nástěnek. [Podstránka](../apps/frontend/src/features/board/components/BoardPage.tsx)                                                                                                                                   |
 
-PM má schválit použití pravidla pro nové a měněné obrazovky a rozhodnout, zda se jako první sjednotí dialogy **Přidat pokoj / Upravit pokoj** a **Upravit vlastní dopravu**. Návrh vychází ze stávající zásady, že text má pomáhat při rozhodnutí nebo dalším kroku. [Designový manuál](../DESIGN.md#copy)
+## Dotčené návrhy pokojů
+
+Při sjednocování dialogů pro přidání a úpravu pokoje se změna týká těchto rámců v Design system v2 a jejich variant pro úpravu pokoje. Odkazy vycházejí z [komponenty RoomDialog](../apps/frontend/src/features/events/components/RoomDialog.tsx).
+
+- [Přidat pokoj · Jeden pokoj](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-27894) a [360 px](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-28179)
+- [Přidat pokoj · Více pokojů najednou](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-28378) a [360 px](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-28671)
+- [Přidat individuální pokoj](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-3908) a [mobilní varianta](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-4362)
+- [Změnit příznak po vyhodnocení](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-4737)
+
+## Výsledek posouzení
+
+[Rozhodnutí D-395](rozhodnuti/README.md#d-395) z 30. 12. 2026 upřesňuje, na kterých místech se opakování vynechá. U dialogu **Přidat termín** se rozhodnutí liší od původního návrhu v tabulce. Dialog se otevírá z detailu jedné přihlášky, proto jméno účastníka vynechává.
