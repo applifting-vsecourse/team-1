@@ -1,4 +1,4 @@
-import { EMAIL_JOB_OUTDATED } from "@/core/email/queue/email-job.repository"
+import { DELIVERY_ISSUES } from "@/core/email/queue/domain/delivery-issue"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { EmailJobTemplate, Prisma } from "@/generated/prisma/client"
 import { Injectable } from "@nestjs/common"
@@ -24,10 +24,11 @@ function deliveryIssues(organizationId: string, eventId: string): Prisma.EmailJo
     organizationId,
     eventId,
     updatedAt: { gte: new Date(now.getTime() - DELIVERY_ISSUE_WINDOW_MS), lte: now },
-    OR: [
-      { status: "UNCERTAIN" },
-      { status: "FAILED", OR: [{ lastError: null }, { lastError: { not: EMAIL_JOB_OUTDATED } }] },
-    ],
+    OR: DELIVERY_ISSUES.map(({ status, excludedError }) =>
+      excludedError === null
+        ? { status }
+        : { status, OR: [{ lastError: null }, { lastError: { not: excludedError } }] },
+    ),
   }
 }
 

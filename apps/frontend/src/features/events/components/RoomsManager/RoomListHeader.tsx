@@ -1,6 +1,6 @@
 import { useRef } from "react"
 import { Link } from "@tanstack/react-router"
-import { Ellipsis, Plus } from "lucide-react"
+import { ChevronsDownUp, ChevronsUpDown, Ellipsis, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -60,6 +60,7 @@ export function RoomListHeader({
             aria-expanded={isAnyBedListOpen}
             onClick={onToggleBeds}
           >
+            {isAnyBedListOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />}
             {toggleLabel}
           </Button>
         ) : null}

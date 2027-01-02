@@ -1,4 +1,7 @@
-import { HealthAccessRow } from "@/modules/health-access/repositories/health-access.repository"
+import {
+  HealthAccessPage,
+  HealthAccessRow,
+} from "@/modules/health-access/repositories/health-access.repository"
 import { ApiProperty } from "@nestjs/swagger"
 
 export class HealthAccessEntryDto {
@@ -33,6 +36,13 @@ export class HealthAccessEntryDto {
 }
 
 export class HealthAccessPageDto {
-  @ApiProperty({ description: "All records of the application." }) total!: number
+  @ApiProperty({ description: "All records of the application or the team member." }) total!: number
   @ApiProperty({ type: [HealthAccessEntryDto] }) items!: HealthAccessEntryDto[]
+
+  static fromDomain(page: HealthAccessPage): HealthAccessPageDto {
+    return {
+      total: page.total,
+      items: page.items.map((row) => HealthAccessEntryDto.fromDomain(row)),
+    }
+  }
 }

@@ -471,7 +471,7 @@ describe("RoomsOverview (US-36)", () => {
   it("has no print button of its own: printing sits in the bar of the rooms page", async () => {
     renderOverview()
     await roomCard("Room A")
-    expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Print" })).not.toBeInTheDocument()
   })
 
   describe("controls (#542)", () => {

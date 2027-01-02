@@ -4,6 +4,7 @@ import {
   HEALTH_ACCESS_PAGE_SIZE,
   HealthAccessEntry,
   HealthAccessKind,
+  HealthAccessOwner,
   HealthAccessSubject,
 } from "@/modules/health-access/domain/health-access"
 import { recordHealthAccess } from "@/modules/health-access/repositories/health-access-log"
@@ -34,15 +35,15 @@ export class HealthAccessRepository {
   /**
    * Newest first; `page` starts at 1. `upTo` pins the pages to what existed when the first one was
    * read, so a record written meanwhile does not push rows onto the next page. Null when `upTo` is
-   * not a record of this application.
+   * not a record of this owner.
    */
   async page(
     organizationId: string,
-    applicationId: string,
+    owner: HealthAccessOwner,
     page: number,
     upTo?: string,
   ): Promise<HealthAccessPage | null> {
-    const scope = { organizationId, applicationId }
+    const scope = { organizationId, ...owner }
     const newest =
       upTo === undefined
         ? undefined
