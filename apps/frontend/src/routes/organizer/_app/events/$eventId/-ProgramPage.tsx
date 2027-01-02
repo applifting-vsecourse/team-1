@@ -20,6 +20,7 @@ import { useProgramCopyDialogs } from "@/features/program/hooks/useProgramCopyDi
 import { useProgramCopyResult } from "@/features/program/hooks/useProgramCopyResult"
 import { copiedOverlaps } from "@/features/program/lib/copy-result"
 import { newBlockDate, resolveDay } from "@/features/program/lib/days"
+import { withMovedBlock } from "@/features/program/lib/moved-block"
 
 // The program of an event, term by term: pick a term, see its days with blocks by time, add / edit
 // in a dialog, delete after a confirmation. Each term has its own program.
@@ -37,7 +38,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   const { copyHighlight, setCopyHighlight, copied, dismissCopied, recordCopy } =
     useProgramCopyResult(eventId)
   const termSelector = useRef<HTMLButtonElement>(null)
-  const { move, isSaving } = useMoveProgramBlock({
+  const { move, movingBlock } = useMoveProgramBlock({
     eventId,
     terms: query.data?.terms,
     copyHighlight,
@@ -64,7 +65,9 @@ export function ProgramPage({ eventId }: { eventId: string }) {
       <LoadingState />
     )
   }
-  const { terms } = query.data
+  const terms = movingBlock
+    ? query.data.terms.map((item) => withMovedBlock(item, movingBlock))
+    : query.data.terms
   const term = terms.find((item) => item.termId === termId) ?? terms[0]
   if (!term) {
     return (
@@ -95,6 +98,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
         terms={terms}
         termId={term.termId}
         selectorRef={termSelector}
+        isMovePending={Boolean(movingBlock)}
         onTermChange={(value) => {
           dismissCopied()
           setTermId(value)
@@ -146,7 +150,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
           if (action === "delete") blockDialogs.setDeleting({ block, trigger })
         }}
         onMove={move}
-        isSaving={isSaving}
+        movingBlockId={movingBlock?.id}
         term={term}
         onSelect={(block, trigger) => {
           dismissCopied()

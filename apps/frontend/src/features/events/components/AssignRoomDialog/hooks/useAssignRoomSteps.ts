@@ -1,7 +1,7 @@
 import { useState } from "react"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
-import type { ExtraBedRequest } from "@/features/events/components/ExtraBedConfirmDialog"
+import type { ExtraBedRequest } from "@/features/events/components/ExtraBedConfirmDialog/ExtraBedConfirmDialog"
 import { useAssignRoomDialog, type AssignTarget } from "@/features/events/hooks/useAssignRoomDialog"
 import type { RoomSelectionResult } from "@/features/events/hooks/useSaveRoomSelection"
 

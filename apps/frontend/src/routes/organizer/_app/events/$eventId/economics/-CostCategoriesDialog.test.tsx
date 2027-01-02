@@ -159,9 +159,7 @@ describe("cost categories dialog (US-823)", () => {
     await screen.findByRole("heading", { name: "No costs yet" })
 
     // The reserve menu is available even when Add item is in the empty state.
-    expect(screen.getByRole("button", { name: "More actions" })).toHaveAttribute(
-      "data-reserve-toolbar",
-    )
+    expect(screen.getByRole("button", { name: "More actions" })).toBeEnabled()
     expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1)
     const manage = screen.getByRole("button", { name: "Manage categories" })
     expect(manage.previousElementSibling).toBe(
@@ -175,7 +173,7 @@ describe("cost categories dialog (US-823)", () => {
     await waitFor(() => expect(document.activeElement).toHaveAttribute("data-cost-categories"))
   })
 
-  it("opens categories from the shared phone menu and returns focus to its trigger", async () => {
+  it("returns focus to the categories button on a phone", async () => {
     const user = userEvent.setup()
     window.innerWidth = 360
     vi.stubGlobal("matchMedia", () => ({
@@ -185,12 +183,11 @@ describe("cost categories dialog (US-823)", () => {
     }))
     renderPage()
 
-    const more = await screen.findByRole("button", { name: "More actions" })
-    await user.click(more)
-    await user.click(await screen.findByRole("menuitem", { name: "Manage categories" }))
+    const manage = await screen.findByRole("button", { name: "Manage categories" })
+    await user.click(manage)
     const dialog = within(await screen.findByRole("dialog", { name: "Cost categories" }))
     await user.click(dialog.getAllByRole("button", { name: "Close" })[0]!)
-    await waitFor(() => expect(more).toHaveFocus())
+    await waitFor(() => expect(manage).toHaveFocus())
   })
 
   it("adds a category, clears the field and reloads the lists", async () => {
@@ -505,6 +502,7 @@ describe("reordering cost categories (US-957)", () => {
       "aria-disabled",
       "true",
     )
+    expect(screen.getByRole("menu").querySelector("svg")).toBeNull()
     await user.keyboard("{ArrowDown}{Enter}")
 
     expect(await dialog.findByText("Position of category Venue: 2")).toHaveAttribute(

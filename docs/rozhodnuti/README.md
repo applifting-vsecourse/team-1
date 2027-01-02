@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**385 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**388 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -36,6 +36,8 @@ _Nic._
 | [D-394](#d-394) | Požadované dokumenty akce: tištěné i nahrané online | `docs/LEGAL.md` | záznam otevření nahraných dokumentů |
 | [D-395](#d-395) | Opakování údajů z předchozí obrazovky v dialozích a podstránkách | `DESIGN.md` | pravidlo pro opakování údajů v oddílu Copy |
 | [D-397](#d-397) | Požadované dokumenty: po kom se chtějí a co jde smazat | `docs/PROJEKT.md` | po kom se požadovaný dokument chce a co jde smazat |
+| [D-405](#d-405) | Auditní log zdravotních údajů organizačního týmu | `docs/PROJEKT.md` | auditní log i pro organizační tým, uchování po smazání člena |
+| [D-405](#d-405) | Auditní log zdravotních údajů organizačního týmu | `docs/LEGAL.md` | jméno smazaného člena týmu zůstává v auditním logu |
 
 ## Změny dřívějších rozhodnutí
 
@@ -125,6 +127,7 @@ _Nic._
 | [D-400](#d-400) | Naplánované spuštění přihlášek: nejbližší nezahájený termín a další cesty | 2026-12-31 | mění [D-387](#d-387) |
 | [D-401](#d-401) | Zálohuje se staging a kdy se zavře ticket záloh | 2026-12-31 | mění [D-350](#d-350), mění [D-398](#d-398) |
 | [D-402](#d-402) | Zapnutí modulu se vždy potvrzuje dialogem s cenou | 2026-12-31 | mění [D-343](#d-343) |
+| [D-403](#d-403) | Dluh v seznamu přihlášek a součet po odeslání za více účastníků se neukazují | 2027-01-01 | mění [D-044](#d-044), mění [D-154](#d-154), mění [D-318](#d-318) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -314,6 +317,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-404](#d-404) | Splatnost po odeslání přihlášky a v e-mailu o přijetí | 2027-01-02 | `pm` | produkt |
 | [D-385](#d-385) | Import výpisu z jakékoli banky: měna, vadné řádky, uložené přiřazení | 2026-12-24 | `pm` | produkt |
 | [D-383](#d-383) | Posun začátku termínu: nové datum splatnosti v dalším kroku kalendáře | 2026-12-23 | `pm` | produkt |
 | [D-382](#d-382) | Pevné datum splatnosti nejpozději den před začátkem termínu | 2026-12-22 | `pm` | produkt |
@@ -371,6 +375,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-405](#d-405) | Auditní log zdravotních údajů organizačního týmu | 2027-01-02 | `pm` | byznys |
 | [D-402](#d-402) | Zapnutí modulu se vždy potvrzuje dialogem s cenou | 2026-12-31 | `pm` | produkt |
 | [D-393](#d-393) | Vyúčtování poplatku: zaokrouhlení DPH, konec akce, pozdější změny a účet | 2026-12-30 | `pm` | byznys |
 | [D-391](#d-391) | Fakturační údaje organizace: uložit jde jen s názvem a úplnou adresou | 2026-12-29 | `pm` | byznys |
@@ -399,6 +404,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-403](#d-403) | Dluh v seznamu přihlášek a součet po odeslání za více účastníků se neukazují | 2027-01-01 | `pm` | produkt |
 | [D-358](#d-358) | Jednotné zobrazení překročení hodnoty | 2026-12-14 | `pm` | design |
 | [D-318](#d-318) | Karta přihlášky v seznamu na mobilu | 2026-12-05 | `pm` | produkt |
 | [D-275](#d-275) | Seznamy organizátora: řádek vede do detailu | 2026-12-01 | `pm` | produkt |
@@ -1024,7 +1030,7 @@ _Nic._
 - **Text:** **Nálezy z testování (#153).** Smazat jde jen akci bez přihlášek (`DELETE /api/organizer/events/:eventId`, jinak 409 `EVENT_HAS_APPLICATIONS`); smaže i termíny a pokoje. Archivace akce s přihláškami je mimo rozsah. Filtr úhrady v seznamu přihlášek má stavy Nezaplaceno / Částečně zaplaceno / Zaplaceno / Přeplatek (`?payment=`). U přihlášky bez částky k úhradě (jen náhradník) se platba nezapisuje; u zaplacené je „Zapsat platbu“ jen vedlejší akce. Po odeslání za více účastníků je nahoře součet k úhradě, platby zůstávají po účastnících (vlastní VS).
 - **Dotčené US:** [#153](https://github.com/applifting-vsecourse/team-1/issues/153)
 - **Zdroj:** [PROJEKT.md, sekce 9 (původní zápis)](../../docs/PROJEKT.md)
-- **Změněno v:** [D-318](#d-318), [D-154](#d-154)
+- **Změněno v:** [D-403](#d-403), [D-318](#d-318), [D-154](#d-154)
 
 <a id="d-045"></a>
 
@@ -2338,6 +2344,7 @@ _Nic._
 - **Dotčené US:** [US-52](https://github.com/applifting-vsecourse/team-1/issues/52), [US-108](https://github.com/applifting-vsecourse/team-1/issues/201)
 - **Zdroj:** [PR #287 (US-108)](https://github.com/applifting-vsecourse/team-1/pull/287); [PR #415, PM 8. 11.](https://github.com/applifting-vsecourse/team-1/pull/415); [PR #418](https://github.com/applifting-vsecourse/team-1/pull/418)
 - **Mění:** [D-044](#d-044)
+- **Změněno v:** [D-403](#d-403)
 - **Poznámka:** Doporučení: schválit; Figma se opraví podle kódu.
 
 <a id="d-155"></a>
@@ -4027,6 +4034,7 @@ _Nic._
 - **Dotčené US:** [#1061](https://github.com/applifting-vsecourse/team-1/issues/1061)
 - **Zdroj:** [rozhodnutí PM 5. 12. 2026, #1061](https://github.com/applifting-vsecourse/team-1/issues/1061#issuecomment-7444788640)
 - **Mění:** [D-044](#d-044)
+- **Změněno v:** [D-403](#d-403)
 
 <a id="d-319"></a>
 
@@ -4999,3 +5007,36 @@ _Nic._
 - **Dotčené US:** [#1529](https://github.com/applifting-vsecourse/team-1/issues/1529)
 - **Zdroj:** [business review 31. 12. 2026, #1529](https://github.com/applifting-vsecourse/team-1/issues/1529)
 - **Mění:** [D-343](#d-343)
+
+<a id="d-403"></a>
+
+### D-403 – Dluh v seznamu přihlášek a součet po odeslání za více účastníků se neukazují
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** přehledy
+- **Datum:** 2027-01-01 · **Rozhodl:** `pm`
+- **Text:** Seznam přihlášek neukazuje výši dluhu, ani ve sloupci na desktopu, ani na kartě na 360 px; ukazuje jen stav úhrady a výše dluhu je v Platbách. Stránka po odeslání přihlášky za více účastníků neukazuje součet k úhradě ani počet plateb; částku a vlastní variabilní symbol má každý účastník zvlášť. Ostatní části D-044, D-154 a D-318 platí dál.
+- **Dotčené US:** [#1543](https://github.com/applifting-vsecourse/team-1/issues/1543)
+- **Zdroj:** [UX pilot, nálezy N04 a N08, rozhodnutí PM 1. 1. 2027, #1543](https://github.com/applifting-vsecourse/team-1/issues/1543)
+- **Mění:** [D-044](#d-044), [D-154](#d-154), [D-318](#d-318)
+
+<a id="d-404"></a>
+
+### D-404 – Splatnost po odeslání přihlášky a v e-mailu o přijetí
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2027-01-02 · **Rozhodl:** `pm`
+- **Text:** Nepotvrzená přihláška v ručním vyhodnocování splatnost na stránce po odeslání ani v e-mailu o přijetí neuvádí. U přihlášky vytvořené organizátorem ji e-mail uvádí stejně jako u veřejné. Při více potvrzených termínech s jednou částkou se ukazuje nejbližší splatnost.
+- **Dotčené US:** [#1547](https://github.com/applifting-vsecourse/team-1/issues/1547)
+- **Zdroj:** [PM rutina 2. 1. 2027, #1547](https://github.com/applifting-vsecourse/team-1/issues/1547)
+
+<a id="d-405"></a>
+
+### D-405 – Auditní log zdravotních údajů organizačního týmu
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** platforma
+- **Datum:** 2027-01-02 · **Rozhodl:** `pm`
+- **Text:** Záznamy zůstávají i po smazání člena týmu, se jménem člena a organizátora. Zobrazení se zapisuje při otevření editoru člena, který má nějaké omezení; seznam členů alergie při načtení nevrací. Souhrn pro kuchyni (zobrazení, tisk, export) se zapisuje u každého člena s omezením ve zvoleném termínu. Záznamy se otevírají ikonou Historie ve sloupci Akce, na mobilu z menu člena; prázdný stav je jako u záznamů přihlášky.
+- **Dotčené US:** [#1396](https://github.com/applifting-vsecourse/team-1/issues/1396)
+- **Zdroj:** [PM rutina 2. 1. 2027, #1396](https://github.com/applifting-vsecourse/team-1/issues/1396)
+- **Dokumentace:** `docs/PROJEKT.md`: ceka, auditní log i pro organizační tým, uchování po smazání člena
+- **Dokumentace:** `docs/LEGAL.md`: ceka, jméno smazaného člena týmu zůstává v auditním logu

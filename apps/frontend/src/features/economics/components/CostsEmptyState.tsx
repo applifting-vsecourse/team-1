@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { EmptyState } from "@/components/molecules/EmptyState"
@@ -18,6 +19,7 @@ export function CostsEmptyState({ onAdd }: { onAdd?: () => void }) {
             className="h-12 w-full"
             onClick={onAdd}
           >
+            <Plus aria-hidden />
             {t("add")}
           </Button>
         ) : undefined

@@ -6,6 +6,7 @@ import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
+import { formatDate } from "@/lib/date"
 
 import { paymentOverviewQueryOptions } from "@/features/event-overview/api/paymentOverview"
 import { PaymentOverviewList } from "@/features/event-overview/components/PaymentOverviewList/PaymentOverviewList"
@@ -50,7 +51,7 @@ export function PaymentsOverviewPage({
   const spreadsheet = usePaymentsSpreadsheetExport(entries)
   const selection = usePaymentReminderSelection(entries)
 
-  if (isPending || error) {
+  if (!data) {
     return (
       <section className="flex flex-col gap-6">
         <Seo title={t("paymentsOverview.title")} />
@@ -93,6 +94,13 @@ export function PaymentsOverviewPage({
           eventId={eventId}
           spreadsheet={spreadsheet}
         />
+        {data.lastStatementUploadedAt ? (
+          <p className="text-right text-sm text-muted-foreground lg:w-full">
+            {t("paymentsOverview.lastStatement", {
+              date: formatDate(data.lastStatementUploadedAt),
+            })}
+          </p>
+        ) : null}
       </div>
       <PaymentTiles
         overview={data}

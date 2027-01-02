@@ -55,6 +55,13 @@ export class BankTransactionsRepository {
     private readonly payments: PaymentsRepository,
   ) {}
 
+  async markStatementUploaded(eventId: string): Promise<void> {
+    await this.prisma.event.update({
+      where: { id: eventId },
+      data: { lastStatementUploadedAt: new Date() },
+    })
+  }
+
   async findMapping(organizationId: string, headerHash: string): Promise<unknown> {
     const row = await this.prisma.bankStatementMapping.findUnique({
       where: { organizationId_headerHash: { organizationId, headerHash } },
@@ -250,7 +257,7 @@ export class BankTransactionsRepository {
    * and then finds it matched; the payment lock of `PaymentsRepository.record` is per application
    * only. The amount and currency are read from the locked row, so a re-import that changed them
    * meanwhile is honoured. Nothing is written when the transaction is not unmatched any more.
-   * @returns "ASSIGNED"; "NOT_ASSIGNABLE" when the locked row is not in whole crowns; "CHANGED" when
+   * @returns The term balance before recording the payment; "NOT_ASSIGNABLE" when the locked row is not in whole crowns; "CHANGED" when
    * its amount is not the confirmed one; null when the transaction is not an unmatched one of this
    * event and organization.
    */
@@ -264,7 +271,7 @@ export class BankTransactionsRepository {
     previousReceiptId: string | null
     /** The amount the organizer saw when confirming. */
     amountCents: number
-  }): Promise<"ASSIGNED" | "NOT_ASSIGNABLE" | "CHANGED" | null> {
+  }): Promise<{ termOwedBeforeCzk: number } | "NOT_ASSIGNABLE" | "CHANGED" | null> {
     return this.prisma.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<
         { amountCents: number; currency: string }[]
@@ -277,7 +284,7 @@ export class BankTransactionsRepository {
       // matching a transaction again after cancellation.
       const receiptId = `bank-manual:${randomUUID()}`
       // The application is locked by recordWithin before the row gets a foreign key to it.
-      await this.payments.recordWithin(tx, {
+      const { termOwedBeforeCzk } = await this.payments.recordWithin(tx, {
         applicationId: input.applicationId,
         organizationId: input.organizationId,
         recordedById: input.recordedById,
@@ -295,7 +302,7 @@ export class BankTransactionsRepository {
           receiptId,
         },
       })
-      return "ASSIGNED"
+      return { termOwedBeforeCzk }
     })
   }
 
@@ -415,7 +422,7 @@ export class BankTransactionsRepository {
     retryOf?: string
     applicationId?: string
     reason: UnmatchedReason
-  }): Promise<boolean> {
+  }): Promise<string | null> {
     const data = {
       ...this.rowData(input),
       status: "UNMATCHED" as const,
@@ -433,16 +440,17 @@ export class BankTransactionsRepository {
         },
         data,
       })
-      return result.count === 1
+      return result.count === 1 ? input.retryOf : null
     }
     try {
-      await this.prisma.bankTransaction.create({
+      const transaction = await this.prisma.bankTransaction.create({
+        select: { id: true },
         data: { ...data, organizationId: input.organizationId, externalId: input.row.externalId },
       })
-      return true
+      return transaction.id
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")
-        return false
+        return null
       throw error
     }
   }

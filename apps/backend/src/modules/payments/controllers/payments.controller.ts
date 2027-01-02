@@ -11,6 +11,7 @@ import {
 } from "@/modules/payments/controllers/dto/payment-reconciliation.dto"
 import { RecordPaymentRequestDto } from "@/modules/payments/controllers/dto/record-payment.request.dto"
 import { RecordRefundRequestDto } from "@/modules/payments/controllers/dto/record-refund.request.dto"
+import { RefundPreviewResponseDto } from "@/modules/payments/controllers/dto/refund-preview.response.dto"
 import { PaymentsService } from "@/modules/payments/services/payments.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
@@ -77,6 +78,21 @@ export class PaymentsController {
   }
 
   @RequiresModule("payments")
+  @Get("refund-preview")
+  @ApiOperation({
+    summary: "What a refund of a term with a kept amount would take from where, without saving it",
+  })
+  @ApiResponse({ status: 200, type: RefundPreviewResponseDto })
+  @ApiResponse({ status: 409, description: "CANCELLATION_FEE_REFUND_EXCEEDS_AVAILABLE" })
+  async previewRefund(
+    @User() user: Identity,
+    @Param("applicationId") id: string,
+    @Query() query: PaymentReconciliationQueryDto,
+  ): Promise<RefundPreviewResponseDto> {
+    return this.payments.previewRefund(user, id, query.amountCzk, query.termId)
+  }
+
+  @RequiresModule("payments")
   @Get("bank-candidates")
   @ApiOperation({ summary: "Find unmatched statement payments for a manual receipt" })
   @ApiResponse({ status: 200, type: PaymentReconciliationResponseDto })
@@ -118,7 +134,8 @@ export class PaymentsController {
   @Post("refunds")
   @HttpCode(204)
   @ApiOperation({
-    summary: "Record money already returned for one term (termId), up to its overpayment",
+    summary:
+      "Record money already returned for one term (termId), up to its overpayment; with fromRetained also the amount kept of it",
   })
   @ApiResponse({ status: 204 })
   async refund(
@@ -133,6 +150,7 @@ export class PaymentsController {
       body.amountCzk,
       body.termId ?? undefined,
       body.fromRetained,
+      { overpaymentCzk: body.expectedOverpaymentCzk, retainedCzk: body.expectedRetainedCzk },
     )
   }
 
@@ -160,6 +178,14 @@ export class PaymentsController {
     @Param("receiptId") receiptId: string,
     @Body() body: CorrectPaymentRequestDto,
   ): Promise<void> {
-    await this.payments.correct(user, id, receiptId, body.requestId, body.amountCzk, body.termId)
+    await this.payments.correct(
+      user,
+      id,
+      receiptId,
+      body.requestId,
+      body.amountCzk,
+      body.termId,
+      body.expectedDueDates,
+    )
   }
 }

@@ -8,8 +8,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import type { IndividualRequest } from "@/features/events/api/individual-requests"
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
 import { IndividualRequestRoom } from "@/features/events/components/IndividualRequestRoom"
-import { participantName } from "@/features/events/components/room-assignment-labels"
 import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
+import { participantName } from "@/features/events/lib/room-assignment-labels"
 
 export function IndividualRequestRow({
   item,

@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { SheetData } from "write-excel-file/browser"
@@ -16,6 +16,7 @@ import { spreadsheetDate } from "@/lib/spreadsheet-date"
 import { PaymentsOverviewPage } from "@/routes/organizer/_app/events/$eventId/-PaymentsOverviewPage"
 
 import { type PaymentOverviewEntry } from "@/features/event-overview/api/paymentOverview"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
 const { writeXlsxFile } = vi.hoisted(() => ({
   writeXlsxFile:
@@ -131,6 +132,7 @@ const paymentApplication = (applicationId: string, owedCzk: number) => ({
   email: "participant@example.com",
   phone: null,
   isEditable: false,
+  nextReminderAttemptInMs: null,
   paymentReminderDisabledAt: null,
   paymentReminderDisabledByName: null,
   bankAccount: "123456789/0000",
@@ -174,7 +176,12 @@ const eventTerms = [
 
 function renderPage(
   visibleEntries = entries,
-  { terms }: { terms: typeof eventTerms | undefined } = { terms: eventTerms },
+  {
+    terms,
+    lastStatementUploadedAt = null,
+  }: { terms: typeof eventTerms | undefined; lastStatementUploadedAt?: string | null } = {
+    terms: eventTerms,
+  },
 ) {
   const overview = () =>
     new Response(
@@ -190,6 +197,8 @@ function renderPage(
         },
         debtorCount: 2,
         overdueCount: 1,
+        lastStatementUploadedAt,
+        nextReminderAttemptInMs: null,
         entries: visibleEntries,
       }),
       {
@@ -197,8 +206,10 @@ function renderPage(
         headers: { "Content-Type": "application/json" },
       },
     )
+  const fetchOverview = vi.fn(overview)
   vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
     const url = new Request(input, init).url
+    if (url.endsWith("/events/e1/payments")) return Promise.resolve(fetchOverview())
     if (url.includes("/payments/preview?")) {
       return Promise.resolve(
         new Response(
@@ -236,14 +247,13 @@ function renderPage(
     routeTree: root.addChildren([page]),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const view = render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
-  return { ...view, router }
+  return { ...view, router, client, fetchOverview }
 }
 
 afterEach(async () => {
@@ -303,6 +313,21 @@ describe("PaymentsOverviewPage", () => {
       ])
     },
   )
+
+  it.each([
+    ["en", "Last statement: 30 Dec 2026"],
+    ["cs", "Poslední výpis: 30. 12. 2026"],
+  ])("shows the day of the last bank statement upload in %s", async (locale, text) => {
+    await i18n.changeLanguage(locale)
+    renderPage(entries, { terms: eventTerms, lastStatementUploadedAt: "2026-12-30T12:00:00Z" })
+    expect(await screen.findByText(text)).toBeVisible()
+  })
+
+  it("shows no statement date until a statement has been uploaded", async () => {
+    renderPage()
+    await screen.findByText("Debt across the event")
+    expect(screen.queryByText(/Last statement/)).not.toBeInTheDocument()
+  })
 
   it("selects only terms that wait for a reminder and sends it after confirming", async () => {
     renderPage()
@@ -429,6 +454,35 @@ describe("PaymentsOverviewPage", () => {
     const dialog = await screen.findByRole("dialog", { name: "Record payment: Adam Dvořák" })
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }))
     await waitFor(() => expect(action).toHaveFocus())
+  })
+
+  it("keeps the draft payment when the overview fails to refresh in the background", async () => {
+    const { client, fetchOverview } = renderPage()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Record payment Adam Dvořák" }))
+    await user.click(await screen.findByRole("radio", { name: "Record another amount" }))
+    const amount = screen.getByRole("textbox", { name: "Amount *" })
+    await user.type(amount, "123")
+
+    const queryKey = overviewKeys.paymentsOf("e1")
+    fetchOverview.mockReturnValueOnce(new Response(null, { status: 503 }))
+    await act(() => client.refetchQueries({ queryKey }))
+    expect(client.getQueryState(queryKey)?.status).toBe("error")
+    await user.type(amount, "4")
+    expect(screen.getByRole("textbox", { name: "Amount *" })).toHaveValue("1234")
+  })
+
+  it("discards previously loaded payments when access is refused", async () => {
+    const { client, fetchOverview } = renderPage()
+    await screen.findByText("Adam Dvořák")
+
+    fetchOverview.mockReturnValueOnce(Response.json({ code: "FORBIDDEN" }, { status: 403 }))
+    const queryKey = overviewKeys.paymentsOf("e1")
+    await act(() => client.refetchQueries({ queryKey }))
+
+    expect(await screen.findByText("Payments could not be loaded")).toBeVisible()
+    expect(client.getQueryData(queryKey)).toBeUndefined()
+    expect(screen.queryByText("Adam Dvořák")).not.toBeInTheDocument()
   })
 
   it("records a payment on the whole application from a row with a debt", async () => {

@@ -28,6 +28,7 @@ export function SectionActions({
   pinnedSecondary,
   menu,
   hasDesktopMenu = false,
+  shouldStackOnMobile = false,
   className,
 }: {
   primary?: ReactNode
@@ -36,14 +37,19 @@ export function SectionActions({
   pinnedSecondary?: ReactNode
   menu?: ReactNode
   hasDesktopMenu?: boolean
+  /** Keep all actions visible in separate rows when the design calls for a vertical toolbar. */
+  shouldStackOnMobile?: boolean
   className?: string
 }) {
   const { t } = useTranslation("common")
-  const hasMenu = Boolean(primary && menu) && (hasDesktopMenu || Boolean(secondary))
+  const hasMenu = Boolean(
+    menu && (shouldStackOnMobile ? hasDesktopMenu : primary && (hasDesktopMenu || secondary)),
+  )
   return (
     <div
       className={cn(
         "flex w-full items-center gap-2 lg:ml-auto lg:w-auto lg:justify-end print:hidden",
+        shouldStackOnMobile && "max-lg:flex-col max-lg:items-stretch",
         className,
       )}
     >
@@ -53,8 +59,11 @@ export function SectionActions({
       {secondary ? (
         <div
           className={cn(
-            "flex items-center gap-2 max-lg:flex-1 max-lg:*:flex-1",
-            hasMenu && "max-lg:hidden",
+            "flex items-center gap-2",
+            shouldStackOnMobile
+              ? "max-lg:flex-col max-lg:items-stretch"
+              : "max-lg:flex-1 max-lg:*:flex-1",
+            hasMenu && !shouldStackOnMobile && "max-lg:hidden",
           )}
         >
           {secondary}
@@ -72,7 +81,11 @@ export function SectionActions({
             <Button
               variant="outline"
               size="icon-lg"
-              className={cn("shrink-0", !hasDesktopMenu && "lg:hidden")}
+              className={cn(
+                "shrink-0",
+                !hasDesktopMenu && "lg:hidden",
+                shouldStackOnMobile && "max-lg:self-end",
+              )}
               aria-label={t("sectionActions.more")}
             >
               <Ellipsis aria-hidden />

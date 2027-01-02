@@ -60,6 +60,32 @@ export class NewTermDto extends TermDto {
   paymentDueOn?: string
 }
 
+const registrationAtDocs = {
+  example: "2027-06-21T09:00",
+  description:
+    "New launch time (Prague), required when the scheduled launch is not before the new start.",
+}
+
+const previousRegistrationAtDocs = {
+  format: "date-time",
+  example: "2027-06-28T07:00:00.000Z",
+  description:
+    "Required with `registrationAt`: the scheduled launch the new time was chosen against. A different one now is 409 REGISTRATION_SCHEDULE_CHANGED.",
+}
+
+/** A single term being added, moved or duplicated. */
+export class TermWithLaunchDto extends NewTermDto {
+  @ApiPropertyOptional(registrationAtDocs)
+  @IsOptional()
+  @IsString()
+  registrationAt?: string
+
+  @ApiPropertyOptional(previousRegistrationAtDocs)
+  @ValidateIf((dto: TermWithLaunchDto) => dto.registrationAt !== undefined)
+  @IsDateString({ strict: true })
+  previousRegistrationAt?: string
+}
+
 export class CancelTermDto {
   @ApiPropertyOptional({ example: "Areál není v srpnovém termínu k dispozici" })
   @IsOptional()
@@ -68,7 +94,7 @@ export class CancelTermDto {
   reason?: string
 }
 
-export class DuplicateTermDto extends NewTermDto {
+export class DuplicateTermDto extends TermWithLaunchDto {
   @ApiPropertyOptional({ default: false })
   @IsOptional()
   @IsBoolean()
@@ -84,6 +110,16 @@ export class TermSeriesDto {
   @ValidateNested({ each: true })
   @Type(() => NewTermDto)
   terms!: NewTermDto[]
+
+  @ApiPropertyOptional(registrationAtDocs)
+  @IsOptional()
+  @IsString()
+  registrationAt?: string
+
+  @ApiPropertyOptional(previousRegistrationAtDocs)
+  @ValidateIf((dto: TermSeriesDto) => dto.registrationAt !== undefined)
+  @IsDateString({ strict: true })
+  previousRegistrationAt?: string
 }
 
 export class BulkTermPriceDto extends TermPriceDto {

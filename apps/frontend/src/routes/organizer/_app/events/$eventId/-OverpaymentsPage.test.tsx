@@ -90,6 +90,7 @@ const paymentApplication = (refundableCzk: number): PaymentApplication => ({
   email: "adam@example.com",
   phone: null,
   isEditable: false,
+  nextReminderAttemptInMs: null,
   paymentReminderDisabledAt: null,
   paymentReminderDisabledByName: null,
   bankAccount: "123456789/0000",
@@ -365,6 +366,47 @@ describe("OverpaymentsPage", () => {
       expect(screen.queryByText("The refund could not be recorded")).not.toBeInTheDocument()
     },
   )
+
+  it("refunds a cancelled term with a kept amount from its row in one refund", async () => {
+    const user = userEvent.setup()
+    const success = vi.spyOn(notify, "success")
+    const application = paymentApplication(1000)
+    application.terms = [{ ...application.terms[0]!, retainedCzk: 2000 }]
+    const bodies: unknown[] = []
+    setup([{ ...first, amountCzk: 1000 }], async (input) => {
+      const request = new Request(input)
+      if (request.method === "POST") {
+        bodies.push(await request.json())
+        return jsonResponse({})
+      }
+      if (request.url.includes("refund-preview")) {
+        return jsonResponse({
+          overpaymentCzk: 1000,
+          retainedCzk: 2000,
+          fromRetainedCzk: 500,
+          overpaymentAfterCzk: 0,
+          retainedAfterCzk: 1500,
+        })
+      }
+      if (request.url.endsWith("/overpayments")) {
+        return jsonResponse(bodies.length ? [] : [{ ...first, amountCzk: 1000 }])
+      }
+      return jsonResponse(application)
+    })
+    const table = await screen.findByRole("table")
+    await user.click(within(table).getByRole("button", { name: "Record refund" }))
+    const dialog = await screen.findByRole("dialog")
+    await user.type(await within(dialog).findByRole("textbox", { name: "Refund *" }), "1500")
+    expect(dialog).toHaveAccessibleName(/Adam Dvořák/)
+    await within(dialog).findByText(/Overpayment: .* → /)
+    await user.click(within(dialog).getByRole("button", { name: "Record refund" }))
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(bodies).toEqual([
+      expect.objectContaining({ amountCzk: 1500, termId: "t1", fromRetained: true }),
+    ])
+    expect(success).toHaveBeenCalledExactlyOnceWith(`Refund recorded: ${formatCzk(1500)}`)
+  })
 
   it("shows the empty view without a refund action", async () => {
     setup([])

@@ -9,6 +9,7 @@ import { participantKeys } from "@/lib/queryKeys"
 import {
   correctionPreviewQueryOptions,
   correctPayment,
+  type CorrectionPreview,
   type Payment,
   type PaymentApplication,
 } from "@/features/event-overview/api/payments"
@@ -47,7 +48,8 @@ export function usePaymentCorrection({
   const isValid = isCorrectionAmount(parsed)
   const targetTermId = termChoice === WHOLE_APPLICATION ? undefined : termChoice
   const mutation = useMutation({
-    mutationFn: () => correctPayment(application.id, payment, requestId, parsed, targetTermId),
+    mutationFn: (preview: CorrectionPreview) =>
+      correctPayment(application.id, payment, requestId, parsed, targetTermId, preview),
     onSuccess: async () => {
       await Promise.all([
         client.invalidateQueries({ queryKey: overviewKeys.all() }),
@@ -65,7 +67,9 @@ export function usePaymentCorrection({
   const error = mutation.error ?? preview.error
   const isPreviewCurrent = isValid && preview.data !== undefined
   const canSave = isPreviewCurrent && !preview.isFetching && !preview.isError
-  const isStale = apiErrorCode(error) === "PAYMENT_RECEIPT_ALREADY_CANCELLED"
+  const isStale =
+    apiErrorCode(error) === "PAYMENT_RECEIPT_ALREADY_CANCELLED" ||
+    apiErrorCode(error) === "PAYMENT_DUE_DATE_CHANGED"
   const isUnchanged = parsed === Math.abs(payment.amountCzk) && termChoice === initialTermChoice
 
   const submit = () => {
@@ -74,8 +78,8 @@ export function usePaymentCorrection({
       setIsInvalid(true)
       return
     }
-    if (isUnchanged || !canSave) return
-    mutation.mutate()
+    if (isUnchanged || !canSave || !preview.data) return
+    mutation.mutate(preview.data)
   }
 
   return {

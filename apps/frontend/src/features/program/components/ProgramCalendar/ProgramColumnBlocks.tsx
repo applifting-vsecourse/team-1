@@ -16,7 +16,7 @@ export function ProgramColumnBlocks({
   onMoveKeyDown,
   highlightedId,
   sourceId,
-  isSaving,
+  movingBlockId,
 }: {
   lanes: ReturnType<typeof calendarLanes<ProgramBlock>>
   line: (minutes: number) => number
@@ -25,7 +25,7 @@ export function ProgramColumnBlocks({
   onMoveKeyDown?: (event: KeyboardEvent<HTMLButtonElement>, block: ProgramBlock) => void
   highlightedId?: string
   sourceId?: string
-  isSaving: boolean
+  movingBlockId?: string
 }) {
   return (
     <>
@@ -38,7 +38,7 @@ export function ProgramColumnBlocks({
           onAction={onAction}
           onMoveKeyDown={onMoveKeyDown}
           isHighlighted={highlightedId === item.block.id}
-          isSaving={isSaving}
+          movingBlockId={movingBlockId}
           isSource={sourceId === item.block.id}
         />
       ))}
@@ -49,6 +49,7 @@ export function ProgramColumnBlocks({
           gridRow={`${line(toMinutes(group.startTime))} / ${line(toMinutes(group.endTime))}`}
           onSelect={onSelect}
           onAction={onAction}
+          movingBlockId={movingBlockId}
           isHighlighted={group.hidden.some(({ id }) => highlightedId === id)}
         />
       ))}

@@ -3,10 +3,10 @@
 // Unit tests (*.spec.ts) are configured in package.json and need no database.
 /** @type {import('jest').Config} */
 module.exports = {
+  preset: './jest-preset.js',
   rootDir: './',
   moduleFileExtensions: ['js', 'json', 'ts', 'tsx'],
   testRegex: '\\.int-spec\\.ts$',
-  transform: { '^.+\\.(t|j)sx?$': 'ts-jest' },
   moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
   testEnvironment: 'node',
   globalSetup: '<rootDir>/src/test/integration/global-setup.ts',
