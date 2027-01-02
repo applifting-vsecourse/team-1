@@ -34,10 +34,7 @@ const bus = {
   capacity: 45,
   exceededBy: 0,
   exceededByNextChoice: 0,
-  absent: [
-    { applicationId: "a3", name: "Tereza Test", reason: "LATE_ARRIVAL", at: "2027-07-12T18:30" },
-    { applicationId: "a4", name: "Nela Test", reason: "NOT_CHOSEN", at: null },
-  ],
+
 }
 const own = {
   id: "own1",
@@ -50,7 +47,6 @@ const own = {
   capacity: null,
   exceededBy: 0,
   exceededByNextChoice: 0,
-  absent: [],
 }
 
 const listing = {
@@ -427,7 +423,7 @@ describe("TransportList", () => {
   it("leaves no empty capacity column on a card without capacity", async () => {
     renderList({
       ...listing,
-      terms: [{ ...listing.terms[0]!, transports: [{ ...bus, capacity: null, absent: [] }] }],
+      terms: [{ ...listing.terms[0]!, transports: [{ ...bus, capacity: null }] }],
     })
 
     await screen.findByText("Autobus z Prahy")

@@ -22,7 +22,7 @@ function subscribeToLayout(onChange: () => void) {
 }
 
 // Figma (Design system v2): Karty spojů · sbalené, nad kapacitu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-121794 (360 px: 28377-125365)
-// Figma (Design system v2): Detail rozbalený · Účastníci a Nepojedou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-123574 (360 px: 28377-126729)
+// Figma (Design system v2): Karta spoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28422-60113 (360 px: 28422-60534)
 // Figma (Design system v2): Menu spoje otevřené · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-124475 (360 px: 28377-127422)
 // Figma (Design system v2): Menu spoje · Vlastní doprava · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-128168
 export function TransportCard({

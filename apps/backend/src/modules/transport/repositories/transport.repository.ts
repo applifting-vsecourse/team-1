@@ -111,17 +111,10 @@ export class TransportRepository {
         _count: { _all: true },
       }),
     ])
-    // Reading every confirmed application is only worth it for a term that has a ride with a capacity.
-    const termIds = terms
-      .filter(({ transports }) => transports.some(({ capacity }) => capacity !== null))
-      .map(({ id }) => id)
-    const stays =
-      termIds.length === 0 ? [] : await this.termStays({ eventId, organizationId }, termIds, false)
     const chosenBy = new Map(chosen.map((row) => [row.transportId, row._count._all]))
     return {
       eventName: event.name,
       terms: terms.map((term) => {
-        const inTerm = stays.filter((stay) => stay.termId === term.id)
         const exceededBy = (capacity: number | null, taken: number) =>
           exceededInTerm(capacity, taken, term.endsOn, today)
         return {
@@ -133,7 +126,6 @@ export class TransportRepository {
               capacity: transport.capacity,
               exceededBy: exceededBy(transport.capacity, participantsCount),
               exceededByNextChoice: exceededBy(transport.capacity, participantsCount + 1),
-              absent: absentFromRide(transport, inTerm, term, today),
               participantsCount,
             }
           }),
@@ -148,24 +140,22 @@ export class TransportRepository {
    */
   private async termStays(
     { eventId, organizationId }: Scope,
-    termIds: string[],
-    withPhone: boolean,
-  ): Promise<(TermStay & { termId: string })[]> {
+    termId: string,
+  ): Promise<TermStay[]> {
     const rows = await this.prisma.applicationTerm.findMany({
       where: {
         organizationId,
-        termId: { in: termIds },
+        termId,
         term: { eventId, ...activeTerm },
         application: { eventId, organizationId },
         status: { in: ["CONFIRMED", "ARCHIVED"] },
       },
       select: {
-        termId: true,
         applicationId: true,
         status: true,
         lateArrivalAt: true,
         earlyDepartureAt: true,
-        application: { select: { firstName: true, lastName: true, phone: withPhone } },
+        application: { select: { firstName: true, lastName: true, phone: true } },
         transport: { select: { kind: true } },
       },
     })
@@ -415,7 +405,7 @@ export class TransportRepository {
     const today = todayInPrague(new Date())
     // Only the printed list has the people who will not be on the ride; the page does not show them.
     const stays = forPrint
-      ? await this.termStays({ eventId, organizationId }, [transport.termId], true)
+      ? await this.termStays({ eventId, organizationId }, transport.termId)
       : []
     const rows = await this.prisma.applicationTerm.findMany({
       where: {
