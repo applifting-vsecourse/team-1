@@ -284,10 +284,11 @@ describe("RoomsOverview (US-36)", () => {
     const family = within(await roomCard("Family room"))
     const preview = family.getByRole("button", { name: "Beds · Family room · Pavel Adamec +1" })
     expect(preview).toHaveAccessibleDescription("Man")
-    expect(within(preview).getByRole("img", { name: "Man" })).toHaveAttribute("title", "Man")
+    expect(within(preview).getByRole("img", { name: "Man" })).toBeVisible()
+    expect(within(preview).queryByRole("button")).not.toBeInTheDocument()
     await user.click(preview)
-    expect(family.getByRole("img", { name: "Woman" })).toHaveAttribute("title", "Woman")
-    expect(family.getByRole("img", { name: "Man" })).toHaveAttribute("src", "/room-male.svg")
+    expect(family.getByRole("img", { name: "Woman" })).toBeVisible()
+    expect(family.getByRole("img", { name: "Man" })).toHaveAttribute("stroke", "currentColor")
     expect(family.getByText("Petra Rodinná")).toBeInTheDocument()
     expect(family.getByText("Pavel Adamec")).toBeInTheDocument()
     expect(family.getByText("2 / 4")).toBeInTheDocument()
@@ -354,14 +355,36 @@ describe("RoomsOverview (US-36)", () => {
     }
   })
 
+  it("returns focus to the lock after Escape without reopening its tooltip", async () => {
+    data.rooms[0]!.name = "A"
+    data.rooms[0]!.isLocked = true
+    const user = renderOverview()
+    const lock = await screen.findByRole("button", { name: "Room A is locked" })
+    await user.click(lock)
+    expect(await screen.findByRole("dialog", { name: "Room A is locked" })).toBeVisible()
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(lock).toHaveFocus())
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+  })
+
   it("tells the shared rooms from the gendered ones", async () => {
     data.rooms = [room("r1", "Room A", 3, [], 0, null), room("r2", "Room B", 3, [], 0, "MALE")]
     renderOverview()
     expect(within(await roomCard("Room A")).getByText("Mixed")).toBeInTheDocument()
-    expect(within(await roomCard("Room B")).getByRole("img", { name: "Men's" })).toHaveAttribute(
-      "title",
-      "Men's",
+    const icon = within(await roomCard("Room B")).getByRole("button", { name: "Men's" })
+    expect(within(icon).getByRole("img", { name: "Men's" })).toHaveAttribute(
+      "stroke",
+      "currentColor",
     )
+    const user = userEvent.setup()
+    await user.click(icon)
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Men's")
+    await user.keyboard("{Escape}")
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+    await user.tab({ shift: true })
+    await user.tab()
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Men's")
   })
 
   it("keeps a team member's preview without a participant gender icon", async () => {

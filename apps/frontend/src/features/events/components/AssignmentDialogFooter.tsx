@@ -134,6 +134,10 @@ export function AssignmentDialogFooter({
           size="lg"
           className={isMove ? undefined : "max-sm:flex-1 sm:w-55"}
           disabled={isPending || !selected || isLoadingOptions}
+          onClick={(event) => {
+            // The same submit button advances to step two and then saves the move.
+            if (onBack && event.detail > 1) event.preventDefault()
+          }}
         >
           {t(
             isRoomStep || isExtraBedNeeded || lockNote

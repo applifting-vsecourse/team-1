@@ -4,10 +4,16 @@ import type { Gender } from "@/features/events/lib/room-assignment-labels"
 
 export function ParticipantGenderIcon({ gender }: { gender: Gender }) {
   const { genderLabel } = useAssignmentLabels()
+  const label = genderLabel(gender)
   return (
-    <GenderIcon
-      gender={gender}
-      label={genderLabel(gender)}
-    />
+    <span
+      className="shrink-0"
+      title={label}
+    >
+      <GenderIcon
+        gender={gender}
+        label={label}
+      />
+    </span>
   )
 }

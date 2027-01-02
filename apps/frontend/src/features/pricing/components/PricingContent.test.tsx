@@ -24,6 +24,7 @@ describe("PricingContent", () => {
     expect(
       trial.compareDocumentPosition(screen.getByText("CZK 80")) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
+    expect(screen.getByText("Total for all four modules, excluding VAT.")).toBeVisible()
     expect(screen.getByText("CZK 0")).toBeInTheDocument()
     expect(screen.getByText("All four modules")).toBeInTheDocument()
     expect(screen.getByText(/Prices exclude VAT./)).toBeInTheDocument()

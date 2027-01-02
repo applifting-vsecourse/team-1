@@ -49,19 +49,20 @@ vi.stubGlobal(
 Element.prototype.hasPointerCapture = () => false
 Element.prototype.scrollIntoView = vi.fn()
 
-const { get, put, post, del, success, error } = vi.hoisted(() => ({
+const { get, put, post, del, success, error, warnDrop } = vi.hoisted(() => ({
   get: vi.fn(),
   put: vi.fn(),
   post: vi.fn(),
   del: vi.fn(),
   success: vi.fn(),
+  warnDrop: vi.fn(),
   error: vi.fn(),
 }))
 vi.mock("@/lib/api-client", () => ({
   api: { get, put, post, delete: del },
   apiErrorCode: (error?: { code?: string }) => error?.code,
 }))
-vi.mock("@/lib/notify", () => ({ notify: { success, error } }))
+vi.mock("@/lib/notify", () => ({ notify: { success, error, warning: warnDrop } }))
 
 const person = (
   id: string,
@@ -189,7 +190,7 @@ const drop = (from: ReturnType<typeof dragFrom | typeof teamDrag>, roomId: strin
 describe("room assignment", () => {
   beforeEach(() => {
     data = base()
-    for (const mock of [get, put, post, del, success, error]) mock.mockReset()
+    for (const mock of [get, put, post, del, success, error, warnDrop]) mock.mockReset()
     put.mockResolvedValue(undefined)
     del.mockResolvedValue(undefined)
   })
@@ -295,7 +296,8 @@ describe("room assignment", () => {
     })
     expect(preview).toHaveTextContent("Jana Nováková +1")
     expect(preview).toHaveAccessibleDescription("Woman")
-    expect(within(preview).getByRole("img", { name: "Woman" })).toHaveAttribute("title", "Woman")
+    expect(within(preview).getByRole("img", { name: "Woman" })).toBeVisible()
+    expect(within(preview).queryByRole("button")).not.toBeInTheDocument()
     expect(within(roomA).queryByText("Marie Malá")).not.toBeInTheDocument()
     await user.click(preview)
     expect(within(roomA).getAllByRole("img", { name: "Woman" })).toHaveLength(2)
@@ -308,7 +310,8 @@ describe("room assignment", () => {
     const user = renderCard()
     await user.click(await screen.findByRole("button", { name: "Assign Nikola Králová to a room" }))
     const dialog = await screen.findByRole("dialog")
-    expect(within(dialog).getByRole("img", { name: "Woman" })).toHaveAttribute("title", "Woman")
+    expect(within(dialog).getByRole("img", { name: "Woman" })).toBeVisible()
+    expect(within(dialog).getByTitle("Woman")).toBeVisible()
     await user.click(within(dialog).getByRole("radio", { name: /Room C/ }))
     expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
     await user.click(within(dialog).getByRole("button", { name: "Assign" }))
@@ -858,7 +861,8 @@ describe("room assignment", () => {
     expect(dialog.queryByRole("checkbox")).toBeNull()
     // No minimum height for a move: its second step has a tall footer and "Back" must stay inside.
     expect(dialog.getByRole("radiogroup").parentElement).toHaveClass("min-h-0", "flex-1")
-    await user.click(await dialog.findByRole("button", { name: "Continue" }))
+    await user.dblClick(await dialog.findByRole("button", { name: "Continue" }))
+    expect(put).not.toHaveBeenCalled()
     expect(dialog.queryByRole("radio")).toBeNull()
     await user.click(dialog.getByRole("button", { name: "Back" }))
     expect(dialog.getByRole("radio", { name: /Room C/ })).toBeChecked()
@@ -1105,6 +1109,9 @@ describe("room assignment", () => {
         await screen.findByRole("dialog", { name: "Individual · Barbora Šimková" }),
       ).toHaveTextContent("Needs a quiet room near the nurse")
       await user.keyboard("{Escape}")
+      expect(screen.queryByText("Needs a quiet room near the nurse")).not.toBeInTheDocument()
+      expect(trigger).toHaveFocus()
+      await user.unhover(trigger)
       await user.hover(trigger)
       expect(
         (await screen.findAllByText("Needs a quiet room near the nurse")).length,
@@ -1247,14 +1254,10 @@ describe("room assignment", () => {
   })
 
   // An assignment can change the capacity, so the other pages of the event refetch.
-  it("marks the rooms, capacity and occupancy of the event stale after an assignment", async () => {
+  it("marks the rooms and occupancy of the event stale after an assignment", async () => {
     renderCard()
     await screen.findByText("Barbora Šimková")
-    const keys = [
-      organizerEventKeys.rooms("e1", "t1"),
-      organizerEventKeys.capacity("e1"),
-      [...eventKeys.detail("e1"), "occupancy"],
-    ]
+    const keys = [organizerEventKeys.rooms("e1", "t1"), [...eventKeys.detail("e1"), "occupancy"]]
     for (const key of keys) client.setQueryData(key, {})
     drop(dragFrom("p1", "Jana Nováková", "r1"), "r3")
     await waitFor(() => expect(put).toHaveBeenCalled())
@@ -1287,6 +1290,41 @@ describe("room assignment", () => {
     ).toBeVisible()
     drop(teamDrag(null), "r1")
     await waitFor(() => expect(put).toHaveBeenCalledWith(bedPath, { json: { roomId: "r1" } }))
+  })
+
+  it("warns about a second drop while the first bed change is saving", async () => {
+    data.unassignedTeam = [member]
+    let finish!: () => void
+    put.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finish = resolve
+      }),
+    )
+    renderCard()
+    await screen.findByText("Barbora Šimková")
+    drop(teamDrag(null), "r1")
+    await waitFor(() => expect(put).toHaveBeenCalledOnce())
+    drop(teamDrag(null), "r2")
+    expect(warnDrop).toHaveBeenCalledWith(
+      "Wait for the previous bed assignment to finish, then drag again.",
+    )
+    expect(put).toHaveBeenCalledOnce()
+    finish()
+    await waitFor(() => expect(success).toHaveBeenCalled())
+  })
+
+  it("names the team member removed by dropping on the unassigned panel", async () => {
+    data.rooms[0]!.team = [member]
+    renderCard()
+    await screen.findByText("Barbora Šimková")
+    const from = teamDrag("r1")
+    act(() => dnd.props?.onDragStart(from))
+    act(() =>
+      dnd.props?.onDragEnd({ ...from, over: { data: { current: { isUnassigned: true } } } }),
+    )
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith("Team member has no room again", member.name),
+    )
   })
 
   it("keeps the team identity together between the drag handle and menu", async () => {

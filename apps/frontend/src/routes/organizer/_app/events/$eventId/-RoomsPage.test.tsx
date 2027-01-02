@@ -413,7 +413,11 @@ describe("accommodation by term", () => {
     expect(within(table).queryByText(/Shared room/)).not.toBeInTheDocument()
     expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms")
     expect(within(table).getByText("Gendered room")).toBeInTheDocument()
-    expect(within(table).getByRole("img", { name: "Women's" })).toHaveAttribute("title", "Women's")
+    const icon = within(table).getByRole("button", { name: "Women's" })
+    expect(within(icon).getByRole("img", { name: "Women's" })).toHaveAttribute(
+      "stroke",
+      "currentColor",
+    )
     expect(within(table).getByText("5000 beds + 2 extra beds")).toBeInTheDocument()
   })
 
