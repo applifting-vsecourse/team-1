@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
-import { formatDate } from "@/lib/date"
+import { formatDateInAppZone } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { termTitle } from "@/lib/term-label"
 
@@ -25,7 +25,7 @@ export function PaymentTodoRow({
       title={title}
       description={[
         task.terms.map(termTitle).join(t("detail.tasks.and")),
-        task.deadline ? t("list.dueOn", { date: formatDate(task.deadline) }) : null,
+        task.deadline ? t("list.dueOn", { date: formatDateInAppZone(task.deadline) }) : null,
       ]
         .filter(Boolean)
         .join(" · ")}

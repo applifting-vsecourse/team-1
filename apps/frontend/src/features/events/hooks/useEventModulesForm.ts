@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type RefObject } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
@@ -14,7 +14,11 @@ import { eventKeys } from "@/lib/queryKeys"
 import { eventFeePreviewQueryOptions } from "@/features/events/api/event-fee"
 import { setEventModules, type OrganizerEvent } from "@/features/events/api/events"
 
-export function useEventModulesForm(event: OrganizerEvent, enable?: EventModule) {
+export function useEventModulesForm(
+  event: OrganizerEvent,
+  enable?: EventModule,
+  trigger?: RefObject<HTMLButtonElement | null>,
+) {
   const { t } = useTranslation("events")
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState(enable ? { ...event.modules, [enable]: true } : event.modules)
@@ -32,14 +36,22 @@ export function useEventModulesForm(event: OrganizerEvent, enable?: EventModule)
   })
   const save = useMutation({
     mutationFn: () => setEventModules(event.id, selected),
-    onSuccess: async (updated) => {
+    // The enabled link replaces the menu button, but its list item survives the refresh.
+    onMutate: () => trigger?.current?.closest("li"),
+    onError: () => {
+      // Closing the mobile sheet unmounts the inline error before the request settles.
+      if (trigger && !trigger.current) notify.error(t("modules.saveFailed"))
+    },
+    onSuccess: async (updated, _variables, item) => {
       setIsConfirming(false)
       setDraft(updated.modules)
       notify.success(t("modules.saved"))
+      queryClient.setQueryData(eventKeys.detail(event.id), updated)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: eventKeys.detail(event.id) }),
         queryClient.invalidateQueries({ queryKey: eventKeys.all() }),
       ])
+      item?.querySelector("a")?.focus()
     },
   })
 

@@ -1,4 +1,5 @@
 import type { ApplicationChangeProps } from "@/core/email/templates/application-change"
+import { buildPaymentDetails } from "@/modules/applications/domain/payment-details"
 import {
   buildChangeProps,
   buildConfirmationApplications,
@@ -429,8 +430,16 @@ describe("buildSubmissionConfirmation", () => {
     name: "Letní kemp",
     organizationName: "Alpine Collective",
     bankAccount: "2900123456/2010",
+    paymentPeriod: { days: 14, changes: [] },
     terms: [
-      { id: "t1", name: "1. týden", startsOn: "2027-07-04", endsOn: "2027-07-10", number: 3 },
+      {
+        id: "t1",
+        name: "1. týden",
+        startsOn: new Date("2027-07-04"),
+        endsOn: new Date("2027-07-10"),
+        number: 3,
+        fixedPaymentDate: { paymentDueOn: null, paymentDateChanges: [] },
+      },
     ],
   }
   const input = {
@@ -446,6 +455,7 @@ describe("buildSubmissionConfirmation", () => {
         accessToken: "tok",
         firstName: "Eva",
         terms: [{ termId: "t1", status: "CONFIRMED" as const, priceCzk: 4500 }],
+        submittedAt: new Date("2027-01-01T10:00:00Z"),
       },
     ],
   }
@@ -464,9 +474,104 @@ describe("buildSubmissionConfirmation", () => {
     })
   })
 
+  it("gives a confirmed term the due date of the payment period, as the account shows it", () => {
+    const [application] = buildSubmissionConfirmation(input).applications
+
+    expect(application.terms[0].paymentDeadline).toBe(
+      buildPaymentDetails(
+        7,
+        "x",
+        [
+          {
+            termId: "t1",
+            termNumber: 3,
+            startsOn: new Date("2027-07-04T00:00:00Z"),
+            status: "CONFIRMED",
+            priceCzk: 4500,
+            payments: [],
+            confirmedAt: new Date("2027-01-01T10:00:00Z"),
+          },
+        ],
+        { days: 14, changes: [] },
+      )?.terms[0].paymentDeadline?.toISOString(),
+    )
+    expect(application.terms[0].paymentDeadline).toBe("2027-01-15T10:00:00.000Z")
+  })
+
+  it("gives a waitlisted term no due date", () => {
+    const [application] = buildSubmissionConfirmation({
+      ...input,
+      saved: [
+        {
+          ...input.saved[0],
+          terms: [{ termId: "t1", status: "WAITLISTED" as const, priceCzk: 4500 }],
+        },
+      ],
+    }).applications
+
+    expect(application.terms[0].paymentDeadline).toBeNull()
+  })
+
   it("fails on a term the event does not have rather than invent a variable symbol", () => {
     expect(() => buildSubmissionConfirmation({ ...input, event: { ...event, terms: [] } })).toThrow(
       "Term t1 is missing",
     )
+  })
+})
+
+describe("buildConfirmationApplications: due date", () => {
+  const confirmation = (
+    terms: SubmittedApplication["terms"],
+    locale: "cs" | "en",
+  ): Parameters<typeof buildConfirmationApplications>[0] => ({
+    email: "a@example.com",
+    locale,
+    eventName: "Kemp",
+    organizationName: "Alpine Collective",
+    bankAccount: "2900123456/2010",
+    mustSetPassword: false,
+    applications: [{ ...application, terms }],
+  })
+  const confirmed = (termNumber: number, paymentDeadline: string | null) => ({
+    name: `${termNumber}. týden`,
+    termNumber,
+    status: "CONFIRMED" as const,
+    priceCzk: 4500,
+    paymentDeadline,
+  })
+
+  it("prints the due date in the language of the application", () => {
+    const terms = [confirmed(1, "2027-01-10T10:00:00.000Z")]
+    const [cs] = buildConfirmationApplications(confirmation(terms, "cs"), "https://app")
+    const [en] = buildConfirmationApplications(confirmation(terms, "en"), "https://app")
+
+    expect(cs.payment?.dueDate).toBe("10. 1. 2027")
+    expect(en.payment?.dueDate).toBe("10 Jan 2027")
+  })
+
+  it("names the nearest due date when several terms are owed", () => {
+    const [built] = buildConfirmationApplications(
+      confirmation(
+        [confirmed(1, "2027-02-01T10:00:00.000Z"), confirmed(2, "2027-01-10T10:00:00.000Z")],
+        "cs",
+      ),
+      "https://app",
+    )
+
+    expect(built.payment?.dueDate).toBe("10. 1. 2027")
+  })
+
+  it("has no due date for a waitlisted term or an application without an amount", () => {
+    const [waitlisted] = buildConfirmationApplications(
+      confirmation([{ ...confirmed(1, null), status: "WAITLISTED" }], "cs"),
+      "https://app",
+    )
+    const [settled] = buildConfirmationApplications(
+      confirmation([{ ...confirmed(1, null), owedCzk: 0 }], "cs"),
+      "https://app",
+    )
+
+    expect(waitlisted.payment).toBeNull()
+    expect(settled.payment).toBeNull()
   })
 })

@@ -395,6 +395,258 @@ describe("organizing team (integration)", () => {
       assigned.rooms.find(({ id }) => id === femaleRoomId)!.team.map(({ name }) => name),
     ).toEqual(["Jana Nováková"])
   })
+
+  describe("access log of the meal restrictions", () => {
+    const ALLERGIES = "Ořechy, laktóza"
+    const logOf = (memberId: string) =>
+      prisma.healthAccessLog.findMany({
+        where: { teamMemberId: memberId },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      })
+    const kindsOf = async (memberId: string) =>
+      (await logOf(memberId)).map((row) => `${row.kind}:${row.subject}`)
+    const logPage = (memberId: string, session = cookie) =>
+      fetch(api(`/organizer/team-members/${memberId}/health-access-log`), {
+        headers: { Cookie: session },
+      })
+
+    const readMeals = async (id: string) => {
+      const response = await request(`/team/${id}/meals`)
+      expect(response.status).toBe(200)
+      return (await response.json()) as {
+        mealOptionIds: string[]
+        allergies: string | null
+        version: string
+      }
+    }
+
+    it("records entering and changing the restrictions at the member, never the data", async () => {
+      const applicationRecords = await prisma.healthAccessLog.count()
+      const created = await addMember({ allergies: ALLERGIES })
+      expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS"])
+
+      const sameAgain = await request(
+        `/team/${created.id}`,
+        "PATCH",
+        member({ allergies: ALLERGIES }),
+      )
+      expect(sameAgain.status).toBe(200)
+      expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS"])
+
+      const { version } = await readMeals(created.id)
+      await request(
+        `/team/${created.id}`,
+        "PATCH",
+        member({ allergies: "Celer", mealsVersion: version }),
+      )
+      expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS", "VIEWED:MEALS", "CHANGED:MEALS"])
+
+      const rows = await logOf(created.id)
+      expect(rows.every((row) => row.applicationId === null)).toBe(true)
+      expect(JSON.stringify(rows)).not.toMatch(/Ořechy|laktóza|Celer/)
+      expect(await prisma.healthAccessLog.count()).toBe(applicationRecords + 3)
+    })
+
+    it("keeps the stored restrictions when an edit comes from a client that never read them", async () => {
+      const created = await addMember({ allergies: ALLERGIES })
+      // An older client sends empty fields even when editing only the phone number.
+      const response = await request(
+        `/team/${created.id}`,
+        "PATCH",
+        member({ phone: "+420 777 000 111", allergies: "", mealOptionIds: [] }),
+      )
+      expect(response.status).toBe(200)
+      expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS"])
+      const stored = await prisma.teamMember.findUniqueOrThrow({ where: { id: created.id } })
+      expect(stored).toMatchObject({ allergies: ALLERGIES, phone: "+420 777 000 111" })
+
+      const contactOnly = await request(
+        `/team/${created.id}`,
+        "PATCH",
+        member({ phone: "777", mealsVersion: null }),
+      )
+      expect(contactOnly.status).toBe(200)
+      expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS"])
+      const { version } = await readMeals(created.id)
+      const cleared = await request(
+        `/team/${created.id}`,
+        "PATCH",
+        member({ allergies: "", mealsVersion: version }),
+      )
+      expect(cleared.status).toBe(200)
+      expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS", "VIEWED:MEALS", "CHANGED:MEALS"])
+      expect(
+        (await prisma.teamMember.findUniqueOrThrow({ where: { id: created.id } })).allergies,
+      ).toBeNull()
+    })
+
+    it("does not overwrite restrictions entered or changed after the editor's last read", async () => {
+      const { id } = await addMember()
+      const save = (allergies: string, mealsVersion: string | null) =>
+        request(`/team/${id}`, "PATCH", member({ allergies, mealsVersion }))
+      expect((await save(ALLERGIES, null)).status).toBe(200)
+      expect((await save("Celer", null)).status).toBe(409)
+      const { version } = await readMeals(id)
+      expect((await save("Celer", version)).status).toBe(200)
+      const stale = await save("", version)
+      expect(stale.status).toBe(409)
+      expect(await stale.json()).toMatchObject({ code: "TEAM_MEMBER_CHANGED" })
+      expect(await kindsOf(id)).toEqual(["ENTERED:MEALS", "VIEWED:MEALS", "CHANGED:MEALS"])
+      expect((await readMeals(id)).allergies).toBe("Celer")
+    })
+
+    it("records a change at the members who lose a withdrawn meal option", async () => {
+      const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId } })
+      const option = await prisma.mealOption.create({
+        data: { organizationId: event.organizationId, eventId, name: "Test option", position: 99 },
+      })
+      const created = await addMember({ mealOptionIds: [option.id] })
+      const { version } = await readMeals(created.id)
+      const other = await addMember({ name: "Petr Jiný", email: "petr@example.cz" })
+      const original = await prisma.mealOption.findMany({
+        where: { eventId, id: { not: option.id } },
+        orderBy: { position: "asc" },
+        select: { id: true, name: true },
+      })
+      const response = await fetch(api(`/organizer/events/${eventId}/meals/options`), {
+        method: "PUT",
+        headers: { Cookie: cookie, "Content-Type": "application/json" },
+        body: JSON.stringify({ options: original }),
+      })
+      expect(response.status).toBe(200)
+      const stale = await request(
+        `/team/${created.id}`,
+        "PATCH",
+        member({ allergies: "Celer", mealsVersion: version }),
+      )
+      expect(stale.status).toBe(409)
+      expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS", "VIEWED:MEALS", "CHANGED:MEALS"])
+      expect(await logOf(other.id)).toEqual([])
+    })
+
+    it("records nothing for a member without restrictions", async () => {
+      const created = await addMember()
+      await request(`/team/${created.id}`, "PATCH", member({ name: "Jana Nová" }))
+      expect(await logOf(created.id)).toEqual([])
+      const response = await request(`/team/${created.id}/meals`)
+      expect(response.status).toBe(200)
+      expect(await logOf(created.id)).toEqual([])
+    })
+
+    it("keeps the restrictions out of the list and records the viewing when they are read", async () => {
+      const created = await addMember({ allergies: ALLERGIES })
+      const listed = (await team()).members.find(({ id }) => id === created.id)!
+      expect(listed).toMatchObject({ hasMealRestriction: true })
+      expect(listed).not.toHaveProperty("allergies")
+      expect(listed).not.toHaveProperty("mealOptionIds")
+      expect(listed).not.toHaveProperty("updatedAt")
+
+      const response = await request(`/team/${created.id}/meals`)
+      expect(response.headers.get("cache-control")).toBe("private, no-store")
+      expect(await response.json()).toEqual({
+        mealOptionIds: [],
+        allergies: ALLERGIES,
+        version: expect.any(String),
+      })
+      expect(await kindsOf(created.id)).toEqual(["ENTERED:MEALS", "VIEWED:MEALS"])
+
+      const foreign = await signIn("organizator2@example.com", "password2")
+      expect((await request(`/team/${created.id}/meals`, "GET", undefined, foreign)).status).toBe(
+        403,
+      )
+      expect(await kindsOf(created.id)).toHaveLength(2)
+    })
+
+    it("records the kitchen summary, its printing and export at each member it names", async () => {
+      const named = await addMember({ allergies: ALLERGIES })
+      const quiet = await addMember({ name: "Petr Klidný", email: "petr@example.cz" })
+      const summary = await fetch(
+        api(`/organizer/events/${eventId}/meals/summary?termId=${termIds[0]}`),
+        { headers: { Cookie: cookie } },
+      )
+      const terms = (await summary.json()) as {
+        termId: string
+        snapshotProof: string | null
+        allergies: { applicationId: string }[]
+        specialRequests: { applicationId: string }[]
+        team: { id: string }[]
+      }[]
+      const term = terms.find(({ termId }) => termId === termIds[0])!
+      expect(term.team.map(({ id }) => id)).toEqual([named.id])
+      expect(await kindsOf(named.id)).toEqual(["ENTERED:MEALS", "VIEWED:KITCHEN_SUMMARY"])
+      expect(await logOf(quiet.id)).toEqual([])
+
+      const body = {
+        termId: term.termId,
+        snapshotProof: term.snapshotProof,
+        applicationIds: [
+          ...new Set([...term.allergies, ...term.specialRequests].map((a) => a.applicationId)),
+        ],
+        teamMemberIds: [named.id],
+      }
+      const print = (extra: object = {}, session = cookie) =>
+        fetch(api(`/organizer/events/${eventId}/meals/summary/access`), {
+          method: "POST",
+          headers: { Cookie: session, "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "PRINT", ...body, ...extra }),
+        })
+      expect((await print()).status).toBe(204)
+      expect((await print({ action: "EXPORT" })).status).toBe(204)
+      expect(await kindsOf(named.id)).toEqual([
+        "ENTERED:MEALS",
+        "VIEWED:KITCHEN_SUMMARY",
+        "PRINTED:KITCHEN_SUMMARY",
+        "EXPORTED:KITCHEN_SUMMARY",
+      ])
+      // A member that was not in the issued summary cannot be added to the record.
+      expect((await print({ teamMemberIds: [named.id, quiet.id] })).status).toBe(403)
+      expect(await kindsOf(quiet.id)).toEqual([])
+    })
+
+    it("lists the records of a member newest first, for the organizers of its organization only", async () => {
+      const created = await addMember({ allergies: ALLERGIES })
+      const { version } = await readMeals(created.id)
+      await request(
+        `/team/${created.id}`,
+        "PATCH",
+        member({ allergies: "Celer", mealsVersion: version }),
+      )
+
+      const response = await logPage(created.id)
+      expect(response.status).toBe(200)
+      const page = (await response.json()) as {
+        total: number
+        items: { kind: string; subject: string; author: string }[]
+      }
+      expect(page.total).toBe(3)
+      expect(page.items.map(({ kind }) => kind)).toEqual(["CHANGED", "VIEWED", "ENTERED"])
+      expect(JSON.stringify(page)).not.toMatch(/Ořechy|Celer/)
+
+      expect((await logPage(created.id, "")).status).toBe(401)
+      const foreign = await signIn("organizator2@example.com", "password2")
+      const forbidden = await logPage(created.id, foreign)
+      const missing = await logPage("missing")
+      expect(forbidden.status).toBe(403)
+      expect(missing.status).toBe(403)
+      expect(await missing.json()).toEqual(await forbidden.json())
+      const participant = await signIn("ucastnik@example.com", "password4")
+      expect((await logPage(created.id, participant)).status).toBe(403)
+    })
+
+    it("keeps the records, with the member's name, after the member is removed (D-405)", async () => {
+      const created = await addMember({ allergies: ALLERGIES })
+      expect(await logOf(created.id)).toHaveLength(1)
+      expect((await request(`/team/${created.id}`, "DELETE", {})).status).toBe(204)
+      expect(await logOf(created.id)).toEqual([])
+      const kept = await prisma.healthAccessLog.findMany({
+        where: { teamMemberName: created.name, teamMemberId: null },
+      })
+      expect(kept.map((row) => `${row.kind}:${row.subject}`)).toEqual(["ENTERED:MEALS"])
+      expect(kept[0]!.actorName).toBeTruthy()
+      expect(JSON.stringify(kept)).not.toContain("Ořechy")
+      expect((await logPage(created.id)).status).toBe(403)
+    })
+  })
 })
 
 describe("organizing team in the automatic evaluation (integration)", () => {

@@ -82,7 +82,6 @@ export function RoomsManager({
           roomId={groupSource.id}
           roomName={groupSource.name}
           roomSummary={`${groupSource.name} · ${roomType(groupSource)} · ${occupiedBeds(groupSource)} / ${groupSource.beds}`}
-          sourceTerm={term}
           onClose={closeGroup}
           onCloseAutoFocus={dialogs.restoreFocus}
         />

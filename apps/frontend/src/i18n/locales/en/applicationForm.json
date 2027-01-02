@@ -37,6 +37,7 @@
     "summary": {
       "amountDue": "Amount due",
       "bankAccount": "Bank account",
+      "deadline": "Due date",
       "participant": "Participant",
       "participantValue": "{{name}} · application no. {{code}}",
       "qr": "QR payment",

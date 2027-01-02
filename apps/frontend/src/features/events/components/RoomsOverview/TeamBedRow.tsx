@@ -27,7 +27,7 @@ export function TeamBedRow({
   return (
     <li
       ref={setNodeRef}
-      className={cn(rowClass, "max-md:gap-2 max-md:px-2", isDragging && "opacity-40")}
+      className={cn(rowClass, isDragging && "opacity-40")}
     >
       <span
         aria-hidden

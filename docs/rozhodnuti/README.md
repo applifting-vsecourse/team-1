@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**388 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**389 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -128,6 +128,7 @@ _Nic._
 | [D-401](#d-401) | Zálohuje se staging a kdy se zavře ticket záloh | 2026-12-31 | mění [D-350](#d-350), mění [D-398](#d-398) |
 | [D-402](#d-402) | Zapnutí modulu se vždy potvrzuje dialogem s cenou | 2026-12-31 | mění [D-343](#d-343) |
 | [D-403](#d-403) | Dluh v seznamu přihlášek a součet po odeslání za více účastníků se neukazují | 2027-01-01 | mění [D-044](#d-044), mění [D-154](#d-154), mění [D-318](#d-318) |
+| [D-406](#d-406) | Odebrání seznamu „Nejedou tímto spojem“ z karty spoje | 2026-12-21 | mění [D-327](#d-327) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -244,6 +245,7 @@ _Nic._
 | --- | --- | --- | --- | --- |
 | [D-397](#d-397) | Požadované dokumenty: po kom se chtějí a co jde smazat | 2026-12-30 | `pm` | produkt |
 | [D-394](#d-394) | Požadované dokumenty akce: tištěné i nahrané online | 2026-12-30 | `pm` | produkt |
+| [D-406](#d-406) | Odebrání seznamu „Nejedou tímto spojem“ z karty spoje | 2026-12-21 | `pm` | produkt |
 | [D-330](#d-330) | Dokumenty od třetí strany se nahrávají ze stránky přihlášky | 2026-12-10 | `pm` | produkt |
 | [D-327](#d-327) | Kapacita dopravy a seznam „Nepojedou tímto spojem“ | 2026-12-10 | `pm` | produkt |
 | [D-264](#d-264) | Posun data termínu maže příjezdy a odjezdy mimo nový rozsah | 2026-12-01 | `pm` | produkt |
@@ -4138,6 +4140,7 @@ _Nic._
 - **Dotčené US:** [#874](https://github.com/applifting-vsecourse/team-1/issues/874)
 - **Zdroj:** [rozhodnutí PM 10. 12. 2026, #874](https://github.com/applifting-vsecourse/team-1/issues/874)
 - **Mění:** [D-240](#d-240)
+- **Změněno v:** [D-406](#d-406)
 - **Dokumentace:** `docs/SLOVNIK.md`: ceka, Doprava: kapacita spoje jen informativní
 
 <a id="d-328"></a>
@@ -5040,3 +5043,14 @@ _Nic._
 - **Zdroj:** [PM rutina 2. 1. 2027, #1396](https://github.com/applifting-vsecourse/team-1/issues/1396)
 - **Dokumentace:** `docs/PROJEKT.md`: ceka, auditní log i pro organizační tým, uchování po smazání člena
 - **Dokumentace:** `docs/LEGAL.md`: ceka, jméno smazaného člena týmu zůstává v auditním logu
+
+<a id="d-406"></a>
+
+### D-406 – Odebrání seznamu „Nejedou tímto spojem“ z karty spoje
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** logistika
+- **Datum:** 2026-12-21 · **Rozhodl:** `pm`
+- **Text:** Karta spoje nezobrazuje seznam „Nejedou tímto spojem“. Při více spojích by nadpis naznačoval, že seznam zahrnuje i všechny účastníky jiných spojů. Změna se týká pouze karty spoje. Pravidla pro kapacitu a obsah seznamu v tisku se nemění.
+- **Dotčené US:** [#1354](https://github.com/applifting-vsecourse/team-1/issues/1354)
+- **Zdroj:** [Business review 21. 12. 2026, zadání PM v #1354](https://github.com/applifting-vsecourse/team-1/issues/1354); [Odebrání seznamu z karty v #1357](https://github.com/applifting-vsecourse/team-1/pull/1357)
+- **Mění:** [D-327](#d-327)
