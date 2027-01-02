@@ -138,10 +138,7 @@ export class TransportRepository {
    * Confirmed and archived applications in the given active terms of the event, with their choice.
    * The phone is read only for the printed list.
    */
-  private async termStays(
-    { eventId, organizationId }: Scope,
-    termId: string,
-  ): Promise<TermStay[]> {
+  private async termStays({ eventId, organizationId }: Scope, termId: string): Promise<TermStay[]> {
     const rows = await this.prisma.applicationTerm.findMany({
       where: {
         organizationId,

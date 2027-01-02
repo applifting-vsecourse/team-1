@@ -34,7 +34,6 @@ const bus = {
   capacity: 45,
   exceededBy: 0,
   exceededByNextChoice: 0,
-
 }
 const own = {
   id: "own1",
