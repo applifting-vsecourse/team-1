@@ -655,7 +655,10 @@ describe("accommodation by term", () => {
     expect(await screen.findByText("No room")).toBeInTheDocument()
     scroll.mockClear()
     const originalMatchMedia = Object.getOwnPropertyDescriptor(window, "matchMedia")
-    window.matchMedia = vi.fn().mockReturnValue({ matches: true })
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)" }),
+    })
     try {
       await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
       const row = (await screen.findByText("Barbora Šimková")).closest("li")
