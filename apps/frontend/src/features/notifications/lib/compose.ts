@@ -31,14 +31,13 @@ export function composeNotification(
   language: Language,
 ): NotificationText {
   const { kind, params, createdAt } = notification
-  const time = `${formatDate(createdAt, language)} · ${formatTime(createdAt, language)}`
   if (kind === "EMAIL_DELIVERY_ISSUE") {
     return {
       title: t("title.EMAIL_DELIVERY_ISSUE", { eventName: params.eventName, count: params.count }),
       participant: "",
       context: "",
       openLabel: t("item.openEmailDeliveryIssues"),
-      time,
+      time: `${formatDate(createdAt, language)} · ${formatTime(createdAt, language)}`,
     }
   }
   const amount = formatCzk(Math.abs(params.amountCzk ?? 0), language)
@@ -53,7 +52,7 @@ export function composeNotification(
     title: t(`title.${kind}`, { amount }),
     participant: params.participantName,
     context: range ? `${range} · ${params.eventName}` : params.eventName,
-    time,
+    time: `${formatDate(createdAt, language)} · ${formatTime(createdAt, language)}`,
   }
 
   if (kind === "BOARD_POST_PUBLISHED") {
