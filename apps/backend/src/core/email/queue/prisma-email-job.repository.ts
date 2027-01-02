@@ -2,6 +2,7 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
 import { Injectable } from "@nestjs/common"
 import { notifyDeliveryIssue } from "./delivery-issues.repository"
+import { deliveryIssueNotification } from "./delivery-policy"
 import {
   ClaimedEmailJob,
   EmailContent,
@@ -117,11 +118,12 @@ export class PrismaEmailJobRepository extends EmailJobRepository {
       const [job] = await tx.emailJob.updateManyAndReturn({
         where: { id, status: "SENDING" },
         data: { status, lockedAt: null, lastError: error },
-        select: { id: true, organizationId: true, eventId: true },
+        select: { organizationId: true, eventId: true },
       })
       if (!job) return
       await alsoInTransaction?.(tx)
-      await notifyDeliveryIssue(tx, job)
+      const notice = deliveryIssueNotification(status, error)
+      if (notice) await notifyDeliveryIssue(tx, job, notice)
     })
   }
 }

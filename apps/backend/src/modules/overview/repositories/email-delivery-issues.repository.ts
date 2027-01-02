@@ -1,4 +1,4 @@
-import { deliveryIssues } from "@/core/email/queue/delivery-issues.repository"
+import { DELIVERY_ISSUES } from "@/core/email/queue/delivery-policy"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { EmailJobTemplate, Prisma } from "@/generated/prisma/client"
 import { Injectable } from "@nestjs/common"
@@ -14,6 +14,22 @@ export type EmailDeliveryIssue = {
   template: EmailJobTemplate
   applicationChangeKind: string | null
   lastAttemptAt: Date
+}
+
+const DELIVERY_ISSUE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000
+
+function deliveryIssues(organizationId: string, eventId: string): Prisma.EmailJobWhereInput {
+  const now = new Date()
+  return {
+    organizationId,
+    eventId,
+    updatedAt: { gte: new Date(now.getTime() - DELIVERY_ISSUE_WINDOW_MS), lte: now },
+    OR: DELIVERY_ISSUES.map(({ status, excludedError }) =>
+      excludedError === null
+        ? { status }
+        : { status, OR: [{ lastError: null }, { lastError: { not: excludedError } }] },
+    ),
+  }
 }
 
 const issueSelect = {
