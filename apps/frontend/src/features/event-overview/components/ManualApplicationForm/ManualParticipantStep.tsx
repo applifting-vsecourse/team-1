@@ -9,6 +9,8 @@ import { ManualParticipantCard } from "@/features/event-overview/components/Manu
 import { ManualStepActions } from "@/features/event-overview/components/ManualApplicationForm/ManualStepActions"
 import type { ManualApplicationFormApi } from "@/features/event-overview/lib/manual-application"
 
+// Figma (Design system v2): #1562 / Krok 1 ze 2 Účastník a kontakt / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-71055 · Mobil node-id=28474-71307
+// Chyby · Desktop node-id=28474-71474 · Mobil node-id=28474-71715
 /** Step 1: who is coming and how to reach the applicant. */
 export function ManualParticipantStep({
   form,

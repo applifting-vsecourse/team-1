@@ -13,6 +13,7 @@ import { ManualSaveError } from "@/features/event-overview/components/ManualAppl
 import { ManualStepActions } from "@/features/event-overview/components/ManualApplicationForm/ManualStepActions"
 import type { ManualTermOption } from "@/features/event-overview/lib/manual-application"
 
+// Figma (Design system v2): #1562 / Potvrzení nad kapacitu / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-72547 · Mobil node-id=28474-72742
 /** Shown only when a chosen term is full: the organizer confirms exceeding it or goes back. */
 export function ManualCapacityStep({
   terms,
