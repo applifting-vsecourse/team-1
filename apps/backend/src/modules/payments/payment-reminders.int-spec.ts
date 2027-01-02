@@ -119,6 +119,57 @@ describe("payment reminders", () => {
     await prisma?.$disconnect()
   })
 
+  it("reports the earliest active reminder even if a terminal job retains its reservation", async () => {
+    const { applicationId, applicationTermId, email } = await overdueApplication()
+    await prisma.applicationTerm.update({
+      where: { id: applicationTermId },
+      data: { paymentReminderSentAt: new Date() },
+    })
+    const enqueue = (nextAttemptAt: Date): Promise<{ id: string; nextAttemptAt: Date }> =>
+      prisma.emailJob.create({
+        data: {
+          organizationId,
+          eventId,
+          applicationId,
+          recipient: email,
+          locale: "cs",
+          template: "PAYMENT_OVERDUE",
+          dedupeKey: randomUUID(),
+          nextAttemptAt,
+        },
+      })
+    const paths = [`/events/${eventId}/payments`, `/applications/${applicationId}/payments`]
+    const later = await enqueue(new Date(Date.now() + DAY))
+    const earlier = await enqueue(new Date(Date.now() + DAY / 2))
+    for (const path of paths) {
+      const before = Date.now()
+      const response = await call("GET", path)
+      const { nextReminderAttemptInMs } = (await response.json()) as {
+        nextReminderAttemptInMs: number | null
+      }
+      expect(nextReminderAttemptInMs).toBeGreaterThanOrEqual(
+        earlier.nextAttemptAt.getTime() - Date.now(),
+      )
+      expect(nextReminderAttemptInMs).toBeLessThanOrEqual(earlier.nextAttemptAt.getTime() - before)
+    }
+
+    await prisma.emailJob.update({
+      where: { id: later.id },
+      data: { status: "SENDING", lockedAt: new Date(), nextAttemptAt: new Date() },
+    })
+    for (const path of paths) {
+      expect(await (await call("GET", path)).json()).toMatchObject({ nextReminderAttemptInMs: 0 })
+    }
+
+    await prisma.emailJob.update({ where: { id: later.id }, data: { status: "SENT" } })
+    await prisma.emailJob.update({ where: { id: earlier.id }, data: { status: "UNCERTAIN" } })
+    for (const path of paths) {
+      expect(await (await call("GET", path)).json()).toMatchObject({
+        nextReminderAttemptInMs: null,
+      })
+    }
+  })
+
   it("sends the reminder by hand and lets the organizer repeat it on purpose", async () => {
     const { email, applicationTermId } = await overdueApplication()
     const response = await call("POST", `/events/${eventId}/payment-reminders`, {
