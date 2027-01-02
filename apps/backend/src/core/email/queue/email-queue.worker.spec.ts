@@ -5,7 +5,12 @@ import { ClaimedEmailJob, EmailJobRepository } from "@/core/email/queue/email-jo
 import { EmailQueueWorker } from "@/core/email/queue/email-queue.worker"
 import { Logger } from "@nestjs/common"
 
-type Row = ClaimedEmailJob & { status: string; nextAttemptAt: Date; error?: string }
+type Row = ClaimedEmailJob & {
+  providerMessageId?: string | null
+  status: string
+  nextAttemptAt: Date
+  error?: string
+}
 
 const START = new Date("2026-11-27T10:00:00Z")
 const later = (hours: number): Date => new Date(START.getTime() + hours * 3_600_000)
@@ -48,7 +53,8 @@ class FakeJobs extends EmailJobRepository {
     this.row(id).content = content
   }
 
-  async markSent(id: string): Promise<void> {
+  async markSent(id: string, _sentAt: Date, providerMessageId: string | null): Promise<void> {
+    this.row(id).providerMessageId = providerMessageId
     this.row(id).status = "SENT"
   }
 
@@ -161,10 +167,13 @@ describe("EmailQueueWorker", () => {
     await jobs.claimNext(START) // the worker that died while sending
     await jobs.saveContent("job-0", { subject: "Subject", html: "a@example.com" })
 
+    sendEmail.mockResolvedValueOnce("provider-id")
     await worker(jobs).drain(() => later(1))
 
+    expect(jobs.rows[0].providerMessageId).toBe("provider-id")
     expect(sendEmail).toHaveBeenCalledWith("a@example.com", "Subject", "a@example.com", {
       idempotencyKey: "change:0",
+      jobId: "job-0",
     })
     expect(jobs.rows[0].status).toBe("SENT")
   })

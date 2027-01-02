@@ -7,8 +7,15 @@ import type { EmailDeliveryIssue } from "@/features/event-overview/api/email-del
 export function EmailDeliveryStatus({ status }: { status: EmailDeliveryIssue["status"] }) {
   const { t } = useTranslation("eventOverview")
   return (
-    <Badge variant={status === "FAILED" ? "danger" : "warning"}>
-      {t(`emailDeliveryIssues.statuses.${status}`)}
-    </Badge>
+    <>
+      <Badge variant={status === "UNCERTAIN" ? "warning" : "danger"}>
+        {t(`emailDeliveryIssues.statuses.${status}`)}
+      </Badge>
+      {status === "RETURNED" && (
+        <p className="mt-1 max-w-48 text-sm whitespace-normal">
+          {t("emailDeliveryIssues.returnedHint")}
+        </p>
+      )}
+    </>
   )
 }

@@ -65,6 +65,19 @@ describe("EmailDeliveryIssuesPage", () => {
     expect(within(unnamed!).getAllByRole("cell")[0]).toHaveTextContent(/^bez\.jmena@example\.com$/)
   })
 
+  it("shows the return time and address guidance in both layouts", async () => {
+    const returnedAt = "2027-07-14T08:30:00.000Z"
+    renderPage([issue, { ...issue, id: "i2", status: "RETURNED", lastAttemptAt: returnedAt }])
+
+    const table = await screen.findByRole("table")
+    expect(within(table).getByRole("columnheader", { name: "Time" })).toBeInTheDocument()
+    for (const layout of [table, screen.getByRole("list")]) {
+      const row = within(layout).getByText("Returned").closest("tr, li")!
+      expect(row).toHaveTextContent("This address probably doesn’t exist. Please check it.")
+      expect(row.querySelector("time")).toHaveAttribute("datetime", returnedAt)
+    }
+  })
+
   it("says so when every e-mail was delivered", async () => {
     renderPage([])
 

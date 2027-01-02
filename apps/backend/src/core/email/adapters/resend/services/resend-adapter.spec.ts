@@ -6,14 +6,25 @@ jest.mock("resend", () => ({ Resend: jest.fn(() => ({ emails: { send } })) }))
 describe("ResendAdapter", () => {
   const adapter = new ResendAdapter({ apiKey: "key", from: "Togena <a@example.com>" })
 
-  beforeEach(() => send.mockReset().mockResolvedValue({ error: null }))
+  beforeEach(() => send.mockReset().mockResolvedValue({ data: { id: "provider-id" }, error: null }))
 
   it("hands the idempotency key to Resend", async () => {
-    await adapter.sendEmail("jana@example.com", "Subject", "<p/>", { idempotencyKey: "job-1" })
+    await expect(
+      adapter.sendEmail("jana@example.com", "Subject", "<p/>", {
+        idempotencyKey: "change:1",
+        jobId: "job-1",
+      }),
+    ).resolves.toBe("provider-id")
 
-    expect(send).toHaveBeenCalledWith(expect.objectContaining({ to: "jana@example.com" }), {
-      idempotencyKey: "job-1",
-    })
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "jana@example.com",
+        tags: [{ name: "togena_job_id", value: "job-1" }],
+      }),
+      {
+        idempotencyKey: "change:1",
+      },
+    )
   })
 
   it.each([

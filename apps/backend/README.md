@@ -60,13 +60,19 @@ Chráněný endpoint: `@UseGuards(AuthenticatedUserGuard)` a přihlášený uži
 Odesílání vybírá adaptér podle env (první shoda vyhrává):
 
 1. `RESEND_API_KEY` → Resend,
-2. `SMTP_HOST` + `SMTP_USERNAME` + `SMTP_PASSWORD` → SMTP (na stagingu Brevo),
+2. `SMTP_HOST` + `SMTP_USERNAME` + `SMTP_PASSWORD` → SMTP,
 3. jinak se e-mail vypíše do konzole backendu.
 
 ```ts
 const html = await renderEmail(VerifyEmail, { url });
 await emailProvider.sendEmail(user.email, 'Ověření e-mailové adresy', html);
 ```
+
+### Trvale vrácené e-maily z fronty
+
+V administraci Resendu nastavte pro dané prostředí [webhook](https://resend.com/docs/webhooks/verify-webhooks-requests) na `https://<doména>/api/webhooks/resend` pro událost `email.bounced`. Jeho podpisový klíč uložte do `RESEND_WEBHOOK_SECRET` v prostředí běžícího backendu a restartujte ho. Každé prostředí má vlastní klíč. Bez něj nebo při neplatném podpisu endpoint odpoví 401.
+
+Příjem vyžaduje původní tělo JSON a hlavičky `svix-id`, `svix-timestamp` a `svix-signature`. Zpráva se páruje podle ID, které Resend vrátil při odeslání. Starší zprávy bez ID ani zprávy odeslané přes SMTP se zpětně nepárují. Při doručení hlášení ještě před uložením ID si backend odpovědí 503 vyžádá opakování. Opakované hlášení nezvýší počet ve zvonku.
 
 ## Testy
 

@@ -32,7 +32,13 @@ export function EmailDeliveryIssuesTable({
             <TableHead className="w-[28%] pl-4">{t("emailDeliveryIssues.recipient")}</TableHead>
             <TableHead className="w-[23%]">{t("emailDeliveryIssues.message")}</TableHead>
             <TableHead>{t("emailDeliveryIssues.status")}</TableHead>
-            <TableHead>{t("emailDeliveryIssues.lastAttempt")}</TableHead>
+            <TableHead>
+              {t(
+                issues.some((issue) => issue.status === "RETURNED")
+                  ? "emailDeliveryIssues.time"
+                  : "emailDeliveryIssues.lastAttempt",
+              )}
+            </TableHead>
             <TableHead>
               <span className="sr-only">{t("emailDeliveryIssues.application")}</span>
             </TableHead>

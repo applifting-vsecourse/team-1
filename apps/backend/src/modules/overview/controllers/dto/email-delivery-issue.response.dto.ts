@@ -7,9 +7,10 @@ export class EmailDeliveryIssueResponseDto implements EmailDeliveryIssue {
   @ApiProperty() applicationId!: string
   @ApiProperty() recipient!: string
   @ApiProperty({ type: String, nullable: true }) recipientName!: string | null
-  @ApiProperty({ enum: ["FAILED", "UNCERTAIN"] }) status!: EmailDeliveryIssue["status"]
+  @ApiProperty({ enum: ["FAILED", "UNCERTAIN", "RETURNED"] }) status!: EmailDeliveryIssue["status"]
   @ApiProperty({ enum: Object.values(EmailJobTemplate) })
   template!: EmailDeliveryIssue["template"]
   @ApiProperty({ type: String, nullable: true }) applicationChangeKind!: string | null
-  @ApiProperty() lastAttemptAt!: Date
+  @ApiProperty({ description: "Return time for RETURNED, otherwise the last send attempt." })
+  lastAttemptAt!: Date
 }

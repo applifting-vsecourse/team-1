@@ -37,8 +37,8 @@ export function AttentionCards({
   const cards = attentionCards(data, t).filter(
     (card) => (card.key !== "debt" || hasPayments) && (card.key !== "documents" || hasTransport),
   )
-  const { failed, uncertain } = data.emailDeliveryIssues
-  const issueCount = failed + uncertain
+  const { failed, uncertain, returned } = data.emailDeliveryIssues
+  const issueCount = failed + uncertain + returned
   const overCapacity = hasTransport ? data.transportOverCapacity.count : 0
   const isClear = issueCount === 0 && overCapacity === 0 && cards.every((card) => card.count === 0)
   return (
@@ -83,6 +83,7 @@ export function AttentionCards({
           title={t("attention.emailDeliveryIssues.title", { count: issueCount })}
         >
           {t("attention.emailDeliveryIssues.body", { failed, uncertain })}
+          {returned > 0 && t("attention.emailDeliveryIssues.returned", { returned })}
         </AttentionCard>
       </CardGrid>
     </section>

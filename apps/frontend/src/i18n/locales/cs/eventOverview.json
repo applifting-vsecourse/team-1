@@ -132,6 +132,7 @@
     },
     "emailDeliveryIssues": {
       "body": "Neodeslané: {{failed}} · Nepotvrzené: {{uncertain}}",
+      "returned": " · Vrácené: {{returned}}",
       "title": "Nedoručené e-maily: {{count}}"
     },
     "heading": "Co vyžaduje pozornost",
@@ -477,11 +478,14 @@
       "waitlisted": "Zařazení mezi náhradníky"
     },
     "recipient": "Příjemce",
+    "returnedHint": "Adresa pravděpodobně neexistuje, zkontrolujte ji.",
     "status": "Stav",
     "statuses": {
       "FAILED": "Neodesláno",
+      "RETURNED": "Vráceno",
       "UNCERTAIN": "Doručení nepotvrzeno"
     },
+    "time": "Čas",
     "title": "Nedoručené e-maily"
   },
   "freedBeds": {

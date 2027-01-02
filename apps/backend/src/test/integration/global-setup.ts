@@ -8,6 +8,7 @@
 // better-auth ships ESM only and Jest runs CommonJS.)
 // No `@/` imports here: globalSetup runs outside moduleNameMapper.
 import { ChildProcess, execSync, spawn } from "node:child_process"
+import { randomBytes } from "node:crypto"
 import { appendFileSync, writeFileSync } from "node:fs"
 import { createServer } from "node:net"
 import { tmpdir } from "node:os"
@@ -36,6 +37,8 @@ export default async function globalSetup(): Promise<void> {
 
   const port = await freePort()
   const baseUrl = `http://127.0.0.1:${port}`
+  const webhookSecret = "whsec_" + randomBytes(32).toString("base64")
+  process.env.TEST_RESEND_WEBHOOK_SECRET = webhookSecret
   const server = spawn("node", ["dist/main.js"], {
     cwd: backendRoot,
     env: {
@@ -46,6 +49,7 @@ export default async function globalSetup(): Promise<void> {
       NODE_ENV: "test",
       // E-mails always go to the console (never to Resend or SMTP), whatever .env holds.
       RESEND_API_KEY: "",
+      RESEND_WEBHOOK_SECRET: webhookSecret,
       SMTP_HOST: "",
       // #294: every test sends from 127.0.0.1; rate-limit.int-spec.ts starts its own server with limits on.
       RATE_LIMIT_ENABLED: "false",

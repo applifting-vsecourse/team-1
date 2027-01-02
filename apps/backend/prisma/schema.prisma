@@ -1358,6 +1358,8 @@ enum EmailJobStatus {
   FAILED
   // May have been delivered, so it is not sent again.
   UNCERTAIN
+  // The provider accepted the message but later reported a permanent bounce.
+  RETURNED
 
   @@map("email_job_status")
 }
@@ -1389,6 +1391,8 @@ model EmailJob {
   mayHaveBeenSent Boolean          @default(false)
   lastError       String?          @db.Text
   sentAt          DateTime?
+  providerMessageId String?        @unique
+  returnedAt      DateTime?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @default(now()) @updatedAt
 

@@ -132,6 +132,7 @@
     },
     "emailDeliveryIssues": {
       "body": "Not sent: {{failed}} · Unconfirmed: {{uncertain}}",
+      "returned": " · Returned: {{returned}}",
       "title": "Undelivered emails: {{count}}"
     },
     "heading": "Needs your attention",
@@ -477,11 +478,14 @@
       "waitlisted": "Added to the waitlist"
     },
     "recipient": "Recipient",
+    "returnedHint": "This address probably doesn’t exist. Please check it.",
     "status": "Status",
     "statuses": {
       "FAILED": "Not sent",
+      "RETURNED": "Returned",
       "UNCERTAIN": "Delivery unconfirmed"
     },
+    "time": "Time",
     "title": "Undelivered emails"
   },
   "freedBeds": {
