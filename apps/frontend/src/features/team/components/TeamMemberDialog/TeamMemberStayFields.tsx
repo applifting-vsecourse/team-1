@@ -1,8 +1,6 @@
 import type { UseFormReturn } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
-import { ErrorState } from "@/components/molecules/ErrorState"
-import { LoadingState } from "@/components/molecules/LoadingState"
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Textarea } from "@/components/ui/textarea"
 
@@ -13,6 +11,10 @@ import {
 } from "@/features/team/components/TeamMemberDialog/constants"
 import type { MemberFormValues } from "@/features/team/components/TeamMemberDialog/lib/member-form"
 import { TeamMealsField } from "@/features/team/components/TeamMemberDialog/TeamMealsField"
+import {
+  TeamMealsReadState,
+  type MealsRead,
+} from "@/features/team/components/TeamMemberDialog/TeamMealsReadState"
 import { TeamTermsField } from "@/features/team/components/TeamMemberDialog/TeamTermsField"
 
 /** Step 2 of the add / edit dialog: when the member comes and what they can't eat. */
@@ -28,7 +30,7 @@ export function TeamMemberStayFields({
   mealOptions: TeamMealOption[]
   isPending: boolean
   /** The restrictions of an edited member arrive after the dialog opens; until then their fields give way. */
-  mealsRead: { isMissing: boolean; error: Error | null; retry: () => void }
+  mealsRead: MealsRead
 }) {
   const { t } = useTranslation("team")
   return (
@@ -39,15 +41,7 @@ export function TeamMemberStayFields({
         isPending={isPending}
       />
       {mealsRead.isMissing ? (
-        mealsRead.error ? (
-          <ErrorState
-            title={t("form.mealsErrorTitle")}
-            error={mealsRead.error}
-            onRetry={mealsRead.retry}
-          />
-        ) : (
-          <LoadingState />
-        )
+        <TeamMealsReadState mealsRead={mealsRead} />
       ) : (
         <>
           <TeamMealsField

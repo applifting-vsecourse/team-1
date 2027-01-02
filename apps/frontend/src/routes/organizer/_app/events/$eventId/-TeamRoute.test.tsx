@@ -370,6 +370,23 @@ describe("Organizing team section", () => {
     expect(fetched.filter((url) => url.includes("/team/m1/meals"))).toHaveLength(1)
   })
 
+  it("shows on the first step that the restrictions are loading while the member can't be saved", async () => {
+    renderTeam([{ ...jana, hasMealRestriction: true }])
+    const respond = vi.mocked(globalThis.fetch).getMockImplementation()!
+    const { promise: loaded, resolve: finish } = Promise.withResolvers<void>()
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+      if ((input as Request).url.includes("/meals")) await loaded
+      return respond(input, init)
+    })
+    const dialog = await openEdit()
+    expect(within(dialog).getByText("Step 1 of 2 · Personal details")).toBeInTheDocument()
+    expect(within(dialog).getByRole("status")).toBeInTheDocument()
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled()
+    finish()
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Save" })).toBeEnabled())
+    expect(within(dialog).queryByRole("status")).not.toBeInTheDocument()
+  })
+
   it("says on the first step why a member whose restrictions failed to load can't be saved", async () => {
     renderTeam([{ ...jana, hasMealRestriction: true }])
     const respond = vi.mocked(globalThis.fetch).getMockImplementation()!

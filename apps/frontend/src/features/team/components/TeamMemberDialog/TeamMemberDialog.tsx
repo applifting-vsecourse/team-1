@@ -3,7 +3,6 @@ import { CircleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { DialogStep } from "@/components/molecules/DialogStep"
-import { ErrorState } from "@/components/molecules/ErrorState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Form } from "@/components/ui/form"
@@ -11,6 +10,7 @@ import { Form } from "@/components/ui/form"
 import type { TeamMealOption, TeamMember, TeamTerm } from "@/features/team/api/team"
 import { useTeamMemberForm } from "@/features/team/components/TeamMemberDialog/hooks/useTeamMemberForm"
 import { MEMBER_STEP_COUNT } from "@/features/team/components/TeamMemberDialog/lib/member-steps"
+import { TeamMealsReadState } from "@/features/team/components/TeamMemberDialog/TeamMealsReadState"
 import { TeamMemberDialogActions } from "@/features/team/components/TeamMemberDialog/TeamMemberDialogActions"
 import { TeamMemberPersonalFields } from "@/features/team/components/TeamMemberDialog/TeamMemberPersonalFields"
 import { TeamMemberStayFields } from "@/features/team/components/TeamMemberDialog/TeamMemberStayFields"
@@ -87,10 +87,14 @@ export function TeamMemberDialog({
             className="flex flex-col gap-4"
           >
             {step === 1 ? (
-              <TeamMemberPersonalFields
-                form={form}
-                isPending={isPending}
-              />
+              <>
+                <TeamMemberPersonalFields
+                  form={form}
+                  isPending={isPending}
+                />
+                {/* It blocks saving from this step too, so the reason must not wait on the other one. */}
+                <TeamMealsReadState mealsRead={mealsRead} />
+              </>
             ) : (
               <TeamMemberStayFields
                 form={form}
@@ -100,14 +104,6 @@ export function TeamMemberDialog({
                 mealsRead={mealsRead}
               />
             )}
-            {step === 1 && mealsRead.error ? (
-              // It blocks saving from this step too, so the reason must not wait on the other one.
-              <ErrorState
-                title={t("form.mealsErrorTitle")}
-                error={mealsRead.error}
-                onRetry={mealsRead.retry}
-              />
-            ) : null}
             <TeamRoomLockNotice names={state.affectedRooms.map(({ name }) => name)} />
             {error ? (
               <Alert variant="destructive">
