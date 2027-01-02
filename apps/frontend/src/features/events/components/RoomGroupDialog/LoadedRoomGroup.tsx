@@ -94,7 +94,15 @@ export function LoadedRoomGroup({
     <RoomGroupPicker
       {...props}
       participantNames={options.participants.map(participantName).join(", ")}
-      picker={picker}
+      picker={{
+        ...picker,
+        toggleTerm: (id, isSelected) => {
+          // A stale snapshot still needs to be reloaded before it can be saved.
+          if (mutation.isPending || isReloading) return
+          if (mutation.isError && !shouldReload) mutation.reset()
+          picker.toggleTerm(id, isSelected)
+        },
+      }}
       isPending={mutation.isPending || isReloading}
       isConfirmationNeeded={hasLocks || hasExtraBeds}
       error={error}
@@ -102,7 +110,8 @@ export function LoadedRoomGroup({
       onClose={close}
       onCloseAutoFocus={restoreFocus}
       onToggle={(id, isChecked) => {
-        if (!shouldReload) mutation.reset()
+        if (mutation.isPending || isReloading) return
+        if (mutation.isError && !shouldReload) mutation.reset()
         picker.togglePerson(id, isChecked)
       }}
       onSubmit={advance}

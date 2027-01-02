@@ -29,6 +29,7 @@ export function RoomGroupTerm({
   const { t } = useTranslation("events")
   const { room, people } = term
   const isFull = room && room.freeBeds <= 0
+  const TermHeading = isTermStep ? "label" : "div"
   return (
     <fieldset
       className={cn(
@@ -40,7 +41,9 @@ export function RoomGroupTerm({
         {termLine(term)} {term.name}
       </legend>
       <div className="flex items-start justify-between gap-2">
-        <div className="flex items-start gap-2">
+        <TermHeading
+          className={cn("flex items-start gap-2", isTermStep && room && "cursor-pointer")}
+        >
           {isTermStep && (
             <Checkbox
               disabled={!room}
@@ -49,11 +52,11 @@ export function RoomGroupTerm({
               onCheckedChange={(value) => onToggleTerm(value === true)}
             />
           )}
-          <p className="text-sm font-medium">
+          <span className="text-sm font-medium">
             {termLine(term)}
             {term.name ? ` · ${term.name}` : ""}
-          </p>
-        </div>
+          </span>
+        </TermHeading>
         {room && (
           <Badge variant={isFull ? "default" : "positive"}>
             {isFull

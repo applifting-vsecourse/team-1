@@ -10,6 +10,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { notify } from "@/lib/notify"
+
 import type { OrganizerEvent } from "@/features/events/api/events"
 import { EventSidebarNav } from "@/features/events/components/EventSidebarNav"
 
@@ -56,9 +58,7 @@ const event: OrganizerEvent = {
 }
 
 function renderSidebar(path: string, detail: OrganizerEvent = event) {
-  vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response(JSON.stringify(detail), { headers: { "Content-Type": "application/json" } }),
-  )
+  vi.spyOn(globalThis, "fetch").mockImplementation(() => Promise.resolve(Response.json(detail)))
   const root = createRootRoute({ component: () => <EventSidebarNav eventId="e1" /> })
   const paths = [
     "/organizer/events",
@@ -72,7 +72,7 @@ function renderSidebar(path: string, detail: OrganizerEvent = event) {
     ),
     history: createMemoryHistory({ initialEntries: [path] }),
   })
-  render(
+  return render(
     <QueryClientProvider client={new QueryClient()}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
@@ -192,6 +192,21 @@ describe("EventSidebarNav", () => {
     )
   })
 
+  it.each(["BILLED", "PAID"] as const)(
+    "hides disabled sections after %s",
+    async (billingStatus) => {
+      renderSidebar("/organizer/events/e1", {
+        ...event,
+        billingStatus,
+        modules: { ...event.modules, economics: false },
+      })
+      await screen.findByText(event.name)
+      expect(screen.queryByRole("button", { name: "Economics" })).toBeNull()
+      expect(screen.queryByRole("link", { name: "Economics" })).toBeNull()
+      expect(screen.getByRole("link", { name: "Payments" })).toBeVisible()
+    },
+  )
+
   it("offers a disabled module from the menu only, with the current lock rule", async () => {
     renderSidebar("/organizer/events/e1", {
       ...event,
@@ -199,6 +214,7 @@ describe("EventSidebarNav", () => {
     })
     const nav = await screen.findByRole("navigation", { name: "Event sections" })
     const trigger = await within(nav).findByRole("button", { name: "Transport" })
+    expect(trigger).toHaveAccessibleDescription("Module off")
     expect(within(nav).queryByRole("link", { name: "Transport" })).toBeNull()
     expect(screen.queryByRole("dialog")).toBeNull()
     await userEvent.click(trigger)
@@ -207,6 +223,52 @@ describe("EventSidebarNav", () => {
     expect(within(panel).getByText(/only while/)).toBeVisible()
     expect(within(panel).getByRole("button", { name: "Enable module" })).toBeEnabled()
   })
+
+  it.each(["saved", "unmounted"] as const)(
+    "enables a module through the menu: %s",
+    async (state) => {
+      const user = userEvent.setup()
+      const detail = { ...event, modules: { ...event.modules, economics: false } }
+      const view = renderSidebar("/organizer/events/e1", detail)
+      await user.click(await screen.findByRole("button", { name: "Economics" }))
+      const current = {
+        participants: 0,
+        pricePerParticipantCzk: 45,
+        feeCzk: 0,
+        isFree: false,
+        modules: [],
+      }
+      const fresh = Promise.withResolvers<Response>()
+      const save = Promise.withResolvers<Response>()
+      vi.mocked(globalThis.fetch)
+        .mockReturnValueOnce(fresh.promise)
+        .mockResolvedValueOnce(
+          Response.json({ current, proposed: { ...current, pricePerParticipantCzk: 65 } }),
+        )
+        .mockReturnValueOnce(save.promise)
+      await user.click(screen.getByRole("button", { name: "Enable module" }))
+      const dialog = await screen.findByRole("dialog", { name: "Enable the Economics module?" })
+      const confirm = within(dialog).getByRole("button", { name: "Enable module" })
+      expect(confirm).toBeDisabled()
+      expect(within(dialog).queryByText(/You can still switch modules off/)).toBeNull()
+      fresh.resolve(Response.json({ ...detail, modulesLocked: true, hasApplications: true }))
+      expect(await within(dialog).findByText(/The event already has an application/)).toBeVisible()
+      await user.click(confirm)
+      await waitFor(() => expect(confirm).toBeDisabled())
+      if (state === "unmounted") {
+        const notifyError = vi.spyOn(notify, "error").mockImplementation(() => undefined)
+        view.unmount()
+        save.resolve(Response.json({}, { status: 409 }))
+        await waitFor(() => expect(notifyError).toHaveBeenCalledWith("Could not save the modules"))
+        return
+      }
+      vi.mocked(globalThis.fetch).mockImplementation(() => Promise.resolve(Response.json(event)))
+      save.resolve(Response.json(event))
+      const link = await screen.findByRole("link", { name: "Economics" })
+      await waitFor(() => expect(link).toHaveFocus())
+      expect(dialog).not.toBeInTheDocument()
+    },
+  )
 
   it("keeps a hovered offer and its fee confirmation open when the pointer leaves", async () => {
     const user = userEvent.setup()
@@ -229,6 +291,13 @@ describe("EventSidebarNav", () => {
     const proposed = { ...current, pricePerParticipantCzk: 65, feeCzk: 130 }
     const save = Promise.withResolvers<Response>()
     vi.mocked(globalThis.fetch)
+      .mockResolvedValueOnce(
+        Response.json({
+          ...event,
+          modulesLocked: true,
+          modules: { ...event.modules, economics: false },
+        }),
+      )
       .mockResolvedValueOnce(Response.json({ current, proposed }))
       .mockReturnValueOnce(save.promise)
     await user.click(enable)
@@ -278,6 +347,9 @@ describe("EventSidebarNav", () => {
     vi.mocked(globalThis.fetch)
       .mockClear()
       .mockResolvedValueOnce(
+        Response.json({ ...event, modules: { ...event.modules, economics: false } }),
+      )
+      .mockResolvedValueOnce(
         Response.json({ current, proposed: { ...current, pricePerParticipantCzk: 65 } }),
       )
     await user.click(enable)
@@ -286,7 +358,7 @@ describe("EventSidebarNav", () => {
     expect(within(dialog).getByText(/Once the event receives its first application/)).toBeVisible()
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
     await waitFor(() => expect(enable).toHaveFocus())
-    expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2)
     expect(dialog).not.toBeInTheDocument()
   })
 })

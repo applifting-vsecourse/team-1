@@ -82,6 +82,19 @@ export function planPaymentPeriodChange(
   return { isPaymentDateFixed: true, days: null, dates }
 }
 
+export function needsNewPaymentDate(
+  current: { isPaymentDateFixed: boolean; startsOn: string; paymentDueOn: string | null },
+  startsOn: string,
+  today: string,
+): boolean {
+  return (
+    current.isPaymentDateFixed &&
+    startsOn !== current.startsOn &&
+    startsOn > today &&
+    (!current.paymentDueOn || current.paymentDueOn >= startsOn)
+  )
+}
+
 export function newTermPaymentDate(
   isPaymentDateFixed: boolean,
   paymentDueOn: string | undefined,

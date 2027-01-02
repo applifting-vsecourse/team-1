@@ -125,8 +125,7 @@ export function useTermForm({
   const step = steps[index]!
   // A reload can take a step away; when it comes back, the organizer has to walk to it again.
   if (index !== stepIndex) setStepIndex(index)
-  const shouldWarnAboutStays =
-    step !== "due" && step !== "launch" && haveDatesChanged(current, startsOn, endsOn)
+  const shouldWarnAboutStays = step !== "launch" && haveDatesChanged(current, startsOn, endsOn)
   const due = useWatch({ control: form.control, name: "paymentDueOn" })
   const create = useCreateTerm(eventId)
   const update = useUpdateTerm(eventId, term?.id ?? "")
