@@ -223,6 +223,11 @@ describe("RoomsOverview (US-36)", () => {
     await user.click(within(await roomCard("Private Room")).getByRole("checkbox"))
     await user.click(screen.getByRole("button", { name: "Delete selected (1)" }))
     const dialog = within(await screen.findByRole("dialog"))
+    expect(
+      dialog.getByText(
+        "If someone assigns a participant to a room in the meantime, that room won’t be deleted.",
+      ),
+    ).toBeVisible()
     await user.click(dialog.getByRole("button", { name: "Room and bed breakdown" }))
     expect(await screen.findByRole("tooltip", { hidden: true })).toHaveTextContent(
       "Individual: 1 room · 3 beds",

@@ -253,7 +253,7 @@ export class OrganizerEventResponseDto {
       applicationsOpen: event.applicationsOpen,
       scheduledRegistrationAt: event.scheduledRegistrationAt?.toISOString() ?? null,
       registrationLaunchedAt: event.registrationLaunchedAt?.toISOString() ?? null,
-      registrationLaunchBackfilled: event.registrationLaunchBackfilled ?? false,
+      registrationLaunchBackfilled: event.registrationLaunchBackfilled,
       registrationPaused: event.registrationPaused,
       registrationScheduleChanged: event.registrationScheduleChanged,
       registrationPausedAt: event.registrationPausedAt?.toISOString() ?? null,
