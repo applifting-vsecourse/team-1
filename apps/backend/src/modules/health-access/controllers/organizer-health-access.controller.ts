@@ -1,10 +1,10 @@
 import { HealthAccessPageDto } from "@/modules/health-access/controllers/dto/health-access.dto"
-import { parsePaging } from "@/modules/health-access/controllers/paging"
 import { HealthAccessService } from "@/modules/health-access/services/health-access.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
 import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
+import { parsePaging } from "@/shared/utils/parse-paging"
 import { Controller, Get, Param, ParseIntPipe, Query } from "@nestjs/common"
 import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger"
 

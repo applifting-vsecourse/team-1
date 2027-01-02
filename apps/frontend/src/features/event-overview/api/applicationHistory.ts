@@ -88,15 +88,31 @@ const historyEntrySchema = z.discriminatedUnion("kind", [
 ])
 export type HistoryEntry = z.infer<typeof historyEntrySchema>
 
-export const applicationHistoryQueryOptions = (applicationId: string) =>
+const historyPageSchema = z.object({
+  total: z.number().int(),
+  items: z.array(historyEntrySchema),
+})
+export type HistoryPage = z.infer<typeof historyPageSchema>
+
+export const HISTORY_PAGE_SIZE = 20
+
+/**
+ * `GET /api/organizer/applications/:id/history` — newest first. `page` starts at 0 here; `upTo` is the
+ * newest entry of the first page, which later pages are counted from.
+ */
+export const applicationHistoryQueryOptions = (applicationId: string, page = 0, upTo?: string) =>
   queryOptions({
-    queryKey: overviewKeys.applicationHistory(applicationId),
-    queryFn: async () =>
-      z
-        .array(historyEntrySchema)
-        .parse(
-          await api
-            .get(`organizer/applications/${encodeURIComponent(applicationId)}/history`)
-            .json(),
-        ),
+    queryKey: overviewKeys.applicationHistory(applicationId, page, upTo),
+    queryFn: async ({ signal }) =>
+      historyPageSchema.parse(
+        await api
+          .get(`organizer/applications/${encodeURIComponent(applicationId)}/history`, {
+            searchParams: { page: page + 1, ...(upTo && { upTo }) },
+            // `gcTime: 0` keeps a query that is still loading; aborting the request lets it go.
+            signal,
+          })
+          .json(),
+      ),
+    // A page read earlier must not come back with an outdated total.
+    gcTime: 0,
   })

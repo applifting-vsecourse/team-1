@@ -7,13 +7,12 @@ import { PageSection } from "@/components/molecules/PageSection"
 import { RowList } from "@/components/molecules/RowList"
 import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 
-import type { HistoryEntry } from "@/features/event-overview/api/applicationHistory"
+import type { HistoryPage } from "@/features/event-overview/api/applicationHistory"
 import type { HealthAccessPage } from "@/features/event-overview/api/healthAccessLog"
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
-import { ApplicationHistory } from "@/features/event-overview/components/ApplicationHistory"
 import { ParticipantDetails } from "@/features/event-overview/components/ParticipantDetails"
 
-// Figma (Design system v2): Detail přihlášky · Údaje účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-13715 (360 px: node-id=28045-14278)
+// Figma (Design system v2): Detail přihlášky · Údaje účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-83088 (360 px: node-id=28474-83666)
 export function ApplicationParticipant({
   application,
   history,
@@ -21,7 +20,7 @@ export function ApplicationParticipant({
   ...returnSearch
 }: ApplicationReturnSearch & {
   application: PaymentApplication
-  history: UseQueryResult<HistoryEntry[]>
+  history: UseQueryResult<HistoryPage>
   /** Only with the documents and logistics module on: the restrictions belong to it. */
   healthAccess?: UseQueryResult<HealthAccessPage>
 }) {
@@ -36,7 +35,17 @@ export function ApplicationParticipant({
           application={application}
           hasIconEdit
         />
-        <ApplicationHistory query={history} />
+        <LinkRow
+          title={t("history.title")}
+          description={
+            history.isSuccess ? t("history.count", { count: history.data.total }) : undefined
+          }
+          link={{
+            to: ROUTES.organizer.applicationHistory,
+            params: { eventId: application.eventId, applicationId: application.id },
+            search: returnSearch,
+          }}
+        />
         {healthAccess ? (
           <LinkRow
             title={t("healthAccess.title")}

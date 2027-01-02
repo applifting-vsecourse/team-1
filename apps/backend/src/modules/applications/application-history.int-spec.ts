@@ -12,6 +12,7 @@ type Entry = {
   toStatus?: string
   amountCzk?: number
 }
+type HistoryPage = { total: number; items: Entry[] }
 
 describe("history of an application (integration)", () => {
   let prisma: PrismaService
@@ -23,8 +24,8 @@ describe("history of an application (integration)", () => {
   let applicationId: string
   let termId: string
 
-  const history = (id: string, auth: string | null = cookie) =>
-    fetch(api(`/organizer/applications/${id}/history`), {
+  const history = (id: string, auth: string | null = cookie, query = "") =>
+    fetch(api(`/organizer/applications/${id}/history${query}`), {
       headers: auth ? { Cookie: auth } : {},
     })
   const send = (path: string, method: string, body: Record<string, unknown>) =>
@@ -111,7 +112,8 @@ describe("history of an application (integration)", () => {
 
     const response = await history(applicationId)
     expect(response.status).toBe(200)
-    const entries = (await response.json()) as Entry[]
+    const { total, items: entries } = (await response.json()) as HistoryPage
+    expect(total).toBe(3)
 
     expect(entries.map((entry) => entry.kind)).toEqual([
       "PAYMENT",
@@ -126,6 +128,51 @@ describe("history of an application (integration)", () => {
     })
     expect(entries[2].author).toBe("us53-applicant@example.com")
     for (const entry of entries) expect(Number.isNaN(Date.parse(entry.at))).toBe(false)
+  })
+
+  it("pages by twenty and keeps later pages in place while new changes are written (#1575)", async () => {
+    const edit = (index: number) => ({
+      organizationId,
+      applicationId,
+      authorName: organizerName,
+      changedFields: ["phone"],
+      before: {},
+      after: { phone: `+4207770000${index}` },
+      createdAt: new Date(Date.UTC(2030, 0, 1, 0, index)),
+    })
+    await prisma.applicationEdit.createMany({
+      data: Array.from({ length: 22 }, (_, index) => edit(index)),
+    })
+    const read = async (query: string) => {
+      const response = await history(applicationId, cookie, query)
+      expect(response.status).toBe(200)
+      return (await response.json()) as HistoryPage
+    }
+
+    const first = await read("?page=1")
+    expect(first.total).toBe(25)
+    expect(first.items).toHaveLength(20)
+    expect(await read("")).toEqual(first)
+
+    await prisma.applicationEdit.create({ data: edit(50) })
+    const second = await read(`?page=2&upTo=${first.items[0].id}`)
+    expect(second.total).toBe(25)
+    expect(second.items.map((entry) => entry.kind)).toEqual([
+      "EDIT",
+      "EDIT",
+      "PAYMENT",
+      "STATUS_CHANGE",
+      "APPLICATION_CREATED",
+    ])
+    const seen = first.items.map((entry) => entry.id)
+    expect(second.items.some((entry) => seen.includes(entry.id))).toBe(false)
+    expect((await read("?page=1")).total).toBe(26)
+  })
+
+  it("refuses an unknown or repeated starting entry and a page that is not a number", async () => {
+    for (const query of ["?upTo=unknown", "?upTo=created&upTo=created", "?page=x"]) {
+      expect((await history(applicationId, cookie, query)).status).toBe(400)
+    }
   })
 
   it("answers 401 without a session and 403 for a participant or a foreign organization", async () => {

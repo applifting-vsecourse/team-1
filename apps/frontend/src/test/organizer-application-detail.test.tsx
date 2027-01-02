@@ -134,6 +134,8 @@ const paths = {
   documents: "organizer/applications/a1/documents",
 }
 
+const noHistory = { total: 0, items: [] }
+
 function renderDetail(
   loadHistory: () => Promise<unknown>,
   from?: ApplicationOrigin,
@@ -226,12 +228,18 @@ it("shows one loading state and requests each section once on the first visit", 
   expect(screen.getAllByRole("status")).toHaveLength(1)
   expect(screen.queryByRole("heading", { name: "Eva Nováková" })).not.toBeInTheDocument()
 
-  act(() => history.resolve([]))
+  act(() => history.resolve({ total: 24, items: [] }))
 
-  expect(await screen.findByRole("button", { name: /History of changes/ })).toBeVisible()
+  // The histories have their own pages: here only the links with their number.
+  expect(
+    await screen.findByRole("link", { name: /History of changes.*Entries: 24/ }),
+  ).toHaveAttribute("href", "/organizer/events/e1/applications/a1/history")
+  expect(screen.getByRole("link", { name: /Payment history.*Entries: 0/ })).toHaveAttribute(
+    "href",
+    "/organizer/events/e1/applications/a1/payment-history",
+  )
   expectOtherSections()
   expect(screen.getByText(/Due date: 26 Jun 2027/)).toBeVisible()
-  // The access records have their own page: here only the link with their number.
   expect(
     await screen.findByRole("link", { name: /Access to health data.*Entries: 0/ }),
   ).toHaveAttribute("href", "/organizer/events/e1/applications/a1/health-access")
@@ -241,7 +249,7 @@ it("shows one loading state and requests each section once on the first visit", 
 })
 
 it("reads the meal restrictions only when the row is opened, and then reloads the access log", async () => {
-  renderDetail(() => Promise.resolve([]), undefined, {
+  renderDetail(() => Promise.resolve(noHistory), undefined, {
     state: { ...mealState, state: "restricted" },
     restrictions: { ...meals, noRestrictions: false, allergies: "Peanuts" },
   })
@@ -267,7 +275,7 @@ it("waits for the row's audited read even if the meal restrictions are cached", 
     noRestrictions: false,
     allergies: "Old restriction",
   })
-  renderDetail(() => Promise.resolve([]), undefined, {
+  renderDetail(() => Promise.resolve(noHistory), undefined, {
     state: { ...mealState, state: "restricted" },
     restrictions: meals,
     loadRestrictions: () => reading.promise,
@@ -280,7 +288,7 @@ it("waits for the row's audited read even if the meal restrictions are cached", 
 })
 
 it("refreshes the audit trail when focus returns with the meals row closed", async () => {
-  renderDetail(() => Promise.resolve([]))
+  renderDetail(() => Promise.resolve(noHistory))
   await screen.findByRole("link", { name: /Access to health data/ })
   await waitFor(() => expect(requestCount(paths.healthAccess)).toBe(1))
   try {
@@ -294,15 +302,20 @@ it("refreshes the audit trail when focus returns with the meals row closed", asy
 })
 
 it("drops the count of the access records once the access is refused", async () => {
-  renderDetail(() => Promise.resolve([]))
-  expect(await screen.findByRole("link", { name: /Entries: 0/ })).toBeVisible()
+  renderDetail(() => Promise.resolve(noHistory))
+  expect(
+    await screen.findByRole("link", { name: /Access to health data.*Entries: 0/ }),
+  ).toBeVisible()
 
   get.mockImplementation(() => ({ json: () => Promise.reject(new Error("403")) }))
   try {
     act(() => focusManager.setFocused(false))
     act(() => focusManager.setFocused(true))
     await waitFor(
-      () => expect(screen.queryByRole("link", { name: /Entries:/ })).not.toBeInTheDocument(),
+      () =>
+        expect(
+          screen.queryByRole("link", { name: /Access to health data.*Entries:/ }),
+        ).not.toBeInTheDocument(),
       { timeout: 5000 },
     )
     expect(screen.getByRole("link", { name: /Access to health data/ })).toBeVisible()
@@ -318,7 +331,7 @@ function expectNoApplication() {
 }
 
 it("shows nothing of the cached application once reading it is refused, also after a failed retry", async () => {
-  renderDetail(() => Promise.resolve([]))
+  renderDetail(() => Promise.resolve(noHistory))
   expect(await screen.findByText("eva@example.com")).toBeVisible()
 
   const refusal = await forbidden()
@@ -336,7 +349,7 @@ it("shows nothing of the cached application once reading it is refused, also aft
 })
 
 it("reads the application again after the access records were refused", async () => {
-  const router = renderDetail(() => Promise.resolve([]))
+  const router = renderDetail(() => Promise.resolve(noHistory))
   expect(await screen.findByText("eva@example.com")).toBeVisible()
   const answer = get.getMockImplementation() as (path: string) => unknown
   const held = Promise.withResolvers<unknown>()
@@ -365,7 +378,7 @@ it("reads the application again after the access records were refused", async ()
 it.each([false, true])(
   "reads the restrictions on every editor opening (row open: %s)",
   async (isOpen) => {
-    renderDetail(() => Promise.resolve([]), undefined, {
+    renderDetail(() => Promise.resolve(noHistory), undefined, {
       state: { ...mealState, state: "restricted" },
       restrictions: { ...meals, noRestrictions: false, allergies: "Peanuts" },
     })
@@ -386,39 +399,14 @@ it.each([false, true])(
   },
 )
 
-it("keeps the other sections usable when history fails and retries only on request", async () => {
-  const retry = Promise.withResolvers<unknown>()
-  const loadHistory = vi
-    .fn<() => Promise<unknown>>()
-    .mockRejectedValueOnce(new Error("History unavailable"))
-    .mockImplementationOnce(() => retry.promise)
-    .mockResolvedValue([])
+it("keeps the link to the history and the other sections when reading its number fails", async () => {
+  renderDetail(() => Promise.reject(new Error("History unavailable")))
 
-  renderDetail(loadHistory)
-
-  expect(await screen.findByText("History unavailable")).toBeVisible()
+  const link = await screen.findByRole("link", { name: /History of changes/ })
+  expect(link).toHaveAttribute("href", "/organizer/events/e1/applications/a1/history")
+  expect(link).not.toHaveTextContent("Entries")
+  expect(screen.queryByText("History unavailable")).not.toBeInTheDocument()
   expectOtherSections()
-  expect(loadHistory).toHaveBeenCalledTimes(1)
-
-  const user = userEvent.setup()
-  await user.click(screen.getByRole("button", { name: "Try again" }))
-  expect(await screen.findByText("Loading…")).toBeVisible()
-  expectOtherSections()
-
-  act(() => retry.reject(new Error("History still unavailable")))
-
-  expect(await screen.findByText("History still unavailable")).toBeVisible()
-  expectOtherSections()
-  expect(loadHistory).toHaveBeenCalledTimes(2)
-
-  await user.click(screen.getByRole("button", { name: "Try again" }))
-
-  expect(await screen.findByRole("button", { name: /History of changes/ })).toBeVisible()
-  expectOtherSections()
-  expect(loadHistory).toHaveBeenCalledTimes(3)
-  expect(requestCount(paths.payment)).toBe(1)
-  expect(requestCount(paths.mealState)).toBe(1)
-  expect(requestCount(paths.terms)).toBe(1)
 })
 
 it.each([
@@ -427,7 +415,7 @@ it.each([
   { from: "overpayments", text: "Back to overpayments", path: "payments/overpayments" },
   { from: "import", text: "Back to unmatched payments", path: "payments/import" },
 ] as const)("returns to $path from the application header", async ({ from, text, path }) => {
-  renderDetail(() => Promise.resolve([]), from)
+  renderDetail(() => Promise.resolve(noHistory), from)
 
   expect(await screen.findByRole("link", { name: text })).toHaveAttribute(
     "href",

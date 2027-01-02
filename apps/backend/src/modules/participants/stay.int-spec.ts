@@ -271,9 +271,8 @@ describe("later arrival and earlier departure (integration)", () => {
         headers: { Cookie: organizerCookie },
       })
       expect(response.status).toBe(200)
-      return ((await response.json()) as { kind: string; field?: string }[]).filter(
-        ({ kind, field }) => kind === "LOGISTICS" && field === "stay",
-      )
+      const { items } = (await response.json()) as { items: { kind: string; field?: string }[] }
+      return items.filter(({ kind, field }) => kind === "LOGISTICS" && field === "stay")
     }
     const patch = () =>
       fetch(api(`/organizer/events/${eventId}/terms/${termId}`), {

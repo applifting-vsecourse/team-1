@@ -127,8 +127,8 @@ describe("organizer payments (US-44)", () => {
       headers: { Cookie: cookie },
     })
     expect(response.status).toBe(200)
-    const entries: PaymentHistoryEntry[] = await response.json()
-    return entries.filter(({ kind }) => kind === "PAYMENT" || kind === "PAYMENT_CANCELLED")
+    const { items } = (await response.json()) as { items: PaymentHistoryEntry[] }
+    return items.filter(({ kind }) => kind === "PAYMENT" || kind === "PAYMENT_CANCELLED")
   }
 
   beforeAll(async () => {

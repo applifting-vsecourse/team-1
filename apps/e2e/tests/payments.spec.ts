@@ -45,12 +45,11 @@ test.describe("Payments", () => {
       .click()
     await expect(page.getByRole("dialog")).not.toBeVisible()
     await expect(page.getByText(/^Payment recorded: CZK\s7,654,321$/)).toBeVisible()
+    await page.getByRole("link", { name: /^Payment history/ }).click()
     await expect(
-      page
-        .getByRole("listitem")
-        .filter({ hasText: /Recorded by/ })
-        .last(),
+      page.getByRole("table", { name: "Payment history" }).getByText(/CZK\s7,654,321$/),
     ).toBeVisible()
+    await page.getByRole("link", { name: "Back to the application" }).click()
 
     const amounts = page.locator("#payments dd").filter({ hasText: /CZK\s\d,\d{3},\d{3}/ })
     for (const viewport of [{ width: 360, height: 800 }, desktopViewport]) {

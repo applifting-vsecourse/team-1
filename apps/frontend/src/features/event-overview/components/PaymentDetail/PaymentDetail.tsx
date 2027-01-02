@@ -2,12 +2,16 @@ import { useState } from "react"
 import type { UseQueryResult } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
+import { ROUTES } from "@/app/routes"
 import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
+import { LinkRow } from "@/components/molecules/LinkRow"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { PageSection } from "@/components/molecules/PageSection"
+import { RowList } from "@/components/molecules/RowList"
 import { TermPaymentCards } from "@/components/molecules/TermPaymentCard"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
 import { OrganizerTermPaymentCard } from "@/features/event-overview/components/OrganizerTermPaymentCard"
@@ -17,18 +21,18 @@ import {
   type CancellationFeeAction,
 } from "@/features/event-overview/components/PaymentDetail/CancellationFeeDialogs"
 import { shownPaymentTerms } from "@/features/event-overview/components/PaymentDetail/lib/shown-payment-terms"
-import { PaymentHistoryCard } from "@/features/event-overview/components/PaymentDetail/PaymentHistoryCard"
 import { RefundAction } from "@/features/event-overview/components/PaymentDetail/RefundAction"
 import type { RecordType } from "@/features/event-overview/components/PaymentEditor/lib/payment-editor"
 import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor/PaymentEditor"
+import { paymentLines } from "@/features/event-overview/components/PaymentHistoryLog/lib/payment-lines"
 
-// Figma (Design system v2): Detail přihlášky · Platby · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28358-40487 (360 px: 28358-41006)
+// Figma (Design system v2): Detail přihlášky · Platby · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28474-83088 (360 px: 28474-83666)
 // Figma v2: US-111 Detail plateb · dva přeplatky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21524-71534 (360 px: node-id=21524-71833)
 // Figma v2: US-111 Detail plateb · dluh po termínech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21524-70991 (360 px: node-id=21524-71302)
-// Figma v2: US-112 Historie plateb · akce Upravit · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21569-72401 (360 px: node-id=21569-72747)
 export function PaymentDetail({
   query: { data, isPending, error, refetch },
-}: {
+  ...returnSearch
+}: ApplicationReturnSearch & {
   query: UseQueryResult<PaymentApplication>
 }) {
   const { t } = useTranslation(["eventOverview", "common"])
@@ -88,7 +92,17 @@ export function PaymentDetail({
           onRefund={() => setEditor({ type: "refund" })}
         />
       ) : null}
-      <PaymentHistoryCard application={data} />
+      <RowList>
+        <LinkRow
+          title={t("payment.history")}
+          description={t("history.count", { count: paymentLines(data).length })}
+          link={{
+            to: ROUTES.organizer.applicationPaymentHistory,
+            params: { eventId: data.eventId, applicationId: data.id },
+            search: returnSearch,
+          }}
+        />
+      </RowList>
       {fee ? (
         <CancellationFeeDialogs
           application={data}

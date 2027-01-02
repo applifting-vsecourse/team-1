@@ -74,9 +74,11 @@ describe("kept amount of a cancelled term (integration)", () => {
       await send("GET", `/organizer/events/${eventId}/payments/overpayments`, olga)
     ).json()) as { applicationId: string; amountCzk: number }[]
   const history = async (): Promise<HistoryEntry[]> =>
-    (await (
-      await send("GET", `/organizer/applications/${applicationId}/history`, olga)
-    ).json()) as HistoryEntry[]
+    (
+      (await (
+        await send("GET", `/organizer/applications/${applicationId}/history`, olga)
+      ).json()) as { items: HistoryEntry[] }
+    ).items
   const mine = <T extends { applicationId?: string }>(rows: T[]) =>
     rows.filter((row) => row.applicationId === applicationId)
   const kept = async () =>
