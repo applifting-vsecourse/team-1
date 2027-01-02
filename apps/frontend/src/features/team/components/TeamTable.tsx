@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from "lucide-react"
+import { History, Pencil, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 import type { TeamMember, TeamTerm } from "@/features/team/api/team"
 import { BedLabel } from "@/features/team/components/BedLabel"
@@ -21,10 +22,12 @@ type TeamListProps = {
   terms: TeamTerm[]
   onEdit: (member: TeamMember) => void
   onRemove: (member: TeamMember) => void
+  onHealthAccess: (member: TeamMember) => void
 }
 
 // Figma (Design system v2): Organizační tým · Seznam · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-24866
-export function TeamTable({ members, terms, onEdit, onRemove }: TeamListProps) {
+// Figma (Design system v2): #1396 Organizační tým · přístupy ke zdravotním údajům / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28427-60836
+export function TeamTable({ members, terms, onEdit, onRemove, onHealthAccess }: TeamListProps) {
   const { t } = useTranslation("team")
   return (
     <div className="overflow-hidden rounded-lg border border-border-strong nested:border-border">
@@ -76,10 +79,26 @@ export function TeamTable({ members, terms, onEdit, onRemove }: TeamListProps) {
                 </TableCell>
                 <TableCell className="pr-4 align-top">
                   <div className="flex justify-end gap-1">
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-lg"
+                            aria-label={t("list.healthAccess", { name: member.name })}
+                            onClick={() => onHealthAccess(member)}
+                          >
+                            <History aria-hidden />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{t("list.healthAccessTooltip")}</TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
                     <Button
                       type="button"
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon-lg"
                       aria-label={t("list.edit", { name: member.name })}
                       onClick={() => onEdit(member)}
                     >
@@ -88,7 +107,7 @@ export function TeamTable({ members, terms, onEdit, onRemove }: TeamListProps) {
                     <Button
                       type="button"
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon-lg"
                       aria-label={t("list.remove", { name: member.name })}
                       onClick={() => onRemove(member)}
                     >

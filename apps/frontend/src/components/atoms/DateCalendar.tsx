@@ -238,14 +238,16 @@ export function DateCalendar({
         )}
         {navigationButton(1)}
       </div>
+      <p
+        role="status"
+        className={isCompact && view === "days" ? "sr-only" : "text-sm text-[var(--calendar-ink)]"}
+      >
+        {view === "days"
+          ? status
+          : t(view === "months" ? "calendar.monthHint" : "calendar.yearHint")}
+      </p>
       {view === "days" ? (
         <>
-          <p
-            role="status"
-            className={isCompact ? "sr-only" : "text-sm text-[var(--calendar-ink)]"}
-          >
-            {status}
-          </p>
           <Calendar
             modifiers={{ term: unavailablePeriod }}
             modifiersClassNames={{ term: "rounded-md bg-disabled" }}
@@ -380,9 +382,6 @@ export function DateCalendar({
               )
             })}
           </div>
-          <p className="text-sm text-muted-foreground">
-            {t(view === "months" ? "calendar.monthHint" : "calendar.yearHint")}
-          </p>
           <BackButton onClick={() => setView("days")}>{t("calendar.back")}</BackButton>
         </>
       )}

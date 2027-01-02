@@ -9,7 +9,9 @@ describe("HealthAccessRepository.page", () => {
       healthAccessLog: { count: jest.fn(), findMany: jest.fn() },
     } as unknown as PrismaService
 
-    await expect(new HealthAccessRepository(prisma).page("o1", "a1", 1)).resolves.toEqual({
+    await expect(
+      new HealthAccessRepository(prisma).page("o1", { applicationId: "a1" }, 1),
+    ).resolves.toEqual({
       total: 21,
       items: [],
     })

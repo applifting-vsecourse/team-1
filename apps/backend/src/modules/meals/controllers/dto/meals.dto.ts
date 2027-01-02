@@ -78,6 +78,17 @@ export class SummaryActionRequestDto {
   @IsString({ each: true })
   applicationIds!: string[]
 
+  @ApiProperty({
+    type: [String],
+    required: false,
+    description: "The members of the organizing team the printed or exported summary names.",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5000)
+  @IsString({ each: true })
+  teamMemberIds?: string[]
+
   @ApiProperty({ description: "Proof issued with the kitchen summary for this term." })
   @Matches(/^[0-9a-f]{64}$/)
   snapshotProof!: string

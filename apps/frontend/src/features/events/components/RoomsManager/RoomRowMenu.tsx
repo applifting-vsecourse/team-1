@@ -19,6 +19,8 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 
+import { NightlyRoomIcon } from "@/features/events/components/NightlyRoomIcon"
+
 const compactMenu = () => window.matchMedia?.("(width < 48rem)")
 
 function subscribe(onChange: () => void) {
@@ -33,9 +35,11 @@ type RoomAction = "toggleLock" | "edit" | "extraBeds" | "assignGroup" | "delete"
 
 // Figma (Design system v2): Nabídka pokoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28126-24796 (mobile 28126-25377)
 // Figma: Přiřadit i v dalších termínech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-66238 (360 px: 28404-66350)
+// Figma (Design system v2): Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-103726 (360 px: 28384-103838)
 export function RoomRowMenu({
   name,
   roomType,
+  gender,
   isLocked,
   isLockPending,
   canAssignGroup = false,
@@ -43,6 +47,7 @@ export function RoomRowMenu({
 }: {
   name: string
   roomType: string
+  gender: "FEMALE" | "MALE" | null
   isLocked?: boolean
   isLockPending: boolean
   canAssignGroup?: boolean
@@ -72,7 +77,7 @@ export function RoomRowMenu({
   const triggerProps: ComponentProps<typeof Button> = {
     type: "button",
     variant: "ghost",
-    size: "icon-lg",
+    size: "icon-sm",
     "aria-label": t("rooms.rowMenu", { name }),
     children: <Ellipsis aria-hidden />,
     className: "text-muted-foreground data-[state=open]:bg-secondary print:hidden",
@@ -93,7 +98,9 @@ export function RoomRowMenu({
           onCloseAutoFocus={onClose}
         >
           <SheetTitle className="text-sm font-medium">{name}</SheetTitle>
-          <SheetDescription className="mt-1 mb-2">{roomType}</SheetDescription>
+          <SheetDescription className="mt-1 mb-2 flex items-center gap-2">
+            {gender ? <NightlyRoomIcon gender={gender} /> : roomType}
+          </SheetDescription>
           <div className="divide-y divide-border border-t border-border">
             {visibleItems.map(({ action, label }) => (
               <SheetClose

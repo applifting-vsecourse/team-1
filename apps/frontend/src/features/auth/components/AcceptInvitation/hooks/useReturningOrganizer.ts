@@ -26,11 +26,14 @@ export function useReturningOrganizer({
   const client = useQueryClient()
   const navigate = useNavigate()
   const mutation = useMutation({
-    mutationFn: async (): Promise<"unverified" | "invalidCredentials" | null> => {
+    mutationFn: async (): Promise<"unverified" | "invalidCredentials" | "rateLimited" | null> => {
       if (!isSignedIn) {
         const { error } = await authClient.signIn.email({ email, password, rememberMe: true })
         if (error) {
-          return error.code === "EMAIL_NOT_VERIFIED" ? "unverified" : "invalidCredentials"
+          if (error.status === 429) return "rateLimited"
+          if (error.code === "EMAIL_NOT_VERIFIED") return "unverified"
+          if (error.status === 401) return "invalidCredentials"
+          throw new Error("Sign-in failed")
         }
         // The cookie has changed even when the invitation was cancelled during sign-in.
         // Keep the public lookup mounted so it can still show the invalid invitation.

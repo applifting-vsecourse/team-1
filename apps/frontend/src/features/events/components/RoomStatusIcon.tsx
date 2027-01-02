@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -15,6 +16,8 @@ export function RoomStatusIcon({
   note?: string | null
 }) {
   const { t } = useTranslation("events")
+  const trigger = useRef<HTMLButtonElement>(null)
+  const isClosingWithEscape = useRef(false)
   const label =
     kind === "individual"
       ? t("roomProposal.individualRequestTrigger", { name })
@@ -32,6 +35,11 @@ export function RoomStatusIcon({
           <TooltipTrigger asChild>
             <PopoverTrigger asChild>
               <Button
+                ref={trigger}
+                onFocus={(event) => {
+                  // Returning focus after Escape would immediately reopen the same note.
+                  if (isClosingWithEscape.current) event.preventDefault()
+                }}
                 size="icon-sm"
                 variant="ghost"
                 tooltip={false}
@@ -53,7 +61,16 @@ export function RoomStatusIcon({
         </Tooltip>
         <PopoverContent
           aria-label={label}
-          className="max-h-[60dvh] w-72 max-w-[90vw] overflow-auto text-sm wrap-anywhere whitespace-pre-wrap"
+          onEscapeKeyDown={() => {
+            isClosingWithEscape.current = true
+          }}
+          onCloseAutoFocus={(event) => {
+            if (!isClosingWithEscape.current) return
+            event.preventDefault()
+            trigger.current?.focus({ preventScroll: true })
+            isClosingWithEscape.current = false
+          }}
+          className="w-72 max-w-[90vw] overflow-auto text-sm wrap-anywhere whitespace-pre-wrap"
         >
           <p className="font-semibold">{label}</p>
           {note?.trim() && <p>{note.trim()}</p>}

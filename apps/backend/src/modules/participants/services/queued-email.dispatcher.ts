@@ -1,4 +1,5 @@
 import { EmailService } from "@/core/email/interfaces/email-service.interface"
+import { EmailFailureService } from "@/core/email/queue/email-failure.service"
 import { ClaimedEmailJob } from "@/core/email/queue/email-job.repository"
 import { EmailQueueWorker } from "@/core/email/queue/email-queue.worker"
 import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
@@ -32,6 +33,7 @@ export class QueuedEmailDispatcher implements OnApplicationBootstrap, OnApplicat
   constructor(
     @Inject("EmailService") email: EmailService,
     jobs: PrismaEmailJobRepository,
+    failures: EmailFailureService,
     mailer: ApplicationConfirmationMailer,
     outdated: QueuedEmailRepository,
     private readonly config: Config,
@@ -40,6 +42,7 @@ export class QueuedEmailDispatcher implements OnApplicationBootstrap, OnApplicat
     const read = (job: ClaimedEmailJob) => job.payload as QueuedEmail
     this.worker = new EmailQueueWorker(
       jobs,
+      failures,
       email,
       async (job) => {
         const current = await outdated.withCurrentDebt(read(job))

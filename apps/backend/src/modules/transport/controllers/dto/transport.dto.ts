@@ -196,17 +196,11 @@ export class AbsentParticipantDto {
   })
   at!: string | null
 
-  static fromDomain(absent: AbsentParticipant): AbsentParticipantDto {
-    const { applicationId, name, reason, at } = absent
-    return { applicationId, name, reason, at: at ? toPragueWallTime(at) : null }
-  }
-}
-
-export class AbsentParticipantWithPhoneDto extends AbsentParticipantDto {
   @ApiProperty({ nullable: true, type: String }) phone!: string | null
 
-  static override fromDomain(absent: AbsentParticipant): AbsentParticipantWithPhoneDto {
-    return { ...AbsentParticipantDto.fromDomain(absent), phone: absent.phone }
+  static fromDomain(absent: AbsentParticipant): AbsentParticipantDto {
+    const { applicationId, name, reason, at, phone } = absent
+    return { applicationId, name, reason, at: at ? toPragueWallTime(at) : null, phone }
   }
 }
 
@@ -220,12 +214,6 @@ export class TransportSummaryDto extends TransportOptionDto {
   exceededBy!: number
   @ApiProperty({ description: "`exceededBy` if one more person chose this ride" })
   exceededByNextChoice!: number
-  @ApiProperty({
-    type: [AbsentParticipantDto],
-    description:
-      "Who will not be on the ride, by its direction; only for a ride with a capacity (no phones)",
-  })
-  absent!: AbsentParticipantDto[]
 }
 
 class TermDto {
@@ -251,7 +239,6 @@ export class EventTransportResponseDto {
         transports: term.transports.map((item) => ({
           ...item,
           departureAt: item.departureAt?.toISOString() ?? null,
-          absent: item.absent.map(AbsentParticipantDto.fromDomain),
         })),
       })),
     }
@@ -281,13 +268,13 @@ export class TransportParticipantsResponseDto extends TermDto {
   })
   exceededBy!: number
   @ApiProperty({
-    type: [AbsentParticipantWithPhoneDto],
+    type: [AbsentParticipantDto],
     description: "Who will not be on the ride, with phones; only with `forPrint=true`, else empty",
   })
-  absent!: AbsentParticipantWithPhoneDto[]
+  absent!: AbsentParticipantDto[]
 
   static fromDomain(domain: TransportParticipants): TransportParticipantsResponseDto {
-    return { ...domain, absent: domain.absent.map(AbsentParticipantWithPhoneDto.fromDomain) }
+    return { ...domain, absent: domain.absent.map(AbsentParticipantDto.fromDomain) }
   }
 }
 
